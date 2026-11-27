@@ -4,24 +4,32 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Icon } from '@medmate/base-components';
 import { semantic } from '@medmate/theme';
 
+import { AddMedicineScreen } from '../../../care/screens/AddMedicineScreen/AddMedicineScreen';
+import { DosageScreen } from '../../../care/screens/DosageScreen/DosageScreen';
+import { FamilyMemberScreen } from '../../../care/screens/FamilyMemberScreen/FamilyMemberScreen';
+import { FamilyScreen } from '../../../care/screens/FamilyScreen/FamilyScreen';
+import { ScheduleFromPrescriptionScreen } from '../../../care/screens/ScheduleFromPrescriptionScreen/ScheduleFromPrescriptionScreen';
 import { CartScreen } from '../../../home/screens/CartScreen/CartScreen';
 import { ChatScreen } from '../../../home/screens/ChatScreen/ChatScreen';
-import { DosageScreen } from '../../../home/screens/DosageScreen/DosageScreen';
 import { HomeScreen, openPharmacies } from '../../../home/screens/HomeScreen/HomeScreen';
 import { PharmaciesScreen } from '../../../home/screens/PharmaciesScreen/PharmaciesScreen';
-import { cartTitle, chatTitle, dosageTitle, homeTab } from '../../../home/utils/copy';
+import { cartTitle, chatTitle, homeTab } from '../../../home/utils/copy';
 import { HomeTabBar } from '../../components/HomeTabBar';
 
 export type HomeTabParamList = {
   Home: undefined;
   Cart: undefined;
-  Dosage: undefined;
   Chat: undefined;
 };
 
 export type DashboardStackParamList = {
   Tabs: undefined;
   Pharmacies: undefined;
+  Dosage: { memberId?: string; date?: string } | undefined;
+  AddMedicine: { scheduleId?: string; memberId?: string } | undefined;
+  ScheduleFromPrescription: { prescriptionId?: string } | undefined;
+  Family: undefined;
+  FamilyMember: { memberId?: string } | undefined;
 };
 
 const Tab = createBottomTabNavigator<HomeTabParamList>();
@@ -38,6 +46,11 @@ export function DashboardScreen() {
     >
       <Stack.Screen name="Tabs" component={HomeTabs} />
       <Stack.Screen name="Pharmacies" component={PharmaciesScreen} />
+      <Stack.Screen name="Dosage" component={DosageScreen} />
+      <Stack.Screen name="AddMedicine" component={AddMedicineScreen} />
+      <Stack.Screen name="ScheduleFromPrescription" component={ScheduleFromPrescriptionScreen} />
+      <Stack.Screen name="Family" component={FamilyScreen} />
+      <Stack.Screen name="FamilyMember" component={FamilyMemberScreen} />
     </Stack.Navigator>
   );
 }
@@ -70,14 +83,6 @@ function HomeTabs() {
         options={{
           title: cartTitle,
           tabBarIcon: ({ color, size }) => <Icon name="bag" color={color} size={size} />,
-        }}
-      />
-      <Tab.Screen
-        name="Dosage"
-        component={DosageScreen}
-        options={{
-          title: dosageTitle,
-          tabBarIcon: ({ color, size }) => <Icon name="pill" color={color} size={size} />,
         }}
       />
       <Tab.Screen

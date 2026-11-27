@@ -1,5 +1,6 @@
 import { createAddressApi } from '../features/address/api/address.api';
 import { createAuthApi } from '../features/auth/api/auth.api';
+import { createCareApi } from '../features/care/api/care.api';
 import { createHomeApi } from '../features/home/api/home.api';
 import { configuredApiBaseUrl } from '../config/env';
 import { secureSessionStore } from '../services/storage/secure-session';
@@ -11,6 +12,7 @@ export function defaultExtra(): AppExtra {
     authApi: createAuthApi(baseUrl),
     addressApi: createAddressApi(baseUrl),
     homeApi: createHomeApi(baseUrl),
+    careApi: createCareApi(baseUrl),
     sessionStore: secureSessionStore,
   };
 }

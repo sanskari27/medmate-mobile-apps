@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Image, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Icon, Text } from '@medmate/base-components';
-import { brand, fontFamily, fontWeight, gold, semantic, spacing } from '@medmate/theme';
+import { Gradient, Icon, Text } from '@medmate/base-components';
+import { brand, fontFamily, fontWeight, gold, mint, semantic, spacing } from '@medmate/theme';
 
 import { useAppSelector } from '../../../../hooks/use-store';
 import { selectHomePharmacies } from '../../../../store/selectors/home.selectors';
-import { pharmacyTitle, type NearbyPharmacy } from '../../types/home';
+import { pharmacyInitials, pharmacyTitle, type NearbyPharmacy } from '../../types/home';
 import {
   arrivalLabel,
   deliveringCount,
@@ -32,13 +32,21 @@ import {
   storesDelivering,
   under20Label,
   within1Label,
+  allHoursTag,
+  allHoursTitle,
+  visitStore,
   closedLabel,
   closesSoonLabel,
+  namedPlace,
+  nearestToYou,
+  openAllNight,
 } from '../../utils/copy';
 import {
   fastestOpenMinutes,
   matchesFilters,
   matchesQuery,
+  nearestAllHoursPharmacy,
+  nearestFreePharmacy,
   onlinePharmacies,
   openFilters,
   openStoreCount,
@@ -60,15 +68,17 @@ export function PharmaciesScreen({ clock = new Date() }: { clock?: Date }) {
 
   return (
     <View style={styles.root}>
-      <StatusBar style="dark" />
-      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-        <Text variant="sectionTitle" accessibilityRole="header">
-          {pharmaciesLead}{' '}
-          <Text variant="sectionTitle" color={semantic.action}>
+      <StatusBar style="light" />
+      <Gradient token="brand" style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
+        <Text variant="headlineMedium" accessibilityRole="header">
+          <Text variant="headlineMedium" color={semantic.textOnBrand}>
+            {`${pharmaciesLead} `}
+          </Text>
+          <Text variant="headlineMedium" color={brand.gold}>
             {pharmaciesAccent}
           </Text>
         </Text>
-        <Text variant="caption1" color={semantic.textMuted}>
+        <Text variant="caption1" color={mint[200]}>
           {storesDelivering(openCount, fastestOpenMinutes(online))}
         </Text>
         <View style={styles.search}>
@@ -82,13 +92,14 @@ export function PharmaciesScreen({ clock = new Date() }: { clock?: Date }) {
             style={[styles.searchInput, { fontFamily: fontFamily[fontWeight.regular] }]}
           />
         </View>
-      </View>
+      </Gradient>
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.body}>
+          <HighlightRail pharmacies={online} />
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -150,6 +161,84 @@ export function PharmaciesScreen({ clock = new Date() }: { clock?: Date }) {
   );
 }
 
+function HighlightRail({ pharmacies }: { pharmacies: NearbyPharmacy[] }) {
+  const free = nearestFreePharmacy(pharmacies);
+  const allHours = nearestAllHoursPharmacy(pharmacies);
+  if (free === null && allHours === null) return null;
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.highlights}
+    >
+      {free === null ? null : <FreeHighlight pharmacy={free} />}
+      {allHours === null ? null : <AllHoursHighlight pharmacy={allHours} />}
+    </ScrollView>
+  );
+}
+
+function FreeHighlight({ pharmacy }: { pharmacy: NearbyPharmacy }) {
+  const title = pharmacyTitle(pharmacy.name?.trim() || null, pharmacyFallback);
+  return (
+    <View style={[styles.highlight, styles.highlightFree]}>
+      <View style={styles.highlightCopy}>
+        <Text variant="sectionEyebrow" color={brand.gold}>
+          {nearestToYou}
+        </Text>
+        <Text variant="titleLarge" color={semantic.textOnBrand}>
+          {noDeliveryFee}
+        </Text>
+        <Text variant="caption1" color={mint[200]} numberOfLines={2}>
+          {title}
+        </Text>
+      </View>
+      <PharmacyPhoto pharmacy={pharmacy} />
+    </View>
+  );
+}
+
+function AllHoursHighlight({ pharmacy }: { pharmacy: NearbyPharmacy }) {
+  const title = pharmacyTitle(pharmacy.name?.trim() || null, pharmacyFallback);
+  const place = pharmacy.address || pharmacy.city || '';
+  return (
+    <View style={styles.nightCard}>
+      <View style={styles.highlightCopy}>
+        <Text variant="sectionEyebrow" color={gold.ink}>
+          {openAllNight}
+        </Text>
+        <Text variant="titleLarge" color={semantic.text}>
+          {allHoursTitle}
+        </Text>
+        <Text variant="caption1" color={semantic.textSecondary} numberOfLines={2}>
+          {namedPlace(title, place)}
+        </Text>
+        <View style={styles.visit}>
+          <Text variant="subheadlineEmphasized" color={brand.green700}>
+            {visitStore}
+          </Text>
+          <Icon name="chev-r" size={14} color={brand.green700} />
+        </View>
+      </View>
+      <PharmacyPhoto pharmacy={pharmacy} />
+    </View>
+  );
+}
+
+function PharmacyPhoto({ pharmacy }: { pharmacy: NearbyPharmacy }) {
+  const title = pharmacyTitle(pharmacy.name?.trim() || null, pharmacyFallback);
+  const cover = pharmacy.image;
+  if (cover === null) {
+    return (
+      <View style={styles.photo}>
+        <Text variant="headline" color={brand.forest}>
+          {pharmacyInitials(title)}
+        </Text>
+      </View>
+    );
+  }
+  return <Image accessible={false} source={{ uri: cover.url }} style={styles.photo} />;
+}
+
 function EmptyStores({ filtered }: { filtered: boolean }) {
   return (
     <View style={styles.empty}>
@@ -203,18 +292,29 @@ function PharmacyCard({ pharmacy, clock }: { pharmacy: NearbyPharmacy; clock: Da
 
   return (
     <View accessibilityLabel={title} style={styles.card}>
-      <View style={styles.badges}>
-        <View style={styles.time}>
-          <Icon name="bolt" size={12} color={brand.forest} />
-          <Text variant="captionStrong" color={brand.forest}>
-            {arrivalLabel(pharmacy.distanceKm)}
-          </Text>
+      <View style={styles.cover}>
+        <CardCover pharmacy={pharmacy} title={title} />
+        <View style={styles.coverMeta}>
+          <View style={styles.time}>
+            <Icon name="bolt" size={12} color={brand.forest} />
+            <Text variant="captionStrong" color={brand.forest}>
+              {arrivalLabel(pharmacy.distanceKm)}
+            </Text>
+          </View>
+          <View style={styles.distance}>
+            <Text variant="tag">{distanceLabel(pharmacy.distanceKm)}</Text>
+          </View>
+          {tag === null ? null : <HoursTag kind={tag} />}
+          {pharmacy.openAllHours ? (
+            <View style={styles.allHours}>
+              <Text variant="tag" color={brand.forest}>
+                {allHoursTag}
+              </Text>
+            </View>
+          ) : null}
         </View>
-        <View style={styles.distance}>
-          <Text variant="tag">{distanceLabel(pharmacy.distanceKm)}</Text>
-        </View>
-        {tag === null ? null : <HoursTag kind={tag} />}
       </View>
+      <View style={styles.cardBody}>
       <View style={styles.nameRow}>
         <Text variant="headline" numberOfLines={1} style={styles.name}>
           {title}
@@ -236,7 +336,29 @@ function PharmacyCard({ pharmacy, clock }: { pharmacy: NearbyPharmacy; clock: Da
           {deliveryFeeLabel(pharmacy.deliveryCharge.amount)}
         </Text>
       </View>
+      </View>
     </View>
+  );
+}
+
+function CardCover({ pharmacy, title }: { pharmacy: NearbyPharmacy; title: string }) {
+  const cover = pharmacy.banner ?? pharmacy.image;
+  if (cover === null) {
+    return (
+      <Gradient token="art" style={styles.coverFill}>
+        <Text variant="headline" color={brand.forest}>
+          {pharmacyInitials(title)}
+        </Text>
+      </Gradient>
+    );
+  }
+  return (
+    <Image
+      accessible={false}
+      resizeMode="cover"
+      source={{ uri: cover.url }}
+      style={styles.coverFill}
+    />
   );
 }
 

@@ -32,6 +32,9 @@ const pharmacy: NearbyPharmacy = {
   closed: false,
   closesOn: '21:00',
   deliveryCharge: { amount: '0.00', distanceKm: 1.2 },
+  image: { url: 'https://cdn.example/apollo.png' },
+  banner: { url: 'https://cdn.example/apollo-banner.png' },
+  openAllHours: false,
 };
 
 function json(status: number, body: unknown): Response {

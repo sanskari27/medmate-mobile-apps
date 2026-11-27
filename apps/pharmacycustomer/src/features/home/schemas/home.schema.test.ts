@@ -30,6 +30,9 @@ function pharmacy(overrides: Record<string, unknown> = {}): Record<string, unkno
     closed: false,
     closesOn: '21:00',
     deliveryCharge: { amount: '0.00', distanceKm: 1.2 },
+    image: { url: 'https://cdn.example/apollo.png' },
+    banner: { url: 'https://cdn.example/apollo-banner.png' },
+    openAllHours: false,
     ...overrides,
   };
 }
@@ -73,6 +76,9 @@ describe('home schema', () => {
             closed: true,
             closesOn: null,
             deliveryCharge: { amount: '20.00', distanceKm: 0 },
+            image: null,
+            banner: null,
+            openAllHours: true,
           }),
         ],
       }),
@@ -86,6 +92,9 @@ describe('home schema', () => {
         pharmacistName: 'Asha Rao',
         closesOn: '21:00',
         deliveryCharge: { amount: '0.00', distanceKm: 1.2 },
+        image: { url: 'https://cdn.example/apollo.png' },
+        banner: { url: 'https://cdn.example/apollo-banner.png' },
+        openAllHours: false,
       }),
       expect.objectContaining({
         pharmacyId: 'pharmacy-2',
@@ -100,6 +109,9 @@ describe('home schema', () => {
         closed: true,
         closesOn: null,
         deliveryCharge: { amount: '20.00', distanceKm: 0 },
+        image: null,
+        banner: null,
+        openAllHours: true,
       }),
     ]);
   });
@@ -210,6 +222,18 @@ describe('home schema', () => {
         pharmacies: [pharmacy({ deliveryCharge: { amount: '0.00', distanceKm: Number.NaN } })],
       }),
     ).toThrow(rejected);
+    expect(() => parseNearbyPharmacies({ pharmacies: [pharmacy({ image: 'logo' })] })).toThrow(
+      rejected,
+    );
+    expect(() => parseNearbyPharmacies({ pharmacies: [pharmacy({ banner: 'wide' })] })).toThrow(
+      rejected,
+    );
+    expect(() =>
+      parseNearbyPharmacies({ pharmacies: [pharmacy({ image: { url: '' } })] }),
+    ).toThrow(rejected);
+    expect(() => parseNearbyPharmacies({ pharmacies: [pharmacy({ openAllHours: 'yes' })] })).toThrow(
+      rejected,
+    );
 
     expect(
       parseCoupons({

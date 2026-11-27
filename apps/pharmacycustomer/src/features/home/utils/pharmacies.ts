@@ -47,6 +47,14 @@ export function openStoreCount(pharmacies: NearbyPharmacy[]): number {
   return pharmacies.filter((pharmacy) => !pharmacy.closed).length;
 }
 
+export function nearestFreePharmacy(pharmacies: NearbyPharmacy[]): NearbyPharmacy | null {
+  return pharmacies.find((pharmacy) => pharmacy.deliveryCharge.amount === '0.00') ?? null;
+}
+
+export function nearestAllHoursPharmacy(pharmacies: NearbyPharmacy[]): NearbyPharmacy | null {
+  return pharmacies.find((pharmacy) => pharmacy.openAllHours) ?? null;
+}
+
 export function fastestOpenMinutes(pharmacies: NearbyPharmacy[]): number | null {
   const open = pharmacies.find((pharmacy) => !pharmacy.closed);
   if (open === undefined) return null;

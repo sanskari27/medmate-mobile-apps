@@ -1,0 +1,325 @@
+import { isRecord } from '../../../utils/record';
+import type {
+  CatalogHit,
+  DosageBoard,
+  Dose,
+  DoseGroup,
+  DoseSlot,
+  DoseStatus,
+  DoseUnit,
+  FamilyList,
+  FamilyMember,
+  FoodTiming,
+  Medicine,
+  MedicineLine,
+  Person,
+  Prescription,
+  PrescriptionLine,
+  PrescriptionSummary,
+  Relation,
+  WeekDay,
+} from '../types/care';
+
+const rejected = 'Care could not be read';
+
+const relations = new Set<Relation>([
+  'self',
+  'mother',
+  'father',
+  'spouse',
+  'son',
+  'daughter',
+  'brother',
+  'sister',
+  'grandmother',
+  'grandfather',
+  'other',
+]);
+const slots = new Set<DoseSlot>(['morning', 'afternoon', 'evening', 'night']);
+const statuses = new Set<DoseStatus>(['pending', 'taken', 'skipped']);
+const units = new Set<DoseUnit>(['tablet', 'capsule', 'ml']);
+const foods = new Set<FoodTiming>(['before', 'after', 'any']);
+
+export function parseDosage(payload: unknown): DosageBoard {
+  if (!isRecord(payload)) throw new Error(rejected);
+  return {
+    date: readString(payload, 'date'),
+    today: readString(payload, 'today'),
+    memberId: readNullableString(payload, 'memberId'),
+    people: readArray(payload, 'people').map(readPerson),
+    progress: readProgress(payload.progress),
+    week: readArray(payload, 'week').map(readDay),
+    lowStock: payload.lowStock === null ? null : readLowStock(payload.lowStock),
+    groups: readArray(payload, 'groups').map(readGroup),
+    medicines: readArray(payload, 'medicines').map(readMedicineLine),
+    prescriptionId: readNullableString(payload, 'prescriptionId'),
+  };
+}
+
+export function parseFamily(payload: unknown): FamilyList {
+  if (!isRecord(payload)) throw new Error(rejected);
+  return {
+    today: readString(payload, 'today'),
+    members: readArray(payload, 'members').map(readMember),
+  };
+}
+
+export function parseMember(payload: unknown): FamilyMember {
+  if (!isRecord(payload) || !isRecord(payload.member)) throw new Error(rejected);
+  return readMember(payload.member);
+}
+
+export function parseMedicine(payload: unknown): Medicine {
+  if (!isRecord(payload) || !isRecord(payload.medicine)) throw new Error(rejected);
+  return readMedicine(payload.medicine);
+}
+
+export function parsePrescriptions(payload: unknown): PrescriptionSummary[] {
+  if (!isRecord(payload)) throw new Error(rejected);
+  return readArray(payload, 'prescriptions').map(readSummary);
+}
+
+export function parsePrescription(payload: unknown): Prescription {
+  if (!isRecord(payload) || !isRecord(payload.prescription)) throw new Error(rejected);
+  const prescription = payload.prescription;
+  return {
+    id: readString(prescription, 'id'),
+    source: readString(prescription, 'source'),
+    issuedOn: readString(prescription, 'issuedOn'),
+    lines: readArray(prescription, 'lines').map(readLine),
+  };
+}
+
+export function parseScheduled(payload: unknown): number {
+  if (!isRecord(payload)) throw new Error(rejected);
+  return readInteger(payload, 'scheduled');
+}
+
+export function parseCatalogHits(payload: unknown): CatalogHit[] {
+  if (!isRecord(payload)) throw new Error(rejected);
+  return readArray(payload, 'items').map(readHit);
+}
+
+function readPerson(value: unknown): Person {
+  if (!isRecord(value)) throw new Error(rejected);
+  return {
+    id: readString(value, 'id'),
+    name: readString(value, 'name'),
+    relation: readRelation(value.relation),
+  };
+}
+
+function readProgress(value: unknown): DosageBoard['progress'] {
+  if (!isRecord(value)) throw new Error(rejected);
+  return {
+    taken: readInteger(value, 'taken'),
+    total: readInteger(value, 'total'),
+    percent: readInteger(value, 'percent'),
+    next: readNullableString(value, 'next'),
+  };
+}
+
+function readDay(value: unknown): WeekDay {
+  if (!isRecord(value)) throw new Error(rejected);
+  return {
+    date: readString(value, 'date'),
+    weekday: readString(value, 'weekday'),
+    day: readInteger(value, 'day'),
+    complete: readBoolean(value, 'complete'),
+    today: readBoolean(value, 'today'),
+    selected: readBoolean(value, 'selected'),
+    percent: readInteger(value, 'percent'),
+  };
+}
+
+function readLowStock(value: unknown): DosageBoard['lowStock'] {
+  if (!isRecord(value)) throw new Error(rejected);
+  return {
+    medicineId: readString(value, 'medicineId'),
+    productId: readNullableString(value, 'productId'),
+    title: readString(value, 'title'),
+    detail: readString(value, 'detail'),
+  };
+}
+
+function readGroup(value: unknown): DoseGroup {
+  if (!isRecord(value)) throw new Error(rejected);
+  const slot = value.slot;
+  if (!isSlot(slot)) throw new Error(rejected);
+  return {
+    slot,
+    taken: readInteger(value, 'taken'),
+    total: readInteger(value, 'total'),
+    doses: readArray(value, 'doses').map(readDose),
+  };
+}
+
+function readDose(value: unknown): Dose {
+  if (!isRecord(value)) throw new Error(rejected);
+  const status = value.status;
+  if (!isStatus(status)) throw new Error(rejected);
+  return {
+    id: readString(value, 'id'),
+    medicineId: readString(value, 'medicineId'),
+    name: readString(value, 'name'),
+    detail: readString(value, 'detail'),
+    time: readString(value, 'time'),
+    timeLabel: readString(value, 'timeLabel'),
+    status,
+    due: readBoolean(value, 'due'),
+  };
+}
+
+function readMedicineLine(value: unknown): MedicineLine {
+  if (!isRecord(value)) throw new Error(rejected);
+  return {
+    id: readString(value, 'id'),
+    name: readString(value, 'name'),
+    summary: readString(value, 'summary'),
+    stockLine: readString(value, 'stockLine'),
+    productId: readNullableString(value, 'productId'),
+  };
+}
+
+function readMember(value: unknown): FamilyMember {
+  if (!isRecord(value)) throw new Error(rejected);
+  return {
+    id: readString(value, 'id'),
+    displayName: readString(value, 'displayName'),
+    relation: readRelation(value.relation),
+    ageYears: readNullableInteger(value, 'ageYears'),
+    birthday: readNullableString(value, 'birthday'),
+    conditions: readStrings(value, 'conditions'),
+    allergies: readStrings(value, 'allergies'),
+    mobile: readNullableString(value, 'mobile'),
+    consent: readBoolean(value, 'consent'),
+    medicineCount: readInteger(value, 'medicineCount'),
+    dosesTakenToday: readInteger(value, 'dosesTakenToday'),
+    dosesToday: readInteger(value, 'dosesToday'),
+  };
+}
+
+function readMedicine(value: Record<string, unknown>): Medicine {
+  const doseUnit = value.doseUnit;
+  const food = value.food;
+  if (!isUnit(doseUnit) || !isFood(food)) throw new Error(rejected);
+  return {
+    id: readString(value, 'id'),
+    memberId: readString(value, 'memberId'),
+    productId: readNullableString(value, 'productId'),
+    name: readString(value, 'name'),
+    doseAmount: readNumber(value, 'doseAmount'),
+    doseUnit,
+    food,
+    weekdays: readString(value, 'weekdays'),
+    startsOn: readString(value, 'startsOn'),
+    endsOn: readNullableString(value, 'endsOn'),
+    stockUnits: readNumber(value, 'stockUnits'),
+    unitsPerDose: readNumber(value, 'unitsPerDose'),
+    reminders: readBoolean(value, 'reminders'),
+    note: readNullableString(value, 'note'),
+    times: readStrings(value, 'times'),
+    supplyDays: readInteger(value, 'supplyDays'),
+  };
+}
+
+function readSummary(value: unknown): PrescriptionSummary {
+  if (!isRecord(value)) throw new Error(rejected);
+  return {
+    id: readString(value, 'id'),
+    source: readString(value, 'source'),
+    issuedOn: readString(value, 'issuedOn'),
+    open: readBoolean(value, 'open'),
+  };
+}
+
+function readLine(value: unknown): PrescriptionLine {
+  if (!isRecord(value)) throw new Error(rejected);
+  return {
+    id: readString(value, 'id'),
+    productId: readNullableString(value, 'productId'),
+    name: readString(value, 'name'),
+    doseLabel: readString(value, 'doseLabel'),
+    scheduled: readBoolean(value, 'scheduled'),
+    rx: readBoolean(value, 'rx'),
+  };
+}
+
+function readHit(value: unknown): CatalogHit {
+  if (!isRecord(value)) throw new Error(rejected);
+  const displayName = readNullableString(value, 'displayName');
+  const name = displayName !== null && displayName.length > 0 ? displayName : readString(value, 'name');
+  return { productId: readString(value, 'productId'), name };
+}
+
+function readRelation(value: unknown): Relation {
+  if (typeof value !== 'string' || !relations.has(value as Relation)) throw new Error(rejected);
+  return value as Relation;
+}
+
+function isSlot(value: unknown): value is DoseSlot {
+  return typeof value === 'string' && slots.has(value as DoseSlot);
+}
+
+function isStatus(value: unknown): value is DoseStatus {
+  return typeof value === 'string' && statuses.has(value as DoseStatus);
+}
+
+function isUnit(value: unknown): value is DoseUnit {
+  return typeof value === 'string' && units.has(value as DoseUnit);
+}
+
+function isFood(value: unknown): value is FoodTiming {
+  return typeof value === 'string' && foods.has(value as FoodTiming);
+}
+
+function readArray(record: Record<string, unknown>, key: string): unknown[] {
+  const value = record[key];
+  if (!Array.isArray(value)) throw new Error(rejected);
+  return value;
+}
+
+function readStrings(record: Record<string, unknown>, key: string): string[] {
+  return readArray(record, key).map((item) => {
+    if (typeof item !== 'string') throw new Error(rejected);
+    return item;
+  });
+}
+
+function readString(record: Record<string, unknown>, key: string): string {
+  const value = record[key];
+  if (typeof value !== 'string' || value.length === 0) throw new Error(rejected);
+  return value;
+}
+
+function readNullableString(record: Record<string, unknown>, key: string): string | null {
+  const value = record[key];
+  if (value === null) return null;
+  if (typeof value !== 'string') throw new Error(rejected);
+  return value;
+}
+
+function readInteger(record: Record<string, unknown>, key: string): number {
+  const value = readNumber(record, key);
+  if (!Number.isInteger(value)) throw new Error(rejected);
+  return value;
+}
+
+function readNullableInteger(record: Record<string, unknown>, key: string): number | null {
+  const value = record[key];
+  if (value === null) return null;
+  if (typeof value !== 'number' || !Number.isInteger(value)) throw new Error(rejected);
+  return value;
+}
+
+function readNumber(record: Record<string, unknown>, key: string): number {
+  const value = record[key];
+  if (typeof value !== 'number' || Number.isNaN(value)) throw new Error(rejected);
+  return value;
+}
+
+function readBoolean(record: Record<string, unknown>, key: string): boolean {
+  const value = record[key];
+  if (typeof value !== 'boolean') throw new Error(rejected);
+  return value;
+}

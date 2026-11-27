@@ -1,7 +1,7 @@
 import { fireEvent } from '@testing-library/react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { Pressable, Text } from 'react-native';
+import { Image, Pressable, Text } from 'react-native';
 
 import { addressFixture } from '../../../../../test/address-fixture';
 import { renderWithStore, signedInState } from '../../../../../test/render';
@@ -11,6 +11,8 @@ import { initialHomeState } from '../../store/home.slice';
 import type { RootState } from '../../../../store/root.reducer';
 import type { NearbyPharmacy } from '../../types/home';
 import {
+  allHoursTag,
+  allHoursTitle,
   arrivalLabel,
   clockLabel,
   closedLabel,
@@ -22,12 +24,15 @@ import {
   howDeliveryTitle,
   hoursLabel,
   licenceLine,
+  namedPlace,
+  nearestToYou,
+  openAllNight,
+  visitStore,
   noDeliveryFee,
   openNowLabel,
   pharmaciesAccent,
   pharmaciesEmpty,
   pharmaciesEmptyNote,
-  pharmaciesLead,
   pharmaciesNone,
   pharmaciesNoneNote,
   pharmacyFallback,
@@ -41,6 +46,8 @@ import {
   fastestOpenMinutes,
   matchesFilters,
   matchesQuery,
+  nearestAllHoursPharmacy,
+  nearestFreePharmacy,
   onlinePharmacies,
   openFilters,
   openStoreCount,
@@ -71,6 +78,9 @@ function pharmacy(overrides: Partial<NearbyPharmacy> = {}): NearbyPharmacy {
     closed: false,
     closesOn: '21:00',
     deliveryCharge: { amount: '0.00', distanceKm: 0.5 },
+    image: { url: 'https://cdn.example/apollo.png' },
+    banner: { url: 'https://cdn.example/apollo-banner.png' },
+    openAllHours: false,
     ...overrides,
   };
 }
@@ -85,7 +95,22 @@ const paid = pharmacy({
   licenceNumber: null,
   pharmacistName: ' ',
   closesOn: '13:30',
+  image: null,
   deliveryCharge: { amount: '20.00', distanceKm: 3.2 },
+});
+const night = pharmacy({
+  pharmacyId: 'pharmacy-6',
+  name: 'Night Care',
+  address: '4th Block',
+  city: 'Indiranagar',
+  distanceKm: 2,
+  image: null,
+  banner: null,
+  licenceNumber: null,
+  pharmacistName: null,
+  openAllHours: true,
+  closesOn: '23:59',
+  deliveryCharge: { amount: '20.00', distanceKm: 2 },
 });
 const shut = pharmacy({
   pharmacyId: 'pharmacy-3',
@@ -105,6 +130,7 @@ const blank = pharmacy({
   distanceKm: 4,
   licenceNumber: null,
   pharmacistName: null,
+  banner: null,
   deliveryCharge: { amount: '20.50', distanceKm: 4 },
 });
 const offline = pharmacy({ pharmacyId: 'pharmacy-5', acceptOnlineOrders: false, name: 'Hidden' });
@@ -203,6 +229,12 @@ describe('pharmacy list copy', () => {
     expect(openStoreCount([near, shut])).toBe(1);
     expect(fastestOpenMinutes([shut])).toBeNull();
     expect(fastestOpenMinutes([paid, near])).toBe(30);
+    expect(nearestFreePharmacy([])).toBeNull();
+    expect(nearestFreePharmacy([paid, near])?.pharmacyId).toBe(near.pharmacyId);
+    expect(nearestAllHoursPharmacy([near])).toBeNull();
+    expect(nearestAllHoursPharmacy([paid, night])?.pharmacyId).toBe(night.pharmacyId);
+    expect(namedPlace('Night Care', '')).toBe('Night Care');
+    expect(namedPlace('Night Care', 'Indiranagar')).toBe('Night Care · Indiranagar');
     expect(storeHoursTag(true, '21:00', evening)).toBe('closed');
     expect(storeHoursTag(false, null, evening)).toBeNull();
     expect(storeHoursTag(false, '9pm', evening)).toBeNull();
@@ -220,14 +252,25 @@ describe('pharmacy list copy', () => {
 
 describe('PharmaciesScreen', () => {
   it('lists open stores and filters them', () => {
-    const view = renderList(ready([paid, shut, blank, offline, near], 'ada@medmate.in'), evening);
+    const view = renderList(
+      ready([paid, shut, blank, offline, near, night], 'ada@medmate.in'),
+      evening,
+    );
     fireEvent.press(view.getByLabelText('Open list'));
 
     expect(view.getByRole('header')).toBeTruthy();
     expect(view.getByText(pharmaciesAccent)).toBeTruthy();
-    expect(view.getByText(storesDelivering(3, 15))).toBeTruthy();
+    expect(view.getByText(storesDelivering(4, 15))).toBeTruthy();
+    expect(view.getByText(nearestToYou)).toBeTruthy();
+    expect(view.getByText(openAllNight)).toBeTruthy();
+    expect(view.getByText(allHoursTitle)).toBeTruthy();
+    expect(view.getByText(visitStore)).toBeTruthy();
+    expect(view.getByText(namedPlace('Night Care', '4th Block'))).toBeTruthy();
+    expect(view.getByText(allHoursTag)).toBeTruthy();
+    expect(view.UNSAFE_getAllByType(Image).length).toBeGreaterThan(0);
+    expect(view.getAllByText('NC').length).toBeGreaterThan(0);
     expect(view.getAllByText(closesSoonLabel).length).toBeGreaterThan(0);
-    expect(view.getByText(openNowLabel(3))).toBeTruthy();
+    expect(view.getByText(openNowLabel(4))).toBeTruthy();
     expect(view.getByLabelText('Apollo')).toBeTruthy();
     expect(view.getByText(placeHours('12 MG Road', false, '21:00'))).toBeTruthy();
     expect(view.getByText('Lic. KA-1 · Pharmacist Asha Rao')).toBeTruthy();
@@ -247,7 +290,7 @@ describe('PharmaciesScreen', () => {
     expect(view.queryByText('Lic. KA-1 · Pharmacist Asha Rao')).toBeNull();
 
     fireEvent.changeText(view.getByLabelText(pharmacySearchLabel), '');
-    fireEvent.press(view.getByLabelText(openNowLabel(3)));
+    fireEvent.press(view.getByLabelText(openNowLabel(4)));
     expect(view.getByText(placeHours('1 Market', true, null))).toBeTruthy();
     expect(view.getByText(closedLabel)).toBeTruthy();
     expect(view.getByText('Pharmacist Meena Rao')).toBeTruthy();
@@ -265,6 +308,43 @@ describe('PharmaciesScreen', () => {
     fireEvent.changeText(view.getByLabelText(pharmacySearchLabel), 'nowhere');
     expect(view.getByText(pharmaciesNone)).toBeTruthy();
     expect(view.getByText(pharmaciesNoneNote)).toBeTruthy();
+  });
+
+  it('shows one highlight when only one kind of store matches', () => {
+    const freeOnly = renderList(
+      ready([pharmacy({ pharmacyId: 'free-blank', name: null, image: null })]),
+    );
+    fireEvent.press(freeOnly.getByLabelText('Open list'));
+    expect(freeOnly.getByText(nearestToYou)).toBeTruthy();
+    expect(freeOnly.queryByText(allHoursTitle)).toBeNull();
+
+    const hoursOnly = renderList(
+      ready([
+        {
+          ...night,
+          address: '',
+          city: 'Indiranagar',
+          banner: { url: 'https://cdn.example/hours.png' },
+        },
+      ]),
+    );
+    fireEvent.press(hoursOnly.getByLabelText('Open list'));
+    expect(hoursOnly.getByText(namedPlace('Night Care', 'Indiranagar'))).toBeTruthy();
+    expect(hoursOnly.queryByText(nearestToYou)).toBeNull();
+
+    const unnamedHours = renderList(
+      ready([
+        {
+          ...night,
+          name: null,
+          address: null,
+          city: null,
+          image: { url: 'https://cdn.example/night.png' },
+        },
+      ]),
+    );
+    fireEvent.press(unnamedHours.getByLabelText('Open list'));
+    expect(unnamedHours.getAllByText(pharmacyFallback).length).toBeGreaterThan(0);
   });
 
   it('shows an empty list when nothing is nearby', () => {

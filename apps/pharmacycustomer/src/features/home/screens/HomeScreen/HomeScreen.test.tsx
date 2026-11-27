@@ -58,6 +58,9 @@ const pharmacy: NearbyPharmacy = {
   closed: false,
   closesOn: '21:00',
   deliveryCharge: { amount: '0.00', distanceKm: 1.2 },
+  image: null,
+  banner: null,
+  openAllHours: false,
 };
 
 function withAddress(selected = true): RootState {

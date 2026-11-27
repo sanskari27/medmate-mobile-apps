@@ -6,6 +6,7 @@ import type {
   HomeCoupon,
   NearbyPharmacy,
   OpeningHour,
+  PharmacyImage,
   SectionImage,
   WalletSnapshot,
 } from '../types/home';
@@ -95,7 +96,16 @@ function readPharmacy(value: unknown): NearbyPharmacy {
     closed: readBoolean(value, 'closed'),
     closesOn: readClosesOn(value.closesOn),
     deliveryCharge: readDeliveryCharge(value.deliveryCharge),
+    image: readPharmacyImage(value.image),
+    banner: readPharmacyImage(value.banner),
+    openAllHours: readBoolean(value, 'openAllHours'),
   };
+}
+
+function readPharmacyImage(value: unknown): PharmacyImage | null {
+  if (value === null) return null;
+  if (!isRecord(value)) throw new Error(rejected);
+  return { url: readString(value, 'url') };
 }
 
 function readOpeningHours(value: unknown): OpeningHour[] {

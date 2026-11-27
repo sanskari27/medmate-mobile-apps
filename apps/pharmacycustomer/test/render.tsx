@@ -6,6 +6,9 @@ import { Provider } from 'react-redux';
 import type { AddressApi } from '../src/features/address/api/address.api';
 import { initialAddressState } from '../src/features/address/store/address.slice';
 import type { AuthApi } from '../src/features/auth/api/auth.api';
+import type { CareApi } from '../src/features/care/api/care.api';
+import { initialCareState } from '../src/features/care/store/care.slice';
+import type { DosageBoard, FamilyMember, Medicine, Prescription } from '../src/features/care/types/care';
 import type { HomeApi } from '../src/features/home/api/home.api';
 import { initialHomeState } from '../src/features/home/store/home.slice';
 import {
@@ -44,6 +47,89 @@ export function idleAddressApi(overrides: Partial<AddressApi> = {}): AddressApi 
   };
 }
 
+const careMember: FamilyMember = {
+  id: 'self',
+  displayName: 'Priya',
+  relation: 'self',
+  ageYears: 34,
+  birthday: null,
+  conditions: [],
+  allergies: [],
+  mobile: null,
+  consent: true,
+  medicineCount: 0,
+  dosesTakenToday: 0,
+  dosesToday: 0,
+};
+
+const careBoard: DosageBoard = {
+  date: '2026-11-30',
+  today: '2026-11-30',
+  memberId: null,
+  people: [{ id: 'self', name: 'Priya', relation: 'self' }],
+  progress: { taken: 0, total: 0, percent: 0, next: null },
+  week: [
+    {
+      date: '2026-11-30',
+      weekday: 'Mon',
+      day: 30,
+      complete: false,
+      today: true,
+      selected: true,
+      percent: 0,
+    },
+  ],
+  lowStock: null,
+  groups: [],
+  medicines: [],
+  prescriptionId: null,
+};
+
+const careMedicine: Medicine = {
+  id: 'med',
+  memberId: 'self',
+  productId: null,
+  name: 'Telma',
+  doseAmount: 1,
+  doseUnit: 'tablet',
+  food: 'after',
+  weekdays: '1111111',
+  startsOn: '2026-11-30',
+  endsOn: null,
+  stockUnits: 4,
+  unitsPerDose: 1,
+  reminders: true,
+  note: null,
+  times: ['08:00'],
+  supplyDays: 4,
+};
+
+const carePrescription: Prescription = {
+  id: 'rx',
+  source: 'MedMate doctor',
+  issuedOn: '2026-11-30',
+  lines: [],
+};
+
+export function idleCareApi(overrides: Partial<CareApi> = {}): CareApi {
+  return {
+    dosage: jest.fn(async () => careBoard),
+    markDose: jest.fn(async () => undefined),
+    family: jest.fn(async () => ({ today: '2026-11-30', members: [careMember] })),
+    createMember: jest.fn(async () => careMember),
+    updateMember: jest.fn(async () => careMember),
+    medicine: jest.fn(async () => careMedicine),
+    createMedicine: jest.fn(async () => careMedicine),
+    updateMedicine: jest.fn(async () => careMedicine),
+    prescriptions: jest.fn(async () => []),
+    prescription: jest.fn(async () => carePrescription),
+    schedule: jest.fn(async () => 1),
+    search: jest.fn(async () => []),
+    refill: jest.fn(async () => undefined),
+    ...overrides,
+  };
+}
+
 export function idleHomeApi(overrides: Partial<HomeApi> = {}): HomeApi {
   return {
     listSections: jest.fn(async () => []),
@@ -59,8 +145,9 @@ export function testExtra(
   sessionStore: SessionStore,
   addressApi: AddressApi = idleAddressApi(),
   homeApi: HomeApi = idleHomeApi(),
+  careApi: CareApi = idleCareApi(),
 ): AppExtra {
-  return { authApi, sessionStore, addressApi, homeApi };
+  return { authApi, sessionStore, addressApi, homeApi, careApi };
 }
 
 export function signedOutState(phone = ''): RootState {
@@ -68,6 +155,7 @@ export function signedOutState(phone = ''): RootState {
     auth: { ...initialAuthState, status: 'signedOut', phone },
     address: initialAddressState,
     home: initialHomeState,
+    care: initialCareState,
   };
 }
 
@@ -82,6 +170,7 @@ export function signedInState(phone = '9876543210'): RootState {
     },
     address: initialAddressState,
     home: initialHomeState,
+    care: initialCareState,
   };
 }
 
@@ -91,6 +180,7 @@ export function renderWithStore(
     authApi?: AuthApi;
     addressApi?: AddressApi;
     homeApi?: HomeApi;
+    careApi?: CareApi;
     sessionStore?: SessionStore;
     preloadedState?: RootState;
     renderOptions?: RenderOptions;
@@ -100,8 +190,9 @@ export function renderWithStore(
   const authApi = options?.authApi ?? idleAuthApi();
   const addressApi = options?.addressApi ?? idleAddressApi();
   const homeApi = options?.homeApi ?? idleHomeApi();
+  const careApi = options?.careApi ?? idleCareApi();
   const store = createAppStore(
-    testExtra(authApi, sessionStore, addressApi, homeApi),
+    testExtra(authApi, sessionStore, addressApi, homeApi, careApi),
     options?.preloadedState,
   );
   const view = render(
@@ -110,7 +201,7 @@ export function renderWithStore(
     </SafeAreaProvider>,
     options?.renderOptions,
   );
-  return { store, authApi, addressApi, homeApi, sessionStore, ...view };
+  return { store, authApi, addressApi, homeApi, careApi, sessionStore, ...view };
 }
 
 export function storeWrapper(store: AppStore) {

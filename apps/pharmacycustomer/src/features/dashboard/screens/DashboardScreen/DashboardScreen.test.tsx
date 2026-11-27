@@ -5,6 +5,7 @@ import { addressFixture } from '../../../../../test/address-fixture';
 import { idleHomeApi, renderWithStore, signedInState } from '../../../../../test/render';
 import { initialAddressState } from '../../../address/store/address.slice';
 import type { RootState } from '../../../../store/root.reducer';
+import { careBack, everyoneLabel } from '../../../care/utils/copy';
 import { cartTitle, chatTitle, dosageTitle, homeTab, pharmacySearchLabel, seeAllPharmacies } from '../../../home/utils/copy';
 import { DashboardScreen } from './DashboardScreen';
 
@@ -30,8 +31,9 @@ describe('DashboardScreen', () => {
     expect(view.getByLabelText(`${homeTab}, tab, 1 of 4`)).toBeTruthy();
     fireEvent.press(view.getByLabelText(`${cartTitle}, tab, 2 of 4`));
     await waitFor(() => expect(view.getAllByText(cartTitle)).toHaveLength(2));
-    fireEvent.press(view.getByLabelText(`${dosageTitle}, tab, 3 of 4`));
-    await waitFor(() => expect(view.getAllByText(dosageTitle)).toHaveLength(2));
+    fireEvent.press(view.getByLabelText(dosageTitle));
+    expect(await view.findByText(everyoneLabel)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(careBack));
     fireEvent.press(view.getByLabelText(`${chatTitle}, tab, 4 of 4`));
     await waitFor(() => expect(view.getAllByText(chatTitle)).toHaveLength(2));
     fireEvent.press(view.getByLabelText(`${homeTab}, tab, 1 of 4`));

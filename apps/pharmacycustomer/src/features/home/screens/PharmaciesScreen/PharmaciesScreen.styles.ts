@@ -12,28 +12,29 @@ import {
 } from '@medmate/theme';
 
 const searchHeight = spacing.giant + spacing.sm;
+const highlightWidth = spacing.huge * 8 + spacing.sm;
+const highlightHeight = spacing.huge * 3 + spacing.md;
+const photoSize = spacing.giant + spacing.huge;
 
 export const pharmaciesScreenStyles = StyleSheet.create({
   root: { flex: 1, backgroundColor: semantic.page },
   content: { flexGrow: 1, paddingBottom: spacing.xxl },
   header: {
-    gap: spacing.sm,
+    gap: spacing.md,
     paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.md,
-    backgroundColor: semantic.surface,
-    borderBottomWidth: hairline,
-    borderBottomColor: semantic.border,
+    paddingBottom: spacing.xl,
+    borderBottomLeftRadius: spacing.xxxl,
+    borderBottomRightRadius: spacing.xxxl,
   },
   search: {
     minHeight: searchHeight,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    marginTop: spacing.xs,
     paddingLeft: spacing.lg,
     paddingRight: spacing.sm,
     borderRadius: radii.pill,
-    backgroundColor: semantic.surfaceSunken,
+    backgroundColor: semantic.surface,
   },
   searchInput: {
     flex: 1,
@@ -65,13 +66,82 @@ export const pharmaciesScreenStyles = StyleSheet.create({
     borderColor: neutral.line2,
     backgroundColor: semantic.surface,
   },
+  highlights: { gap: spacing.md, alignSelf: 'stretch' },
+  highlight: {
+    width: highlightWidth,
+    height: highlightHeight,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    overflow: 'hidden',
+    padding: spacing.lg,
+    borderRadius: radii.xxxl,
+  },
+  highlightFree: { backgroundColor: brand.forest },
+  nightCard: {
+    width: highlightWidth,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    overflow: 'hidden',
+    padding: spacing.lg,
+    borderRadius: radii.xxxl,
+    backgroundColor: gold[50],
+  },
+  visit: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xxs,
+    marginTop: spacing.xs,
+  },
+  highlightCopy: { flex: 1, gap: spacing.xs },
   card: {
-    gap: spacing.xs,
-    padding: spacing.md,
+    overflow: 'hidden',
     borderWidth: hairline,
     borderColor: mint[200],
     borderRadius: radii.xxxl,
     backgroundColor: semantic.surface,
+  },
+  cover: {
+    height: spacing.giant * 3,
+    justifyContent: 'flex-end',
+  },
+  coverFill: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  coverMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    alignSelf: 'stretch',
+    padding: spacing.md,
+  },
+  photo: {
+    width: photoSize,
+    height: photoSize,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: hairline,
+    borderColor: mint[200],
+    borderRadius: radii.xxl,
+    backgroundColor: semantic.surface,
+  },
+  cardBody: {
+    gap: spacing.xs,
+    padding: spacing.md,
+  },
+  allHours: {
+    borderRadius: radii.xs,
+    paddingVertical: spacing.xxs,
+    paddingHorizontal: spacing.sm,
+    backgroundColor: mint[100],
   },
   badges: {
     flexDirection: 'row',

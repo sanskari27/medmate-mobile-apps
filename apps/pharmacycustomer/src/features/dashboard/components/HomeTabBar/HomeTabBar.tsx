@@ -1,14 +1,32 @@
-import { Text } from '@medmate/base-components';
+import { Icon, Text } from '@medmate/base-components';
 import { brand, semantic, spacing } from '@medmate/theme';
 import type { BottomTabBarProps, BottomTabNavigationOptions } from '@react-navigation/bottom-tabs';
 import { CommonActions } from '@react-navigation/native';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { dosageTitle } from '../../../home/utils/copy';
 import { homeTabBarStyles as styles } from './HomeTabBar.styles';
 
 const accentRoute = 'Chat';
 const tabIconSize = 20;
+
+export const tabControlCount = 4;
+
+export function controlPlace(name: string): number {
+  if (name === 'Home') return 1;
+  if (name === 'Cart') return 2;
+  if (name === 'Chat') return 4;
+  return 3;
+}
+
+export function openDosage(navigation: {
+  getParent: () => { dispatch: (action: unknown) => void } | undefined;
+}): void {
+  const parent = navigation.getParent();
+  if (!parent) return;
+  parent.dispatch(CommonActions.navigate({ name: 'Dosage' }));
+}
 
 export function tabTitle(title: string | undefined, name: string): string {
   if (title === undefined) return name;
@@ -61,15 +79,13 @@ function openTab(
 
 type TabControlProps = {
   route: TabRoute;
-  index: number;
-  count: number;
   focused: boolean;
   accent: boolean;
   options: BottomTabNavigationOptions;
   onPress: () => void;
 };
 
-function TabControl({ route, index, count, focused, accent, options, onPress }: TabControlProps) {
+function TabControl({ route, focused, accent, options, onPress }: TabControlProps) {
   const label = tabTitle(options.title, route.name);
   const color = tabInk(accent, focused);
   const icon = renderTabIcon(options.tabBarIcon, focused, tabIconInk(accent, focused));
@@ -83,7 +99,7 @@ function TabControl({ route, index, count, focused, accent, options, onPress }: 
     return (
       <Pressable
         accessibilityRole="tab"
-        accessibilityLabel={`${label}, tab, ${index + 1} of ${count}`}
+        accessibilityLabel={`${label}, tab, ${controlPlace(route.name)} of ${tabControlCount}`}
         accessibilityState={{ selected: focused }}
         onPress={onPress}
         style={styles.chat}
@@ -97,7 +113,7 @@ function TabControl({ route, index, count, focused, accent, options, onPress }: 
   return (
     <Pressable
       accessibilityRole="tab"
-      accessibilityLabel={`${label}, tab, ${index + 1} of ${count}`}
+      accessibilityLabel={`${label}, tab, ${controlPlace(route.name)} of ${tabControlCount}`}
       accessibilityState={{ selected: focused }}
       onPress={onPress}
       style={styles.slot}
@@ -111,8 +127,6 @@ function TabControl({ route, index, count, focused, accent, options, onPress }: 
 }
 
 export function HomeTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
-  const count = state.routes.length;
-
   return (
     <View style={[styles.bar, { paddingBottom: spacing.xxl }]}>
       <View style={styles.pill}>
@@ -124,8 +138,6 @@ export function HomeTabBar({ state, descriptors, navigation }: BottomTabBarProps
             <TabControl
               key={route.key}
               route={route}
-              index={index}
-              count={count}
               focused={focused}
               accent={false}
               options={options}
@@ -133,6 +145,19 @@ export function HomeTabBar({ state, descriptors, navigation }: BottomTabBarProps
             />
           );
         })}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={dosageTitle}
+          onPress={() => openDosage(navigation)}
+          style={styles.slot}
+        >
+          <View style={styles.face}>
+            <Icon name="pill" size={tabIconSize} color={semantic.text} />
+            <Text variant="serviceTabLabel" color={semantic.text} numberOfLines={1}>
+              {dosageTitle}
+            </Text>
+          </View>
+        </Pressable>
       </View>
       {state.routes.map((route, index) => {
         if (route.name !== accentRoute) return null;
@@ -142,8 +167,6 @@ export function HomeTabBar({ state, descriptors, navigation }: BottomTabBarProps
           <TabControl
             key={route.key}
             route={route}
-            index={index}
-            count={count}
             focused={focused}
             accent
             options={options}

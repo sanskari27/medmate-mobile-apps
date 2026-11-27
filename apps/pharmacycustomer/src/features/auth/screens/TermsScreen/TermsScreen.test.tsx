@@ -2,6 +2,7 @@ import { fireEvent, waitFor } from '@testing-library/react-native';
 
 import { renderWithStore, signedInState } from '../../../../../test/render';
 import { initialAddressState } from '../../../address/store/address.slice';
+import { initialCareState } from '../../../care/store/care.slice';
 import { initialHomeState } from '../../../home/store/home.slice';
 import { initialAuthState } from '../../store/auth.slice';
 import { sessionFixture } from '../../../../../test/session-fixture';
@@ -28,6 +29,7 @@ function pendingTerms() {
     },
     address: initialAddressState,
     home: initialHomeState,
+    care: initialCareState,
   };
 }
 
@@ -78,6 +80,7 @@ describe('TermsScreen', () => {
         },
         address: initialAddressState,
         home: initialHomeState,
+        care: initialCareState,
       },
     });
     expect(view.queryByText(/Signed in as/)).toBeNull();

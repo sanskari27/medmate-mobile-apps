@@ -6,6 +6,7 @@ import type { Session } from '../../../types/session';
 import { OTP_LENGTH } from '../../../constants/auth';
 import { isIndianMobile, nationalDigits, toE164 } from '../../../utils/phone';
 import type { AddressApi } from '../../address/api/address.api';
+import type { CareApi } from '../../care/api/care.api';
 import type { HomeApi } from '../../home/api/home.api';
 import type { AuthApi } from '../api/auth.api';
 import { pinModeMessage } from '../utils/copy';
@@ -15,6 +16,7 @@ export type AppExtra = {
   authApi: AuthApi;
   addressApi: AddressApi;
   homeApi: HomeApi;
+  careApi: CareApi;
   sessionStore: SessionStore;
 };
 

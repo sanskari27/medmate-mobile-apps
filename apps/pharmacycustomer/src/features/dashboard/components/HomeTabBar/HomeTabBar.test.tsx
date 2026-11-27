@@ -1,7 +1,9 @@
 import type { BottomTabNavigationOptions } from '@react-navigation/bottom-tabs';
 import { brand, semantic } from '@medmate/theme';
 
-import { renderTabIcon, tabIconInk, tabInk, tabTitle } from './HomeTabBar';
+import { CommonActions } from '@react-navigation/native';
+
+import { controlPlace, openDosage, renderTabIcon, tabIconInk, tabInk, tabTitle } from './HomeTabBar';
 
 describe('HomeTabBar', () => {
   it('uses the route name when a tab has no title', () => {
@@ -28,5 +30,19 @@ describe('HomeTabBar', () => {
     >(() => null);
     expect(renderTabIcon(icon, false, semantic.text)).toBeNull();
     expect(icon).toHaveBeenCalledWith({ focused: false, color: semantic.text, size: 20 });
+  });
+
+  it('keeps Dosage as the third spoken place without making it a tab', () => {
+    expect(controlPlace('Home')).toBe(1);
+    expect(controlPlace('Cart')).toBe(2);
+    expect(controlPlace('Chat')).toBe(4);
+    expect(controlPlace('Dosage')).toBe(3);
+  });
+
+  it('pushes Dosage on the parent stack', () => {
+    const dispatch = jest.fn();
+    openDosage({ getParent: () => undefined });
+    openDosage({ getParent: () => ({ dispatch }) });
+    expect(dispatch).toHaveBeenCalledWith(CommonActions.navigate({ name: 'Dosage' }));
   });
 });

@@ -78,6 +78,11 @@ export function arrivalLabel(distanceKm: number): string {
 export const noDeliveryFee = 'No delivery fee';
 export const closedLabel = 'Closed';
 export const closesSoonLabel = 'Closes soon';
+export const nearestToYou = 'Nearest to you';
+export const openAllNight = 'Open all night';
+export const allHoursTitle = '24×7 pharmacy';
+export const visitStore = 'Visit store';
+export const allHoursTag = '24×7';
 export const pharmacySearchLabel = 'Search pharmacy, area or speciality';
 export const under20Label = 'Under 20 min';
 export const within1Label = 'Within 1 km';
@@ -130,6 +135,11 @@ export function licenceLine(licence: string | null, pharmacist: string | null): 
   if (pharmacistText.length > 0) parts.push(`Pharmacist ${pharmacistText}`);
   if (parts.length === 0) return null;
   return parts.join(' · ');
+}
+
+export function namedPlace(name: string, place: string): string {
+  if (place.length === 0) return name;
+  return `${name} · ${place}`;
 }
 
 export function storesDelivering(count: number, fastestMinutes: number | null): string {

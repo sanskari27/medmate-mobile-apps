@@ -58,6 +58,10 @@ export type DeliveryCharge = {
   distanceKm: number;
 };
 
+export type PharmacyImage = {
+  url: string;
+};
+
 export type NearbyPharmacy = {
   pharmacyId: string;
   name: string | null;
@@ -75,4 +79,7 @@ export type NearbyPharmacy = {
   closed: boolean;
   closesOn: string | null;
   deliveryCharge: DeliveryCharge;
+  image: PharmacyImage | null;
+  banner: PharmacyImage | null;
+  openAllHours: boolean;
 };
