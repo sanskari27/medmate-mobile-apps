@@ -1,9 +1,10 @@
 import { Pressable, ScrollView, View } from 'react-native';
 import { Icon, Text } from '@medmate/base-components';
-import { brand, semantic } from '@medmate/theme';
+import { brand, gold, semantic } from '@medmate/theme';
 
 import { pharmacyInitials, pharmacyTitle, type NearbyPharmacy } from '../../types/home';
 import {
+  deliveryFeeLabel,
   deliveryTimeLabel,
   distanceLabel,
   fastestLabel,
@@ -17,9 +18,10 @@ import { pharmacyRailStyles as styles } from './PharmacyRail.styles';
 
 export type PharmacyRailProps = {
   pharmacies: NearbyPharmacy[];
+  onSeeAll: () => void;
 };
 
-export function PharmacyRail({ pharmacies }: PharmacyRailProps) {
+export function PharmacyRail({ pharmacies, onSeeAll }: PharmacyRailProps) {
   const online = pharmacies
     .filter((pharmacy) => pharmacy.acceptOnlineOrders)
     .slice()
@@ -38,6 +40,7 @@ export function PharmacyRail({ pharmacies }: PharmacyRailProps) {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={seeAllPharmacies}
+          onPress={onSeeAll}
           style={styles.seeAll}
         >
           <Text variant="captionStrong" color={semantic.action}>
@@ -94,6 +97,13 @@ export function PharmacyRail({ pharmacies }: PharmacyRailProps) {
                       {`· ${fastestLabel}`}
                     </Text>
                   ) : null}
+                </View>
+                <View style={styles.divider} />
+                <View style={styles.fee}>
+                  <Icon name="tag" size={14} color={gold.ink} />
+                  <Text variant="resultSub" color={gold.ink}>
+                    {deliveryFeeLabel(pharmacy.deliveryCharge.amount)}
+                  </Text>
                 </View>
               </Pressable>
             );

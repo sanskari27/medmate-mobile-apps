@@ -3,6 +3,7 @@ import { fireEvent } from '@testing-library/react-native';
 import { renderWithStore } from '../../../../../test/render';
 import { pharmacyInitials, type NearbyPharmacy } from '../../types/home';
 import {
+  deliveryFeeLabel,
   deliveryMinutes,
   deliveryTimeLabel,
   distanceLabel,
@@ -26,6 +27,12 @@ const apollo: NearbyPharmacy = {
   longitude: 77.59,
   distanceKm: 1.2,
   acceptOnlineOrders: true,
+  licenceNumber: 'KA-BLR-20B-12345',
+  pharmacistName: 'Asha Rao',
+  openingHours: [],
+  closed: false,
+  closesOn: '21:00',
+  deliveryCharge: { amount: '0.00', distanceKm: 1.2 },
 };
 
 const unnamed: NearbyPharmacy = {
@@ -40,13 +47,15 @@ const unnamed: NearbyPharmacy = {
 
 describe('PharmacyRail', () => {
   it('shows an empty line when no pharmacy accepts online orders', () => {
-    const view = renderWithStore(<PharmacyRail pharmacies={[]} />);
+    const onSeeAll = jest.fn();
+    const view = renderWithStore(<PharmacyRail pharmacies={[]} onSeeAll={onSeeAll} />);
     expect(view.getByText(pharmaciesTitle)).toBeTruthy();
     expect(view.getByText(pharmaciesAccent)).toBeTruthy();
     expect(view.getByText(pharmaciesEmpty)).toBeTruthy();
     fireEvent.press(view.getByLabelText(seeAllPharmacies));
+    expect(onSeeAll).toHaveBeenCalledTimes(1);
 
-    const hidden = renderWithStore(<PharmacyRail pharmacies={[unnamed]} />);
+    const hidden = renderWithStore(<PharmacyRail pharmacies={[unnamed]} onSeeAll={onSeeAll} />);
     expect(hidden.getByText(pharmaciesEmpty)).toBeTruthy();
     expect(hidden.queryByLabelText(pharmacyFallback)).toBeNull();
   });
@@ -75,6 +84,7 @@ describe('PharmacyRail', () => {
       address: '',
       city: 'Koramangala',
       distanceKm: 3.2,
+      deliveryCharge: { amount: '20.00', distanceKm: 3.2 },
     };
     const tied: NearbyPharmacy = {
       ...apollo,
@@ -85,7 +95,10 @@ describe('PharmacyRail', () => {
       distanceKm: 0.8,
     };
     const view = renderWithStore(
-      <PharmacyRail pharmacies={[unnamed, apollo, nearer, blank, missingName, tied]} />,
+      <PharmacyRail
+        pharmacies={[unnamed, apollo, nearer, blank, missingName, tied]}
+        onSeeAll={() => undefined}
+      />,
     );
 
     fireEvent.press(view.getByLabelText('HealthFirst Chemist'));
@@ -107,6 +120,8 @@ describe('PharmacyRail', () => {
     expect(view.getByText(deliveryTimeLabel(2.1))).toBeTruthy();
     expect(view.getByText(deliveryTimeLabel(3.2))).toBeTruthy();
     expect(view.getAllByText(`· ${fastestLabel}`)).toHaveLength(1);
+    expect(view.getAllByText(deliveryFeeLabel('0.00')).length).toBeGreaterThan(0);
+    expect(view.getByText(deliveryFeeLabel('20.00'))).toBeTruthy();
     expect(view.queryByText('Accepts online orders')).toBeNull();
     expect(view.queryByText('In-store only')).toBeNull();
   });

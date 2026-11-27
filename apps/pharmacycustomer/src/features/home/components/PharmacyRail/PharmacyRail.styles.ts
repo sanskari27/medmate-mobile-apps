@@ -70,4 +70,15 @@ export const pharmacyRailStyles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     backgroundColor: mint[100],
   },
+  divider: {
+    alignSelf: 'stretch',
+    borderTopWidth: hairline,
+    borderStyle: 'dashed',
+    borderColor: mint[200],
+  },
+  fee: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
 });

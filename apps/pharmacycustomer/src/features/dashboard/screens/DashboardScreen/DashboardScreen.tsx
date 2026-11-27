@@ -1,11 +1,14 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { useNavigation } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Icon } from '@medmate/base-components';
 import { semantic } from '@medmate/theme';
 
 import { CartScreen } from '../../../home/screens/CartScreen/CartScreen';
 import { ChatScreen } from '../../../home/screens/ChatScreen/ChatScreen';
 import { DosageScreen } from '../../../home/screens/DosageScreen/DosageScreen';
-import { HomeScreen } from '../../../home/screens/HomeScreen/HomeScreen';
+import { HomeScreen, openPharmacies } from '../../../home/screens/HomeScreen/HomeScreen';
+import { PharmaciesScreen } from '../../../home/screens/PharmaciesScreen/PharmaciesScreen';
 import { cartTitle, chatTitle, dosageTitle, homeTab } from '../../../home/utils/copy';
 import { HomeTabBar } from '../../components/HomeTabBar';
 
@@ -16,9 +19,35 @@ export type HomeTabParamList = {
   Chat: undefined;
 };
 
+export type DashboardStackParamList = {
+  Tabs: undefined;
+  Pharmacies: undefined;
+};
+
 const Tab = createBottomTabNavigator<HomeTabParamList>();
+const Stack = createNativeStackNavigator<DashboardStackParamList>();
 
 export function DashboardScreen() {
+  return (
+    <Stack.Navigator
+      screenOptions={{
+        headerShown: false,
+        animation: 'slide_from_right',
+        contentStyle: { backgroundColor: semantic.page },
+      }}
+    >
+      <Stack.Screen name="Tabs" component={HomeTabs} />
+      <Stack.Screen name="Pharmacies" component={PharmaciesScreen} />
+    </Stack.Navigator>
+  );
+}
+
+function HomeRoute() {
+  const navigation = useNavigation();
+  return <HomeScreen onSeeAll={() => openPharmacies(navigation)} />;
+}
+
+function HomeTabs() {
   return (
     <Tab.Navigator
       tabBar={HomeTabBar}
@@ -29,7 +58,7 @@ export function DashboardScreen() {
     >
       <Tab.Screen
         name="Home"
-        component={HomeScreen}
+        component={HomeRoute}
         options={{
           title: homeTab,
           tabBarIcon: ({ color, size }) => <Icon name="home" color={color} size={size} />,

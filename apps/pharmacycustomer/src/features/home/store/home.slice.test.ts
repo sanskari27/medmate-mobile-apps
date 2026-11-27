@@ -38,6 +38,12 @@ const pharmacy: NearbyPharmacy = {
   longitude: 77.59,
   distanceKm: 1.2,
   acceptOnlineOrders: true,
+  licenceNumber: 'KA-BLR-20B-12345',
+  pharmacistName: 'Asha Rao',
+  openingHours: [],
+  closed: false,
+  closesOn: '21:00',
+  deliveryCharge: { amount: '0.00', distanceKm: 1.2 },
 };
 
 function readyAddress() {

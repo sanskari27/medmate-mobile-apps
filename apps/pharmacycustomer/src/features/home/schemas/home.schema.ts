@@ -2,8 +2,10 @@ import { isRecord } from '../../../utils/record';
 import type {
   AppSection,
   CouponBanner,
+  DeliveryCharge,
   HomeCoupon,
   NearbyPharmacy,
+  OpeningHour,
   SectionImage,
   WalletSnapshot,
 } from '../types/home';
@@ -87,6 +89,41 @@ function readPharmacy(value: unknown): NearbyPharmacy {
     longitude: readNumber(value, 'longitude'),
     distanceKm: readNumber(value, 'distanceKm'),
     acceptOnlineOrders: readBoolean(value, 'acceptOnlineOrders'),
+    licenceNumber: readOptionalString(value, 'licenceNumber'),
+    pharmacistName: readOptionalString(value, 'pharmacistName'),
+    openingHours: readOpeningHours(value.openingHours),
+    closed: readBoolean(value, 'closed'),
+    closesOn: readClosesOn(value.closesOn),
+    deliveryCharge: readDeliveryCharge(value.deliveryCharge),
+  };
+}
+
+function readOpeningHours(value: unknown): OpeningHour[] {
+  if (!Array.isArray(value)) throw new Error(rejected);
+  return value.map(readOpeningHour);
+}
+
+function readOpeningHour(value: unknown): OpeningHour {
+  if (!isRecord(value)) throw new Error(rejected);
+  return {
+    day: readString(value, 'day'),
+    closed: readBoolean(value, 'closed'),
+    opensAt: readOptionalString(value, 'opensAt'),
+    closesAt: readOptionalString(value, 'closesAt'),
+  };
+}
+
+function readClosesOn(value: unknown): string | null {
+  if (value === null) return null;
+  if (typeof value !== 'string' || !/^\d{2}:\d{2}$/.test(value)) throw new Error(rejected);
+  return value;
+}
+
+function readDeliveryCharge(value: unknown): DeliveryCharge {
+  if (!isRecord(value)) throw new Error(rejected);
+  return {
+    amount: readString(value, 'amount'),
+    distanceKm: readNumber(value, 'distanceKm'),
   };
 }
 

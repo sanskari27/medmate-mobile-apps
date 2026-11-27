@@ -24,6 +24,12 @@ function pharmacy(overrides: Record<string, unknown> = {}): Record<string, unkno
     longitude: 77.59,
     distanceKm: 1.2,
     acceptOnlineOrders: true,
+    licenceNumber: 'KA-BLR-20B-12345',
+    pharmacistName: 'Asha Rao',
+    openingHours: [{ day: 'monday', closed: false, opensAt: '09:00', closesAt: '21:00' }],
+    closed: false,
+    closesOn: '21:00',
+    deliveryCharge: { amount: '0.00', distanceKm: 1.2 },
     ...overrides,
   };
 }
@@ -61,6 +67,12 @@ describe('home schema', () => {
             longitude: 0,
             distanceKm: 0,
             acceptOnlineOrders: false,
+            licenceNumber: null,
+            pharmacistName: null,
+            openingHours: [{ day: 'sunday', closed: true, opensAt: null, closesAt: null }],
+            closed: true,
+            closesOn: null,
+            deliveryCharge: { amount: '20.00', distanceKm: 0 },
           }),
         ],
       }),
@@ -70,6 +82,10 @@ describe('home schema', () => {
         name: 'Apollo',
         distanceKm: 1.2,
         acceptOnlineOrders: true,
+        licenceNumber: 'KA-BLR-20B-12345',
+        pharmacistName: 'Asha Rao',
+        closesOn: '21:00',
+        deliveryCharge: { amount: '0.00', distanceKm: 1.2 },
       }),
       expect.objectContaining({
         pharmacyId: 'pharmacy-2',
@@ -78,6 +94,12 @@ describe('home schema', () => {
         city: null,
         distanceKm: 0,
         acceptOnlineOrders: false,
+        licenceNumber: null,
+        pharmacistName: null,
+        openingHours: [{ day: 'sunday', closed: true, opensAt: null, closesAt: null }],
+        closed: true,
+        closesOn: null,
+        deliveryCharge: { amount: '20.00', distanceKm: 0 },
       }),
     ]);
   });
@@ -117,6 +139,76 @@ describe('home schema', () => {
     ).toThrow(rejected);
     expect(() =>
       parseNearbyPharmacies({ pharmacies: [pharmacy({ acceptOnlineOrders: 'yes' })] }),
+    ).toThrow(rejected);
+    expect(() => parseNearbyPharmacies({ pharmacies: [pharmacy({ licenceNumber: 1 })] })).toThrow(
+      rejected,
+    );
+    expect(() =>
+      parseNearbyPharmacies({ pharmacies: [pharmacy({ pharmacistName: 1 })] }),
+    ).toThrow(rejected);
+    expect(() => parseNearbyPharmacies({ pharmacies: [pharmacy({ openingHours: null })] })).toThrow(
+      rejected,
+    );
+    expect(() =>
+      parseNearbyPharmacies({ pharmacies: [pharmacy({ openingHours: [null] })] }),
+    ).toThrow(rejected);
+    expect(() =>
+      parseNearbyPharmacies({
+        pharmacies: [
+          pharmacy({
+            openingHours: [{ day: '', closed: false, opensAt: '09:00', closesAt: '21:00' }],
+          }),
+        ],
+      }),
+    ).toThrow(rejected);
+    expect(() =>
+      parseNearbyPharmacies({
+        pharmacies: [
+          pharmacy({
+            openingHours: [{ day: 'monday', closed: 'no', opensAt: null, closesAt: null }],
+          }),
+        ],
+      }),
+    ).toThrow(rejected);
+    expect(() =>
+      parseNearbyPharmacies({
+        pharmacies: [
+          pharmacy({
+            openingHours: [{ day: 'monday', closed: false, opensAt: 9, closesAt: '21:00' }],
+          }),
+        ],
+      }),
+    ).toThrow(rejected);
+    expect(() =>
+      parseNearbyPharmacies({
+        pharmacies: [
+          pharmacy({
+            openingHours: [{ day: 'monday', closed: false, opensAt: '09:00', closesAt: 9 }],
+          }),
+        ],
+      }),
+    ).toThrow(rejected);
+    expect(() => parseNearbyPharmacies({ pharmacies: [pharmacy({ closed: 'no' })] })).toThrow(
+      rejected,
+    );
+    expect(() => parseNearbyPharmacies({ pharmacies: [pharmacy({ closesOn: '9pm' })] })).toThrow(
+      rejected,
+    );
+    expect(() => parseNearbyPharmacies({ pharmacies: [pharmacy({ closesOn: 21 })] })).toThrow(
+      rejected,
+    );
+    expect(() => parseNearbyPharmacies({ pharmacies: [pharmacy({ deliveryCharge: null })] })).toThrow(
+      rejected,
+    );
+    expect(() =>
+      parseNearbyPharmacies({
+        pharmacies: [pharmacy({ deliveryCharge: { amount: '', distanceKm: 1 } })],
+      }),
+    ).toThrow(rejected);
+    expect(() =>
+      parseNearbyPharmacies({
+        pharmacies: [pharmacy({ deliveryCharge: { amount: '0.00', distanceKm: Number.NaN } })],
+      }),
     ).toThrow(rejected);
 
     expect(

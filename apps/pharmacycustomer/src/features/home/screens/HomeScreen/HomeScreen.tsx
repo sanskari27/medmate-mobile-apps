@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { ScrollView, View } from 'react-native';
+import { CommonActions } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { Button, Spinner, Text } from '@medmate/base-components';
 
@@ -43,7 +44,19 @@ export function failureCopy(error: string | null): string {
   return error ?? homeFailed;
 }
 
-export function HomeScreen() {
+export function openPharmacies(navigation: {
+  getParent(): { dispatch(action: unknown): void } | undefined;
+}): void {
+  const parent = navigation.getParent();
+  if (parent === undefined) return;
+  parent.dispatch(CommonActions.navigate('Pharmacies'));
+}
+
+export type HomeScreenProps = {
+  onSeeAll?: () => void;
+};
+
+export function HomeScreen({ onSeeAll = () => undefined }: HomeScreenProps) {
   const dispatch = useAppDispatch();
   const session = useAppSelector((state) => state.auth.session);
   const selected = useAppSelector(selectSelectedAddress);
@@ -102,7 +115,7 @@ export function HomeScreen() {
           {phase === 'ready' ? (
             <View>
               <CategoryGrid sections={sections} />
-              <PharmacyRail pharmacies={pharmacies} />
+              <PharmacyRail pharmacies={pharmacies} onSeeAll={onSeeAll} />
             </View>
           ) : null}
         </View>

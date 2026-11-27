@@ -5,7 +5,7 @@ import { addressFixture } from '../../../../../test/address-fixture';
 import { idleHomeApi, renderWithStore, signedInState } from '../../../../../test/render';
 import { initialAddressState } from '../../../address/store/address.slice';
 import type { RootState } from '../../../../store/root.reducer';
-import { cartTitle, chatTitle, dosageTitle, homeTab } from '../../../home/utils/copy';
+import { cartTitle, chatTitle, dosageTitle, homeTab, pharmacySearchLabel, seeAllPharmacies } from '../../../home/utils/copy';
 import { DashboardScreen } from './DashboardScreen';
 
 function atHome(): RootState {
@@ -38,5 +38,7 @@ describe('DashboardScreen', () => {
     expect(view.getByLabelText(`${homeTab}, tab, 1 of 4`)).toHaveProp('accessibilityState', {
       selected: true,
     });
+    fireEvent.press(await view.findByLabelText(seeAllPharmacies));
+    expect(await view.findByLabelText(pharmacySearchLabel)).toBeTruthy();
   });
 });

@@ -46,6 +46,18 @@ export type HomeCoupon = {
   banner: CouponBanner;
 };
 
+export type OpeningHour = {
+  day: string;
+  closed: boolean;
+  opensAt: string | null;
+  closesAt: string | null;
+};
+
+export type DeliveryCharge = {
+  amount: string;
+  distanceKm: number;
+};
+
 export type NearbyPharmacy = {
   pharmacyId: string;
   name: string | null;
@@ -57,4 +69,10 @@ export type NearbyPharmacy = {
   longitude: number;
   distanceKm: number;
   acceptOnlineOrders: boolean;
+  licenceNumber: string | null;
+  pharmacistName: string | null;
+  openingHours: OpeningHour[];
+  closed: boolean;
+  closesOn: string | null;
+  deliveryCharge: DeliveryCharge;
 };

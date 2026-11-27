@@ -17,6 +17,7 @@ import {
   pharmaciesEmpty,
   pharmaciesTitle,
   profileLabel,
+  seeAllPharmacies,
   placeSummary,
   profileMark,
   rupee,
@@ -24,7 +25,7 @@ import {
   sourceTitle,
   tryAgain,
 } from '../../utils/copy';
-import { failureCopy, headerEmail, homeBody, HomeScreen } from './HomeScreen';
+import { failureCopy, headerEmail, homeBody, HomeScreen, openPharmacies } from './HomeScreen';
 
 const section: AppSection = {
   id: 'section-1',
@@ -51,6 +52,12 @@ const pharmacy: NearbyPharmacy = {
   longitude: 77.59,
   distanceKm: 1.2,
   acceptOnlineOrders: true,
+  licenceNumber: 'KA-BLR-20B-12345',
+  pharmacistName: 'Asha Rao',
+  openingHours: [],
+  closed: false,
+  closesOn: '21:00',
+  deliveryCharge: { amount: '0.00', distanceKm: 1.2 },
 };
 
 function withAddress(selected = true): RootState {
@@ -84,6 +91,10 @@ describe('HomeScreen', () => {
     expect(headerEmail(named)).toBeNull();
     named.account.email = 'ada@medmate.in';
     expect(headerEmail(named)).toBe('ada@medmate.in');
+    const dispatch = jest.fn();
+    openPharmacies({ getParent: () => undefined });
+    openPharmacies({ getParent: () => ({ dispatch }) });
+    expect(dispatch).toHaveBeenCalledTimes(1);
   });
 
   it('shows the header and opens the address picker before a delivery address is chosen', async () => {
@@ -155,6 +166,7 @@ describe('HomeScreen', () => {
     expect(await view.findByText(pharmaciesTitle)).toBeTruthy();
     expect(view.getByText(pharmaciesAccent)).toBeTruthy();
     expect(view.getByText(pharmaciesEmpty)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(seeAllPharmacies));
     expect(view.queryByLabelText('Pain')).toBeNull();
   });
 
