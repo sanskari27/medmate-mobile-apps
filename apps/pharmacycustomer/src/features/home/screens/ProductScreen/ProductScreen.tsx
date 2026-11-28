@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, Share, View } from 'react-native';
+import { Image, Pressable, ScrollView, Share, useWindowDimensions, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Gradient, Icon, Spinner, Text } from '@medmate/base-components';
+import { Button, Icon, Spinner, Text } from '@medmate/base-components';
 import { brand, gold, mint, semantic, spacing } from '@medmate/theme';
 
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
@@ -131,13 +131,13 @@ export function ProductScreen() {
         contentContainerStyle={{ paddingBottom: insets.bottom + spacing.giant * 2 }}
         showsVerticalScrollIndicator={false}
       >
-        <Gradient token="art" style={styles.hero}>
+        <View style={styles.hero}>
           <View style={[styles.actions, { paddingTop: insets.top }]}>
             <RoundButton label={searchBack} icon="arrow-left" onPress={() => navigation.goBack()} />
             <RoundButton label={productShare} icon="share" onPress={() => shareProduct(detail.name)} />
           </View>
           <Photos detail={detail} />
-        </Gradient>
+        </View>
         <View style={styles.sheet}>
           {discount !== null ? (
             <View style={styles.off}>
@@ -374,21 +374,28 @@ function RoundButton({
 }
 
 function Photos({ detail }: { detail: ProductDetail }) {
+  const { width } = useWindowDimensions();
   if (detail.images.length === 0) {
     return (
-      <Gradient token="art" radius={16} style={styles.fallback}>
+      <View style={styles.fallback}>
         <Icon name="pill" size={48} color={brand.green} />
-      </Gradient>
+      </View>
     );
   }
   return (
-    <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
+    <ScrollView
+      horizontal
+      pagingEnabled
+      nestedScrollEnabled
+      showsHorizontalScrollIndicator={false}
+      style={styles.gallery}
+    >
       {detail.images.map((uri, index) => (
         <Image
           key={uri}
           accessibilityLabel={photoLabel(detail.name, index, detail.images.length)}
           source={{ uri }}
-          style={styles.photo}
+          style={[styles.photo, { width }]}
           resizeMode="contain"
         />
       ))}
@@ -579,7 +586,7 @@ function SimilarCard({ hit, onOpen }: { hit: CatalogHit; onOpen: () => void }) {
   return (
     <View style={styles.mini}>
       <Pressable accessibilityRole="button" accessibilityLabel={openProductLabel(hit.name)} onPress={onOpen}>
-        <Gradient token="art" radius={12} style={styles.miniArt}>
+        <View style={styles.miniArt}>
           {hit.image !== null ? (
             <Image source={{ uri: hit.image }} style={styles.miniPhoto} resizeMode="contain" />
           ) : (
@@ -592,7 +599,7 @@ function SimilarCard({ hit, onOpen }: { hit: CatalogHit; onOpen: () => void }) {
               </Text>
             </View>
           ) : null}
-        </Gradient>
+        </View>
         <View style={styles.miniCopy}>
           {hit.pack !== null ? (
             <Text variant="tileLabel" color={semantic.textMuted} numberOfLines={1}>

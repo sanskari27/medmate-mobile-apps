@@ -214,7 +214,7 @@ export const searchScreenStyles = StyleSheet.create({
     borderRadius: radii.xl,
     borderWidth: hairline,
     borderColor: mint[200],
-    backgroundColor: mint[50],
+    backgroundColor: neutral.surface,
   },
   photoFallback: {
     alignItems: 'center',

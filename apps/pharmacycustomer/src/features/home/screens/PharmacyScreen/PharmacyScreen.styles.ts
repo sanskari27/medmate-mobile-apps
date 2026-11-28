@@ -1,4 +1,4 @@
-import { brand, elevation, gold, hairline, mint, radii, semantic, spacing, status } from '@medmate/theme';
+import { brand, elevation, gold, hairline, mint, neutral, radii, semantic, spacing, status } from '@medmate/theme';
 import { StyleSheet } from 'react-native';
 
 const avatar = spacing.giant + spacing.sm;
@@ -138,7 +138,7 @@ export const pharmacyScreenStyles = StyleSheet.create({
     borderRadius: radii.xl,
     borderWidth: hairline,
     borderColor: mint[200],
-    backgroundColor: mint[50],
+    backgroundColor: neutral.surface,
   },
   photoFallback: {
     alignItems: 'center',

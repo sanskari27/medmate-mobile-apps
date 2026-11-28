@@ -5,7 +5,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Gradient, Icon, Spinner, Text } from '@medmate/base-components';
-import { brand, fontFamily, fontWeight, gold, mint, radii, semantic, spacing, status } from '@medmate/theme';
+import { brand, fontFamily, fontWeight, gold, mint, semantic, spacing, status } from '@medmate/theme';
 
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
@@ -525,9 +525,9 @@ function ProductLine({
 function ProductPhoto({ item }: { item: ShelfItem }) {
   if (item.image === null) {
     return (
-      <Gradient token="art" radius={radii.xl} style={[styles.photo, styles.photoFallback]}>
+      <View style={[styles.photo, styles.photoFallback]}>
         <Icon name="pill" size={28} color={brand.green} />
-      </Gradient>
+      </View>
     );
   }
   return <Image accessible={false} source={{ uri: item.image }} style={styles.photo} />;

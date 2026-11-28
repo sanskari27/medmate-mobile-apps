@@ -692,9 +692,9 @@ function ProductLine({ hit, onOpen }: { hit: CatalogHit; onOpen: () => void }) {
 function ProductPhoto({ hit }: { hit: CatalogHit }) {
   if (hit.image === null) {
     return (
-      <Gradient token="art" radius={radii.xl} style={[styles.photo, styles.photoFallback]}>
+      <View style={[styles.photo, styles.photoFallback]}>
         <Icon name="pill" size={28} color={brand.green} />
-      </Gradient>
+      </View>
     );
   }
   return <Image accessible={false} source={{ uri: hit.image }} style={styles.photo} />;

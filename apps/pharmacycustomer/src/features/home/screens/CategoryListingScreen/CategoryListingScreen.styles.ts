@@ -59,6 +59,7 @@ export const categoryListingStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
+    backgroundColor: neutral.surface,
   },
   photo: {
     position: 'absolute',
@@ -66,7 +67,6 @@ export const categoryListingStyles = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    mixBlendMode: 'multiply',
   },
   off: {
     position: 'absolute',

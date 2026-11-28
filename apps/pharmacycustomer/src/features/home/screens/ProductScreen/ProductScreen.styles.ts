@@ -1,9 +1,8 @@
-import { brand, elevation, gold, hairline, mint, radii, semantic, spacing } from '@medmate/theme';
+import { brand, elevation, gold, hairline, mint, neutral, radii, semantic, spacing } from '@medmate/theme';
 import { StyleSheet } from 'react-native';
 
 const heroHeight = spacing.giant * 7;
 const round = spacing.huge;
-const art = spacing.giant * 5;
 const cardWidth = spacing.giant + spacing.huge + spacing.xxl + spacing.lg + spacing.xs;
 
 export const productScreenStyles = StyleSheet.create({
@@ -14,7 +13,8 @@ export const productScreenStyles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.lg,
   },
-  hero: { height: heroHeight, alignItems: 'center', justifyContent: 'center' },
+  hero: { height: heroHeight, backgroundColor: neutral.surface },
+  gallery: { height: heroHeight, alignSelf: 'stretch', backgroundColor: neutral.surface },
   actions: {
     position: 'absolute',
     top: 0,
@@ -34,8 +34,14 @@ export const productScreenStyles = StyleSheet.create({
     justifyContent: 'center',
     ...elevation.medium,
   },
-  photo: { width: art, height: art },
-  fallback: { width: art, height: art, alignItems: 'center', justifyContent: 'center' },
+  photo: { height: heroHeight, backgroundColor: neutral.surface },
+  fallback: {
+    height: heroHeight,
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: neutral.surface,
+  },
   sheet: {
     marginTop: -spacing.xxl,
     backgroundColor: semantic.surface,
@@ -162,8 +168,10 @@ export const productScreenStyles = StyleSheet.create({
     width: spacing.giant * 2 + spacing.xxl,
     height: spacing.giant * 2 + spacing.xxl,
     borderRadius: radii.lg,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: neutral.surface,
   },
   miniPhoto: { width: spacing.giant * 2 + spacing.md, height: spacing.giant * 2 + spacing.md },
   miniOff: {
