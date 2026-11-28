@@ -11,8 +11,9 @@ import { FamilyScreen } from '../../../care/screens/FamilyScreen/FamilyScreen';
 import { ScheduleFromPrescriptionScreen } from '../../../care/screens/ScheduleFromPrescriptionScreen/ScheduleFromPrescriptionScreen';
 import { CartScreen } from '../../../home/screens/CartScreen/CartScreen';
 import { ChatScreen } from '../../../home/screens/ChatScreen/ChatScreen';
-import { HomeScreen, openPharmacies } from '../../../home/screens/HomeScreen/HomeScreen';
+import { HomeScreen, openPharmacies, openSearch } from '../../../home/screens/HomeScreen/HomeScreen';
 import { PharmaciesScreen } from '../../../home/screens/PharmaciesScreen/PharmaciesScreen';
+import { SearchScreen } from '../../../home/screens/SearchScreen/SearchScreen';
 import { cartTitle, chatTitle, homeTab } from '../../../home/utils/copy';
 import { HomeTabBar } from '../../components/HomeTabBar';
 
@@ -25,6 +26,7 @@ export type HomeTabParamList = {
 export type DashboardStackParamList = {
   Tabs: undefined;
   Pharmacies: undefined;
+  Search: { query?: string } | undefined;
   Dosage: { memberId?: string; date?: string } | undefined;
   AddMedicine: { scheduleId?: string; memberId?: string } | undefined;
   ScheduleFromPrescription: { prescriptionId?: string } | undefined;
@@ -46,6 +48,7 @@ export function DashboardScreen() {
     >
       <Stack.Screen name="Tabs" component={HomeTabs} />
       <Stack.Screen name="Pharmacies" component={PharmaciesScreen} />
+      <Stack.Screen name="Search" component={SearchScreen} />
       <Stack.Screen name="Dosage" component={DosageScreen} />
       <Stack.Screen name="AddMedicine" component={AddMedicineScreen} />
       <Stack.Screen name="ScheduleFromPrescription" component={ScheduleFromPrescriptionScreen} />
@@ -57,7 +60,12 @@ export function DashboardScreen() {
 
 function HomeRoute() {
   const navigation = useNavigation();
-  return <HomeScreen onSeeAll={() => openPharmacies(navigation)} />;
+  return (
+    <HomeScreen
+      onSeeAll={() => openPharmacies(navigation)}
+      onSearch={() => openSearch(navigation)}
+    />
+  );
 }
 
 function HomeTabs() {

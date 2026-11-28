@@ -1,5 +1,5 @@
-import { fireEvent } from '@testing-library/react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import { act, fireEvent } from '@testing-library/react-native';
+import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Pressable, Text, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -11,6 +11,7 @@ import {
   addMedicine,
   addPerson,
   careFailed,
+  careLoading,
   dosageDisclaimer,
   dueNow,
   everyoneLabel,
@@ -18,19 +19,31 @@ import {
   refillLabel,
   skipName,
   takeLabel,
+  thisWeek,
   tryAgain,
   undoName,
 } from '../../utils/copy';
-import { dosagePhase, DosageScreen, leaveCare } from './DosageScreen';
+import { dosagePhase, DosageScreen, leaveCare, refillQuery } from './DosageScreen';
 
-const Stack = createNativeStackNavigator();
+type DosageStackParamList = {
+  Dosage: { memberId?: string; date?: string } | undefined;
+  AddMedicine: undefined;
+  Family: undefined;
+  FamilyMember: undefined;
+  ScheduleFromPrescription: undefined;
+  Search: { query?: string } | undefined;
+};
+
+const Stack = createNativeStackNavigator<DosageStackParamList>();
 
 function Stub() {
   const navigation = useNavigation();
   const route = useRoute();
+  const params = route.params as { query?: string } | undefined;
   return (
     <View>
       <Text>{route.name}</Text>
+      {params?.query ? <Text>{`query ${params.query}`}</Text> : null}
       <Pressable accessibilityLabel="leave stub" onPress={() => navigation.goBack()} />
     </View>
   );
@@ -122,26 +135,35 @@ function rich(overrides: Partial<DosageBoard> = {}): DosageBoard {
 }
 
 function renderDosage(careApi: CareApi, params?: { memberId?: string; date?: string }) {
-  return renderWithStore(
-    <NavigationContainer>
+  const navigationRef = createNavigationContainerRef<DosageStackParamList>();
+  const view = renderWithStore(
+    <NavigationContainer ref={navigationRef}>
       <Stack.Navigator>
         <Stack.Screen name="Dosage" component={DosageScreen} initialParams={params} />
         <Stack.Screen name="AddMedicine" component={Stub} />
         <Stack.Screen name="Family" component={Stub} />
         <Stack.Screen name="FamilyMember" component={Stub} />
         <Stack.Screen name="ScheduleFromPrescription" component={Stub} />
+        <Stack.Screen name="Search" component={Stub} />
       </Stack.Navigator>
     </NavigationContainer>,
     { careApi, preloadedState: signedInState() },
   );
+  return { ...view, navigationRef };
 }
 
 describe('DosageScreen', () => {
   it('names the phase from the board request', () => {
     expect(dosagePhase('failed', null)).toBe('failed');
     expect(dosagePhase('ready', rich())).toBe('ready');
+    expect(dosagePhase('loading', rich())).toBe('ready');
     expect(dosagePhase('ready', null)).toBe('loading');
     expect(dosagePhase('idle', null)).toBe('loading');
+    const stock = { medicineId: 'telma', productId: 'CARE1', title: 'Telma · 4 left', detail: 'About 4 days' };
+    const line = { id: 'telma', name: 'Telma 40', summary: '', stockLine: '', productId: 'CARE1' };
+    expect(refillQuery(stock, [line])).toBe('Telma 40');
+    expect(refillQuery({ ...stock, medicineId: 'missing', title: 'Iron · 2 left' }, [])).toBe('Iron');
+    expect(refillQuery({ ...stock, medicineId: 'missing', title: ' · 2 left' }, [])).toBe(' · 2 left');
     const goBack = jest.fn();
     leaveCare({ canGoBack: () => false, goBack });
     expect(goBack).not.toHaveBeenCalled();
@@ -177,7 +199,10 @@ describe('DosageScreen', () => {
     fireEvent.press(view.getByLabelText(undoName('Telma')));
     expect(await view.findByText(dosageDisclaimer)).toBeTruthy();
     fireEvent.press(view.getByLabelText(refillLabel));
-    expect(careApi.refill).toHaveBeenCalledWith('access', 'CARE1');
+    expect(view.getByText('Search')).toBeTruthy();
+    expect(view.getByText('query Telma')).toBeTruthy();
+    fireEvent.press(view.getByLabelText('leave stub'));
+    expect(await view.findByText(dosageDisclaimer)).toBeTruthy();
     expect(careApi.markDose).toHaveBeenCalledWith('access', 'due', 'taken');
 
     fireEvent.press(view.getByLabelText('Telma'));
@@ -205,6 +230,27 @@ describe('DosageScreen', () => {
     expect(await view.findByText(dosageDisclaimer)).toBeTruthy();
   });
 
+  it('shows a newly added person in the pills after returning', async () => {
+    let includeAppa = false;
+    const careApi = idleCareApi({
+      dosage: jest.fn(async () =>
+        rich({
+          people: [
+            { id: 'self', name: 'Priya', relation: 'self' },
+            ...(includeAppa ? [{ id: 'dad', name: 'Appa', relation: 'father' as const }] : []),
+          ],
+        }),
+      ),
+    });
+    const view = renderDosage(careApi);
+    expect(await view.findByLabelText('Priya')).toBeTruthy();
+    expect(view.queryByLabelText('Appa')).toBeNull();
+    fireEvent.press(view.getByLabelText(addPerson));
+    includeAppa = true;
+    fireEvent.press(view.getByLabelText('leave stub'));
+    expect(await view.findByLabelText('Appa')).toBeTruthy();
+  });
+
   it('shows a quiet day and a low-stock line that cannot be refilled', async () => {
     const careApi = idleCareApi({
       dosage: jest.fn(async () =>
@@ -221,6 +267,41 @@ describe('DosageScreen', () => {
     expect(await view.findByText('Iron')).toBeTruthy();
     expect(view.queryByLabelText(refillLabel)).toBeNull();
     expect(view.queryByText(/Next:/)).toBeNull();
+    await act(async () => {
+      view.navigationRef.setParams({ memberId: 'self', date: '2026-11-29' });
+    });
+    expect(await view.findByText('Iron')).toBeTruthy();
+    await act(async () => {
+      view.navigationRef.setParams({ memberId: 'self', date: '2026-11-30' });
+    });
+    expect(await view.findByText('Iron')).toBeTruthy();
+    expect(careApi.dosage).toHaveBeenCalledWith('access', 'self', '2026-11-29');
+    expect(careApi.dosage).toHaveBeenCalledWith('access', 'self', '2026-11-30');
+  });
+
+  it('keeps the week in place while another day loads', async () => {
+    let release: ((board: DosageBoard) => void) | null = null;
+    let calls = 0;
+    const careApi = idleCareApi({
+      dosage: jest.fn(
+        () =>
+          new Promise<DosageBoard>((resolve) => {
+            calls += 1;
+            if (calls === 1) {
+              resolve(rich());
+              return;
+            }
+            release = resolve;
+          }),
+      ),
+    });
+    const view = renderDosage(careApi);
+    expect(await view.findByText(thisWeek)).toBeTruthy();
+    fireEvent.press(view.getByLabelText('Sat'));
+    expect(view.getByText(thisWeek)).toBeTruthy();
+    expect(view.queryByText(careLoading)).toBeNull();
+    release?.(rich({ date: '2026-11-29' }));
+    expect(await view.findByText(dosageDisclaimer)).toBeTruthy();
   });
 
   it('lets the shopper try the board again', async () => {

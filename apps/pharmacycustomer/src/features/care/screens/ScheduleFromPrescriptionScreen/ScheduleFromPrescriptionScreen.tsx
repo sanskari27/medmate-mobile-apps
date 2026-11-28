@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Icon, SegmentedControl, Text, TextField } from '@medmate/base-components';
 import { brand, mint, semantic } from '@medmate/theme';
 
@@ -44,7 +43,7 @@ import {
   selectedCount,
   type LineDraft,
 } from '../../utils/forms';
-import { CareHeader } from '../../components/CareHeader';
+import { CareHeader, CareScreen } from '../../components/CareHeader';
 import { leaveCare } from '../DosageScreen/DosageScreen';
 import { styles } from '../DosageScreen/DosageScreen.styles';
 
@@ -53,7 +52,6 @@ type Navigation = NativeStackNavigationProp<DashboardStackParamList>;
 export function ScheduleFromPrescriptionScreen() {
   const navigation = useNavigation<Navigation>();
   const route = useRoute<RouteProp<DashboardStackParamList, 'ScheduleFromPrescription'>>();
-  const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
   const prescriptionId = route.params?.prescriptionId;
   const prescription = useAppSelector((state) => state.care.prescription);
@@ -104,8 +102,8 @@ export function ScheduleFromPrescriptionScreen() {
   const pairs = prescription && drafts ? pairedLines(prescription.lines, drafts) : [];
 
   return (
-    <View style={styles.root}>
-      <ScrollView contentContainerStyle={[styles.page, { paddingTop: insets.top }]}>
+    <CareScreen>
+      <ScrollView contentContainerStyle={styles.page}>
         <CareHeader
           title={remindersBar}
           headline={scheduleLead}
@@ -176,7 +174,7 @@ export function ScheduleFromPrescriptionScreen() {
           </View>
         ) : null}
       </ScrollView>
-    </View>
+    </CareScreen>
   );
 }
 

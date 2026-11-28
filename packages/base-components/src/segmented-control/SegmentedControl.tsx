@@ -28,11 +28,13 @@ export function SegmentedControl({
             disabled={disabled}
             onPress={pressHandler(disabled, () => onChange(option))}
             className={cn(
-              'rounded-pill px-md py-sm flex-1',
+              'rounded-pill px-md py-sm flex-1 items-center justify-center',
               selected ? 'bg-semantic-surface' : 'bg-transparent',
             )}
           >
-            <Text color={selected ? semantic.text : semantic.textMuted}>{option}</Text>
+            <Text className="text-center" color={selected ? semantic.text : semantic.textMuted}>
+              {option}
+            </Text>
           </Pressable>
         );
       })}

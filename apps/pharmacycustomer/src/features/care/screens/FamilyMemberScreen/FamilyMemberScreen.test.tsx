@@ -5,6 +5,7 @@ import { Text } from 'react-native';
 
 import { idleCareApi, renderWithStore, signedInState } from '../../../../../test/render';
 import type { FamilyMember } from '../../types/care';
+import { dayChoiceLabel, localToday, parseIso } from '../../utils/birthday';
 import { addToFamily, careFailed, fullNameLabel, saveMember, tryAgain } from '../../utils/copy';
 import { FamilyMemberScreen } from './FamilyMemberScreen';
 
@@ -57,6 +58,7 @@ describe('FamilyMemberScreen', () => {
     fireEvent.changeText(await view.findByLabelText(fullNameLabel), 'Amma');
     fireEvent.press(view.getByLabelText(addToFamily));
     expect(view.getByText(careFailed)).toBeTruthy();
+    fireEvent.press(view.getByLabelText('Someone else'));
     fireEvent.press(view.getByLabelText('Father'));
     fireEvent.changeText(view.getByLabelText('Age in years'), '62');
     fireEvent.press(view.getByLabelText('My father knows I am adding their health details'));
@@ -64,8 +66,11 @@ describe('FamilyMemberScreen', () => {
     fireEvent.press(view.getByLabelText('Diabetes'));
     fireEvent.press(view.getByLabelText('Penicillin'));
     fireEvent.changeText(view.getByLabelText('Their mobile number (optional)'), '9845012345');
-    fireEvent.press(view.getAllByLabelText('Birthday')[0]);
-    fireEvent.changeText(view.getAllByLabelText('Birthday').at(-1) ?? view.getByLabelText('Age in years'), '1964-01-02');
+    fireEvent.press(view.getByLabelText('Birthday'));
+    const today = parseIso(localToday());
+    if (!today) throw new Error('today');
+    fireEvent.press(view.getAllByLabelText('Birthday').at(-1) ?? view.getByLabelText('Birthday'));
+    fireEvent.press(view.getByLabelText(dayChoiceLabel({ ...today, day: 1 })));
     fireEvent.press(view.getByLabelText('Age'));
     fireEvent.press(view.getByLabelText(addToFamily));
     expect(await view.findByText('family home')).toBeTruthy();

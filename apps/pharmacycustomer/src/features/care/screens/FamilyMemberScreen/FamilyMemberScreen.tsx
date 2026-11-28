@@ -4,12 +4,14 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Icon, SegmentedControl, Text, TextField } from '@medmate/base-components';
-import { brand, mint, semantic } from '@medmate/theme';
+import { brand, mint, semantic, spacing } from '@medmate/theme';
 
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
 import { loadFamily, saveMember } from '../../store/care.slice';
 import { allergyChoices, conditionChoices, consentCopy, relationLabel, relations } from '../../utils/care';
+import type { Relation } from '../../types/care';
+import { BirthdayField } from '../../components/BirthdayField';
 import { ChoiceChip } from '../../components/ChoiceChip';
 import {
   addFamilyMember,
@@ -48,7 +50,7 @@ import {
   toggleId,
   type MemberDraft,
 } from '../../utils/forms';
-import { CareHeader } from '../../components/CareHeader';
+import { CareHeader, CareScreen } from '../../components/CareHeader';
 import { leaveCare } from '../DosageScreen/DosageScreen';
 import { styles } from '../DosageScreen/DosageScreen.styles';
 
@@ -91,11 +93,28 @@ export function FamilyMemberScreen() {
   }
 
   const failed = status === 'failed' || missing;
-  const rows = relationRows();
+  const self = draft?.relation === 'self';
 
   return (
-    <View style={styles.root}>
-      <ScrollView contentContainerStyle={[styles.page, { paddingTop: insets.top, paddingBottom: 120 }]}>
+    <CareScreen
+      footer={
+        draft ? (
+          <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
+            <Button
+              label={memberId ? saveMemberLabel : addToFamily}
+              tone="filled"
+              size="large"
+              onPress={() => void save(draft)}
+              style={{ flex: 1, height: 48 }}
+            />
+          </View>
+        ) : null
+      }
+    >
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[styles.page, { paddingBottom: draft ? 120 : spacing.lg }]}
+      >
         <CareHeader title={memberId ? editMemberTitle : addFamilyMember} onBack={() => leaveCare(navigation)}>
           {draft ? (
             <View style={styles.heroPerson}>
@@ -128,47 +147,26 @@ export function FamilyMemberScreen() {
           <View>
             <View style={styles.overlap}>
               <View style={styles.raised}>
-                <Text variant="resultName">{whoAreYouAdding}</Text>
+                <Text variant="resultName">{self ? fullNameLabel : whoAreYouAdding}</Text>
                 <Text variant="resultSub" color={semantic.textMuted}>
-                  {relationHint}
+                  {self ? fullNameHint : relationHint}
                 </Text>
-                {draft.relation === 'self' ? null : (
-                  rows.map((row) => (
-                    <View key={row.join('-')} style={styles.relationRow}>
-                      {row.map((relation) => {
-                        const selected = draft.relation === relation;
-                        return (
-                          <Pressable
-                            key={relation}
-                            accessibilityRole="button"
-                            accessibilityLabel={relationLabel(relation)}
-                            accessibilityState={{ selected }}
-                            onPress={() => setDraft({ ...draft, relation })}
-                            style={[styles.relation, selected ? styles.choiceOn : styles.choiceOff]}
-                          >
-                            {selected ? <Icon name="check" size={14} color={semantic.textOnBrand} /> : null}
-                            <Text variant="button" color={selected ? semantic.textOnBrand : semantic.textSecondary}>
-                              {relationLabel(relation)}
-                            </Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                  ))
+                {self ? null : (
+                  <RelationPicker
+                    value={draft.relation}
+                    onChange={(relation) => setDraft({ ...draft, relation })}
+                  />
                 )}
                 <TextField
                   label={fullNameLabel}
                   value={draft.displayName}
                   onChangeText={(displayName) => setDraft({ ...draft, displayName })}
                 />
-                <Text variant="resultSub" color={semantic.textMuted}>
-                  {fullNameHint}
-                </Text>
               </View>
             </View>
             <View style={styles.sheet}>
-              {draft.relation === 'self' ? null : (
-                <View style={styles.card}>
+              {self ? null : (
+                <View style={styles.formCard}>
                   <Text variant="resultName">{howOld}</Text>
                   <SegmentedControl
                     options={ageOptions}
@@ -176,10 +174,10 @@ export function FamilyMemberScreen() {
                     onChange={(value) => setDraft({ ...draft, ageMode: value === ageMode ? 'age' : 'birthday' })}
                   />
                   {draft.ageMode === 'birthday' ? (
-                    <TextField
+                    <BirthdayField
                       label={birthdayLabel}
                       value={draft.birthday}
-                      onChangeText={(birthday) => setDraft({ ...draft, birthday })}
+                      onChange={(birthday) => setDraft({ ...draft, birthday })}
                     />
                   ) : (
                     <TextField
@@ -193,9 +191,14 @@ export function FamilyMemberScreen() {
                   </Text>
                 </View>
               )}
-              <View style={styles.card}>
+              <View style={styles.formCard}>
                 <View style={styles.nameRow}>
-                  <Text variant="resultName">{healthDetails}</Text>
+                  <View style={[styles.iconTile, styles.tileOff]}>
+                    <Icon name="shield" size={18} color={brand.green} />
+                  </View>
+                  <Text variant="resultName" style={styles.noteCopy}>
+                    {healthDetails}
+                  </Text>
                   <View style={styles.weekTag}>
                     <Text variant="tag" color={brand.green700}>
                       {optionalTag}
@@ -205,31 +208,35 @@ export function FamilyMemberScreen() {
                 <Text variant="resultSub" color={semantic.textMuted}>
                   {healthHint}
                 </Text>
-                <Text variant="button" color={semantic.textSecondary}>
-                  {conditionsLabel}
-                </Text>
-                <View style={styles.chips}>
-                  {conditionChoices.map((choice) => (
-                    <ChoiceChip
-                      key={choice.id}
-                      label={choice.label}
-                      selected={draft.conditions.includes(choice.id)}
-                      onPress={() => setDraft({ ...draft, conditions: toggleId(draft.conditions, choice.id) })}
-                    />
-                  ))}
+                <View style={styles.field}>
+                  <Text variant="button" color={semantic.textSecondary}>
+                    {conditionsLabel}
+                  </Text>
+                  <View style={styles.chips}>
+                    {conditionChoices.map((choice) => (
+                      <ChoiceChip
+                        key={choice.id}
+                        label={choice.label}
+                        selected={draft.conditions.includes(choice.id)}
+                        onPress={() => setDraft({ ...draft, conditions: toggleId(draft.conditions, choice.id) })}
+                      />
+                    ))}
+                  </View>
                 </View>
-                <Text variant="button" color={semantic.textSecondary}>
-                  {allergiesLabel}
-                </Text>
-                <View style={styles.chips}>
-                  {allergyChoices.map((choice) => (
-                    <ChoiceChip
-                      key={choice.id}
-                      label={choice.label}
-                      selected={draft.allergies.includes(choice.id)}
-                      onPress={() => setDraft({ ...draft, allergies: toggleId(draft.allergies, choice.id) })}
-                    />
-                  ))}
+                <View style={styles.field}>
+                  <Text variant="button" color={semantic.textSecondary}>
+                    {allergiesLabel}
+                  </Text>
+                  <View style={styles.chips}>
+                    {allergyChoices.map((choice) => (
+                      <ChoiceChip
+                        key={choice.id}
+                        label={choice.label}
+                        selected={draft.allergies.includes(choice.id)}
+                        onPress={() => setDraft({ ...draft, allergies: toggleId(draft.allergies, choice.id) })}
+                      />
+                    ))}
+                  </View>
                 </View>
                 <TextField
                   label={mobileLabel}
@@ -240,7 +247,7 @@ export function FamilyMemberScreen() {
                   {mobileHint}
                 </Text>
               </View>
-              {draft.relation === 'self' ? null : (
+              {self ? null : (
                 <Pressable
                   accessibilityRole="checkbox"
                   accessibilityLabel={consentCopy(draft.relation)}
@@ -256,34 +263,67 @@ export function FamilyMemberScreen() {
                   </Text>
                 </Pressable>
               )}
-              <View style={styles.infoLine}>
-                <Icon name="shield" size={16} color={semantic.textSecondary} />
-                <Text variant="caption" color={semantic.textSecondary} style={styles.noteCopy}>
+              <View style={styles.note}>
+                <Icon name="shield" size={16} color={brand.green700} />
+                <Text variant="caption" color={brand.green700} style={styles.noteCopy}>
                   {savedNote}
                 </Text>
               </View>
               {error ? <Text variant="body">{error}</Text> : null}
-              <Button
-                label={memberId ? saveMemberLabel : addToFamily}
-                tone="filled"
-                size="large"
-                onPress={() => void save(draft)}
-                style={{ height: 48 }}
-              />
             </View>
           </View>
         ) : null}
       </ScrollView>
+    </CareScreen>
+  );
+}
+
+function RelationPicker({ value, onChange }: { value: Relation; onChange: (relation: Relation) => void }) {
+  const cells = relations.slice(0, 9);
+  const wide = relations[9];
+  return (
+    <View style={styles.field}>
+      <View style={styles.relationGrid}>
+        {cells.map((relation) => (
+          <View key={relation} style={styles.relationCell}>
+            <RelationChoice relation={relation} selected={value === relation} onPress={() => onChange(relation)} />
+          </View>
+        ))}
+      </View>
+      <RelationChoice relation={wide} selected={value === wide} wide onPress={() => onChange(wide)} />
     </View>
   );
 }
 
-function relationRows(): (typeof relations)[number][][] {
-  const rows: (typeof relations)[number][][] = [];
-  for (let index = 0; index < relations.length; index += 3) {
-    rows.push(relations.slice(index, index + 3));
-  }
-  return rows;
+function RelationChoice({
+  relation,
+  selected,
+  wide = false,
+  onPress,
+}: {
+  relation: Relation;
+  selected: boolean;
+  wide?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={relationLabel(relation)}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={[styles.relationButton, wide ? styles.relationWide : null, selected ? styles.choiceOn : styles.choiceOff]}
+    >
+      <Text
+        variant="button"
+        color={selected ? semantic.textOnBrand : semantic.textSecondary}
+        numberOfLines={2}
+        style={styles.relationCopy}
+      >
+        {relationLabel(relation)}
+      </Text>
+    </Pressable>
+  );
 }
 
 function memberSubtitle(draft: MemberDraft): string {

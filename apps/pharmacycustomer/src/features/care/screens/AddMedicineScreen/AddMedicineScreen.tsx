@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Icon, SegmentedControl, Switch, Text, TextField } from '@medmate/base-components';
 import { brand, mint, semantic } from '@medmate/theme';
 
@@ -57,7 +56,7 @@ import {
   todayIso,
   type MedicineDraft,
 } from '../../utils/forms';
-import { CareHeader } from '../../components/CareHeader';
+import { CareHeader, CareScreen } from '../../components/CareHeader';
 import { leaveCare } from '../DosageScreen/DosageScreen';
 import { styles } from '../DosageScreen/DosageScreen.styles';
 
@@ -66,7 +65,6 @@ type Navigation = NativeStackNavigationProp<DashboardStackParamList>;
 export function AddMedicineScreen() {
   const navigation = useNavigation<Navigation>();
   const route = useRoute<RouteProp<DashboardStackParamList, 'AddMedicine'>>();
-  const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
   const scheduleId = route.params?.scheduleId ?? null;
   const family = useAppSelector((state) => state.care.family);
@@ -118,8 +116,8 @@ export function AddMedicineScreen() {
   }
 
   return (
-    <View style={styles.root}>
-      <ScrollView contentContainerStyle={[styles.page, { paddingTop: insets.top }]}>
+    <CareScreen>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.page}>
         <CareHeader
           title={scheduleId ? saveMedicineLabel : addMedicine}
           headline={whatLead}
@@ -147,113 +145,184 @@ export function AddMedicineScreen() {
           <View>
             <View style={styles.overlap}>
               <View style={styles.raised}>
-                <Text variant="button" color={semantic.textSecondary}>
-                  {forWhom}
-                </Text>
-                <View style={styles.chips}>
-                  {family.map((person) => (
-                    <ChoiceChip
-                      key={person.id}
-                      label={person.displayName}
-                      selected={draft.memberId === person.id}
-                      onPress={() => setDraft({ ...draft, memberId: person.id })}
-                    />
-                  ))}
-                </View>
-                <TextField
-                  label={medicineNameLabel}
-                  value={draft.name}
-                  onChangeText={(name) => setDraft({ ...draft, name, productId: null })}
-                />
-                <Button label={lookUp} tone="outline" onPress={() => void lookup(draft.name)} />
-                <View style={styles.chips}>
-                  {hits.map((hit) => (
-                    <ChoiceChip
-                      key={hit.productId}
-                      label={hit.name}
-                      selected={draft.productId === hit.productId}
-                      onPress={() => setDraft({ ...draft, name: hit.name, productId: hit.productId })}
-                    />
-                  ))}
-                </View>
-                {draft.productId ? (
-                  <View style={styles.found}>
-                    <Icon name="check" size={14} color={brand.green700} />
-                    <Text variant="resultSub" color={brand.green700} style={styles.noteCopy}>
-                      {foundInCatalogue}
-                    </Text>
+                <View style={styles.field}>
+                  <Text variant="button" color={semantic.textSecondary}>
+                    {forWhom}
+                  </Text>
+                  <View style={styles.chips}>
+                    {family.map((person) => (
+                      <ChoiceChip
+                        key={person.id}
+                        label={person.displayName}
+                        selected={draft.memberId === person.id}
+                        onPress={() => setDraft({ ...draft, memberId: person.id })}
+                      />
+                    ))}
                   </View>
-                ) : null}
+                </View>
+                <View style={styles.field}>
+                  <Text variant="button" color={semantic.textSecondary}>
+                    {medicineNameLabel}
+                  </Text>
+                  <View style={styles.searchShell}>
+                    <Icon name="search" size={18} color={semantic.textMuted} />
+                    <TextInput
+                      accessibilityLabel={medicineNameLabel}
+                      value={draft.name}
+                      placeholder={lookUp}
+                      placeholderTextColor={semantic.textFaint}
+                      autoCorrect={false}
+                      onChangeText={(name) => {
+                        setDraft({ ...draft, name, productId: null });
+                        void lookup(name);
+                      }}
+                      style={styles.searchInput}
+                    />
+                  </View>
+                  {hits.length > 0 ? (
+                    <View style={styles.resultList}>
+                      {hits.map((hit, index) => {
+                        const selected = draft.productId === hit.productId;
+                        return (
+                          <View key={hit.productId}>
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel={hit.name}
+                              accessibilityState={{ selected }}
+                              onPress={() => setDraft({ ...draft, name: hit.name, productId: hit.productId })}
+                              style={[styles.resultRow, selected ? styles.resultOn : null]}
+                            >
+                              <View style={[styles.iconTile, styles.tileOff]}>
+                                <Icon name="pill" size={18} color={brand.green} />
+                              </View>
+                              <Text variant="filterLabel" numberOfLines={2} style={styles.noteCopy}>
+                                {hit.name}
+                              </Text>
+                              <Icon
+                                name={selected ? 'check' : 'chev-r'}
+                                size={16}
+                                color={selected ? brand.green700 : semantic.textMuted}
+                              />
+                            </Pressable>
+                            {index < hits.length - 1 ? <View style={styles.divider} /> : null}
+                          </View>
+                        );
+                      })}
+                    </View>
+                  ) : null}
+                  {draft.productId ? (
+                    <View style={styles.found}>
+                      <Icon name="check" size={14} color={brand.green700} />
+                      <Text variant="resultSub" color={brand.green700} style={styles.noteCopy}>
+                        {foundInCatalogue}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
               </View>
             </View>
             <View style={styles.sheet}>
-              <View style={styles.card}>
-                <Text variant="resultName">{howMuch}</Text>
-                <Text variant="button" color={semantic.textSecondary}>
-                  {doseLabel}
-                </Text>
-                <View style={styles.chips}>
-                  {dosePresets.map((preset) => (
-                    <ChoiceChip
-                      key={preset.label}
-                      label={preset.label}
-                      selected={draft.doseAmount === preset.amount && draft.doseUnit === preset.unit}
-                      onPress={() => {
-                        const dose = doseFromLabel(preset.label);
-                        setDraft({ ...draft, doseAmount: dose.amount, doseUnit: dose.unit });
-                      }}
-                    />
-                  ))}
+              <View style={styles.formCard}>
+                <View style={styles.lineHead}>
+                  <View style={[styles.iconTile, styles.tileOff]}>
+                    <Icon name="pill" size={18} color={brand.green} />
+                  </View>
+                  <Text variant="resultName" style={styles.noteCopy}>
+                    {howMuch}
+                  </Text>
                 </View>
-                <Text variant="button" color={semantic.textSecondary}>
-                  {timesCount(draft.times.length)}
-                </Text>
-                <View style={styles.chips}>
-                  {timePresets.map((preset) => (
-                    <ChoiceChip
-                      key={preset.value}
-                      label={preset.label}
-                      selected={draft.times.includes(preset.value)}
-                      onPress={() => setDraft({ ...draft, times: toggleTime(draft.times, preset.value) })}
-                    />
-                  ))}
+                <View style={styles.field}>
+                  <Text variant="button" color={semantic.textSecondary}>
+                    {doseLabel}
+                  </Text>
+                  <View style={styles.chips}>
+                    {dosePresets.map((preset) => (
+                      <ChoiceChip
+                        key={preset.label}
+                        label={preset.label}
+                        selected={draft.doseAmount === preset.amount && draft.doseUnit === preset.unit}
+                        onPress={() => {
+                          const dose = doseFromLabel(preset.label);
+                          setDraft({ ...draft, doseAmount: dose.amount, doseUnit: dose.unit });
+                        }}
+                      />
+                    ))}
+                  </View>
                 </View>
-                <Text variant="button" color={semantic.textSecondary}>
-                  {withFood}
-                </Text>
-                <SegmentedControl
-                  options={foodOptions}
-                  value={foodChoiceLabel(draft.food)}
-                  onChange={(label) => setDraft({ ...draft, food: foodChoice(label) })}
-                />
-                <Text variant="button" color={semantic.textSecondary}>
-                  {daysLabel}
-                </Text>
-                <View style={styles.dayDots}>
-                  {dayLetters.map((letter, index) => {
-                    const selected = draft.weekdays.charAt(index) === '1';
-                    return (
-                      <Pressable
-                        key={letter + String(index)}
-                        accessibilityRole="button"
-                        accessibilityLabel={letter}
-                        accessibilityState={{ selected }}
-                        onPress={() => setDraft({ ...draft, weekdays: toggleWeekday(draft.weekdays, index) })}
-                        style={[styles.dayDot, { backgroundColor: selected ? brand.forest : semantic.surfaceSunken }]}
-                      >
-                        <Text variant="button" color={selected ? semantic.textOnBrand : semantic.textSecondary}>
-                          {letter}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
+                <View style={styles.field}>
+                  <Text variant="button" color={semantic.textSecondary}>
+                    {timesCount(draft.times.length)}
+                  </Text>
+                  <View style={styles.optionList}>
+                    {timePresets.map((preset, index) => {
+                      const selected = draft.times.includes(preset.value);
+                      return (
+                        <View key={preset.value}>
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={preset.label}
+                            accessibilityState={{ selected }}
+                            onPress={() => setDraft({ ...draft, times: toggleTime(draft.times, preset.value) })}
+                            style={[styles.optionRow, selected ? styles.optionOn : null]}
+                          >
+                            <Text variant="filterLabel" color={selected ? brand.green700 : semantic.text}>
+                              {preset.label}
+                            </Text>
+                            {selected ? <Icon name="check" size={16} color={brand.green700} /> : null}
+                          </Pressable>
+                          {index < timePresets.length - 1 ? <View style={styles.divider} /> : null}
+                        </View>
+                      );
+                    })}
+                  </View>
                 </View>
-                <Text variant="resultSub" color={semantic.textMuted}>
-                  {everyDayHint}
-                </Text>
+                <View style={styles.field}>
+                  <Text variant="button" color={semantic.textSecondary}>
+                    {withFood}
+                  </Text>
+                  <SegmentedControl
+                    options={foodOptions}
+                    value={foodChoiceLabel(draft.food)}
+                    onChange={(label) => setDraft({ ...draft, food: foodChoice(label) })}
+                  />
+                </View>
+                <View style={styles.field}>
+                  <Text variant="button" color={semantic.textSecondary}>
+                    {daysLabel}
+                  </Text>
+                  <View style={styles.dayTray}>
+                    {dayLetters.map((letter, index) => {
+                      const selected = draft.weekdays.charAt(index) === '1';
+                      return (
+                        <Pressable
+                          key={letter + String(index)}
+                          accessibilityRole="button"
+                          accessibilityLabel={letter}
+                          accessibilityState={{ selected }}
+                          onPress={() => setDraft({ ...draft, weekdays: toggleWeekday(draft.weekdays, index) })}
+                          style={[styles.dayDot, { backgroundColor: selected ? brand.forest : semantic.surface }]}
+                        >
+                          <Text variant="button" color={selected ? semantic.textOnBrand : semantic.textSecondary}>
+                            {letter}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                  <Text variant="resultSub" color={semantic.textMuted}>
+                    {everyDayHint}
+                  </Text>
+                </View>
               </View>
-              <View style={styles.card}>
-                <Text variant="resultName">{durationTitle}</Text>
+              <View style={styles.formCard}>
+                <View style={styles.lineHead}>
+                  <View style={[styles.iconTile, styles.tileOff]}>
+                    <Icon name="clock" size={18} color={brand.green} />
+                  </View>
+                  <Text variant="resultName" style={styles.noteCopy}>
+                    {durationTitle}
+                  </Text>
+                </View>
                 <View style={styles.chips}>
                   {durationChoices.map((choice) => (
                     <ChoiceChip
@@ -279,22 +348,21 @@ export function AddMedicineScreen() {
                   value={draft.stockUnits}
                   onChangeText={(stockUnits) => setDraft({ ...draft, stockUnits })}
                 />
-                <Text variant="resultSub" color={semantic.textMuted}>
-                  {unitsHint}
-                </Text>
-                <Text variant="resultSub" color={semantic.textMuted}>
-                  {`${unitsPerDose}: ${draft.doseAmount}`}
-                </Text>
-                <Text variant="resultSub" color={semantic.textMuted}>
-                  {unitsPerDoseHint}
-                </Text>
-                <Text variant="resultSub" color={brand.green700}>
-                  {supplySentence(
-                    supplyDays(Number(draft.stockUnits), draft.doseAmount, draft.weekdays, draft.times.length),
-                  )}
-                </Text>
+                <View style={styles.stockBox}>
+                  <Text variant="filterLabel" color={brand.green700}>
+                    {supplySentence(
+                      supplyDays(Number(draft.stockUnits), draft.doseAmount, draft.weekdays, draft.times.length),
+                    )}
+                  </Text>
+                  <Text variant="resultSub" color={semantic.textMuted}>
+                    {`${unitsPerDose}: ${draft.doseAmount}. ${unitsPerDoseHint}`}
+                  </Text>
+                  <Text variant="resultSub" color={semantic.textMuted}>
+                    {unitsHint}
+                  </Text>
+                </View>
               </View>
-              <View style={styles.card}>
+              <View style={styles.formCard}>
                 <Switch
                   label={remindersLabel}
                   value={draft.reminders}
@@ -343,6 +411,6 @@ export function AddMedicineScreen() {
           </View>
         ) : null}
       </ScrollView>
-    </View>
+    </CareScreen>
   );
 }

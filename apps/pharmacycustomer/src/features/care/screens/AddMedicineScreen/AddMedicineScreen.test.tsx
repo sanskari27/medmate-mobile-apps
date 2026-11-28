@@ -1,4 +1,4 @@
-import { fireEvent } from '@testing-library/react-native';
+import { fireEvent, waitFor } from '@testing-library/react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Text } from 'react-native';
@@ -10,7 +10,6 @@ import {
   addToSchedule,
   careFailed,
   foundInCatalogue,
-  lookUp,
   medicineNameLabel,
   saveMedicine,
 } from '../../utils/copy';
@@ -83,7 +82,10 @@ describe('AddMedicineScreen', () => {
   it('looks up a catalogue medicine and adds it to the schedule', async () => {
     const search = jest
       .fn()
-      .mockResolvedValueOnce([{ productId: 'CARE1', name: 'Telma-R' }])
+      .mockResolvedValueOnce([
+        { productId: 'CARE1', name: 'Telma-R' },
+        { productId: 'CARE2', name: 'Telma 40' },
+      ])
       .mockRejectedValueOnce(new Error('down'));
     const careApi = idleCareApi({
       family: jest.fn(async () => ({
@@ -94,18 +96,16 @@ describe('AddMedicineScreen', () => {
     });
     const view = renderAdd({ memberId: 'self' }, careApi);
     const name = await view.findByLabelText(medicineNameLabel);
-    fireEvent.press(view.getByLabelText(lookUp));
+    fireEvent.changeText(name, 'T');
     expect(search).not.toHaveBeenCalled();
     fireEvent.changeText(name, 'Te');
-    fireEvent.press(view.getByLabelText(lookUp));
     expect(await view.findByLabelText('Telma-R')).toBeTruthy();
+    expect(view.getByLabelText('Telma 40')).toBeTruthy();
     fireEvent.press(view.getByLabelText('Telma-R'));
     expect(view.getByText(foundInCatalogue)).toBeTruthy();
     fireEvent.changeText(view.getByLabelText(medicineNameLabel), 'Telma');
     expect(view.queryByText(foundInCatalogue)).toBeNull();
-    fireEvent.press(view.getByLabelText(lookUp));
-    await view.findByLabelText(medicineNameLabel);
-    expect(view.queryByLabelText('Telma-R')).toBeNull();
+    await waitFor(() => expect(view.queryByLabelText('Telma-R')).toBeNull());
     fireEvent.press(view.getByLabelText('Amma'));
     fireEvent.press(view.getByLabelText('2 tablets'));
     fireEvent.press(view.getByLabelText('Evening 6:00 pm'));

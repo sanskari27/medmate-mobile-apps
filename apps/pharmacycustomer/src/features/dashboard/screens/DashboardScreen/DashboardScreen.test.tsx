@@ -6,7 +6,18 @@ import { idleHomeApi, renderWithStore, signedInState } from '../../../../../test
 import { initialAddressState } from '../../../address/store/address.slice';
 import type { RootState } from '../../../../store/root.reducer';
 import { careBack, everyoneLabel } from '../../../care/utils/copy';
-import { cartTitle, chatTitle, dosageTitle, homeTab, pharmacySearchLabel, seeAllPharmacies } from '../../../home/utils/copy';
+import {
+  cartTitle,
+  chatTitle,
+  dosageTitle,
+  homeTab,
+  pharmacySearchLabel,
+  searchBack,
+  searchFieldLabel,
+  searchLabel,
+  searchPrompt,
+  seeAllPharmacies,
+} from '../../../home/utils/copy';
 import { DashboardScreen } from './DashboardScreen';
 
 function atHome(): RootState {
@@ -29,6 +40,10 @@ describe('DashboardScreen', () => {
       { homeApi: idleHomeApi(), preloadedState: atHome() },
     );
     expect(view.getByLabelText(`${homeTab}, tab, 1 of 4`)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(searchLabel));
+    expect(await view.findByLabelText(searchFieldLabel)).toHaveProp('value', '');
+    expect(view.getByText(searchPrompt)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(searchBack));
     fireEvent.press(view.getByLabelText(`${cartTitle}, tab, 2 of 4`));
     await waitFor(() => expect(view.getAllByText(cartTitle)).toHaveLength(2));
     fireEvent.press(view.getByLabelText(dosageTitle));

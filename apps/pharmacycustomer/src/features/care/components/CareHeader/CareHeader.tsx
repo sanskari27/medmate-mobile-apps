@@ -1,7 +1,9 @@
+import { Icon, Text } from '@medmate/base-components';
+import { brand, mint, semantic } from '@medmate/theme';
+import { StatusBar } from 'expo-status-bar';
 import type { ReactNode } from 'react';
 import { Pressable, Text as RNText, View } from 'react-native';
-import { Gradient, Icon, Text } from '@medmate/base-components';
-import { brand, mint, semantic } from '@medmate/theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { careBack } from '../../utils/copy';
 import { styles } from './CareHeader.styles';
@@ -18,6 +20,18 @@ export type CareHeaderProps = {
   children?: ReactNode;
 };
 
+export function CareScreen({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={styles.screen}>
+      <StatusBar style="light" backgroundColor={brand.forest} />
+      {children}
+      {footer}
+      <View pointerEvents="none" style={[styles.statusFill, { height: insets.top }]} />
+    </View>
+  );
+}
+
 export function CareHeader({
   title,
   onBack,
@@ -29,13 +43,24 @@ export function CareHeader({
   tall = false,
   children,
 }: CareHeaderProps) {
+  const insets = useSafeAreaInsets();
   return (
-    <Gradient token="brand" style={[styles.zone, tall ? styles.zoneTall : null]}>
+    <View style={[styles.zone, tall ? styles.zoneTall : null, { paddingTop: insets.top - 20 }]}>
       <View style={styles.bar}>
-        <Pressable accessibilityRole="button" accessibilityLabel={careBack} onPress={onBack} style={styles.back}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={careBack}
+          onPress={onBack}
+          style={styles.back}
+        >
           <Icon name="arrow-left" size={24} color={semantic.textOnBrand} />
         </Pressable>
-        <Text variant="sectionTitle" color={semantic.textOnBrand} numberOfLines={1} style={styles.title}>
+        <Text
+          variant="sectionTitle"
+          color={semantic.textOnBrand}
+          numberOfLines={1}
+          style={styles.title}
+        >
           {title}
         </Text>
         {actionLabel && onAction ? (
@@ -73,6 +98,6 @@ export function CareHeader({
         </View>
       ) : null}
       {children}
-    </Gradient>
+    </View>
   );
 }

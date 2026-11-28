@@ -1,0 +1,67 @@
+import { StyleSheet } from 'react-native';
+import { brand, hairline, mint, radii, semantic, spacing } from '@medmate/theme';
+
+export const styles = StyleSheet.create({
+  field: { gap: spacing.sm },
+  control: {
+    minHeight: spacing.giant,
+    borderRadius: radii.lg,
+    borderWidth: hairline,
+    borderColor: semantic.borderStrong,
+    backgroundColor: semantic.surface,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.md,
+  },
+  mark: {
+    width: spacing.xxxl,
+    height: spacing.xxxl,
+    borderRadius: radii.md,
+    backgroundColor: mint[100],
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  value: { flex: 1 },
+  scrim: {
+    flex: 1,
+    backgroundColor: semantic.scrim,
+    justifyContent: 'center',
+    padding: spacing.lg,
+  },
+  card: {
+    backgroundColor: semantic.surface,
+    borderRadius: radii.xl,
+    padding: spacing.lg,
+    gap: spacing.md,
+  },
+  heading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  month: { flex: 1, textAlign: 'center' },
+  step: {
+    width: spacing.huge,
+    height: spacing.huge,
+    borderRadius: radii.pill,
+    backgroundColor: mint[100],
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepOff: { opacity: 0.35 },
+  week: { flexDirection: 'row' },
+  weekName: { flex: 1, textAlign: 'center' },
+  grid: { height: spacing.huge * 6 },
+  row: { flexDirection: 'row' },
+  day: {
+    flex: 1,
+    height: spacing.huge,
+    borderRadius: radii.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dayOn: { backgroundColor: brand.forest },
+  dayToday: { borderWidth: hairline, borderColor: brand.gold },
+});

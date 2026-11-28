@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Icon, Text } from '@medmate/base-components';
 import { brand, semantic } from '@medmate/theme';
 
@@ -35,7 +34,7 @@ import {
   tryAgain,
   youTag,
 } from '../../utils/copy';
-import { CareHeader } from '../../components/CareHeader';
+import { CareHeader, CareScreen } from '../../components/CareHeader';
 import { leaveCare } from '../DosageScreen/DosageScreen';
 import { styles } from '../DosageScreen/DosageScreen.styles';
 
@@ -43,7 +42,6 @@ type Navigation = NativeStackNavigationProp<DashboardStackParamList>;
 
 export function FamilyScreen() {
   const navigation = useNavigation<Navigation>();
-  const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
   const members = useAppSelector((state) => state.care.family);
   const status = useAppSelector((state) => state.care.familyStatus);
@@ -55,8 +53,23 @@ export function FamilyScreen() {
   const [first, ...rest] = members;
 
   return (
-    <View style={styles.root}>
-      <ScrollView contentContainerStyle={[styles.page, { paddingTop: insets.top, paddingBottom: 120 }]}>
+    <CareScreen
+      footer={
+        status === 'ready' ? (
+          <View style={styles.footer}>
+            <Button
+              label={addFamilyMember}
+              icon="plus"
+              tone="filled"
+              size="large"
+              onPress={() => navigation.navigate('FamilyMember')}
+              style={{ flex: 1, height: 48 }}
+            />
+          </View>
+        ) : null
+      }
+    >
+      <ScrollView contentContainerStyle={[styles.page, { paddingBottom: 120 }]}>
         <CareHeader
           title={familyScreenTitle}
           headline={familyLeadWords}
@@ -111,19 +124,7 @@ export function FamilyScreen() {
           </View>
         ) : null}
       </ScrollView>
-      {status === 'ready' ? (
-        <View style={styles.footer}>
-          <Button
-            label={addFamilyMember}
-            icon="plus"
-            tone="filled"
-            size="large"
-            onPress={() => navigation.navigate('FamilyMember')}
-            style={{ flex: 1, height: 48 }}
-          />
-        </View>
-      ) : null}
-    </View>
+    </CareScreen>
   );
 }
 

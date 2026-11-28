@@ -1,5 +1,12 @@
 export const deliveryWindow = 'Delivery in 32–47 min';
 export const searchLabel = 'Search “Vicks VapoRub”';
+export const searchScreenTitle = 'Search';
+export const searchFieldLabel = 'Search medicines';
+export const searchBack = 'Back';
+export const searchPrompt = 'Type at least two letters';
+export const searchNone = 'Nothing matches that name';
+export const searchFailed = 'Something went wrong';
+export const searchLoading = 'Searching';
 export const profileLabel = 'Profile';
 export const profileMark = 'P';
 export const walletLabel = 'Wallet';

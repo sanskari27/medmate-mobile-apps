@@ -25,7 +25,7 @@ import {
   sourceTitle,
   tryAgain,
 } from '../../utils/copy';
-import { failureCopy, headerEmail, homeBody, HomeScreen, openPharmacies } from './HomeScreen';
+import { failureCopy, headerEmail, homeBody, HomeScreen, openPharmacies, openSearch } from './HomeScreen';
 
 const section: AppSection = {
   id: 'section-1',
@@ -97,7 +97,13 @@ describe('HomeScreen', () => {
     const dispatch = jest.fn();
     openPharmacies({ getParent: () => undefined });
     openPharmacies({ getParent: () => ({ dispatch }) });
-    expect(dispatch).toHaveBeenCalledTimes(1);
+    openSearch({ getParent: () => undefined });
+    openSearch({ getParent: () => ({ dispatch }) });
+    openSearch({ getParent: () => ({ dispatch }) }, 'Telma');
+    expect(dispatch).toHaveBeenCalledTimes(3);
+    const opened = dispatch.mock.calls[2]?.[0] as { payload?: { name?: string; params?: { query?: string } } };
+    expect(opened.payload?.name).toBe('Search');
+    expect(opened.payload?.params?.query).toBe('Telma');
   });
 
   it('shows the header and opens the address picker before a delivery address is chosen', async () => {

@@ -1,15 +1,14 @@
-import { useCallback, useId, useEffect } from 'react';
+import { useCallback, useId, useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Button, Icon, Text } from '@medmate/base-components';
 import { brand, gold, mint, semantic } from '@medmate/theme';
 
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
-import { loadDosage, markDose, refillMedicine, type CareStatus } from '../../store/care.slice';
+import { loadDosage, markDose, type CareStatus } from '../../store/care.slice';
 import type { DosageBoard, Dose, DoseAction, DoseGroup, LowStock, MedicineLine, WeekDay } from '../../types/care';
 import {
   chipInitial,
@@ -44,7 +43,7 @@ import {
   undoName,
   weekHint,
 } from '../../utils/copy';
-import { CareHeader } from '../../components/CareHeader';
+import { CareHeader, CareScreen } from '../../components/CareHeader';
 import { styles } from './DosageScreen.styles';
 
 type Navigation = NativeStackNavigationProp<DashboardStackParamList>;
@@ -55,8 +54,16 @@ export function leaveCare(navigation: { canGoBack: () => boolean; goBack: () => 
 
 export function dosagePhase(status: CareStatus, board: DosageBoard | null): 'loading' | 'failed' | 'ready' {
   if (status === 'failed') return 'failed';
-  if (status === 'ready' && board !== null) return 'ready';
+  if (board !== null) return 'ready';
   return 'loading';
+}
+
+export function refillQuery(stock: LowStock, medicines: MedicineLine[]): string {
+  const named = medicines.find((medicine) => medicine.id === stock.medicineId);
+  if (named !== undefined) return named.name;
+  const head = stock.title.split('·')[0].trim();
+  if (head.length === 0) return stock.title;
+  return head;
 }
 
 export function dayMark(day: WeekDay, today: string): 'done' | 'today' | 'missed' | 'partial' | 'ahead' {
@@ -70,30 +77,43 @@ export function dayMark(day: WeekDay, today: string): 'done' | 'today' | 'missed
 export function DosageScreen() {
   const navigation = useNavigation<Navigation>();
   const route = useRoute<RouteProp<DashboardStackParamList, 'Dosage'>>();
-  const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
   const board = useAppSelector((state) => state.care.board);
   const status = useAppSelector((state) => state.care.boardStatus);
   const phase = dosagePhase(status, board);
-  const memberId = route.params?.memberId ?? board?.memberId ?? null;
-  const date = route.params?.date ?? board?.date ?? null;
+  const paramsMember = route.params?.memberId ?? null;
+  const paramsDate = route.params?.date ?? null;
+  const selection = useRef({
+    memberId: paramsMember,
+    date: paramsDate,
+    paramsMember,
+    paramsDate,
+  });
+  const memberId = selection.current.memberId;
+  const date = selection.current.date;
 
   const reload = useCallback(
     (nextMember: string | null, nextDate: string | null) => {
+      selection.current = { ...selection.current, memberId: nextMember, date: nextDate };
       void dispatch(loadDosage({ memberId: nextMember, date: nextDate }));
     },
     [dispatch],
   );
 
-  useEffect(() => {
-    reload(route.params?.memberId ?? null, route.params?.date ?? null);
-  }, [reload, route.params?.date, route.params?.memberId]);
+  useFocusEffect(
+    useCallback(() => {
+      if (selection.current.paramsMember !== paramsMember || selection.current.paramsDate !== paramsDate) {
+        selection.current = { memberId: paramsMember, date: paramsDate, paramsMember, paramsDate };
+      }
+      reload(selection.current.memberId, selection.current.date);
+    }, [paramsDate, paramsMember, reload]),
+  );
 
   const ready = phase === 'ready' ? board : null;
 
   return (
-    <View style={styles.root}>
-      <ScrollView contentContainerStyle={[styles.page, { paddingTop: insets.top }]}>
+    <CareScreen>
+      <ScrollView contentContainerStyle={styles.page}>
         <CareHeader
           title={dosageScreenTitle}
           tall
@@ -122,9 +142,7 @@ export function DosageScreen() {
             onDose={(dose, action) => {
               void dispatch(markDose({ id: dose.id, action, memberId: ready.memberId, date: ready.date }));
             }}
-            onRefill={(productId) => {
-              void dispatch(refillMedicine(productId));
-            }}
+            onRefill={(name) => navigation.navigate('Search', { query: name })}
             onMedicine={(id) =>
               navigation.navigate('AddMedicine', { scheduleId: id, memberId: ready.memberId ?? undefined })
             }
@@ -137,7 +155,7 @@ export function DosageScreen() {
           </Text>
         ) : null}
       </ScrollView>
-    </View>
+    </CareScreen>
   );
 }
 
@@ -281,7 +299,7 @@ type BodyProps = {
   board: DosageBoard;
   onDay: (date: string) => void;
   onDose: (dose: Dose, action: DoseAction) => void;
-  onRefill: (productId: string) => void;
+  onRefill: (name: string) => void;
   onMedicine: (id: string) => void;
   onAddMedicine: () => void;
 };
@@ -312,7 +330,13 @@ function DosageBody({ board, onDay, onDose, onRefill, onMedicine, onAddMedicine 
         </View>
       </View>
       <View style={styles.sheet}>
-        {board.lowStock ? <LowStockCard stock={board.lowStock} onRefill={onRefill} /> : null}
+        {board.lowStock ? (
+          <LowStockCard
+            stock={board.lowStock}
+            name={refillQuery(board.lowStock, board.medicines)}
+            onRefill={onRefill}
+          />
+        ) : null}
         {board.groups.map((group) => (
           <GroupCard key={group.slot} group={group} onDose={onDose} />
         ))}
@@ -390,7 +414,15 @@ function DayCell({ day, today, onPress }: { day: WeekDay; today: string; onPress
   );
 }
 
-function LowStockCard({ stock, onRefill }: { stock: LowStock; onRefill: (productId: string) => void }) {
+function LowStockCard({
+  stock,
+  name,
+  onRefill,
+}: {
+  stock: LowStock;
+  name: string;
+  onRefill: (name: string) => void;
+}) {
   const wash = useId().replace(/:/g, '');
   const productId = stock.productId;
   return (
@@ -421,7 +453,7 @@ function LowStockCard({ stock, onRefill }: { stock: LowStock; onRefill: (product
             label={refillLabel}
             tone="forest"
             chevron
-            onPress={() => onRefill(productId)}
+            onPress={() => onRefill(name)}
             style={{ height: 40 }}
           />
         ) : null}

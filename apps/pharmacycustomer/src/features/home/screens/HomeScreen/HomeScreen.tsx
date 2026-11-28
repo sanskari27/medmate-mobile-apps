@@ -52,11 +52,23 @@ export function openPharmacies(navigation: {
   parent.dispatch(CommonActions.navigate('Pharmacies'));
 }
 
+export function openSearch(
+  navigation: {
+    getParent(): { dispatch(action: unknown): void } | undefined;
+  },
+  query = '',
+): void {
+  const parent = navigation.getParent();
+  if (parent === undefined) return;
+  parent.dispatch(CommonActions.navigate('Search', { query }));
+}
+
 export type HomeScreenProps = {
   onSeeAll?: () => void;
+  onSearch?: () => void;
 };
 
-export function HomeScreen({ onSeeAll = () => undefined }: HomeScreenProps) {
+export function HomeScreen({ onSeeAll = () => undefined, onSearch = () => undefined }: HomeScreenProps) {
   const dispatch = useAppDispatch();
   const session = useAppSelector((state) => state.auth.session);
   const selected = useAppSelector(selectSelectedAddress);
@@ -97,7 +109,7 @@ export function HomeScreen({ onSeeAll = () => undefined }: HomeScreenProps) {
       >
         <HomeHero
           coupons={coupons}
-          onSearchPress={() => undefined}
+          onSearchPress={onSearch}
           onCategoryPress={() => undefined}
         />
         <View style={styles.feed}>
