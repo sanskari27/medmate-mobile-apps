@@ -15,7 +15,6 @@ import {
   dueNow,
   everyoneLabel,
   familyTitle,
-  fromPrescription,
   refillLabel,
   skipName,
   takeLabel,
@@ -48,9 +47,11 @@ function rich(overrides: Partial<DosageBoard> = {}): DosageBoard {
     ],
     progress: { taken: 3, total: 5, percent: 60, next: 'Calcium · 8:00 pm' },
     week: [
+      { date: '2026-11-27', weekday: 'Thu', day: 27, complete: false, today: false, selected: false, percent: 40 },
       { date: '2026-11-28', weekday: 'Fri', day: 28, complete: true, today: false, selected: false, percent: 100 },
       { date: '2026-11-29', weekday: 'Sat', day: 29, complete: false, today: false, selected: false, percent: 0 },
       { date: '2026-11-30', weekday: 'Mon', day: 30, complete: false, today: true, selected: true, percent: 60 },
+      { date: '2026-12-01', weekday: 'Tue', day: 1, complete: false, today: false, selected: false, percent: 0 },
     ],
     lowStock: { medicineId: 'telma', productId: 'CARE1', title: 'Telma · 4 left', detail: 'About 4 days of supply' },
     groups: [
@@ -86,6 +87,16 @@ function rich(overrides: Partial<DosageBoard> = {}): DosageBoard {
             status: 'pending',
             due: true,
           },
+          {
+            id: 'later',
+            medicineId: 'iron',
+            name: 'Iron',
+            detail: '1 tablet · any time',
+            time: '21:00',
+            timeLabel: '9:00 pm',
+            status: 'pending',
+            due: false,
+          },
         ],
       },
     ],
@@ -96,6 +107,13 @@ function rich(overrides: Partial<DosageBoard> = {}): DosageBoard {
         summary: '1 tablet · 8:00 am · Every day',
         stockLine: '4 left',
         productId: 'CARE1',
+      },
+      {
+        id: 'calcium',
+        name: 'Calcium daily',
+        summary: '1 tablet · 8:00 pm · Every day',
+        stockLine: '28 left',
+        productId: null,
       },
     ],
     prescriptionId: 'rx',
@@ -178,10 +196,6 @@ describe('DosageScreen', () => {
     expect(view.getByText('Family')).toBeTruthy();
     fireEvent.press(view.getByLabelText('leave stub'));
     expect(await view.findByText(dosageDisclaimer)).toBeTruthy();
-    fireEvent.press(view.getByLabelText(fromPrescription));
-    expect(view.getByText('ScheduleFromPrescription')).toBeTruthy();
-    fireEvent.press(view.getByLabelText('leave stub'));
-    expect(await view.findByText(dosageDisclaimer)).toBeTruthy();
 
     fail = true;
     fireEvent.press(view.getByLabelText('Fri'));
@@ -207,8 +221,6 @@ describe('DosageScreen', () => {
     expect(await view.findByText('Iron')).toBeTruthy();
     expect(view.queryByLabelText(refillLabel)).toBeNull();
     expect(view.queryByText(/Next:/)).toBeNull();
-    fireEvent.press(view.getByLabelText(fromPrescription));
-    expect(view.getByText('ScheduleFromPrescription')).toBeTruthy();
   });
 
   it('lets the shopper try the board again', async () => {
@@ -216,7 +228,7 @@ describe('DosageScreen', () => {
     const careApi = idleCareApi({
       dosage: jest.fn(async () => {
         if (fail) throw new Error('down');
-        return rich({ prescriptionId: null });
+        return rich({ prescriptionId: null, lowStock: null });
       }),
     });
     const view = renderDosage(careApi);

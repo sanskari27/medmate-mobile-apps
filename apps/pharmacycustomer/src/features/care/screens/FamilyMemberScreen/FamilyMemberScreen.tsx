@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Checkbox, FilterChip, InfoNote, SegmentedControl, TextField } from '@medmate/base-components';
+import { Button, Icon, SegmentedControl, Text, TextField } from '@medmate/base-components';
+import { brand, mint, semantic } from '@medmate/theme';
 
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
 import { loadFamily, saveMember } from '../../store/care.slice';
 import { allergyChoices, conditionChoices, consentCopy, relationLabel, relations } from '../../utils/care';
+import { ChoiceChip } from '../../components/ChoiceChip';
 import {
+  addFamilyMember,
   addToFamily,
   ageHint,
   ageInYears,
@@ -88,112 +91,204 @@ export function FamilyMemberScreen() {
   }
 
   const failed = status === 'failed' || missing;
+  const rows = relationRows();
 
   return (
     <View style={styles.root}>
-      <ScrollView contentContainerStyle={[styles.page, { paddingTop: insets.top }]}>
-        <CareHeader
-          title={memberId ? editMemberTitle : newMemberTitle}
-          subtitle={whoAreYouAdding}
-          icon="user"
-          onBack={() => leaveCare(navigation)}
-        />
+      <ScrollView contentContainerStyle={[styles.page, { paddingTop: insets.top, paddingBottom: 120 }]}>
+        <CareHeader title={memberId ? editMemberTitle : addFamilyMember} onBack={() => leaveCare(navigation)}>
+          {draft ? (
+            <View style={styles.heroPerson}>
+              <View style={[styles.avatar, { backgroundColor: brand.gold }]}>
+                <Icon name="user" size={28} color={brand.forest} />
+              </View>
+              <View style={styles.memberCopy}>
+                <Text variant="sectionTitle" color={semantic.textOnBrand} numberOfLines={1}>
+                  {draft.displayName.length > 0 ? draft.displayName : newMemberTitle}
+                </Text>
+                <Text variant="caption" color={mint[200]}>
+                  {memberSubtitle(draft)}
+                </Text>
+              </View>
+            </View>
+          ) : null}
+        </CareHeader>
         {failed ? (
           <View style={styles.statusBlock}>
-            <Text style={styles.status}>{careFailed}</Text>
+            <Text variant="body">{careFailed}</Text>
             <Button label={tryAgain} tone="outline" onPress={() => dispatch(loadFamily())} />
           </View>
         ) : null}
-        {!draft && !failed ? <Text style={styles.status}>{careLoading}</Text> : null}
+        {!draft && !failed ? (
+          <Text variant="body" style={styles.status}>
+            {careLoading}
+          </Text>
+        ) : null}
         {draft ? (
-          <View style={styles.body}>
-            <Text style={styles.meta}>{relationHint}</Text>
-            {draft.relation === 'self' ? (
-              <Text style={styles.section}>{youTag}</Text>
-            ) : (
-              <View style={styles.chips}>
-                {relations.map((relation) => (
-                  <FilterChip
-                    key={relation}
-                    label={relationLabel(relation)}
-                    selected={draft.relation === relation}
-                    onPress={() => setDraft({ ...draft, relation })}
-                  />
-                ))}
-              </View>
-            )}
-            <TextField
-              label={fullNameLabel}
-              value={draft.displayName}
-              onChangeText={(displayName) => setDraft({ ...draft, displayName })}
-            />
-            <Text style={styles.meta}>{fullNameHint}</Text>
-            {draft.relation === 'self' ? null : (
-              <View style={styles.field}>
-                <Text style={styles.section}>{howOld}</Text>
-                <SegmentedControl
-                  options={ageOptions}
-                  value={draft.ageMode === 'age' ? ageMode : birthdayMode}
-                  onChange={(value) => setDraft({ ...draft, ageMode: value === ageMode ? 'age' : 'birthday' })}
-                />
-                {draft.ageMode === 'birthday' ? (
-                  <TextField
-                    label={birthdayLabel}
-                    value={draft.birthday}
-                    onChangeText={(birthday) => setDraft({ ...draft, birthday })}
-                  />
-                ) : (
-                  <TextField
-                    label={ageInYears}
-                    value={draft.ageYears}
-                    onChangeText={(ageYears) => setDraft({ ...draft, ageYears })}
-                  />
+          <View>
+            <View style={styles.overlap}>
+              <View style={styles.raised}>
+                <Text variant="resultName">{whoAreYouAdding}</Text>
+                <Text variant="resultSub" color={semantic.textMuted}>
+                  {relationHint}
+                </Text>
+                {draft.relation === 'self' ? null : (
+                  rows.map((row) => (
+                    <View key={row.join('-')} style={styles.relationRow}>
+                      {row.map((relation) => {
+                        const selected = draft.relation === relation;
+                        return (
+                          <Pressable
+                            key={relation}
+                            accessibilityRole="button"
+                            accessibilityLabel={relationLabel(relation)}
+                            accessibilityState={{ selected }}
+                            onPress={() => setDraft({ ...draft, relation })}
+                            style={[styles.relation, selected ? styles.choiceOn : styles.choiceOff]}
+                          >
+                            {selected ? <Icon name="check" size={14} color={semantic.textOnBrand} /> : null}
+                            <Text variant="button" color={selected ? semantic.textOnBrand : semantic.textSecondary}>
+                              {relationLabel(relation)}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  ))
                 )}
-                <Text style={styles.meta}>{ageHint}</Text>
-                <Checkbox
-                  label={consentCopy(draft.relation)}
-                  checked={draft.consent}
-                  onChange={(consent) => setDraft({ ...draft, consent })}
+                <TextField
+                  label={fullNameLabel}
+                  value={draft.displayName}
+                  onChangeText={(displayName) => setDraft({ ...draft, displayName })}
                 />
+                <Text variant="resultSub" color={semantic.textMuted}>
+                  {fullNameHint}
+                </Text>
               </View>
-            )}
-            <Text style={styles.section}>{healthDetails}</Text>
-            <Text style={styles.meta}>{optionalTag}</Text>
-            <Text style={styles.meta}>{healthHint}</Text>
-            <Text style={styles.meta}>{conditionsLabel}</Text>
-            <View style={styles.chips}>
-              {conditionChoices.map((choice) => (
-                <FilterChip
-                  key={choice.id}
-                  label={choice.label}
-                  selected={draft.conditions.includes(choice.id)}
-                  onPress={() => setDraft({ ...draft, conditions: toggleId(draft.conditions, choice.id) })}
-                />
-              ))}
             </View>
-            <Text style={styles.meta}>{allergiesLabel}</Text>
-            <View style={styles.chips}>
-              {allergyChoices.map((choice) => (
-                <FilterChip
-                  key={choice.id}
-                  label={choice.label}
-                  selected={draft.allergies.includes(choice.id)}
-                  onPress={() => setDraft({ ...draft, allergies: toggleId(draft.allergies, choice.id) })}
+            <View style={styles.sheet}>
+              {draft.relation === 'self' ? null : (
+                <View style={styles.card}>
+                  <Text variant="resultName">{howOld}</Text>
+                  <SegmentedControl
+                    options={ageOptions}
+                    value={draft.ageMode === 'age' ? ageMode : birthdayMode}
+                    onChange={(value) => setDraft({ ...draft, ageMode: value === ageMode ? 'age' : 'birthday' })}
+                  />
+                  {draft.ageMode === 'birthday' ? (
+                    <TextField
+                      label={birthdayLabel}
+                      value={draft.birthday}
+                      onChangeText={(birthday) => setDraft({ ...draft, birthday })}
+                    />
+                  ) : (
+                    <TextField
+                      label={ageInYears}
+                      value={draft.ageYears}
+                      onChangeText={(ageYears) => setDraft({ ...draft, ageYears })}
+                    />
+                  )}
+                  <Text variant="resultSub" color={semantic.textMuted}>
+                    {ageHint}
+                  </Text>
+                </View>
+              )}
+              <View style={styles.card}>
+                <View style={styles.nameRow}>
+                  <Text variant="resultName">{healthDetails}</Text>
+                  <View style={styles.weekTag}>
+                    <Text variant="tag" color={brand.green700}>
+                      {optionalTag}
+                    </Text>
+                  </View>
+                </View>
+                <Text variant="resultSub" color={semantic.textMuted}>
+                  {healthHint}
+                </Text>
+                <Text variant="button" color={semantic.textSecondary}>
+                  {conditionsLabel}
+                </Text>
+                <View style={styles.chips}>
+                  {conditionChoices.map((choice) => (
+                    <ChoiceChip
+                      key={choice.id}
+                      label={choice.label}
+                      selected={draft.conditions.includes(choice.id)}
+                      onPress={() => setDraft({ ...draft, conditions: toggleId(draft.conditions, choice.id) })}
+                    />
+                  ))}
+                </View>
+                <Text variant="button" color={semantic.textSecondary}>
+                  {allergiesLabel}
+                </Text>
+                <View style={styles.chips}>
+                  {allergyChoices.map((choice) => (
+                    <ChoiceChip
+                      key={choice.id}
+                      label={choice.label}
+                      selected={draft.allergies.includes(choice.id)}
+                      onPress={() => setDraft({ ...draft, allergies: toggleId(draft.allergies, choice.id) })}
+                    />
+                  ))}
+                </View>
+                <TextField
+                  label={mobileLabel}
+                  value={draft.mobile}
+                  onChangeText={(mobile) => setDraft({ ...draft, mobile })}
                 />
-              ))}
+                <Text variant="resultSub" color={semantic.textMuted}>
+                  {mobileHint}
+                </Text>
+              </View>
+              {draft.relation === 'self' ? null : (
+                <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityLabel={consentCopy(draft.relation)}
+                  accessibilityState={{ checked: draft.consent }}
+                  onPress={() => setDraft({ ...draft, consent: !draft.consent })}
+                  style={styles.consent}
+                >
+                  <View style={[styles.checkBox, draft.consent ? null : styles.checkOff]}>
+                    {draft.consent ? <Icon name="check" size={14} color={semantic.textOnBrand} /> : null}
+                  </View>
+                  <Text variant="caption" style={styles.noteCopy}>
+                    {consentCopy(draft.relation)}
+                  </Text>
+                </Pressable>
+              )}
+              <View style={styles.infoLine}>
+                <Icon name="shield" size={16} color={semantic.textSecondary} />
+                <Text variant="caption" color={semantic.textSecondary} style={styles.noteCopy}>
+                  {savedNote}
+                </Text>
+              </View>
+              {error ? <Text variant="body">{error}</Text> : null}
+              <Button
+                label={memberId ? saveMemberLabel : addToFamily}
+                tone="filled"
+                size="large"
+                onPress={() => void save(draft)}
+                style={{ height: 48 }}
+              />
             </View>
-            <TextField
-              label={mobileLabel}
-              value={draft.mobile}
-              onChangeText={(mobile) => setDraft({ ...draft, mobile })}
-            />
-            <Text style={styles.meta}>{mobileHint}</Text>
-            {error ? <Text style={styles.status}>{error}</Text> : null}
-            <Button label={memberId ? saveMemberLabel : addToFamily} onPress={() => void save(draft)} />
-            <InfoNote message={savedNote} />
           </View>
         ) : null}
       </ScrollView>
     </View>
   );
+}
+
+function relationRows(): (typeof relations)[number][][] {
+  const rows: (typeof relations)[number][][] = [];
+  for (let index = 0; index < relations.length; index += 3) {
+    rows.push(relations.slice(index, index + 3));
+  }
+  return rows;
+}
+
+function memberSubtitle(draft: MemberDraft): string {
+  if (draft.relation === 'self') return youTag;
+  const relation = relationLabel(draft.relation);
+  if (draft.ageMode === 'age' && draft.ageYears.length > 0) return `${relation} · ${draft.ageYears} yrs`;
+  return relation;
 }

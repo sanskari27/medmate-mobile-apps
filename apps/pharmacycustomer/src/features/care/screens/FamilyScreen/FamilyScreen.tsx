@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Avatar, Badge, Button, Card, Icon, InfoNote } from '@medmate/base-components';
-import { brand } from '@medmate/theme';
+import { Button, Icon, Text } from '@medmate/base-components';
+import { brand, semantic } from '@medmate/theme';
 
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
@@ -15,6 +15,7 @@ import {
   avatarInitials,
   choiceLabel,
   conditionChoices,
+  medicineCountLine,
   memberLine,
   relationLabel,
 } from '../../utils/care';
@@ -23,11 +24,13 @@ import {
   careFailed,
   careLoading,
   editName,
-  familyHeading,
+  familyAccent,
   familyLead,
+  familyLeadWords,
   familyPermission,
   familyPrivacy,
-  familyTitle,
+  familyScreenTitle,
+  scheduleLabel,
   scheduleName,
   tryAgain,
   youTag,
@@ -49,21 +52,41 @@ export function FamilyScreen() {
     void dispatch(loadFamily());
   }, [dispatch]);
 
+  const [first, ...rest] = members;
+
   return (
     <View style={styles.root}>
-      <ScrollView contentContainerStyle={[styles.page, { paddingTop: insets.top }]}>
-        <CareHeader title={familyTitle} subtitle={familyHeading} icon="user" onBack={() => leaveCare(navigation)} />
+      <ScrollView contentContainerStyle={[styles.page, { paddingTop: insets.top, paddingBottom: 120 }]}>
+        <CareHeader
+          title={familyScreenTitle}
+          headline={familyLeadWords}
+          accent={familyAccent}
+          subtitle={familyLead}
+          onBack={() => leaveCare(navigation)}
+        />
         {status === 'failed' ? (
           <View style={styles.statusBlock}>
-            <Text style={styles.status}>{careFailed}</Text>
+            <Text variant="body">{careFailed}</Text>
             <Button label={tryAgain} tone="outline" onPress={() => dispatch(loadFamily())} />
           </View>
         ) : null}
-        {status === 'loading' || status === 'idle' ? <Text style={styles.status}>{careLoading}</Text> : null}
+        {status === 'loading' || status === 'idle' ? (
+          <Text variant="body" style={styles.status}>
+            {careLoading}
+          </Text>
+        ) : null}
+        {status === 'ready' && first ? (
+          <View style={styles.overlap}>
+            <MemberCard
+              member={first}
+              raised
+              onSchedule={() => navigation.navigate('Dosage', { memberId: first.id })}
+            />
+          </View>
+        ) : null}
         {status === 'ready' ? (
-          <View style={styles.body}>
-            <Text style={styles.meta}>{familyLead}</Text>
-            {members.map((member) => (
+          <View style={styles.sheet}>
+            {rest.map((member) => (
               <MemberCard
                 key={member.id}
                 member={member}
@@ -71,49 +94,112 @@ export function FamilyScreen() {
                 onEdit={() => navigation.navigate('FamilyMember', { memberId: member.id })}
               />
             ))}
-            <Button label={addFamilyMember} icon="plus" onPress={() => navigation.navigate('FamilyMember')} />
-            <InfoNote message={familyPrivacy} />
-            <View style={styles.weekHead}>
-              <Icon name="shield" size={18} color={brand.green} />
-              <Text style={styles.meta}>{familyPermission}</Text>
+            <View style={styles.infoBox}>
+              <View style={styles.infoLine}>
+                <Icon name="shield" size={16} color={semantic.textSecondary} />
+                <Text variant="caption" color={semantic.textSecondary} style={styles.noteCopy}>
+                  {familyPrivacy}
+                </Text>
+              </View>
+              <View style={styles.infoLine}>
+                <Icon name="user" size={16} color={semantic.textSecondary} />
+                <Text variant="caption" color={semantic.textSecondary} style={styles.noteCopy}>
+                  {familyPermission}
+                </Text>
+              </View>
             </View>
           </View>
         ) : null}
       </ScrollView>
+      {status === 'ready' ? (
+        <View style={styles.footer}>
+          <Button
+            label={addFamilyMember}
+            icon="plus"
+            tone="filled"
+            size="large"
+            onPress={() => navigation.navigate('FamilyMember')}
+            style={{ flex: 1, height: 48 }}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }
 
 function MemberCard({
   member,
+  raised = false,
   onSchedule,
   onEdit,
 }: {
   member: FamilyMember;
+  raised?: boolean;
   onSchedule: () => void;
-  onEdit: () => void;
+  onEdit?: () => void;
 }) {
   const self = member.relation === 'self';
   return (
-    <Card>
-      <View style={styles.weekHead}>
-        <Avatar initials={avatarInitials(member.displayName)} size="md" />
-        <View style={styles.copy}>
-          <Text style={styles.section}>{member.displayName}</Text>
-          <Text style={styles.meta}>{self ? youTag : relationLabel(member.relation)}</Text>
-          <Text style={styles.meta}>{memberLine(member)}</Text>
+    <View style={raised ? styles.raised : styles.card}>
+      <View style={styles.memberRow}>
+        <View style={[styles.avatar, styles.avatarSm, { backgroundColor: self ? brand.gold : brand.forest }]}>
+          <Text variant="button" color={self ? brand.forest : brand.gold}>
+            {avatarInitials(member.displayName)}
+          </Text>
         </View>
+        <View style={styles.memberCopy}>
+          <View style={styles.nameRow}>
+            <Text variant="filterLabel">{member.displayName}</Text>
+            {self ? (
+              <View style={styles.weekTag}>
+                <Text variant="tag" color={brand.green700}>
+                  {youTag}
+                </Text>
+              </View>
+            ) : (
+              <Pressable accessibilityRole="button" accessibilityLabel={editName(member.displayName)} onPress={onEdit}>
+                <Icon name="edit" size={14} color={semantic.textMuted} />
+              </Pressable>
+            )}
+          </View>
+          {self ? null : (
+            <Text variant="resultSub" color={semantic.textMuted}>
+              {relationLabel(member.relation)}
+              {member.ageYears === null ? '' : ` · ${member.ageYears} yrs`}
+            </Text>
+          )}
+          <Text variant="resultSub" color={semantic.textMuted}>
+            {self ? memberLine(member) : medicineCountLine(member.medicineCount)}
+          </Text>
+          <View style={styles.chips}>
+            {member.conditions.map((id) => (
+              <View key={id} style={styles.weekTag}>
+                <Text variant="tag" color={brand.green700}>
+                  {choiceLabel(id, conditionChoices)}
+                </Text>
+              </View>
+            ))}
+            {member.allergies.map((id) => (
+              <View key={id} style={[styles.weekTag, { backgroundColor: semantic.dangerMuted }]}>
+                <Text variant="tag" color={semantic.danger}>
+                  {`Allergy: ${choiceLabel(id, allergyChoices)}`}
+                </Text>
+              </View>
+            ))}
+          </View>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={scheduleName(member.displayName)}
+          onPress={onSchedule}
+          style={styles.scheduleBtn}
+        >
+          <Icon name="pill" size={18} color={brand.green700} />
+          <Text variant="button" color={brand.green700}>
+            {scheduleLabel}
+          </Text>
+        </Pressable>
       </View>
-      <View style={styles.chips}>
-        {member.conditions.map((id) => (
-          <Badge key={id} label={choiceLabel(id, conditionChoices)} tone="neutral" />
-        ))}
-        {member.allergies.map((id) => (
-          <Badge key={id} label={choiceLabel(id, allergyChoices)} tone="warning" />
-        ))}
-      </View>
-      <Button label={scheduleName(member.displayName)} onPress={onSchedule} />
-      {self ? null : <Button label={editName(member.displayName)} tone="outline" icon="edit" onPress={onEdit} />}
-    </Card>
+    </View>
   );
 }

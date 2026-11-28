@@ -1,17 +1,18 @@
-import { useCallback, useEffect } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useCallback, useId, useEffect } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Badge, Button, Card, FilterChip, Icon, InfoNote, ProgressRing } from '@medmate/base-components';
-import { brand, semantic } from '@medmate/theme';
+import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { Button, Icon, Text } from '@medmate/base-components';
+import { brand, gold, mint, semantic } from '@medmate/theme';
 
-import { dosageTitle } from '../../../home/utils/copy';
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
 import { loadDosage, markDose, refillMedicine, type CareStatus } from '../../store/care.slice';
-import type { DosageBoard, Dose, DoseAction, LowStock } from '../../types/care';
+import type { DosageBoard, Dose, DoseAction, DoseGroup, LowStock, MedicineLine, WeekDay } from '../../types/care';
 import {
+  chipInitial,
   dayHeading,
   groupTaken,
   nextDose,
@@ -28,17 +29,20 @@ import {
   careLoading,
   dosageDisclaimer,
   dosageNote,
+  dosageScreenTitle,
   dueNow,
   everyoneLabel,
   familyTitle,
-  fromPrescription,
   refillLabel,
+  skipLabel,
   skipName,
   takeLabel,
   thisWeek,
   todayWord,
   tryAgain,
+  undoLabel,
   undoName,
+  weekHint,
 } from '../../utils/copy';
 import { CareHeader } from '../../components/CareHeader';
 import { styles } from './DosageScreen.styles';
@@ -53,6 +57,14 @@ export function dosagePhase(status: CareStatus, board: DosageBoard | null): 'loa
   if (status === 'failed') return 'failed';
   if (status === 'ready' && board !== null) return 'ready';
   return 'loading';
+}
+
+export function dayMark(day: WeekDay, today: string): 'done' | 'today' | 'missed' | 'partial' | 'ahead' {
+  if (day.complete) return 'done';
+  if (day.today) return 'today';
+  if (day.date < today && day.percent === 0) return 'missed';
+  if (day.date < today) return 'partial';
+  return 'ahead';
 }
 
 export function DosageScreen() {
@@ -82,17 +94,30 @@ export function DosageScreen() {
   return (
     <View style={styles.root}>
       <ScrollView contentContainerStyle={[styles.page, { paddingTop: insets.top }]}>
-        <CareHeader title={dosageTitle} onBack={() => leaveCare(navigation)} />
+        <CareHeader
+          title={dosageScreenTitle}
+          tall
+          actionLabel={familyTitle}
+          onAction={() => navigation.navigate('Family')}
+          onBack={() => leaveCare(navigation)}
+        >
+          {ready ? (
+            <ZoneBody
+              board={ready}
+              onPerson={(id) => reload(id, ready.today)}
+              onAddPerson={() => navigation.navigate('FamilyMember')}
+            />
+          ) : null}
+        </CareHeader>
         {phase === 'failed' ? (
           <View style={styles.statusBlock}>
-            <Text style={styles.status}>{careFailed}</Text>
+            <Text variant="body">{careFailed}</Text>
             <Button label={tryAgain} tone="outline" onPress={() => reload(memberId, date)} />
           </View>
         ) : null}
         {ready ? (
           <DosageBody
             board={ready}
-            onPerson={(id) => reload(id, ready.today)}
             onDay={(day) => reload(ready.memberId, day)}
             onDose={(dose, action) => {
               void dispatch(markDose({ id: dose.id, action, memberId: ready.memberId, date: ready.date }));
@@ -104,157 +129,423 @@ export function DosageScreen() {
               navigation.navigate('AddMedicine', { scheduleId: id, memberId: ready.memberId ?? undefined })
             }
             onAddMedicine={() => navigation.navigate('AddMedicine', { memberId: ready.memberId ?? undefined })}
-            onAddPerson={() => navigation.navigate('FamilyMember')}
-            onFamily={() => navigation.navigate('Family')}
-            onPrescription={() =>
-              navigation.navigate('ScheduleFromPrescription', {
-                prescriptionId: ready.prescriptionId ?? undefined,
-              })
-            }
           />
         ) : null}
-        {phase === 'loading' ? <Text style={styles.status}>{careLoading}</Text> : null}
+        {phase === 'loading' ? (
+          <Text variant="body" style={styles.status}>
+            {careLoading}
+          </Text>
+        ) : null}
       </ScrollView>
+    </View>
+  );
+}
+
+function ZoneBody({
+  board,
+  onPerson,
+  onAddPerson,
+}: {
+  board: DosageBoard;
+  onPerson: (id: string | null) => void;
+  onAddPerson: () => void;
+}) {
+  const upcoming = nextDose(board.progress.next);
+  return (
+    <View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.people}>
+        <PersonChip
+          label={everyoneLabel}
+          initial="E"
+          selected={board.memberId === null}
+          onPress={() => onPerson(null)}
+        />
+        {board.people.map((person) => (
+          <PersonChip
+            key={person.id}
+            label={person.name}
+            initial={chipInitial(person.name)}
+            selected={board.memberId === person.id}
+            onPress={() => onPerson(person.id)}
+          />
+        ))}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={addPerson}
+          onPress={onAddPerson}
+          style={[styles.person, styles.personAdd]}
+        >
+          <Icon name="plus" size={14} color={semantic.textOnBrand} />
+          <Text variant="button" color={semantic.textOnBrand}>
+            {addPerson}
+          </Text>
+        </Pressable>
+      </ScrollView>
+      <View style={styles.progressRow}>
+        <DoseRing percent={board.progress.percent} />
+        <View style={styles.progressCopy}>
+          <Text variant="sectionEyebrow" color={brand.gold}>
+            {todayWord}
+          </Text>
+          <Text variant="storeTitle" color={semantic.textOnBrand}>
+            {progressSentence(board.progress.taken, board.progress.total)}
+          </Text>
+          {upcoming ? (
+            <Text variant="caption" color={mint[200]}>
+              {upcoming}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function PersonChip({
+  label,
+  initial,
+  selected,
+  onPress,
+}: {
+  label: string;
+  initial: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={[styles.person, selected ? styles.personOn : styles.personOff]}
+    >
+      <View style={[styles.initial, selected ? styles.initialOn : styles.initialOff]}>
+        <Text variant="tag" color={selected ? brand.gold : semantic.textOnBrand}>
+          {initial}
+        </Text>
+      </View>
+      <Text variant="button" color={selected ? brand.forest : semantic.textOnBrand}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+function DoseRing({ percent }: { percent: number }) {
+  const size = 88;
+  const stroke = 6;
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const dash = (percent / 100) * circumference;
+  return (
+    <View
+      style={styles.ring}
+      accessibilityRole="progressbar"
+      accessibilityValue={{ min: 0, max: 100, now: percent }}
+    >
+      <Svg width={size} height={size}>
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          stroke={semantic.textOnBrand}
+          strokeOpacity={0.22}
+          strokeWidth={stroke}
+          fill="none"
+        />
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          stroke={brand.gold}
+          strokeWidth={stroke}
+          fill="none"
+          strokeDasharray={`${dash} ${circumference}`}
+          strokeLinecap="round"
+          rotation={-90}
+          origin={`${size / 2}, ${size / 2}`}
+        />
+      </Svg>
+      <View style={styles.ringLabel}>
+        <Text variant="resultName" color={brand.gold}>{`${percent}%`}</Text>
+        <Text variant="caption" color={mint[200]}>
+          {todayWord}
+        </Text>
+      </View>
     </View>
   );
 }
 
 type BodyProps = {
   board: DosageBoard;
-  onPerson: (id: string | null) => void;
   onDay: (date: string) => void;
   onDose: (dose: Dose, action: DoseAction) => void;
   onRefill: (productId: string) => void;
   onMedicine: (id: string) => void;
   onAddMedicine: () => void;
-  onAddPerson: () => void;
-  onFamily: () => void;
-  onPrescription: () => void;
 };
 
-function DosageBody({
-  board,
-  onPerson,
-  onDay,
-  onDose,
-  onRefill,
-  onMedicine,
-  onAddMedicine,
-  onAddPerson,
-  onFamily,
-  onPrescription,
-}: BodyProps) {
-  const upcoming = nextDose(board.progress.next);
+function DosageBody({ board, onDay, onDose, onRefill, onMedicine, onAddMedicine }: BodyProps) {
   return (
-    <View style={styles.body}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.people}>
-        <FilterChip label={everyoneLabel} selected={board.memberId === null} onPress={() => onPerson(null)} />
-        {board.people.map((person) => (
-          <FilterChip
-            key={person.id}
-            label={person.name}
-            selected={board.memberId === person.id}
-            onPress={() => onPerson(person.id)}
-          />
-        ))}
-        <FilterChip label={addPerson} selected={false} onPress={onAddPerson} />
-      </ScrollView>
-      <Card>
-        <View style={styles.progress}>
-          <ProgressRing progress={board.progress.percent / 100} label={`${board.progress.percent}%`} />
-          <Text style={styles.caption}>{todayWord}</Text>
-          <Text style={styles.sentence}>{progressSentence(board.progress.taken, board.progress.total)}</Text>
-          {upcoming ? <Text style={styles.next}>{upcoming}</Text> : null}
-        </View>
-      </Card>
-      <Card>
-        <View style={styles.weekHead}>
-          <Text style={styles.section}>{thisWeek}</Text>
-          <Text style={styles.meta}>{weekCount(board.week)}</Text>
-        </View>
-        <View style={styles.week}>
-          {board.week.map((day) => (
-            <Pressable
-              key={day.date}
-              accessibilityRole="button"
-              accessibilityLabel={dayHeading(day)}
-              accessibilityState={{ selected: day.selected }}
-              onPress={() => onDay(day.date)}
-              style={styles.day}
-            >
-              <Text style={styles.weekday}>{dayHeading(day)}</Text>
-              {day.complete ? (
-                <Icon name="check" size={18} color={semantic.action} />
-              ) : (
-                <Text style={styles.dayNumber}>{day.today ? `${day.percent}%` : day.day}</Text>
-              )}
-            </Pressable>
-          ))}
-        </View>
-      </Card>
-      {board.lowStock ? <LowStockCard stock={board.lowStock} onRefill={onRefill} /> : null}
-      {board.groups.map((group) => (
-        <Card key={group.slot}>
+    <View>
+      <View style={[styles.overlap, styles.overlapTall]}>
+        <View style={styles.raised}>
           <View style={styles.weekHead}>
-            <Icon name={slotIcon(group.slot)} size={18} color={brand.green} />
-            <Text style={styles.section}>{slotTitle(group.slot)}</Text>
-            <Text style={styles.meta}>{groupTaken(group.taken, group.total)}</Text>
+            <Text variant="resultName" style={{ flex: 1 }}>
+              {thisWeek}
+            </Text>
+            <View style={styles.weekTag}>
+              <Text variant="tag" color={brand.green700}>
+                {weekCount(board.week)}
+              </Text>
+            </View>
           </View>
-          {group.doses.map((dose) => (
-            <DoseRow key={dose.id} dose={dose} onDose={onDose} />
-          ))}
-        </Card>
-      ))}
-      <Text style={styles.section}>{allMedicines}</Text>
-      {board.medicines.map((medicine) => (
-        <Pressable
-          key={medicine.id}
-          accessibilityRole="button"
-          accessibilityLabel={medicine.name}
-          onPress={() => onMedicine(medicine.id)}
-        >
-          <Card>
-            <Text style={styles.section}>{medicine.name}</Text>
-            <Text style={styles.meta}>{medicine.summary}</Text>
-            <Text style={styles.meta}>{medicine.stockLine}</Text>
-          </Card>
-        </Pressable>
-      ))}
-      <Button label={addMedicine} icon="plus" onPress={onAddMedicine} />
-      <Button label={familyTitle} tone="outline" onPress={onFamily} />
-      <Button label={fromPrescription} tone="outline" onPress={onPrescription} />
-      <InfoNote message={dosageNote} />
-      <Text style={styles.disclaimer}>{dosageDisclaimer}</Text>
+          <View style={styles.week}>
+            {board.week.map((day) => (
+              <DayCell key={day.date} day={day} today={board.today} onPress={() => onDay(day.date)} />
+            ))}
+          </View>
+          <Text variant="resultSub" color={semantic.textMuted}>
+            {weekHint}
+          </Text>
+        </View>
+      </View>
+      <View style={styles.sheet}>
+        {board.lowStock ? <LowStockCard stock={board.lowStock} onRefill={onRefill} /> : null}
+        {board.groups.map((group) => (
+          <GroupCard key={group.slot} group={group} onDose={onDose} />
+        ))}
+        {board.medicines.length > 0 ? (
+          <View style={styles.card}>
+            <Text variant="resultName">{allMedicines}</Text>
+            {board.medicines.map((medicine, index) => (
+              <MedicineRow
+                key={medicine.id}
+                medicine={medicine}
+                urgent={board.lowStock?.medicineId === medicine.id}
+                divided={index < board.medicines.length - 1}
+                onPress={() => onMedicine(medicine.id)}
+              />
+            ))}
+          </View>
+        ) : null}
+        <Button
+          label={addMedicine}
+          tone="outline"
+          icon="plus"
+          size="large"
+          onPress={onAddMedicine}
+          style={{ backgroundColor: semantic.surface, borderColor: semantic.borderStrong, height: 48 }}
+        />
+        <View style={styles.note}>
+          <Icon name="info" size={16} color={brand.green700} />
+          <Text variant="caption" color={brand.green700} style={styles.noteCopy}>
+            {dosageNote}
+          </Text>
+        </View>
+        <Text variant="resultSub" color={semantic.textMuted}>
+          {dosageDisclaimer}
+        </Text>
+      </View>
     </View>
   );
 }
 
+function DayCell({ day, today, onPress }: { day: WeekDay; today: string; onPress: () => void }) {
+  const mark = dayMark(day, today);
+  const ink = day.today ? semantic.text : semantic.textMuted;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={dayHeading(day)}
+      accessibilityState={{ selected: day.selected }}
+      onPress={onPress}
+      style={styles.day}
+    >
+      <View
+        style={[
+          styles.dayMark,
+          mark === 'done' ? styles.dayDone : null,
+          mark === 'today' ? styles.dayToday : null,
+          mark === 'partial' ? styles.dayPartial : null,
+          mark === 'missed' ? styles.dayMissed : null,
+          mark === 'ahead' ? styles.dayAhead : null,
+        ]}
+      >
+        {mark === 'done' ? <Icon name="check" size={14} color={semantic.textOnBrand} /> : null}
+        {mark === 'today' ? (
+          <Text variant="tag" color={brand.forest}>
+            {day.percent}
+          </Text>
+        ) : null}
+      </View>
+      <Text variant="captionStrong" color={ink}>
+        {dayHeading(day)}
+      </Text>
+      <Text variant="captionStrong" color={ink}>
+        {day.day}
+      </Text>
+    </Pressable>
+  );
+}
+
 function LowStockCard({ stock, onRefill }: { stock: LowStock; onRefill: (productId: string) => void }) {
+  const wash = useId().replace(/:/g, '');
   const productId = stock.productId;
   return (
-    <Card>
-      <Text style={styles.section}>{stock.title}</Text>
-      <Text style={styles.meta}>{stock.detail}</Text>
-      {productId ? <Button label={refillLabel} icon="refill" onPress={() => onRefill(productId)} /> : null}
-    </Card>
+    <View style={styles.banner}>
+      <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none">
+        <Defs>
+          <LinearGradient id={wash} x1="0" y1="0" x2="1" y2="0">
+            <Stop offset="0" stopColor={brand.gold} />
+            <Stop offset="1" stopColor={gold[200]} />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill={`url(#${wash})`} />
+      </Svg>
+      <View style={styles.bannerRow}>
+        <View style={[styles.iconTile, styles.iconTileLg, styles.tileOn]}>
+          <Icon name="refill" size={20} color={semantic.textOnBrand} />
+        </View>
+        <View style={styles.bannerCopy}>
+          <Text variant="filterLabel" color={brand.forest} numberOfLines={1}>
+            {stock.title}
+          </Text>
+          <Text variant="resultSub" color={brand.forest}>
+            {stock.detail}
+          </Text>
+        </View>
+        {productId ? (
+          <Button
+            label={refillLabel}
+            tone="forest"
+            chevron
+            onPress={() => onRefill(productId)}
+            style={{ height: 40 }}
+          />
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+function GroupCard({ group, onDose }: { group: DoseGroup; onDose: BodyProps['onDose'] }) {
+  const complete = group.taken === group.total;
+  return (
+    <View style={styles.card}>
+      <View style={styles.weekHead}>
+        <View style={[styles.iconTile, complete ? styles.tileOn : styles.tileOff]}>
+          <Icon name={slotIcon(group.slot)} size={18} color={complete ? semantic.textOnBrand : brand.green} />
+        </View>
+        <Text variant="resultName" style={{ flex: 1 }}>
+          {slotTitle(group.slot)}
+        </Text>
+        <View style={[styles.weekTag, complete ? styles.weekTagOn : null]}>
+          <Text variant="tag" color={complete ? brand.gold : brand.green700}>
+            {groupTaken(group.taken, group.total)}
+          </Text>
+        </View>
+      </View>
+      {group.doses.map((dose) => (
+        <DoseRow key={dose.id} dose={dose} onDose={onDose} />
+      ))}
+    </View>
   );
 }
 
 function DoseRow({ dose, onDose }: { dose: Dose; onDose: BodyProps['onDose'] }) {
   const pending = dose.status === 'pending';
+  const ink = pending ? semantic.text : semantic.textMuted;
   return (
     <View style={styles.dose}>
-      <View style={styles.copy}>
-        <Text style={styles.section}>{dose.name}</Text>
-        <Text style={styles.meta}>{`${dose.detail} · ${dose.timeLabel}`}</Text>
-        {dose.due ? <Badge label={dueNow} tone="warning" /> : null}
+      {pending ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={takeLabel(dose.name)}
+          onPress={() => onDose(dose, 'taken')}
+          style={[styles.circle, dose.due ? styles.circleDue : styles.circleIdle]}
+        />
+      ) : (
+        <View style={[styles.circle, styles.circleTaken]}>
+          <Icon name="check" size={16} color={semantic.textOnBrand} />
+        </View>
+      )}
+      <View style={styles.doseCopy}>
+        <Text variant="filterLabel" color={ink} numberOfLines={1}>
+          {dose.name}
+        </Text>
+        <Text variant="resultSub" color={semantic.textMuted} numberOfLines={1}>
+          {dose.detail}
+        </Text>
+        {dose.due ? (
+          <Text variant="captionStrong" color={brand.green}>
+            {dueNow}
+          </Text>
+        ) : null}
       </View>
       {pending ? (
-        <Button label={takeLabel(dose.name)} icon="check" onPress={() => onDose(dose, 'taken')} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={skipName(dose.name)}
+          onPress={() => onDose(dose, 'skipped')}
+          style={styles.skip}
+        >
+          <Text variant="button" color={semantic.textSecondary}>
+            {skipLabel}
+          </Text>
+        </Pressable>
       ) : (
-        <Button label={undoName(dose.name)} tone="outline" onPress={() => onDose(dose, 'pending')} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={undoName(dose.name)}
+          onPress={() => onDose(dose, 'pending')}
+        >
+          <Text variant="button" color={brand.green}>
+            {undoLabel}
+          </Text>
+        </Pressable>
       )}
-      {pending ? <Button label={skipName(dose.name)} tone="muted" onPress={() => onDose(dose, 'skipped')} /> : null}
+      <View style={[styles.timeTag, pending ? styles.timeLive : styles.timeQuiet]}>
+        <Text variant="captionStrong" color={pending ? brand.green700 : semantic.textSecondary}>
+          {dose.timeLabel}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+function MedicineRow({
+  medicine,
+  urgent,
+  divided,
+  onPress,
+}: {
+  medicine: MedicineLine;
+  urgent: boolean;
+  divided: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <View>
+      <Pressable accessibilityRole="button" accessibilityLabel={medicine.name} onPress={onPress} style={styles.medicine}>
+        <View style={[styles.iconTile, styles.tileOff]}>
+          <Icon name="pill" size={18} color={brand.green} />
+        </View>
+        <View style={styles.doseCopy}>
+          <Text variant="filterLabel" numberOfLines={1}>
+            {medicine.name}
+          </Text>
+          <Text variant="resultSub" color={semantic.textMuted}>
+            {medicine.summary}
+          </Text>
+          <Text variant="captionStrong" color={urgent ? semantic.danger : brand.green700}>
+            {medicine.stockLine}
+          </Text>
+        </View>
+        <Icon name="chev-r" size={16} color={semantic.textMuted} />
+      </Pressable>
+      {divided ? <View style={styles.divider} /> : null}
     </View>
   );
 }

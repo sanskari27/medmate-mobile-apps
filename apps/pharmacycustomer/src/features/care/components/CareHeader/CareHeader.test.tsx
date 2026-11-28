@@ -13,8 +13,11 @@ describe('CareHeader', () => {
     expect(view.queryByText('For the family')).toBeNull();
 
     const withSubtitle = renderWithStore(
-      <CareHeader title="Family" subtitle="For the family" icon="user" onBack={onBack} />,
+      <CareHeader title="Family" headline="For the " accent="family" subtitle="Under the headline" onBack={onBack} />,
     );
-    expect(withSubtitle.getByText('For the family')).toBeTruthy();
+    expect(withSubtitle.getByText('family')).toBeTruthy();
+    expect(withSubtitle.getByText('Under the headline')).toBeTruthy();
+    const headlineOnly = renderWithStore(<CareHeader title="Add" headline="What do you " onBack={onBack} />);
+    expect(headlineOnly.getByText('What do you ')).toBeTruthy();
   });
 });

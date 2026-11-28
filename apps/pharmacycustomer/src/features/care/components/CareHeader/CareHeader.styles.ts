@@ -1,47 +1,43 @@
 import { StyleSheet } from 'react-native';
-import { iosType, mint, radii, semantic, spacing } from '@medmate/theme';
+import { radii, spacing } from '@medmate/theme';
 
 export const styles = StyleSheet.create({
-  header: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.lg,
-    borderBottomLeftRadius: spacing.xxxl,
-    borderBottomRightRadius: spacing.xxxl,
+  zone: {
+    paddingBottom: spacing.giant + spacing.sm,
+    borderBottomLeftRadius: radii.huge,
+    borderBottomRightRadius: radii.huge,
+    gap: spacing.xs,
   },
-  row: {
+  zoneTall: {
+    paddingBottom: spacing.giant + spacing.lg,
+  },
+  bar: {
+    minHeight: spacing.giant + spacing.lg,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    paddingRight: spacing.xs,
   },
   back: {
-    width: 36,
-    height: 36,
-    borderRadius: radii.pill,
+    width: spacing.giant,
+    height: spacing.giant,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: semantic.actionPressed,
-  },
-  mark: {
-    width: 36,
-    height: 36,
-    borderRadius: radii.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: semantic.surface,
-  },
-  copy: {
-    flex: 1,
-    gap: spacing.xxs,
   },
   title: {
-    color: semantic.textOnBrand,
-    fontSize: iosType.headline.fontSize,
-    lineHeight: iosType.headline.lineHeight,
-    fontWeight: '700',
+    flex: 1,
   },
-  subtitle: {
-    color: mint[100],
-    fontSize: iosType.caption1.fontSize,
-    lineHeight: iosType.caption1.lineHeight,
+  action: {
+    minHeight: spacing.giant,
+    paddingHorizontal: spacing.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionSpacer: {
+    width: spacing.giant,
+  },
+  copy: {
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xs,
   },
 });

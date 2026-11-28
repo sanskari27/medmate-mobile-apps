@@ -5,7 +5,7 @@ import { Pressable, Text } from 'react-native';
 
 import { idleCareApi, renderWithStore, signedInState } from '../../../../../test/render';
 import type { FamilyMember } from '../../types/care';
-import { addFamilyMember, careFailed, familyTitle, tryAgain } from '../../utils/copy';
+import { addFamilyMember, careFailed, familyScreenTitle, tryAgain } from '../../utils/copy';
 import { FamilyScreen } from './FamilyScreen';
 
 const Stack = createNativeStackNavigator();
@@ -70,21 +70,33 @@ describe('FamilyScreen', () => {
             allergies: ['penicillin'],
             medicineCount: 1,
           }),
+          person({
+            id: 'appa',
+            displayName: 'Appa',
+            relation: 'father',
+            ageYears: null,
+            medicineCount: 0,
+          }),
         ],
       })),
     );
-    expect(await view.findByText(familyTitle)).toBeTruthy();
+    expect(await view.findByText(familyScreenTitle)).toBeTruthy();
     fireEvent.press(view.getByLabelText('Back'));
     expect(view.getByText('You')).toBeTruthy();
     expect(view.getByText('Diabetes')).toBeTruthy();
-    expect(view.getByText('Penicillin')).toBeTruthy();
+    expect(view.getByText('Allergy: Penicillin')).toBeTruthy();
     fireEvent.press(view.getByLabelText('Schedule Priya Sharma'));
+    expect(view.getByText('opened')).toBeTruthy();
+    fireEvent.press(view.getByLabelText('leave stub'));
+    expect(await view.findByText('Amma')).toBeTruthy();
+    fireEvent.press(view.getByLabelText('Schedule Amma'));
     expect(view.getByText('opened')).toBeTruthy();
     fireEvent.press(view.getByLabelText('leave stub'));
     expect(await view.findByText('Amma')).toBeTruthy();
     fireEvent.press(view.getByLabelText('Edit Amma'));
     expect(view.getByText('opened')).toBeTruthy();
     fireEvent.press(view.getByLabelText('leave stub'));
+    expect(await view.findByText('Appa')).toBeTruthy();
     expect(await view.findByLabelText(addFamilyMember)).toBeTruthy();
     fireEvent.press(view.getByLabelText(addFamilyMember));
     expect(view.getByText('opened')).toBeTruthy();
@@ -102,5 +114,10 @@ describe('FamilyScreen', () => {
     fail = false;
     fireEvent.press(view.getByLabelText(tryAgain));
     expect(await view.findByText('Priya Sharma')).toBeTruthy();
+  });
+
+  it('keeps the add action when the list is empty', async () => {
+    const view = renderFamily(jest.fn(async () => ({ today: '2026-11-30', members: [] })));
+    expect(await view.findByLabelText(addFamilyMember)).toBeTruthy();
   });
 });
