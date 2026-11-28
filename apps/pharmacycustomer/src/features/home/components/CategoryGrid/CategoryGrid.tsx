@@ -7,6 +7,7 @@ import { categoryGridStyles as styles } from './CategoryGrid.styles';
 
 export type CategoryGridProps = {
   sections: AppSection[];
+  onCategoryPress?: (category: string) => void;
 };
 
 export type CategoryTile = {
@@ -38,7 +39,7 @@ export function sectionBlocks(
     });
 }
 
-export function CategoryGrid({ sections }: CategoryGridProps) {
+export function CategoryGrid({ sections, onCategoryPress = () => undefined }: CategoryGridProps) {
   const blocks = sectionBlocks(sections);
   if (blocks.length === 0) return null;
   return (
@@ -52,6 +53,7 @@ export function CategoryGrid({ sections }: CategoryGridProps) {
                 key={category.id}
                 accessibilityRole="button"
                 accessibilityLabel={category.category}
+                onPress={() => onCategoryPress(category.category)}
                 style={styles.cell}
               >
                 <Gradient token="art" radius={radii.xxl} style={styles.well}>

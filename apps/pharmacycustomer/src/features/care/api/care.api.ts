@@ -2,6 +2,7 @@ import { requestJson } from '../../../services/api/client';
 import { createRequestId } from '../../../services/network/request-id';
 import {
   parseCatalogHits,
+  parseCatalogPage,
   parseDosage,
   parseFamily,
   parseMedicine,
@@ -12,6 +13,7 @@ import {
 } from '../schemas/care.schema';
 import type {
   CatalogHit,
+  CatalogPage,
   DosageBoard,
   DoseAction,
   FamilyList,
@@ -42,8 +44,17 @@ export type CareApi = {
     lines: ScheduleLineInput[],
   ) => Promise<number>;
   search: (token: string, query: string) => Promise<CatalogHit[]>;
+  browse: (token: string, category: string, page: number, size: number) => Promise<CatalogPage>;
   refill: (token: string, productId: string) => Promise<void>;
 };
+
+export function catalogPath(category: string, page: number, size: number): string {
+  const query = new URLSearchParams();
+  query.set('category', category);
+  query.set('page', String(page));
+  query.set('size', String(size));
+  return `/api/v1/customer/catalog?${query.toString()}`;
+}
 
 export function dosagePath(memberId: string | null, date: string | null): string {
   const query = new URLSearchParams();
@@ -97,6 +108,9 @@ export function createCareApi(baseUrl: string, fetchImpl?: typeof fetch): CareAp
     async search(token, query) {
       const path = `/api/v1/customer/catalog?q=${encodeURIComponent(query)}`;
       return parseCatalogHits(await send(path, token));
+    },
+    async browse(token, category, page, size) {
+      return parseCatalogPage(await send(catalogPath(category, page, size), token));
     },
     async refill(token, productId) {
       await send('/api/v1/customer/cart/lines', token, 'PUT', { productId, qty: 1 });

@@ -25,7 +25,15 @@ import {
   sourceTitle,
   tryAgain,
 } from '../../utils/copy';
-import { failureCopy, headerEmail, homeBody, HomeScreen, openPharmacies, openSearch } from './HomeScreen';
+import {
+  failureCopy,
+  headerEmail,
+  homeBody,
+  HomeScreen,
+  openCategory,
+  openPharmacies,
+  openSearch,
+} from './HomeScreen';
 
 const section: AppSection = {
   id: 'section-1',
@@ -109,10 +117,17 @@ describe('HomeScreen', () => {
     openSearch({ getParent: () => undefined });
     openSearch({ getParent: () => ({ dispatch }) });
     openSearch({ getParent: () => ({ dispatch }) }, 'Telma');
-    expect(dispatch).toHaveBeenCalledTimes(3);
+    openCategory({ getParent: () => undefined }, 'Pain');
+    openCategory({ getParent: () => ({ dispatch }) }, 'Pain');
+    expect(dispatch).toHaveBeenCalledTimes(4);
     const opened = dispatch.mock.calls[2]?.[0] as { payload?: { name?: string; params?: { query?: string } } };
     expect(opened.payload?.name).toBe('Search');
     expect(opened.payload?.params?.query).toBe('Telma');
+    const listed = dispatch.mock.calls[3]?.[0] as {
+      payload?: { name?: string; params?: { category?: string } };
+    };
+    expect(listed.payload?.name).toBe('CategoryListing');
+    expect(listed.payload?.params?.category).toBe('Pain');
   });
 
   it('shows the header and opens the address picker before a delivery address is chosen', async () => {
@@ -131,6 +146,7 @@ describe('HomeScreen', () => {
     fireEvent.press(view.getByLabelText(chooseAddress));
     expect(view.store.getState().address.awaitingPick).toBe(true);
     fireEvent.press(view.getByLabelText(searchLabel));
+    fireEvent.press(view.getByLabelText('All'));
     fireEvent.press(view.getByLabelText('Fever & pain'));
     fireEvent.press(view.getByLabelText(profileLabel));
     expect(homeApi.listSections).not.toHaveBeenCalled();
@@ -151,7 +167,8 @@ describe('HomeScreen', () => {
       listNearby: jest.fn(() => pharmacies),
       listCoupons: jest.fn(async () => [coupon]),
     });
-    const view = renderWithStore(<HomeScreen />, {
+    const onCategory = jest.fn();
+    const view = renderWithStore(<HomeScreen onCategory={onCategory} />, {
       homeApi,
       preloadedState: withAddress(),
     });
@@ -165,6 +182,7 @@ describe('HomeScreen', () => {
     expect(view.getByLabelText(coupon.title)).toBeTruthy();
     expect(view.getByLabelText('Apollo')).toBeTruthy();
     fireEvent.press(view.getByLabelText('Pain'));
+    expect(onCategory).toHaveBeenCalledWith('Pain');
     fireEvent.press(view.getByLabelText('Apollo'));
     fireEvent.press(view.getByLabelText(deliverTo(labelHome)));
     expect(view.store.getState().address.awaitingPick).toBe(true);

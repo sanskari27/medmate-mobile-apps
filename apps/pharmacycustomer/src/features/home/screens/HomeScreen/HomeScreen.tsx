@@ -63,12 +63,28 @@ export function openSearch(
   parent.dispatch(CommonActions.navigate('Search', { query }));
 }
 
+export function openCategory(
+  navigation: {
+    getParent(): { dispatch(action: unknown): void } | undefined;
+  },
+  category: string,
+): void {
+  const parent = navigation.getParent();
+  if (parent === undefined) return;
+  parent.dispatch(CommonActions.navigate('CategoryListing', { category }));
+}
+
 export type HomeScreenProps = {
   onSeeAll?: () => void;
   onSearch?: () => void;
+  onCategory?: (category: string) => void;
 };
 
-export function HomeScreen({ onSeeAll = () => undefined, onSearch = () => undefined }: HomeScreenProps) {
+export function HomeScreen({
+  onSeeAll = () => undefined,
+  onSearch = () => undefined,
+  onCategory = () => undefined,
+}: HomeScreenProps) {
   const dispatch = useAppDispatch();
   const session = useAppSelector((state) => state.auth.session);
   const selected = useAppSelector(selectSelectedAddress);
@@ -110,7 +126,10 @@ export function HomeScreen({ onSeeAll = () => undefined, onSearch = () => undefi
         <HomeHero
           coupons={coupons}
           onSearchPress={onSearch}
-          onCategoryPress={() => undefined}
+          onCategoryPress={(category) => {
+            if (category === 'All') return;
+            onCategory(category);
+          }}
         />
         <View style={styles.feed}>
           {phase === 'loading' ? (
@@ -126,7 +145,7 @@ export function HomeScreen({ onSeeAll = () => undefined, onSearch = () => undefi
           ) : null}
           {phase === 'ready' ? (
             <View>
-              <CategoryGrid sections={sections} />
+              <CategoryGrid sections={sections} onCategoryPress={onCategory} />
               <PharmacyRail pharmacies={pharmacies} onSeeAll={onSeeAll} />
             </View>
           ) : null}

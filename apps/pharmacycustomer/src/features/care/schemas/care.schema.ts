@@ -1,6 +1,7 @@
 import { isRecord } from '../../../utils/record';
 import type {
   CatalogHit,
+  CatalogPage,
   DosageBoard,
   Dose,
   DoseGroup,
@@ -98,6 +99,14 @@ export function parseScheduled(payload: unknown): number {
 export function parseCatalogHits(payload: unknown): CatalogHit[] {
   if (!isRecord(payload)) throw new Error(rejected);
   return readArray(payload, 'items').map(readHit);
+}
+
+export function parseCatalogPage(payload: unknown): CatalogPage {
+  if (!isRecord(payload)) throw new Error(rejected);
+  return {
+    items: readArray(payload, 'items').map(readHit),
+    total: readInteger(payload, 'total'),
+  };
 }
 
 function readPerson(value: unknown): Person {

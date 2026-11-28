@@ -12,6 +12,7 @@ import type {
   Prescription,
   ScheduleLineInput,
   CatalogHit,
+  CatalogPage,
 } from '../types/care';
 
 export type CareStatus = 'idle' | 'loading' | 'ready' | 'failed';
@@ -169,6 +170,20 @@ export const confirmSchedule = createAsyncThunk<
   if (!token) return api.rejectWithValue('Sign in is required');
   try {
     return await api.extra.careApi.schedule(token, query.id, query.memberId, query.lines);
+  } catch (error) {
+    return api.rejectWithValue(errorDetail(error));
+  }
+});
+
+export const browseCatalog = createAsyncThunk<
+  CatalogPage,
+  { category: string; page: number; size: number },
+  ThunkConfig
+>('care/browseCatalog', async (query, api) => {
+  const token = tokenOf(api);
+  if (!token) return api.rejectWithValue('Sign in is required');
+  try {
+    return await api.extra.careApi.browse(token, query.category, query.page, query.size);
   } catch (error) {
     return api.rejectWithValue(errorDetail(error));
   }

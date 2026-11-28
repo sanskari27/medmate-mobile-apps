@@ -66,4 +66,13 @@ describe('CategoryGrid', () => {
     fireEvent.press(view.getByLabelText('Vitamins'));
     expect(view.getByLabelText('Skin Care')).toBeTruthy();
   });
+
+  it('opens the category that was pressed', () => {
+    const onCategoryPress = jest.fn();
+    const view = renderWithStore(
+      <CategoryGrid sections={[section()]} onCategoryPress={onCategoryPress} />,
+    );
+    fireEvent.press(view.getByLabelText('Vitamins'));
+    expect(onCategoryPress).toHaveBeenCalledWith('Vitamins');
+  });
 });

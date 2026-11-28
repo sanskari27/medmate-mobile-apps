@@ -4,6 +4,7 @@ import { idleAuthApi, idleCareApi, signedInState, signedOutState, testExtra } fr
 import { signOut, verifyOtp } from '../../auth/store/auth.slice';
 import type { DosageBoard, FamilyMember, Medicine, Prescription } from '../types/care';
 import {
+  browseCatalog,
   confirmSchedule,
   initialCareState,
   loadDosage,
@@ -156,6 +157,8 @@ describe('care slice', () => {
     expect(store.getState().care.prescription?.id).toBe('rx');
     await store.dispatch(loadPrescription('rx'));
     await store.dispatch(confirmSchedule({ id: 'rx', memberId: 'm', lines: [] }));
+    await store.dispatch(browseCatalog({ category: 'Pain', page: 1, size: 100 }));
+    expect(careApi.browse).toHaveBeenCalledWith('access', 'Pain', 1, 100);
     await store.dispatch(searchMedicines('Te'));
     await store.dispatch(refillMedicine('CARE1'));
 
@@ -193,6 +196,9 @@ describe('care slice', () => {
       search: jest.fn(async () => {
         throw new Error('offline');
       }),
+      browse: jest.fn(async () => {
+        throw new Error('offline');
+      }),
       refill: jest.fn(async () => {
         throw new Error('offline');
       }),
@@ -216,6 +222,7 @@ describe('care slice', () => {
     await store.dispatch(loadPrescription('rx'));
     expect(store.getState().care.prescriptionError).toBe('offline');
     await store.dispatch(confirmSchedule({ id: 'rx', memberId: 'm', lines: [] }));
+    await store.dispatch(browseCatalog({ category: 'Pain', page: 1, size: 100 }));
     await store.dispatch(searchMedicines('Te'));
     await store.dispatch(refillMedicine('CARE1'));
 
@@ -241,6 +248,7 @@ describe('care slice', () => {
     await signedOut.dispatch(saveMedicine({ id: 'med', input }));
     await signedOut.dispatch(loadPrescription('rx'));
     await signedOut.dispatch(confirmSchedule({ id: 'rx', memberId: 'm', lines: [] }));
+    await signedOut.dispatch(browseCatalog({ category: 'Pain', page: 1, size: 100 }));
     await signedOut.dispatch(searchMedicines('Te'));
     await signedOut.dispatch(refillMedicine('CARE1'));
   });

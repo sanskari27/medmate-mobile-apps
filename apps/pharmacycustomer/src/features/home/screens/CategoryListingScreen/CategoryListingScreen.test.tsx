@@ -1,0 +1,187 @@
+import { act, fireEvent } from '@testing-library/react-native';
+import { NavigationContainer, useNavigation } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { Pressable } from 'react-native';
+
+import { idleCareApi, renderWithStore, signedInState } from '../../../../../test/render';
+import type { CareApi } from '../../../care/api/care.api';
+import type { CatalogHit, CatalogPage } from '../../../care/types/care';
+import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
+import type { AppSection } from '../../types/home';
+import { initialHomeState } from '../../store/home.slice';
+import {
+  categoryArrival,
+  categoryDisclaimer,
+  categoryEmpty,
+  categoryLoading,
+  categoryRecommended,
+  offLabel,
+  otherStoresLabel,
+  productCount,
+  rupeeAmount,
+  searchAddLabel,
+  searchBack,
+  searchFailed,
+  searchSortPriceAsc,
+  searchSortPriceDesc,
+  tryAgain,
+} from '../../utils/copy';
+import { CategoryListingScreen } from './CategoryListingScreen';
+
+function hit(name: string, extra: Partial<CatalogHit> = {}): CatalogHit {
+  return {
+    productId: name,
+    name,
+    price: 10,
+    image: null,
+    rxRequired: false,
+    marketerName: null,
+    pack: null,
+    productForm: null,
+    composition: null,
+    onlineMrp: null,
+    onlinePrice: null,
+    ...extra,
+  };
+}
+
+const belt = hit('Lumbo Belt', {
+  price: 870,
+  image: 'https://cdn.example/belt.jpg',
+  pack: 'Box of 1 Belt',
+  onlineMrp: '870.00',
+  onlinePrice: '740.00',
+});
+const spray = hit('Volini Spray', { price: 61 });
+
+function section(name: string, position: number): AppSection {
+  return {
+    id: name,
+    title: 'Health',
+    position,
+    image: { contentType: 'image/png', url: 'https://cdn.example/section.png' },
+    banner: { contentType: 'image/webp', url: 'https://cdn.example/section.webp' },
+    categories: [
+      {
+        id: `${name}-category`,
+        category: name,
+        position: 0,
+        images: [{ id: `${name}-image`, contentType: 'image/jpeg', url: 'https://cdn.example/item.jpg' }],
+      },
+    ],
+  };
+}
+
+const Stack = createNativeStackNavigator<DashboardStackParamList>();
+
+function Origin() {
+  const navigation = useNavigation<NativeStackNavigationProp<DashboardStackParamList>>();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="open category"
+      onPress={() => navigation.navigate('CategoryListing', { category: 'Pain' })}
+    />
+  );
+}
+
+function renderListing(careApi: CareApi, sections: AppSection[]) {
+  const state = signedInState();
+  state.home = { ...initialHomeState, sections };
+  return renderWithStore(
+    <NavigationContainer>
+      <Stack.Navigator>
+        <Stack.Screen name="Tabs" component={Origin} />
+        <Stack.Screen name="CategoryListing" component={CategoryListingScreen} />
+      </Stack.Navigator>
+    </NavigationContainer>,
+    { careApi, preloadedState: state },
+  );
+}
+
+describe('CategoryListingScreen', () => {
+  it('lists every page, sorts by price, and opens another store', async () => {
+    const careApi = idleCareApi({
+      browse: jest.fn(async (_token: string, category: string, page: number) => {
+        if (category === 'Skin') return { items: [hit('Cream', { pack: 'Tube' })], total: 1 };
+        if (page === 1) return { items: [belt], total: 2 };
+        return { items: [spray], total: 2 };
+      }),
+    });
+    const view = renderListing(careApi, [section('Skin', 1), section('Pain', 0), section('Baby', 2)]);
+    fireEvent.press(view.getByLabelText('open category'));
+    expect(view.getByLabelText(categoryLoading)).toBeTruthy();
+    expect(await view.findByText(productCount(2))).toBeTruthy();
+    expect(view.getByText('Pain')).toBeTruthy();
+    expect(view.getByText('Box of 1 Belt')).toBeTruthy();
+    expect(view.getByText(offLabel(15))).toBeTruthy();
+    expect(view.getByText(rupeeAmount(740))).toBeTruthy();
+    expect(view.getByText(rupeeAmount(870))).toBeTruthy();
+    expect(view.getAllByText(categoryArrival)).toHaveLength(2);
+    expect(view.getByText(categoryDisclaimer)).toBeTruthy();
+    expect(view.getByText(otherStoresLabel)).toBeTruthy();
+    expect(view.getAllByLabelText(/^Add /).map((node) => node.props.accessibilityLabel)).toEqual([
+      searchAddLabel(belt.name),
+      searchAddLabel(spray.name),
+    ]);
+    fireEvent.press(view.getByLabelText(searchAddLabel(belt.name)));
+    fireEvent.press(view.getByLabelText(searchSortPriceAsc));
+    expect(view.getAllByLabelText(/^Add /).map((node) => node.props.accessibilityLabel)).toEqual([
+      searchAddLabel(spray.name),
+      searchAddLabel(belt.name),
+    ]);
+    fireEvent.press(view.getByLabelText(searchSortPriceDesc));
+    expect(view.getAllByLabelText(/^Add /).map((node) => node.props.accessibilityLabel)).toEqual([
+      searchAddLabel(belt.name),
+      searchAddLabel(spray.name),
+    ]);
+    fireEvent.press(view.getByLabelText(categoryRecommended));
+    expect(view.getByLabelText(categoryRecommended).props.accessibilityState).toEqual({ selected: true });
+    fireEvent.press(view.getByLabelText('Skin'));
+    expect(await view.findByText(productCount(1))).toBeTruthy();
+    expect(view.getByText('Cream')).toBeTruthy();
+    expect(view.getByText('Tube')).toBeTruthy();
+    expect(view.queryByText(offLabel(15))).toBeNull();
+    fireEvent.press(view.getByLabelText(searchBack));
+    expect(view.getByLabelText('open category')).toBeTruthy();
+  });
+
+  it('shows an empty category and retries a refused catalog', async () => {
+    let calls = 0;
+    const careApi = idleCareApi({
+      browse: jest.fn(async () => {
+        calls += 1;
+        if (calls === 1) throw new Error('offline');
+        return { items: [], total: 0 };
+      }),
+    });
+    const view = renderListing(careApi, []);
+    fireEvent.press(view.getByLabelText('open category'));
+    expect(await view.findByText(searchFailed)).toBeTruthy();
+    expect(view.queryByText(otherStoresLabel)).toBeNull();
+    fireEvent.press(view.getByLabelText(tryAgain));
+    expect(await view.findByText(categoryEmpty)).toBeTruthy();
+    expect(view.getByText(productCount(0))).toBeTruthy();
+    expect(view.queryByLabelText(categoryRecommended)).toBeNull();
+  });
+
+  it('ignores a listing that resolves after the screen closes', async () => {
+    let release: (page: CatalogPage) => void = () => undefined;
+    const careApi = idleCareApi({
+      browse: jest.fn(
+        () =>
+          new Promise<CatalogPage>((resolve) => {
+            release = resolve;
+          }),
+      ),
+    });
+    const view = renderListing(careApi, []);
+    fireEvent.press(view.getByLabelText('open category'));
+    expect(view.getByLabelText(categoryLoading)).toBeTruthy();
+    view.unmount();
+    await act(async () => {
+      release({ items: [], total: 0 });
+    });
+  });
+});

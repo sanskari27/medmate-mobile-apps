@@ -1,0 +1,108 @@
+import { StyleSheet } from 'react-native';
+import { brand, hairline, mint, neutral, radii, semantic, spacing } from '@medmate/theme';
+
+export const categoryListingStyles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: semantic.page },
+  header: {
+    gap: spacing.sm,
+    paddingBottom: spacing.xxl,
+  },
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    paddingRight: spacing.lg,
+  },
+  back: {
+    width: spacing.giant,
+    height: spacing.xxxl,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  titles: { flex: 1, gap: spacing.xxs, paddingRight: spacing.lg },
+  content: {
+    gap: spacing.md,
+    paddingTop: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.xxl,
+  },
+  filters: { gap: spacing.sm },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    height: spacing.xxxl,
+    borderRadius: radii.sm,
+  },
+  chipOn: {
+    paddingLeft: spacing.sm,
+    paddingRight: spacing.lg,
+    backgroundColor: brand.forest,
+  },
+  chipOff: {
+    paddingHorizontal: spacing.lg,
+    borderWidth: hairline,
+    borderColor: neutral.line2,
+    backgroundColor: semantic.surface,
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  card: {
+    borderWidth: hairline,
+    borderColor: mint[200],
+    borderRadius: radii.xl,
+    backgroundColor: mint[200],
+  },
+  art: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  photo: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    mixBlendMode: 'multiply',
+  },
+  off: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    paddingHorizontal: spacing.xs + spacing.xxs,
+    paddingVertical: spacing.xxs,
+    borderBottomRightRadius: radii.md,
+    backgroundColor: brand.gold,
+  },
+  info: { gap: spacing.xxs, paddingHorizontal: spacing.xxs, paddingVertical: spacing.sm },
+  arrival: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  priceRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  struck: { textDecorationLine: 'line-through' },
+  add: {
+    height: spacing.xxxl,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginHorizontal: spacing.sm,
+    marginBottom: spacing.sm,
+    borderWidth: 1.5,
+    borderColor: brand.green,
+    borderRadius: radii.sm,
+  },
+  status: {
+    alignItems: 'flex-start',
+    gap: spacing.md,
+    paddingVertical: spacing.lg,
+  },
+  note: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  noteCopy: { flex: 1 },
+  stores: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  pill: {
+    height: spacing.xxxl,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.pill,
+  },
+});

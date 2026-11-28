@@ -78,6 +78,22 @@ export function searchAddLabel(name: string): string {
   return `Add ${name}`;
 }
 
+export const categoryLoading = 'Loading products';
+export const categoryRecommended = 'Recommended';
+export const categoryArrival = '32–47 min';
+export const categoryEmpty = 'Nothing in this category yet';
+export const categoryDisclaimer =
+  'Products for everyday care. For a medicine your doctor prescribed, search by name or upload the prescription.';
+export const otherStoresLabel = 'Other health stores';
+
+export function productCount(total: number): string {
+  return total === 1 ? '1 product' : `${total} products`;
+}
+
+export function offLabel(percent: number): string {
+  return `${percent}% OFF`;
+}
+
 export function showMoreLabel(total: number, shown: number): string {
   const more = Math.min(20, Math.max(0, total - shown));
   return `Show ${more} more of ${total}`;

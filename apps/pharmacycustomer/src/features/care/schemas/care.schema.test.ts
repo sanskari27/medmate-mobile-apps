@@ -1,5 +1,6 @@
 import {
   parseCatalogHits,
+  parseCatalogPage,
   parseDosage,
   parseFamily,
   parseMedicine,
@@ -167,6 +168,40 @@ describe('care schema', () => {
         ],
       })[0],
     ).toMatchObject({ name: 'Telma', image: null });
+    expect(
+      parseCatalogPage({
+        items: [
+          {
+            productId: 'CARE1',
+            name: 'Telma',
+            displayName: 'Telma-R',
+            price: 25.5,
+            image: 'https://img.example/telma.jpg',
+            rxRequired: false,
+            onlineMrp: null,
+            onlinePrice: null,
+          },
+        ],
+        total: 1,
+      }),
+    ).toEqual({
+      items: [
+        {
+          productId: 'CARE1',
+          name: 'Telma-R',
+          price: 25.5,
+          image: 'https://img.example/telma.jpg',
+          rxRequired: false,
+          marketerName: null,
+          pack: null,
+          productForm: null,
+          composition: null,
+          onlineMrp: null,
+          onlinePrice: null,
+        },
+      ],
+      total: 1,
+    });
   });
 
   it('rejects a payload that is not the care document', () => {
@@ -272,5 +307,7 @@ describe('care schema', () => {
         ],
       }),
     ).toThrow('Care could not be read');
+    expect(() => parseCatalogPage(null)).toThrow('Care could not be read');
+    expect(() => parseCatalogPage({ items: [], total: 1.5 })).toThrow('Care could not be read');
   });
 });

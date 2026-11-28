@@ -11,7 +11,8 @@ import { FamilyScreen } from '../../../care/screens/FamilyScreen/FamilyScreen';
 import { ScheduleFromPrescriptionScreen } from '../../../care/screens/ScheduleFromPrescriptionScreen/ScheduleFromPrescriptionScreen';
 import { CartScreen } from '../../../home/screens/CartScreen/CartScreen';
 import { ChatScreen } from '../../../home/screens/ChatScreen/ChatScreen';
-import { HomeScreen, openPharmacies, openSearch } from '../../../home/screens/HomeScreen/HomeScreen';
+import { CategoryListingScreen } from '../../../home/screens/CategoryListingScreen/CategoryListingScreen';
+import { HomeScreen, openCategory, openPharmacies, openSearch } from '../../../home/screens/HomeScreen/HomeScreen';
 import { PharmaciesScreen } from '../../../home/screens/PharmaciesScreen/PharmaciesScreen';
 import { SearchScreen } from '../../../home/screens/SearchScreen/SearchScreen';
 import { cartTitle, chatTitle, homeTab } from '../../../home/utils/copy';
@@ -27,6 +28,7 @@ export type DashboardStackParamList = {
   Tabs: undefined;
   Pharmacies: undefined;
   Search: { query?: string } | undefined;
+  CategoryListing: { category: string };
   Dosage: { memberId?: string; date?: string } | undefined;
   AddMedicine: { scheduleId?: string; memberId?: string } | undefined;
   ScheduleFromPrescription: { prescriptionId?: string } | undefined;
@@ -49,6 +51,7 @@ export function DashboardScreen() {
       <Stack.Screen name="Tabs" component={HomeTabs} />
       <Stack.Screen name="Pharmacies" component={PharmaciesScreen} />
       <Stack.Screen name="Search" component={SearchScreen} />
+      <Stack.Screen name="CategoryListing" component={CategoryListingScreen} />
       <Stack.Screen name="Dosage" component={DosageScreen} />
       <Stack.Screen name="AddMedicine" component={AddMedicineScreen} />
       <Stack.Screen name="ScheduleFromPrescription" component={ScheduleFromPrescriptionScreen} />
@@ -64,6 +67,7 @@ function HomeRoute() {
     <HomeScreen
       onSeeAll={() => openPharmacies(navigation)}
       onSearch={() => openSearch(navigation)}
+      onCategory={(category) => openCategory(navigation, category)}
     />
   );
 }

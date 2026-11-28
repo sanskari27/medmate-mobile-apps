@@ -1,4 +1,4 @@
-import { createCareApi, dosagePath } from './care.api';
+import { catalogPath, createCareApi, dosagePath } from './care.api';
 
 function json(body: unknown): Response {
   return { status: 200, ok: true, text: async () => JSON.stringify(body) } as Response;
@@ -57,6 +57,9 @@ describe('createCareApi', () => {
     expect(dosagePath('m', null)).toBe('/api/v1/customer/dosage?memberId=m');
     expect(dosagePath(null, '2026-11-30')).toBe('/api/v1/customer/dosage?date=2026-11-30');
     expect(dosagePath('m', '2026-11-30')).toBe('/api/v1/customer/dosage?memberId=m&date=2026-11-30');
+    expect(catalogPath('Fever & pain', 1, 100)).toBe(
+      '/api/v1/customer/catalog?category=Fever+%26+pain&page=1&size=100',
+    );
 
     const urls: string[] = [];
     const fetchImpl = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -77,6 +80,7 @@ describe('createCareApi', () => {
         });
       }
       if (url.endsWith('/prescriptions')) return json({ prescriptions: [] });
+      if (url.includes('category=')) return json({ items: [], total: 0 });
       if (url.includes('/catalog')) return json({ items: [] });
       return json({});
     });
@@ -133,11 +137,13 @@ describe('createCareApi', () => {
       ]),
     ).resolves.toBe(1);
     await api.search('access', 'Te');
+    await expect(api.browse('access', 'Fever & pain', 1, 100)).resolves.toEqual({ items: [], total: 0 });
     await api.refill('access', 'CARE1');
 
     expect(urls.some((url) => url.endsWith('/api/v1/customer/dosage'))).toBe(true);
     expect(urls.some((url) => url.includes('doses/d/taken'))).toBe(true);
     expect(urls.some((url) => url.endsWith('/cart/lines'))).toBe(true);
     expect(urls.some((url) => url.includes('q=Te'))).toBe(true);
+    expect(urls.some((url) => url.includes('category=Fever+%26+pain&page=1&size=100'))).toBe(true);
   });
 });

@@ -17,6 +17,7 @@ import {
   searchLabel,
   searchIdleTitle,
   seeAllPharmacies,
+  categoryEmpty,
 } from '../../../home/utils/copy';
 import { DashboardScreen } from './DashboardScreen';
 
@@ -40,6 +41,9 @@ describe('DashboardScreen', () => {
       { homeApi: idleHomeApi(), preloadedState: atHome() },
     );
     expect(view.getByLabelText(`${homeTab}, tab, 1 of 4`)).toBeTruthy();
+    fireEvent.press(view.getByLabelText('Fever & pain'));
+    expect(await view.findByText(categoryEmpty)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(searchBack));
     fireEvent.press(view.getByLabelText(searchLabel));
     expect(await view.findByLabelText(searchFieldLabel)).toHaveProp('value', '');
     expect(view.getByText(searchIdleTitle)).toBeTruthy();

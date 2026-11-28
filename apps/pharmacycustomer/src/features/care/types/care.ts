@@ -198,4 +198,9 @@ export type CatalogHit = {
   onlinePrice: string | null;
 };
 
+export type CatalogPage = {
+  items: CatalogHit[];
+  total: number;
+};
+
 export type DoseAction = 'taken' | 'skipped' | 'pending';
