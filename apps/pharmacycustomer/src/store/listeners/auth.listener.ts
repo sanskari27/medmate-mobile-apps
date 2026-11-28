@@ -1,6 +1,11 @@
 import { createListenerMiddleware, type ThunkDispatch, type UnknownAction } from '@reduxjs/toolkit';
 
-import { restoreSession, verifyOtp, type AppExtra } from '../../features/auth/store/auth.slice';
+import {
+  refreshSession,
+  restoreSession,
+  verifyOtp,
+  type AppExtra,
+} from '../../features/auth/store/auth.slice';
 import type { Session } from '../../types/session';
 import type { RootState } from '../root.reducer';
 
@@ -21,6 +26,15 @@ export function createAuthListener(extra: AppExtra) {
     effect: async (action, api) => {
       const session: Session | null = action.payload;
       if (!session) return;
+      await api.extra.sessionStore.write(session);
+    },
+  });
+  listener.startListening({
+    actionCreator: refreshSession.fulfilled,
+    effect: async (action, api) => {
+      const session: Session | null = action.payload;
+      if (!session) return;
+      if (api.getState().auth.session?.accessToken !== session.accessToken) return;
       await api.extra.sessionStore.write(session);
     },
   });

@@ -98,11 +98,58 @@ describe('care schema', () => {
       }).lines[0]?.rx,
     ).toBe(true);
     expect(parseScheduled({ scheduled: 2 })).toBe(2);
-    expect(parseCatalogHits({ items: [{ productId: 'CARE1', name: 'Telma', displayName: 'Telma-R' }] })[0]?.name).toBe(
-      'Telma-R',
-    );
-    expect(parseCatalogHits({ items: [{ productId: 'CARE1', name: 'Telma', displayName: null }] })[0]?.name).toBe('Telma');
-    expect(parseCatalogHits({ items: [{ productId: 'CARE1', name: 'Telma', displayName: '' }] })[0]?.name).toBe('Telma');
+    const listed = parseCatalogHits({
+      items: [
+        {
+          productId: 'CARE1',
+          name: 'Telma',
+          displayName: 'Telma-R',
+          price: 25.5,
+          image: 'https://img.example/telma.jpg',
+          rxRequired: true,
+          onlineMrp: '30.00',
+          onlinePrice: '25.50',
+        },
+      ],
+    })[0];
+    expect(listed?.name).toBe('Telma-R');
+    expect(listed?.price).toBe(25.5);
+    expect(listed?.image).toBe('https://img.example/telma.jpg');
+    expect(listed?.rxRequired).toBe(true);
+    expect(listed?.onlineMrp).toBe('30.00');
+    expect(listed?.onlinePrice).toBe('25.50');
+    expect(
+      parseCatalogHits({
+        items: [
+          {
+            productId: 'CARE1',
+            name: 'Telma',
+            displayName: null,
+            price: 10,
+            image: null,
+            rxRequired: false,
+            onlineMrp: null,
+            onlinePrice: null,
+          },
+        ],
+      })[0],
+    ).toMatchObject({ name: 'Telma', image: null, rxRequired: false });
+    expect(
+      parseCatalogHits({
+        items: [
+          {
+            productId: 'CARE1',
+            name: 'Telma',
+            displayName: '',
+            price: 10,
+            image: '',
+            rxRequired: false,
+            onlineMrp: null,
+            onlinePrice: null,
+          },
+        ],
+      })[0],
+    ).toMatchObject({ name: 'Telma', image: null });
   });
 
   it('rejects a payload that is not the care document', () => {

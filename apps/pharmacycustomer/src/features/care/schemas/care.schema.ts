@@ -249,7 +249,16 @@ function readHit(value: unknown): CatalogHit {
   if (!isRecord(value)) throw new Error(rejected);
   const displayName = readNullableString(value, 'displayName');
   const name = displayName !== null && displayName.length > 0 ? displayName : readString(value, 'name');
-  return { productId: readString(value, 'productId'), name };
+  const image = readNullableString(value, 'image');
+  return {
+    productId: readString(value, 'productId'),
+    name,
+    price: readNumber(value, 'price'),
+    image: image !== null && image.length > 0 ? image : null,
+    rxRequired: readBoolean(value, 'rxRequired'),
+    onlineMrp: readNullableString(value, 'onlineMrp'),
+    onlinePrice: readNullableString(value, 'onlinePrice'),
+  };
 }
 
 function readRelation(value: unknown): Relation {

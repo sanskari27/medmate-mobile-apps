@@ -187,6 +187,11 @@ export type ScheduleLineInput = {
 export type CatalogHit = {
   productId: string;
   name: string;
+  price: number;
+  image: string | null;
+  rxRequired: boolean;
+  onlineMrp: string | null;
+  onlinePrice: string | null;
 };
 
 export type DoseAction = 'taken' | 'skipped' | 'pending';

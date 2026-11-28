@@ -1,6 +1,6 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
-import { errorDetail } from '../../../services/api/problem';
+import { ApiError, errorDetail } from '../../../services/api/problem';
 import type { SessionStore } from '../../../services/storage/session-store';
 import type { Session } from '../../../types/session';
 import { OTP_LENGTH } from '../../../constants/auth';
@@ -89,6 +89,37 @@ export const restoreSession = createAsyncThunk<Session | null, void, ThunkConfig
   },
 );
 
+let refreshInFlight = false;
+
+export const refreshSession = createAsyncThunk<Session | null, void, ThunkConfig>(
+  'auth/refreshSession',
+  async (_argument, api) => {
+    try {
+      if (api.getState().auth.status !== 'signedIn') return api.rejectWithValue('inactive');
+      const refreshToken = api.getState().auth.session?.refreshToken;
+      if (!refreshToken) return api.rejectWithValue('inactive');
+      try {
+        return await api.extra.authApi.refresh(refreshToken);
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 401) {
+          await api.extra.sessionStore.clear();
+          return null;
+        }
+        return api.rejectWithValue(errorDetail(error));
+      }
+    } finally {
+      refreshInFlight = false;
+    }
+  },
+  {
+    condition: () => {
+      if (refreshInFlight) return false;
+      refreshInFlight = true;
+      return true;
+    },
+  },
+);
+
 export const signOut = createAsyncThunk<void, void, ThunkConfig>(
   'auth/signOut',
   async (_argument, api) => {
@@ -167,15 +198,27 @@ const authSlice = createSlice({
         state.session = null;
         state.termsAccepted = false;
       })
+      .addCase(refreshSession.fulfilled, (state, action) => {
+        if (state.status !== 'signedIn') return;
+        if (action.payload) {
+          state.session = action.payload;
+          return;
+        }
+        clearSession(state);
+      })
       .addCase(signOut.fulfilled, (state) => {
-        state.status = 'signedOut';
-        state.session = null;
-        state.challenge = 'idle';
-        state.error = null;
-        state.termsAccepted = false;
+        clearSession(state);
       });
   },
 });
+
+function clearSession(state: AuthState) {
+  state.status = 'signedOut';
+  state.session = null;
+  state.challenge = 'idle';
+  state.error = null;
+  state.termsAccepted = false;
+}
 
 function rejectedDetail(payload: string | undefined): string {
   if (payload) return payload;

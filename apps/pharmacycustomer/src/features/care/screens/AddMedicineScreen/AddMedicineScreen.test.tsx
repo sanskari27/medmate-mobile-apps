@@ -83,8 +83,24 @@ describe('AddMedicineScreen', () => {
     const search = jest
       .fn()
       .mockResolvedValueOnce([
-        { productId: 'CARE1', name: 'Telma-R' },
-        { productId: 'CARE2', name: 'Telma 40' },
+        {
+          productId: 'CARE1',
+          name: 'Telma-R',
+          price: 10,
+          image: null,
+          rxRequired: true,
+          onlineMrp: null,
+          onlinePrice: null,
+        },
+        {
+          productId: 'CARE2',
+          name: 'Telma 40',
+          price: 12,
+          image: null,
+          rxRequired: false,
+          onlineMrp: null,
+          onlinePrice: null,
+        },
       ])
       .mockRejectedValueOnce(new Error('down'));
     const careApi = idleCareApi({

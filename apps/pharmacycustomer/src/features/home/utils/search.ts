@@ -1,0 +1,69 @@
+import type { CatalogHit } from '../../care/types/care';
+
+export type SearchFilter = 'all' | 'otc' | 'rx' | 'deal';
+export type SearchSort = 'relevance' | 'name' | 'priceAsc' | 'priceDesc' | 'discount';
+
+export const dealPercent = 15;
+
+export type FilterCounts = {
+  otc: number;
+  rx: number;
+  deal: number;
+};
+
+export function moneyAmount(value: string | null): number | null {
+  if (value === null || !/^\d+(\.\d+)?$/.test(value)) return null;
+  return Number(value);
+}
+
+export function sellingPrice(hit: CatalogHit): number {
+  return moneyAmount(hit.onlinePrice) ?? hit.price;
+}
+
+export function discountPercent(hit: CatalogHit): number | null {
+  const marked = moneyAmount(hit.onlineMrp);
+  const price = moneyAmount(hit.onlinePrice);
+  if (marked === null || price === null || marked <= 0 || price >= marked) return null;
+  return Math.round(((marked - price) / marked) * 100);
+}
+
+export function isDeal(hit: CatalogHit): boolean {
+  const discount = discountPercent(hit);
+  return discount !== null && discount >= dealPercent;
+}
+
+export function filterCounts(hits: CatalogHit[]): FilterCounts {
+  return {
+    otc: hits.filter((hit) => !hit.rxRequired).length,
+    rx: hits.filter((hit) => hit.rxRequired).length,
+    deal: hits.filter((hit) => isDeal(hit)).length,
+  };
+}
+
+export function filterHits(hits: CatalogHit[], filter: SearchFilter): CatalogHit[] {
+  if (filter === 'otc') return hits.filter((hit) => !hit.rxRequired);
+  if (filter === 'rx') return hits.filter((hit) => hit.rxRequired);
+  if (filter === 'deal') return hits.filter((hit) => isDeal(hit));
+  return hits;
+}
+
+export function sortHits(hits: CatalogHit[], sort: SearchSort): CatalogHit[] {
+  if (sort === 'relevance') return hits;
+  const next = [...hits];
+  if (sort === 'name') {
+    next.sort((left, right) => left.name.localeCompare(right.name) || left.productId.localeCompare(right.productId));
+  }
+  if (sort === 'priceAsc') {
+    next.sort((left, right) => sellingPrice(left) - sellingPrice(right) || left.name.localeCompare(right.name));
+  }
+  if (sort === 'priceDesc') {
+    next.sort((left, right) => sellingPrice(right) - sellingPrice(left) || left.name.localeCompare(right.name));
+  }
+  if (sort === 'discount') {
+    next.sort(
+      (left, right) =>
+        (discountPercent(right) ?? -1) - (discountPercent(left) ?? -1) || left.name.localeCompare(right.name),
+    );
+  }
+  return next;
+}

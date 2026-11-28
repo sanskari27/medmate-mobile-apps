@@ -3,10 +3,85 @@ export const searchLabel = 'Search “Vicks VapoRub”';
 export const searchScreenTitle = 'Search';
 export const searchFieldLabel = 'Search medicines';
 export const searchBack = 'Back';
-export const searchPrompt = 'Type at least two letters';
-export const searchNone = 'Nothing matches that name';
+export const searchClear = 'Clear search';
+export const searchIdleTitle = 'Find a medicine';
+export const searchIdleBody =
+  'Search a brand, a salt, or a symptom. Two letters starts the lookup.';
 export const searchFailed = 'Something went wrong';
 export const searchLoading = 'Searching';
+export const searchUpload = 'Upload prescription';
+export const searchRequest = 'Request MedMate to get it';
+export const searchSort = 'Sort';
+export const searchSortTitle = 'Sort by';
+export const searchSortRelevance = 'Relevance';
+export const searchSortName = 'Name';
+export const searchSortPriceAsc = 'Price: low to high';
+export const searchSortPriceDesc = 'Price: high to low';
+export const searchSortDiscount = 'Biggest discount';
+export const searchAdd = 'ADD';
+export const searchFilterOtc = 'No prescription';
+export const searchFilterRx = 'Prescription';
+export const searchFilterDeal = '15% off and more';
+export const searchRxMark = 'Rx';
+export const searchCompareNote =
+  'Strength and pack size differ, so compare on each product page and ask your pharmacist before switching.';
+export const searchRxNote =
+  'Some of these need a valid prescription. Upload it at checkout or talk to a registered doctor after you order.';
+export const searchResultsLead = 'Showing results for ';
+export const searchResultsTail = '. Check the spelling if this is not what you meant.';
+export const searchCountTail = ' results · pharmacy picked at checkout';
+export const searchFooterLead = 'Can’t find it, or not in stock nearby? ';
+export const searchFooterOr = ', or ';
+export const searchFooterUpload = 'upload a prescription';
+export const searchFooterStop = '.';
+export const popularLead = 'Popular ';
+export const popularAccent = 'searches';
+export const noResultsBody =
+  'Check the spelling, or try the salt name on the pack. Still can’t find it? Ask MedMate to source it: the team checks with pharmacies and distributors and confirms the price and delivery time first.';
+
+export const searchSuggestions = ['Fever', 'Dolo 650', 'Cold and cough', 'Acidity'] as const;
+
+export const popularSearches = [
+  'Fever',
+  'Dolo 650',
+  'Cold and cough',
+  'Acidity',
+  'Pain relief',
+  'Vitamin',
+  'Diabetes',
+  'Allergy',
+] as const;
+
+export function noResultsTitle(query: string): string {
+  return `No results for “${query.trim()}”`;
+}
+
+export function allFilterLabel(count: number): string {
+  return `All ${count}`;
+}
+
+export function searchFilterCount(label: string, count: number): string {
+  return `${label} ${count}`;
+}
+
+export function rupeeAmount(amount: number): string {
+  const fixed = amount.toFixed(2);
+  const rupees = fixed.endsWith('.00') ? fixed.slice(0, -3) : fixed;
+  return `₹${rupees}`;
+}
+
+export function discountLabel(percent: number): string {
+  return `${percent}% off`;
+}
+
+export function searchAddLabel(name: string): string {
+  return `Add ${name}`;
+}
+
+export function showMoreLabel(total: number, shown: number): string {
+  const more = Math.min(20, Math.max(0, total - shown));
+  return `Show ${more} more of ${total}`;
+}
 export const profileLabel = 'Profile';
 export const profileMark = 'P';
 export const walletLabel = 'Wallet';

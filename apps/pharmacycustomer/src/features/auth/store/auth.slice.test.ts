@@ -9,6 +9,7 @@ import {
   challengeReset,
   initialAuthState,
   phoneChanged,
+  refreshSession,
   restoreSession,
   sendOtp,
   signOut,
@@ -154,5 +155,106 @@ describe('auth slice', () => {
     expect(bare.getState().auth).toEqual(initialAuthState);
     await bare.dispatch(signOut());
     expect(bare.getState().auth.status).toBe('signedOut');
+  });
+
+  it('refreshes a signed-in session and keeps it when the server cannot be reached', async () => {
+    const sessionStore = createMemorySessionStore();
+    await sessionStore.write(sessionFixture());
+    const authApi = idleAuthApi({ refresh: jest.fn(async () => sessionFixture('new')) });
+    const store = createAppStore(testExtra(authApi, sessionStore), signedInState());
+    await store.dispatch(refreshSession());
+    expect(authApi.refresh).toHaveBeenCalledWith('refresh');
+    expect(store.getState().auth.session?.accessToken).toBe('new');
+    expect(store.getState().auth.status).toBe('signedIn');
+    expect(await sessionStore.read()).toMatchObject({ accessToken: 'new' });
+
+    const unreachable = idleAuthApi({
+      refresh: jest.fn(async () => {
+        throw new Error('offline');
+      }),
+    });
+    const offline = createAppStore(
+      testExtra(unreachable, createMemorySessionStore()),
+      signedInState(),
+    );
+    await offline.dispatch(refreshSession());
+    expect(offline.getState().auth.session?.accessToken).toBe('access');
+
+    const unavailable = idleAuthApi({
+      refresh: jest.fn(async () => {
+        throw new ApiError(503, 'Unavailable', 'Try again');
+      }),
+    });
+    const busy = createAppStore(
+      testExtra(unavailable, createMemorySessionStore()),
+      signedInState(),
+    );
+    await busy.dispatch(refreshSession());
+    expect(busy.getState().auth.status).toBe('signedIn');
+    expect(busy.getState().auth.session?.accessToken).toBe('access');
+  });
+
+  it('signs out when a refresh is refused and ignores a refresh that no longer applies', async () => {
+    const sessionStore = createMemorySessionStore();
+    await sessionStore.write(sessionFixture());
+    const refused = createAppStore(
+      testExtra(
+        idleAuthApi({
+          refresh: jest.fn(async () => {
+            throw new ApiError(401, 'Unauthorized', 'Session was not accepted');
+          }),
+        }),
+        sessionStore,
+      ),
+      signedInState(),
+    );
+    await refused.dispatch(refreshSession());
+    expect(refused.getState().auth.status).toBe('signedOut');
+    expect(refused.getState().auth.termsAccepted).toBe(false);
+    expect(await sessionStore.read()).toBeNull();
+
+    let release: (session: ReturnType<typeof sessionFixture>) => void = () => undefined;
+    const held = idleAuthApi({
+      refresh: jest.fn(
+        () =>
+          new Promise<ReturnType<typeof sessionFixture>>((resolve) => {
+            release = resolve;
+          }),
+      ),
+    });
+    const overlapping = createAppStore(
+      testExtra(held, createMemorySessionStore()),
+      signedInState(),
+    );
+    const first = overlapping.dispatch(refreshSession());
+    const second = overlapping.dispatch(refreshSession());
+    expect(held.refresh).toHaveBeenCalledTimes(1);
+    release(sessionFixture('second'));
+    await first;
+    await second;
+    expect(overlapping.getState().auth.session?.accessToken).toBe('second');
+
+    const { store, authApi } = harness();
+    await store.dispatch(refreshSession());
+    expect(authApi.refresh).not.toHaveBeenCalled();
+    expect(store.getState().auth.status).toBe('unknown');
+
+    const base = signedInState();
+    const missingApi = idleAuthApi();
+    const missing = createAppStore(testExtra(missingApi, createMemorySessionStore()), {
+      ...base,
+      auth: { ...base.auth, session: null },
+    });
+    await missing.dispatch(refreshSession());
+    expect(missingApi.refresh).not.toHaveBeenCalled();
+    expect(missing.getState().auth.status).toBe('signedIn');
+
+    const stale = createMemorySessionStore();
+    const ignored = createAppStore(testExtra(idleAuthApi(), stale));
+    await ignored.dispatch(refreshSession.fulfilled(sessionFixture('other'), 'request', undefined));
+    expect(ignored.getState().auth.session).toBeNull();
+    expect(await stale.read()).toBeNull();
+    await ignored.dispatch(refreshSession.fulfilled(null, 'request', undefined));
+    expect(ignored.getState().auth.status).toBe('unknown');
   });
 });

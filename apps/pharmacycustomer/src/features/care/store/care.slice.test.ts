@@ -118,7 +118,17 @@ describe('care slice', () => {
       createMedicine: jest.fn(async () => medicine),
       updateMedicine: jest.fn(async () => medicine),
       schedule: jest.fn(async () => 1),
-      search: jest.fn(async () => [{ productId: 'CARE1', name: 'Telma' }]),
+      search: jest.fn(async () => [
+        {
+          productId: 'CARE1',
+          name: 'Telma',
+          price: 10,
+          image: null,
+          rxRequired: false,
+          onlineMrp: null,
+          onlinePrice: null,
+        },
+      ]),
       refill: jest.fn(async () => undefined),
       markDose: jest.fn(async () => undefined),
     });

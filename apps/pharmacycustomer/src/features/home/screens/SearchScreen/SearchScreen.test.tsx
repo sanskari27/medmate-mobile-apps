@@ -2,21 +2,51 @@ import { fireEvent } from '@testing-library/react-native';
 import { NavigationContainer, useNavigation } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Pressable } from 'react-native';
+import { Image, Pressable } from 'react-native';
 
 import { idleCareApi, renderWithStore, signedInState } from '../../../../../test/render';
 import type { CareApi } from '../../../care/api/care.api';
 import type { CatalogHit } from '../../../care/types/care';
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import {
+  allFilterLabel,
+  discountLabel,
+  noResultsTitle,
+  rupeeAmount,
+  searchAddLabel,
   searchBack,
+  searchClear,
   searchFailed,
   searchFieldLabel,
+  searchFilterCount,
+  searchFilterDeal,
+  searchFilterOtc,
+  searchFilterRx,
+  searchFooterUpload,
+  searchIdleTitle,
   searchLoading,
-  searchNone,
-  searchPrompt,
+  searchRequest,
+  searchRxNote,
+  searchSort,
+  searchSortName,
+  searchSortPriceAsc,
+  searchUpload,
+  showMoreLabel,
 } from '../../utils/copy';
 import { initialQuery, SearchScreen, searchPhase } from './SearchScreen';
+
+function hit(name: string, index: number, extra: Partial<CatalogHit> = {}): CatalogHit {
+  return {
+    productId: `CARE${index}`,
+    name,
+    price: index + 1,
+    image: null,
+    rxRequired: false,
+    onlineMrp: null,
+    onlinePrice: null,
+    ...extra,
+  };
+}
 
 const Stack = createNativeStackNavigator();
 
@@ -56,6 +86,9 @@ describe('SearchScreen', () => {
     expect(searchPhase('Te', 'failed', 2)).toBe('failed');
     expect(searchPhase('Te', 'ready', 0)).toBe('empty');
     expect(searchPhase('Te', 'ready', 1)).toBe('ready');
+    expect(showMoreLabel(51, 5)).toBe('Show 20 more of 51');
+    expect(showMoreLabel(6, 5)).toBe('Show 1 more of 6');
+    expect(showMoreLabel(1, 5)).toBe('Show 0 more of 1');
   });
 
   it('fills the field from the previous screen and looks up the catalogue', async () => {
@@ -77,24 +110,110 @@ describe('SearchScreen', () => {
     expect(view.getByLabelText(searchLoading)).toBeTruthy();
 
     fireEvent.changeText(view.getByLabelText(searchFieldLabel), 'Calcium');
-    pending[0]?.resolve([{ productId: 'CARE1', name: 'Telma' }]);
-    pending[1]?.resolve([{ productId: 'CARE2', name: 'Calcium' }]);
-    expect(await view.findByText('Calcium')).toBeTruthy();
+    pending[0]?.resolve([hit('Telma', 1)]);
+    pending[1]?.resolve([
+      hit('Calcium', 2, { price: 80, rxRequired: true, image: 'https://img.example/calcium.jpg' }),
+      hit('Zinc', 3, { price: 40, onlineMrp: '50.00', onlinePrice: '40.50' }),
+    ]);
+    expect(await view.findAllByText('Calcium')).toHaveLength(2);
     expect(view.queryByText('Telma')).toBeNull();
+    expect(view.UNSAFE_getAllByType(Image).some((node) => node.props.source.uri === 'https://img.example/calcium.jpg')).toBe(
+      true,
+    );
+    expect(view.getByText(rupeeAmount(80))).toBeTruthy();
+    expect(view.getByText(discountLabel(19))).toBeTruthy();
+    expect(view.getByText(searchRxNote)).toBeTruthy();
+    expect(view.getByLabelText(allFilterLabel(2))).toHaveProp('accessibilityState', { selected: true });
+    fireEvent.press(view.getByLabelText(searchFilterCount(searchFilterOtc, 1)));
+    expect(view.queryByLabelText(searchAddLabel('Calcium'))).toBeNull();
+    expect(view.getByLabelText(searchAddLabel('Zinc'))).toBeTruthy();
+    expect(view.queryByText(searchRxNote)).toBeNull();
+    fireEvent.press(view.getByLabelText(searchFilterCount(searchFilterRx, 1)));
+    expect(view.getByLabelText(searchAddLabel('Calcium'))).toBeTruthy();
+    expect(view.queryByLabelText(searchAddLabel('Zinc'))).toBeNull();
+    fireEvent.press(view.getByLabelText(searchFilterCount(searchFilterDeal, 1)));
+    expect(view.getByLabelText(searchAddLabel('Zinc'))).toBeTruthy();
+    fireEvent.press(view.getByLabelText(allFilterLabel(2)));
+    expect(view.getAllByLabelText(/Add /).map((node) => node.props.accessibilityLabel)).toEqual([
+      searchAddLabel('Calcium'),
+      searchAddLabel('Zinc'),
+    ]);
+    fireEvent.press(view.getByLabelText(searchSort));
+    fireEvent.press(view.getByLabelText('Dismiss sheet'));
+    fireEvent.press(view.getByLabelText(searchSort));
+    fireEvent.press(view.getByLabelText(searchSortPriceAsc));
+    expect(view.getAllByLabelText(/Add /).map((node) => node.props.accessibilityLabel)).toEqual([
+      searchAddLabel('Zinc'),
+      searchAddLabel('Calcium'),
+    ]);
+    fireEvent.press(view.getByLabelText(searchSort));
+    fireEvent.press(view.getByLabelText(searchSortName));
+    fireEvent.press(view.getByLabelText(searchAddLabel('Calcium')));
+    fireEvent.press(view.getByLabelText(searchUpload));
+    fireEvent.press(view.getByText(searchRequest));
+    fireEvent.press(view.getByText(searchFooterUpload));
 
     fireEvent.changeText(view.getByLabelText(searchFieldLabel), 'C');
-    expect(await view.findByText(searchPrompt)).toBeTruthy();
+    expect(await view.findByText(searchIdleTitle)).toBeTruthy();
     expect(view.queryByText('Calcium')).toBeNull();
+    fireEvent.press(view.getByLabelText('Pain relief'));
 
     fireEvent.changeText(view.getByLabelText(searchFieldLabel), 'Zz');
     pending[2]?.resolve([]);
-    expect(await view.findByText(searchNone)).toBeTruthy();
+    pending[3]?.resolve([]);
+    expect(await view.findByText(noResultsTitle('Zz'))).toBeTruthy();
+    fireEvent.press(view.getByLabelText(searchRequest));
+    fireEvent.press(view.getAllByLabelText(searchUpload)[1]);
+    fireEvent.press(view.getAllByLabelText('Fever')[0]);
 
     fireEvent.changeText(view.getByLabelText(searchFieldLabel), 'Err');
-    pending[3]?.reject(new Error('down'));
+    pending[4]?.resolve([]);
+    pending[5]?.reject(new Error('down'));
     expect(await view.findByText(searchFailed)).toBeTruthy();
 
+    fireEvent.press(view.getByLabelText(searchClear));
+    expect(await view.findByText(searchIdleTitle)).toBeTruthy();
     fireEvent.press(view.getByLabelText(searchBack));
     expect(view.getByLabelText('open search')).toBeTruthy();
+  });
+
+  it('hides filters the results cannot satisfy', async () => {
+    const pending: { resolve: (hits: CatalogHit[]) => void }[] = [];
+    const careApi = idleCareApi({
+      search: jest.fn(
+        () =>
+          new Promise<CatalogHit[]>((resolve) => {
+            pending.push({ resolve });
+          }),
+      ),
+    });
+    const view = renderSearch(careApi);
+    fireEvent.press(view.getByLabelText('open search'));
+    pending[0]?.resolve([hit('Telma', 1, { rxRequired: true })]);
+    expect(await view.findByLabelText(searchFilterCount(searchFilterRx, 1))).toBeTruthy();
+    expect(view.queryByLabelText(/^No prescription/)).toBeNull();
+    expect(view.queryByLabelText(/^15% off/)).toBeNull();
+  });
+
+  it('shows another page of results', async () => {
+    const pending: { resolve: (hits: CatalogHit[]) => void }[] = [];
+    const careApi = idleCareApi({
+      search: jest.fn(
+        () =>
+          new Promise<CatalogHit[]>((resolve) => {
+            pending.push({ resolve });
+          }),
+      ),
+    });
+    const view = renderSearch(careApi);
+    fireEvent.press(view.getByLabelText('open search'));
+    const hits = ['Zinc', 'Aspirin', 'Calcium', 'Dolo', 'Emeset', 'Fever'].map((name, index) =>
+      hit(name, index, { rxRequired: true }),
+    );
+    pending[0]?.resolve(hits);
+    expect(await view.findByText('Zinc')).toBeTruthy();
+    expect(view.queryByText('Fever')).toBeNull();
+    fireEvent.press(view.getByLabelText(showMoreLabel(6, 5)));
+    expect(view.getByText('Fever')).toBeTruthy();
   });
 });

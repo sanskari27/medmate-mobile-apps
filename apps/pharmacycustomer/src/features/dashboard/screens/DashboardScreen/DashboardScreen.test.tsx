@@ -15,7 +15,7 @@ import {
   searchBack,
   searchFieldLabel,
   searchLabel,
-  searchPrompt,
+  searchIdleTitle,
   seeAllPharmacies,
 } from '../../../home/utils/copy';
 import { DashboardScreen } from './DashboardScreen';
@@ -42,7 +42,7 @@ describe('DashboardScreen', () => {
     expect(view.getByLabelText(`${homeTab}, tab, 1 of 4`)).toBeTruthy();
     fireEvent.press(view.getByLabelText(searchLabel));
     expect(await view.findByLabelText(searchFieldLabel)).toHaveProp('value', '');
-    expect(view.getByText(searchPrompt)).toBeTruthy();
+    expect(view.getByText(searchIdleTitle)).toBeTruthy();
     fireEvent.press(view.getByLabelText(searchBack));
     fireEvent.press(view.getByLabelText(`${cartTitle}, tab, 2 of 4`));
     await waitFor(() => expect(view.getAllByText(cartTitle)).toHaveLength(2));
