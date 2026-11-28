@@ -7,6 +7,8 @@ import type {
   NearbyPharmacy,
   OpeningHour,
   PharmacyImage,
+  SectionCategory,
+  SectionCategoryImage,
   SectionImage,
   WalletSnapshot,
 } from '../types/home';
@@ -44,9 +46,40 @@ function readSection(value: unknown): AppSection {
   if (!isRecord(value)) throw new Error(rejected);
   return {
     id: readString(value, 'id'),
-    category: readString(value, 'category'),
+    title: readString(value, 'title'),
     position: readPosition(value.position),
     image: readImage(value.image),
+    banner: readImage(value.banner),
+    categories: readCategories(value.categories),
+  };
+}
+
+function readCategories(value: unknown): SectionCategory[] {
+  if (!Array.isArray(value)) throw new Error(rejected);
+  return value.map(readCategory);
+}
+
+function readCategory(value: unknown): SectionCategory {
+  if (!isRecord(value)) throw new Error(rejected);
+  return {
+    id: readString(value, 'id'),
+    category: readString(value, 'category'),
+    position: readPosition(value.position),
+    images: readCategoryImages(value.images),
+  };
+}
+
+function readCategoryImages(value: unknown): SectionCategoryImage[] {
+  if (!Array.isArray(value) || value.length === 0) throw new Error(rejected);
+  return value.map(readCategoryImage);
+}
+
+function readCategoryImage(value: unknown): SectionCategoryImage {
+  if (!isRecord(value)) throw new Error(rejected);
+  return {
+    id: readString(value, 'id'),
+    contentType: readString(value, 'contentType'),
+    url: readString(value, 'url'),
   };
 }
 

@@ -29,9 +29,18 @@ import { failureCopy, headerEmail, homeBody, HomeScreen, openPharmacies, openSea
 
 const section: AppSection = {
   id: 'section-1',
-  category: 'Pain',
+  title: 'Health and wellness',
   position: 0,
-  image: { contentType: 'image/jpeg', url: 'https://cdn.example/pain.jpg' },
+  image: { contentType: 'image/png', url: 'https://cdn.example/section.png' },
+  banner: { contentType: 'image/webp', url: 'https://cdn.example/section.webp' },
+  categories: [
+    {
+      id: 'category-1',
+      category: 'Pain',
+      position: 0,
+      images: [{ id: 'image-1', contentType: 'image/jpeg', url: 'https://cdn.example/pain.jpg' }],
+    },
+  ],
 };
 
 const coupon: HomeCoupon = {

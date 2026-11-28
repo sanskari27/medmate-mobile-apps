@@ -3,11 +3,26 @@ export type SectionImage = {
   url: string;
 };
 
-export type AppSection = {
+export type SectionCategoryImage = {
+  id: string;
+  contentType: string;
+  url: string;
+};
+
+export type SectionCategory = {
   id: string;
   category: string;
   position: number;
+  images: SectionCategoryImage[];
+};
+
+export type AppSection = {
+  id: string;
+  title: string;
+  position: number;
   image: SectionImage;
+  banner: SectionImage;
+  categories: SectionCategory[];
 };
 
 export function pharmacyTitle(name: string | null, fallback: string): string {

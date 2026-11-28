@@ -1,24 +1,44 @@
 import { StyleSheet } from 'react-native';
-import { radii, semantic, spacing } from '@medmate/theme';
+import { hairline, radii, sectionGap, semantic, spacing } from '@medmate/theme';
+
+const tile = 76;
+const photo = 60;
 
 export const categoryGridStyles = StyleSheet.create({
+  list: {
+    gap: sectionGap,
+    paddingTop: spacing.lg,
+  },
+  section: {
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+  },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.lg,
+    alignItems: 'center',
+    rowGap: spacing.md,
   },
   cell: {
-    width: '20%',
+    width: '25%',
     alignItems: 'center',
-    paddingHorizontal: spacing.xxs,
-    marginBottom: spacing.md,
+    gap: spacing.xs,
+  },
+  well: {
+    width: tile,
+    height: tile,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: hairline,
+    borderColor: semantic.tintBorder,
+    borderRadius: radii.xxl,
   },
   image: {
-    width: 48,
-    height: 48,
-    borderRadius: radii.lg,
-    backgroundColor: semantic.surfaceSunken,
+    width: photo,
+    height: photo,
   },
-  label: { marginTop: spacing.xs, textAlign: 'center' },
+  label: {
+    width: tile,
+    textAlign: 'center',
+  },
 });

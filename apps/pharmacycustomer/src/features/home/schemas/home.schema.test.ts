@@ -2,12 +2,24 @@ import { parseAppSections, parseCoupons, parseNearbyPharmacies, parseWallet } fr
 
 const rejected = 'Home could not be read';
 
+function category(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: 'category-1',
+    category: 'Pain',
+    position: 0,
+    images: [{ id: 'image-1', contentType: 'image/jpeg', url: 'https://cdn.example/pain.jpg' }],
+    ...overrides,
+  };
+}
+
 function section(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     id: 'section-1',
-    category: 'Pain',
+    title: 'Health and wellness',
     position: 0,
-    image: { contentType: 'image/jpeg', url: 'https://cdn.example/pain.jpg' },
+    image: { contentType: 'image/png', url: 'https://cdn.example/section.png' },
+    banner: { contentType: 'image/webp', url: 'https://cdn.example/section.webp' },
+    categories: [category()],
     ...overrides,
   };
 }
@@ -40,19 +52,62 @@ function pharmacy(overrides: Record<string, unknown> = {}): Record<string, unkno
 describe('home schema', () => {
   it('reads category tiles and nearby pharmacies', () => {
     expect(
-      parseAppSections({ sections: [section(), section({ id: 'section-2', position: 2 })] }),
+      parseAppSections({
+        sections: [
+          section(),
+          section({
+            id: 'section-2',
+            title: 'Personal and family care',
+            position: 2,
+            categories: [
+              category({ id: 'category-2', category: 'Skin Care', position: 1 }),
+              category(),
+            ],
+          }),
+        ],
+      }),
     ).toEqual([
       {
         id: 'section-1',
-        category: 'Pain',
+        title: 'Health and wellness',
         position: 0,
-        image: { contentType: 'image/jpeg', url: 'https://cdn.example/pain.jpg' },
+        image: { contentType: 'image/png', url: 'https://cdn.example/section.png' },
+        banner: { contentType: 'image/webp', url: 'https://cdn.example/section.webp' },
+        categories: [
+          {
+            id: 'category-1',
+            category: 'Pain',
+            position: 0,
+            images: [
+              { id: 'image-1', contentType: 'image/jpeg', url: 'https://cdn.example/pain.jpg' },
+            ],
+          },
+        ],
       },
       {
         id: 'section-2',
-        category: 'Pain',
+        title: 'Personal and family care',
         position: 2,
-        image: { contentType: 'image/jpeg', url: 'https://cdn.example/pain.jpg' },
+        image: { contentType: 'image/png', url: 'https://cdn.example/section.png' },
+        banner: { contentType: 'image/webp', url: 'https://cdn.example/section.webp' },
+        categories: [
+          {
+            id: 'category-2',
+            category: 'Skin Care',
+            position: 1,
+            images: [
+              { id: 'image-1', contentType: 'image/jpeg', url: 'https://cdn.example/pain.jpg' },
+            ],
+          },
+          {
+            id: 'category-1',
+            category: 'Pain',
+            position: 0,
+            images: [
+              { id: 'image-1', contentType: 'image/jpeg', url: 'https://cdn.example/pain.jpg' },
+            ],
+          },
+        ],
       },
     ]);
     expect(
@@ -122,11 +177,43 @@ describe('home schema', () => {
     expect(() => parseAppSections({})).toThrow(rejected);
     expect(() => parseAppSections({ sections: [null] })).toThrow(rejected);
     expect(() => parseAppSections({ sections: [section({ id: '' })] })).toThrow(rejected);
-    expect(() => parseAppSections({ sections: [section({ category: 1 })] })).toThrow(rejected);
+    expect(() => parseAppSections({ sections: [section({ title: 1 })] })).toThrow(rejected);
+    expect(() => parseAppSections({ sections: [section({ title: '' })] })).toThrow(rejected);
     expect(() => parseAppSections({ sections: [section({ position: '1' })] })).toThrow(rejected);
     expect(() => parseAppSections({ sections: [section({ position: 1.5 })] })).toThrow(rejected);
     expect(() => parseAppSections({ sections: [section({ position: -1 })] })).toThrow(rejected);
     expect(() => parseAppSections({ sections: [section({ image: null })] })).toThrow(rejected);
+    expect(() => parseAppSections({ sections: [section({ banner: null })] })).toThrow(rejected);
+    expect(() => parseAppSections({ sections: [section({ categories: null })] })).toThrow(rejected);
+    expect(() => parseAppSections({ sections: [section({ categories: [null] })] })).toThrow(rejected);
+    expect(() =>
+      parseAppSections({ sections: [section({ categories: [category({ id: '' })] })] }),
+    ).toThrow(rejected);
+    expect(() =>
+      parseAppSections({ sections: [section({ categories: [category({ category: 1 })] })] }),
+    ).toThrow(rejected);
+    expect(() =>
+      parseAppSections({ sections: [section({ categories: [category({ position: -1 })] })] }),
+    ).toThrow(rejected);
+    expect(() =>
+      parseAppSections({ sections: [section({ categories: [category({ images: [] })] })] }),
+    ).toThrow(rejected);
+    expect(() =>
+      parseAppSections({ sections: [section({ categories: [category({ images: [null] })] })] }),
+    ).toThrow(rejected);
+    expect(() =>
+      parseAppSections({
+        sections: [
+          section({
+            categories: [
+              category({
+                images: [{ id: '', contentType: 'image/jpeg', url: 'https://cdn.example/a.jpg' }],
+              }),
+            ],
+          }),
+        ],
+      }),
+    ).toThrow(rejected);
     expect(() =>
       parseAppSections({
         sections: [section({ image: { contentType: '', url: 'https://cdn.example/a.jpg' } })],
@@ -135,6 +222,21 @@ describe('home schema', () => {
     expect(() =>
       parseAppSections({ sections: [section({ image: { contentType: 'image/jpeg', url: '' } })] }),
     ).toThrow(rejected);
+    expect(() =>
+      parseAppSections({
+        sections: [section({ banner: { contentType: 'image/webp', url: '' } })],
+      }),
+    ).toThrow(rejected);
+    expect(parseAppSections({ sections: [section({ categories: [] })] })).toEqual([
+      {
+        id: 'section-1',
+        title: 'Health and wellness',
+        position: 0,
+        image: { contentType: 'image/png', url: 'https://cdn.example/section.png' },
+        banner: { contentType: 'image/webp', url: 'https://cdn.example/section.webp' },
+        categories: [],
+      },
+    ]);
 
     expect(() => parseNearbyPharmacies(null)).toThrow(rejected);
     expect(() => parseNearbyPharmacies({ pharmacies: 'nope' })).toThrow(rejected);
