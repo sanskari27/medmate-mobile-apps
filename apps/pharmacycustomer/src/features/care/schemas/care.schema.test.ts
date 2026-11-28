@@ -1,6 +1,7 @@
 import {
   parseCatalogHits,
   parseCatalogPage,
+  parseProduct,
   parseDosage,
   parseFamily,
   parseMedicine,
@@ -9,6 +10,23 @@ import {
   parsePrescriptions,
   parseScheduled,
 } from './care.schema';
+
+function productBody() {
+  return {
+    productId: 'SOAP1',
+    name: 'Savlon Soap',
+    displayName: null as string | null,
+    rxRequired: false,
+    categories: [] as string[],
+    images: [] as string[],
+    uses: [] as string[],
+    sideEffects: [] as string[],
+    safety: [] as unknown[],
+    questions: [] as unknown[],
+    offers: [] as unknown[],
+    similar: [] as unknown[],
+  };
+}
 
 const dose = {
   id: 'd',
@@ -307,6 +325,101 @@ describe('care schema', () => {
         ],
       }),
     ).toThrow('Care could not be read');
+    const product = parseProduct({
+      productId: 'MOOV1',
+      name: 'Moov Cool Therapy Gel',
+      displayName: 'Moov',
+      marketerName: ' Reckitt ',
+      pack: ' ',
+      productForm: 'Gel',
+      composition: 'Diclofenac (1% w/w)',
+      rxRequired: false,
+      categories: ['Fever & Pain'],
+      images: ['https://img.example/moov.png'],
+      introduction: 'Soothes pain',
+      benefits: null,
+      howToUse: 'Apply a thin layer',
+      ifMiss: null,
+      storage: null,
+      mrp: '44.00',
+      uses: ['Muscle pain'],
+      sideEffects: [],
+      safety: [{ topic: 'Pregnancy', level: null, detail: 'Ask a doctor' }],
+      questions: [{ question: 'How often?', answer: 'Twice a day' }],
+      offers: [
+        {
+          pharmacyId: 'p1',
+          pharmacyName: 'HealthFirst Chemist',
+          distanceKm: 0.8,
+          onlineMrp: '44.00',
+          onlinePrice: '38.00',
+          deliveryCharge: { amount: '0.00', distanceKm: 0.8 },
+          licenceNumber: null,
+          pharmacistName: 'Meena Rao',
+          city: 'Bengaluru',
+          closesOn: '21:00',
+          closed: false,
+        },
+      ],
+      similar: [
+        {
+          productId: 'S0',
+          name: 'Volini',
+          displayName: null,
+          price: 71,
+          image: null,
+          rxRequired: false,
+          onlineMrp: null,
+          onlinePrice: null,
+        },
+      ],
+    });
+    expect(product.name).toBe('Moov');
+    expect(product.marketerName).toBe('Reckitt');
+    expect(product.pack).toBeNull();
+    expect(product.offers[0]?.pharmacyName).toBe('HealthFirst Chemist');
+    expect(product.similar[0]?.name).toBe('Volini');
+    expect(
+      parseProduct({
+        productId: 'SOAP1',
+        name: 'Savlon Soap',
+        displayName: '',
+        rxRequired: false,
+        categories: [],
+        images: [],
+        uses: [],
+        sideEffects: [],
+        safety: [{ topic: null, level: null, detail: 'For external use' }],
+        questions: [],
+        offers: [],
+        similar: [],
+      }).name,
+    ).toBe('Savlon Soap');
+    expect(() => parseProduct(null)).toThrow('Care could not be read');
+    expect(() => parseProduct({ ...productBody(), safety: [null] })).toThrow('Care could not be read');
+    expect(() => parseProduct({ ...productBody(), questions: [null] })).toThrow('Care could not be read');
+    expect(() => parseProduct({ ...productBody(), offers: [null] })).toThrow('Care could not be read');
+    expect(() =>
+      parseProduct({
+        ...productBody(),
+        offers: [
+          {
+            pharmacyId: 'p1',
+            pharmacyName: 'HealthFirst',
+            distanceKm: 1,
+            onlineMrp: '1.00',
+            onlinePrice: '1.00',
+            deliveryCharge: null,
+            licenceNumber: null,
+            pharmacistName: null,
+            city: null,
+            closesOn: null,
+            closed: false,
+          },
+        ],
+      }),
+    ).toThrow('Care could not be read');
+    expect(() => parseProduct({ ...productBody(), similar: [null] })).toThrow('Care could not be read');
     expect(() => parseCatalogPage(null)).toThrow('Care could not be read');
     expect(() => parseCatalogPage({ items: [], total: 1.5 })).toThrow('Care could not be read');
   });

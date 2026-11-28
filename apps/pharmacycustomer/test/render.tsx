@@ -8,7 +8,13 @@ import { initialAddressState } from '../src/features/address/store/address.slice
 import type { AuthApi } from '../src/features/auth/api/auth.api';
 import type { CareApi } from '../src/features/care/api/care.api';
 import { initialCareState } from '../src/features/care/store/care.slice';
-import type { DosageBoard, FamilyMember, Medicine, Prescription } from '../src/features/care/types/care';
+import type {
+  DosageBoard,
+  FamilyMember,
+  Medicine,
+  Prescription,
+  ProductDetail,
+} from '../src/features/care/types/care';
 import type { HomeApi } from '../src/features/home/api/home.api';
 import { initialHomeState } from '../src/features/home/store/home.slice';
 import {
@@ -111,6 +117,30 @@ const carePrescription: Prescription = {
   lines: [],
 };
 
+export const idleProduct: ProductDetail = {
+  productId: 'MOOV1',
+  name: 'Moov',
+  marketerName: null,
+  pack: null,
+  productForm: null,
+  composition: null,
+  rxRequired: false,
+  categories: [],
+  images: [],
+  introduction: null,
+  benefits: null,
+  howToUse: null,
+  ifMiss: null,
+  storage: null,
+  mrp: null,
+  uses: [],
+  sideEffects: [],
+  safety: [],
+  questions: [],
+  offers: [],
+  similar: [],
+};
+
 export function idleCareApi(overrides: Partial<CareApi> = {}): CareApi {
   return {
     dosage: jest.fn(async () => careBoard),
@@ -126,6 +156,7 @@ export function idleCareApi(overrides: Partial<CareApi> = {}): CareApi {
     schedule: jest.fn(async () => 1),
     search: jest.fn(async () => []),
     browse: jest.fn(async () => ({ items: [], total: 0 })),
+    product: jest.fn(async () => idleProduct),
     refill: jest.fn(async () => undefined),
     ...overrides,
   };

@@ -203,4 +203,53 @@ export type CatalogPage = {
   total: number;
 };
 
+export type ProductSafety = {
+  topic: string | null;
+  level: string | null;
+  detail: string;
+};
+
+export type ProductQuestion = {
+  question: string;
+  answer: string;
+};
+
+export type ProductOffer = {
+  pharmacyId: string;
+  pharmacyName: string;
+  distanceKm: number;
+  onlineMrp: string;
+  onlinePrice: string;
+  deliveryCharge: { amount: string; distanceKm: number };
+  licenceNumber: string | null;
+  pharmacistName: string | null;
+  city: string | null;
+  closesOn: string | null;
+  closed: boolean;
+};
+
+export type ProductDetail = {
+  productId: string;
+  name: string;
+  marketerName: string | null;
+  pack: string | null;
+  productForm: string | null;
+  composition: string | null;
+  rxRequired: boolean;
+  categories: string[];
+  images: string[];
+  introduction: string | null;
+  benefits: string | null;
+  howToUse: string | null;
+  ifMiss: string | null;
+  storage: string | null;
+  mrp: string | null;
+  uses: string[];
+  sideEffects: string[];
+  safety: ProductSafety[];
+  questions: ProductQuestion[];
+  offers: ProductOffer[];
+  similar: CatalogHit[];
+};
+
 export type DoseAction = 'taken' | 'skipped' | 'pending';

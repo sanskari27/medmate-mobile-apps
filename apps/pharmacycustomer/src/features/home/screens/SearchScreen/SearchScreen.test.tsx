@@ -2,7 +2,7 @@ import { act, fireEvent } from '@testing-library/react-native';
 import { NavigationContainer, useNavigation } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Image, Pressable } from 'react-native';
+import { Image, Pressable, Text } from 'react-native';
 
 import { idleCareApi, renderWithStore, signedInState } from '../../../../../test/render';
 import type { CareApi } from '../../../care/api/care.api';
@@ -71,12 +71,17 @@ function Origin() {
   );
 }
 
+function ShownProduct({ route }: { route: { params?: { productId?: string } } }) {
+  return <Text>{`opened ${route.params?.productId ?? ''}`}</Text>;
+}
+
 function renderSearch(careApi: CareApi) {
   return renderWithStore(
     <NavigationContainer>
       <Stack.Navigator>
         <Stack.Screen name="Home" component={Origin} />
         <Stack.Screen name="Search" component={SearchScreen} />
+        <Stack.Screen name="Product" component={ShownProduct} />
       </Stack.Navigator>
     </NavigationContainer>,
     { careApi, preloadedState: signedInState() },
@@ -269,5 +274,7 @@ describe('SearchScreen', () => {
     expect(view.queryByText('Fever')).toBeNull();
     fireEvent.press(view.getByLabelText(showMoreLabel(6, 5)));
     expect(view.getByText('Fever')).toBeTruthy();
+    fireEvent.press(view.getByLabelText('Open Fever'));
+    expect(view.getByText('opened CARE5')).toBeTruthy();
   });
 });

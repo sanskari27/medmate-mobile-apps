@@ -80,6 +80,22 @@ describe('createCareApi', () => {
         });
       }
       if (url.endsWith('/prescriptions')) return json({ prescriptions: [] });
+      if (url.includes('/catalog/')) {
+        return json({
+          productId: 'MOOV1',
+          name: 'Moov Cool Therapy Gel',
+          displayName: 'Moov',
+          rxRequired: false,
+          categories: [],
+          images: [],
+          uses: [],
+          sideEffects: [],
+          safety: [],
+          questions: [],
+          offers: [],
+          similar: [],
+        });
+      }
       if (url.includes('category=')) return json({ items: [], total: 0 });
       if (url.includes('/catalog')) return json({ items: [] });
       return json({});
@@ -136,6 +152,7 @@ describe('createCareApi', () => {
         },
       ]),
     ).resolves.toBe(1);
+    await expect(api.product('access', 'MOOV 1')).resolves.toMatchObject({ name: 'Moov', productId: 'MOOV1' });
     await api.search('access', 'Te');
     await expect(api.browse('access', 'Fever & pain', 1, 100)).resolves.toEqual({ items: [], total: 0 });
     await api.refill('access', 'CARE1');
@@ -143,6 +160,7 @@ describe('createCareApi', () => {
     expect(urls.some((url) => url.endsWith('/api/v1/customer/dosage'))).toBe(true);
     expect(urls.some((url) => url.includes('doses/d/taken'))).toBe(true);
     expect(urls.some((url) => url.endsWith('/cart/lines'))).toBe(true);
+    expect(urls.some((url) => url.includes('/catalog/MOOV%201'))).toBe(true);
     expect(urls.some((url) => url.includes('q=Te'))).toBe(true);
     expect(urls.some((url) => url.includes('category=Fever+%26+pain&page=1&size=100'))).toBe(true);
   });

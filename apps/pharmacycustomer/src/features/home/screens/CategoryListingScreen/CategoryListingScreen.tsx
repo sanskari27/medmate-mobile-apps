@@ -40,6 +40,7 @@ import {
   storeAccent,
   type CategorySort,
 } from '../../utils/listing';
+import { openProductLabel } from '../../utils/product';
 import { discountPercent, markedPrice, sellingPrice } from '../../utils/search';
 import { categoryListingStyles as styles } from './CategoryListingScreen.styles';
 
@@ -155,7 +156,12 @@ export function CategoryListingScreen() {
         {status === 'ready' && ordered.length > 0 ? (
           <View style={styles.grid}>
             {ordered.map((hit) => (
-              <ProductCard key={hit.productId} hit={hit} width={cardWidth} />
+              <ProductCard
+                key={hit.productId}
+                hit={hit}
+                width={cardWidth}
+                onOpen={() => navigation.navigate('Product', { productId: hit.productId })}
+              />
             ))}
           </View>
         ) : null}
@@ -222,52 +228,54 @@ function SortChip({
   );
 }
 
-function ProductCard({ hit, width }: { hit: CatalogHit; width: number }) {
+function ProductCard({ hit, width, onOpen }: { hit: CatalogHit; width: number; onOpen: () => void }) {
   const price = sellingPrice(hit);
   const marked = markedPrice(hit);
   const discount = discountPercent(hit);
   return (
     <Gradient token="art" radius={radii.xl} style={[styles.card, { width }]}>
-      <View style={[styles.art, { height: width }]}>
-        {hit.image !== null ? (
-          <Image accessible={false} resizeMode="cover" source={{ uri: hit.image }} style={styles.photo} />
-        ) : (
-          <Icon name="pill" size={28} color={brand.green} />
-        )}
-        {discount !== null ? (
-          <View style={styles.off}>
-            <Text variant="tag" color={brand.forest}>
-              {offLabel(discount)}
-            </Text>
-          </View>
-        ) : null}
-      </View>
-      <View style={styles.info}>
-        {hit.pack !== null ? (
-          <Text variant="captionStrong" color={semantic.textMuted} numberOfLines={1}>
-            {hit.pack}
-          </Text>
-        ) : null}
-        <Text variant="footnoteEmphasized" color={semantic.text} numberOfLines={2}>
-          {hit.name}
-        </Text>
-        <View style={styles.arrival}>
-          <Icon name="scooter" size={12} color={brand.green700} />
-          <Text variant="captionStrong" color={brand.green700}>
-            {categoryArrival}
-          </Text>
-        </View>
-        <View style={styles.priceRow}>
-          <Text variant="price" color={semantic.text}>
-            {rupeeAmount(price)}
-          </Text>
-          {marked !== null ? (
-            <Text variant="caption" color={semantic.textMuted} style={styles.struck}>
-              {rupeeAmount(marked)}
-            </Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={openProductLabel(hit.name)} onPress={onOpen}>
+        <View style={[styles.art, { height: width }]}>
+          {hit.image !== null ? (
+            <Image accessible={false} resizeMode="cover" source={{ uri: hit.image }} style={styles.photo} />
+          ) : (
+            <Icon name="pill" size={28} color={brand.green} />
+          )}
+          {discount !== null ? (
+            <View style={styles.off}>
+              <Text variant="tag" color={brand.forest}>
+                {offLabel(discount)}
+              </Text>
+            </View>
           ) : null}
         </View>
-      </View>
+        <View style={styles.info}>
+          {hit.pack !== null ? (
+            <Text variant="captionStrong" color={semantic.textMuted} numberOfLines={1}>
+              {hit.pack}
+            </Text>
+          ) : null}
+          <Text variant="footnoteEmphasized" color={semantic.text} numberOfLines={2}>
+            {hit.name}
+          </Text>
+          <View style={styles.arrival}>
+            <Icon name="scooter" size={12} color={brand.green700} />
+            <Text variant="captionStrong" color={brand.green700}>
+              {categoryArrival}
+            </Text>
+          </View>
+          <View style={styles.priceRow}>
+            <Text variant="price" color={semantic.text}>
+              {rupeeAmount(price)}
+            </Text>
+            {marked !== null ? (
+              <Text variant="caption" color={semantic.textMuted} style={styles.struck}>
+                {rupeeAmount(marked)}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+      </Pressable>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={searchAddLabel(hit.name)}

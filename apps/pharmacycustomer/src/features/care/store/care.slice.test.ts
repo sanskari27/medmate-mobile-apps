@@ -11,6 +11,7 @@ import {
   loadFamily,
   loadMedicine,
   loadPrescription,
+  loadProduct,
   markDose,
   refillMedicine,
   saveMedicine,
@@ -159,6 +160,8 @@ describe('care slice', () => {
     await store.dispatch(confirmSchedule({ id: 'rx', memberId: 'm', lines: [] }));
     await store.dispatch(browseCatalog({ category: 'Pain', page: 1, size: 100 }));
     expect(careApi.browse).toHaveBeenCalledWith('access', 'Pain', 1, 100);
+    await store.dispatch(loadProduct('MOOV1'));
+    expect(careApi.product).toHaveBeenCalledWith('access', 'MOOV1');
     await store.dispatch(searchMedicines('Te'));
     await store.dispatch(refillMedicine('CARE1'));
 
@@ -193,6 +196,9 @@ describe('care slice', () => {
       schedule: jest.fn(async () => {
         throw new Error('offline');
       }),
+      product: jest.fn(async () => {
+        throw new Error('offline');
+      }),
       search: jest.fn(async () => {
         throw new Error('offline');
       }),
@@ -223,6 +229,7 @@ describe('care slice', () => {
     expect(store.getState().care.prescriptionError).toBe('offline');
     await store.dispatch(confirmSchedule({ id: 'rx', memberId: 'm', lines: [] }));
     await store.dispatch(browseCatalog({ category: 'Pain', page: 1, size: 100 }));
+    await store.dispatch(loadProduct('MOOV1'));
     await store.dispatch(searchMedicines('Te'));
     await store.dispatch(refillMedicine('CARE1'));
 
@@ -249,6 +256,7 @@ describe('care slice', () => {
     await signedOut.dispatch(loadPrescription('rx'));
     await signedOut.dispatch(confirmSchedule({ id: 'rx', memberId: 'm', lines: [] }));
     await signedOut.dispatch(browseCatalog({ category: 'Pain', page: 1, size: 100 }));
+    await signedOut.dispatch(loadProduct('MOOV1'));
     await signedOut.dispatch(searchMedicines('Te'));
     await signedOut.dispatch(refillMedicine('CARE1'));
   });

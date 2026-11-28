@@ -3,6 +3,7 @@ import { createRequestId } from '../../../services/network/request-id';
 import {
   parseCatalogHits,
   parseCatalogPage,
+  parseProduct,
   parseDosage,
   parseFamily,
   parseMedicine,
@@ -14,6 +15,7 @@ import {
 import type {
   CatalogHit,
   CatalogPage,
+  ProductDetail,
   DosageBoard,
   DoseAction,
   FamilyList,
@@ -45,6 +47,7 @@ export type CareApi = {
   ) => Promise<number>;
   search: (token: string, query: string) => Promise<CatalogHit[]>;
   browse: (token: string, category: string, page: number, size: number) => Promise<CatalogPage>;
+  product: (token: string, productId: string) => Promise<ProductDetail>;
   refill: (token: string, productId: string) => Promise<void>;
 };
 
@@ -111,6 +114,9 @@ export function createCareApi(baseUrl: string, fetchImpl?: typeof fetch): CareAp
     },
     async browse(token, category, page, size) {
       return parseCatalogPage(await send(catalogPath(category, page, size), token));
+    },
+    async product(token, productId) {
+      return parseProduct(await send(`/api/v1/customer/catalog/${encodeURIComponent(productId)}`, token));
     },
     async refill(token, productId) {
       await send('/api/v1/customer/cart/lines', token, 'PUT', { productId, qty: 1 });

@@ -13,6 +13,7 @@ import type {
   ScheduleLineInput,
   CatalogHit,
   CatalogPage,
+  ProductDetail,
 } from '../types/care';
 
 export type CareStatus = 'idle' | 'loading' | 'ready' | 'failed';
@@ -188,6 +189,19 @@ export const browseCatalog = createAsyncThunk<
     return api.rejectWithValue(errorDetail(error));
   }
 });
+
+export const loadProduct = createAsyncThunk<ProductDetail, string, ThunkConfig>(
+  'care/loadProduct',
+  async (productId, api) => {
+    const token = tokenOf(api);
+    if (!token) return api.rejectWithValue('Sign in is required');
+    try {
+      return await api.extra.careApi.product(token, productId);
+    } catch (error) {
+      return api.rejectWithValue(errorDetail(error));
+    }
+  },
+);
 
 export const searchMedicines = createAsyncThunk<CatalogHit[], string, ThunkConfig>(
   'care/searchMedicines',

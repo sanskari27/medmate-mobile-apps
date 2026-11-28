@@ -2,7 +2,7 @@ import { act, fireEvent } from '@testing-library/react-native';
 import { NavigationContainer, useNavigation } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Pressable } from 'react-native';
+import { Pressable, Text } from 'react-native';
 
 import { idleCareApi, renderWithStore, signedInState } from '../../../../../test/render';
 import type { CareApi } from '../../../care/api/care.api';
@@ -27,6 +27,7 @@ import {
   searchSortPriceDesc,
   tryAgain,
 } from '../../utils/copy';
+import { openProductLabel } from '../../utils/product';
 import { CategoryListingScreen } from './CategoryListingScreen';
 
 function hit(name: string, extra: Partial<CatalogHit> = {}): CatalogHit {
@@ -86,6 +87,15 @@ function Origin() {
   );
 }
 
+function ProductStub() {
+  const navigation = useNavigation<NativeStackNavigationProp<DashboardStackParamList>>();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel="close product" onPress={() => navigation.goBack()}>
+      <Text>product open</Text>
+    </Pressable>
+  );
+}
+
 function renderListing(careApi: CareApi, sections: AppSection[]) {
   const state = signedInState();
   state.home = { ...initialHomeState, sections };
@@ -94,6 +104,7 @@ function renderListing(careApi: CareApi, sections: AppSection[]) {
       <Stack.Navigator>
         <Stack.Screen name="Tabs" component={Origin} />
         <Stack.Screen name="CategoryListing" component={CategoryListingScreen} />
+        <Stack.Screen name="Product" component={ProductStub} />
       </Stack.Navigator>
     </NavigationContainer>,
     { careApi, preloadedState: state },
@@ -143,6 +154,10 @@ describe('CategoryListingScreen', () => {
     expect(view.getByText('Cream')).toBeTruthy();
     expect(view.getByText('Tube')).toBeTruthy();
     expect(view.queryByText(offLabel(15))).toBeNull();
+    fireEvent.press(view.getByLabelText(openProductLabel('Cream')));
+    expect(view.getByText('product open')).toBeTruthy();
+    fireEvent.press(view.getByLabelText('close product'));
+    expect(view.getByText('Cream')).toBeTruthy();
     fireEvent.press(view.getByLabelText(searchBack));
     expect(view.getByLabelText('open category')).toBeTruthy();
   });

@@ -2,6 +2,10 @@ import { isRecord } from '../../../utils/record';
 import type {
   CatalogHit,
   CatalogPage,
+  ProductDetail,
+  ProductOffer,
+  ProductQuestion,
+  ProductSafety,
   DosageBoard,
   Dose,
   DoseGroup,
@@ -106,6 +110,77 @@ export function parseCatalogPage(payload: unknown): CatalogPage {
   return {
     items: readArray(payload, 'items').map(readHit),
     total: readInteger(payload, 'total'),
+  };
+}
+
+export function parseProduct(payload: unknown): ProductDetail {
+  if (!isRecord(payload)) throw new Error(rejected);
+  const displayName = readNullableString(payload, 'displayName');
+  const name = displayName !== null && displayName.length > 0 ? displayName : readString(payload, 'name');
+  return {
+    productId: readString(payload, 'productId'),
+    name,
+    marketerName: readOptionalText(payload, 'marketerName'),
+    pack: readOptionalText(payload, 'pack'),
+    productForm: readOptionalText(payload, 'productForm'),
+    composition: readOptionalText(payload, 'composition'),
+    rxRequired: readBoolean(payload, 'rxRequired'),
+    categories: readStrings(payload, 'categories'),
+    images: readStrings(payload, 'images'),
+    introduction: readOptionalText(payload, 'introduction'),
+    benefits: readOptionalText(payload, 'benefits'),
+    howToUse: readOptionalText(payload, 'howToUse'),
+    ifMiss: readOptionalText(payload, 'ifMiss'),
+    storage: readOptionalText(payload, 'storage'),
+    mrp: readOptionalText(payload, 'mrp'),
+    uses: readStrings(payload, 'uses'),
+    sideEffects: readStrings(payload, 'sideEffects'),
+    safety: readArray(payload, 'safety').map(readSafety),
+    questions: readArray(payload, 'questions').map(readQuestion),
+    offers: readArray(payload, 'offers').map(readOffer),
+    similar: readArray(payload, 'similar').map(readHit),
+  };
+}
+
+function readSafety(value: unknown): ProductSafety {
+  if (!isRecord(value)) throw new Error(rejected);
+  return {
+    topic: readNullableString(value, 'topic'),
+    level: readNullableString(value, 'level'),
+    detail: readString(value, 'detail'),
+  };
+}
+
+function readQuestion(value: unknown): ProductQuestion {
+  if (!isRecord(value)) throw new Error(rejected);
+  return {
+    question: readString(value, 'question'),
+    answer: readString(value, 'answer'),
+  };
+}
+
+function readOffer(value: unknown): ProductOffer {
+  if (!isRecord(value)) throw new Error(rejected);
+  return {
+    pharmacyId: readString(value, 'pharmacyId'),
+    pharmacyName: readString(value, 'pharmacyName'),
+    distanceKm: readNumber(value, 'distanceKm'),
+    onlineMrp: readString(value, 'onlineMrp'),
+    onlinePrice: readString(value, 'onlinePrice'),
+    deliveryCharge: readDelivery(value.deliveryCharge),
+    licenceNumber: readNullableString(value, 'licenceNumber'),
+    pharmacistName: readNullableString(value, 'pharmacistName'),
+    city: readNullableString(value, 'city'),
+    closesOn: readNullableString(value, 'closesOn'),
+    closed: readBoolean(value, 'closed'),
+  };
+}
+
+function readDelivery(value: unknown): ProductOffer['deliveryCharge'] {
+  if (!isRecord(value)) throw new Error(rejected);
+  return {
+    amount: readString(value, 'amount'),
+    distanceKm: readNumber(value, 'distanceKm'),
   };
 }
 

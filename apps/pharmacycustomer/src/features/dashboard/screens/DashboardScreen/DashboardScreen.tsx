@@ -14,6 +14,7 @@ import { ChatScreen } from '../../../home/screens/ChatScreen/ChatScreen';
 import { CategoryListingScreen } from '../../../home/screens/CategoryListingScreen/CategoryListingScreen';
 import { HomeScreen, openCategory, openPharmacies, openSearch } from '../../../home/screens/HomeScreen/HomeScreen';
 import { PharmaciesScreen } from '../../../home/screens/PharmaciesScreen/PharmaciesScreen';
+import { ProductScreen } from '../../../home/screens/ProductScreen/ProductScreen';
 import { SearchScreen } from '../../../home/screens/SearchScreen/SearchScreen';
 import { cartTitle, chatTitle, homeTab } from '../../../home/utils/copy';
 import { HomeTabBar } from '../../components/HomeTabBar';
@@ -28,6 +29,7 @@ export type DashboardStackParamList = {
   Tabs: undefined;
   Pharmacies: undefined;
   Search: { query?: string } | undefined;
+  Product: { productId: string };
   CategoryListing: { category: string };
   Dosage: { memberId?: string; date?: string } | undefined;
   AddMedicine: { scheduleId?: string; memberId?: string } | undefined;
@@ -51,6 +53,7 @@ export function DashboardScreen() {
       <Stack.Screen name="Tabs" component={HomeTabs} />
       <Stack.Screen name="Pharmacies" component={PharmaciesScreen} />
       <Stack.Screen name="Search" component={SearchScreen} />
+      <Stack.Screen name="Product" component={ProductScreen} />
       <Stack.Screen name="CategoryListing" component={CategoryListingScreen} />
       <Stack.Screen name="Dosage" component={DosageScreen} />
       <Stack.Screen name="AddMedicine" component={AddMedicineScreen} />

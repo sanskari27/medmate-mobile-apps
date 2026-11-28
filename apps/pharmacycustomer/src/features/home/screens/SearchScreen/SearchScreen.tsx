@@ -55,6 +55,7 @@ import {
   searchUpload,
   showMoreLabel,
 } from '../../utils/copy';
+import { openProductLabel } from '../../utils/product';
 import {
   discountPercent,
   filterCounts,
@@ -237,6 +238,7 @@ export function SearchScreen() {
                   ? () => setLimit((current) => current + pageStep)
                   : null
               }
+              onOpen={(productId) => navigation.navigate('Product', { productId })}
             />
           ) : null}
           {live === 'loading' && shown !== 'loading' ? (
@@ -496,6 +498,7 @@ function Results({
   showRx,
   onSort,
   onMore,
+  onOpen,
 }: {
   query: string;
   hits: CatalogHit[];
@@ -504,6 +507,7 @@ function Results({
   showRx: boolean;
   onSort: () => void;
   onMore: (() => void) | null;
+  onOpen: (productId: string) => void;
 }) {
   const sortLabel = sortLabels[sort];
   return (
@@ -565,7 +569,7 @@ function Results({
         {hits.map((hit, index) => (
           <View key={hit.productId}>
             {index > 0 ? <View style={styles.divider} /> : null}
-            <ProductLine hit={hit} />
+            <ProductLine hit={hit} onOpen={() => onOpen(hit.productId)} />
           </View>
         ))}
       </View>
@@ -624,14 +628,19 @@ function SortOption({
   );
 }
 
-function ProductLine({ hit }: { hit: CatalogHit }) {
+function ProductLine({ hit, onOpen }: { hit: CatalogHit; onOpen: () => void }) {
   const price = sellingPrice(hit);
   const discount = discountPercent(hit);
   const marked = markedPrice(hit);
   const detail = productDetail(hit);
   return (
     <View style={styles.line}>
-      <View style={styles.copy}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={openProductLabel(hit.name)}
+        onPress={onOpen}
+        style={styles.copy}
+      >
         <Text variant="bodyLargeEmphasized" color={semantic.text}>
           {hit.name}
         </Text>
@@ -662,7 +671,7 @@ function ProductLine({ hit }: { hit: CatalogHit }) {
             </View>
           ) : null}
         </View>
-      </View>
+      </Pressable>
       <View style={styles.media}>
         <ProductPhoto hit={hit} />
         <Pressable
