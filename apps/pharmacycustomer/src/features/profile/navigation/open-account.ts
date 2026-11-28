@@ -18,6 +18,7 @@ export function openAccount(
   else if (action === 'family') navigation.navigate('Family');
   else if (action === 'addresses') onAddresses();
   else if (action === 'notifications' || action === 'privacy') navigation.navigate('Privacy');
+  else if (action === 'offers') navigation.navigate('Offers');
   else if (action === 'refer') navigation.navigate('Refer');
   else if (action === 'help') navigation.navigate('Help');
   else if (action === 'terms') navigation.navigate('Legal', { document: 'terms' });

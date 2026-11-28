@@ -212,7 +212,9 @@ describe('PharmacyScreen', () => {
         }
         return preview;
       }),
-      storeCoupons: jest.fn(async () => [{ id: 'c1', code: 'MEDMATE25', title: '25% off health products' }]),
+      storeCoupons: jest.fn(async () => [
+        { id: 'c1', code: 'MEDMATE25', title: '25% off health products', discountType: 'pct' as const, discountValue: '25.00' },
+      ]),
     });
     const view = renderStore(ready([pharmacy()]), homeApi);
     fireEvent.press(view.getByLabelText('Open store'));
@@ -328,7 +330,9 @@ describe('PharmacyScreen', () => {
     expect(view.queryByText(storeDrugLicence)).toBeNull();
     fireEvent.press(view.getByLabelText(searchAddLabel('Medicine')));
     expect(await view.findByText('cart')).toBeTruthy();
-    homeApi.storeCoupons.mockResolvedValueOnce([{ id: 'c1', code: 'FLAT50', title: 'Flat 50' }]);
+    homeApi.storeCoupons.mockResolvedValueOnce([
+      { id: 'c1', code: 'FLAT50', title: 'Flat 50', discountType: 'flat', discountValue: '50.00' },
+    ]);
     fireEvent.press(view.getByLabelText(searchFilterOtc));
     expect(await view.findByLabelText('Flat 50')).toBeTruthy();
     fireEvent.press(view.getByLabelText('Flat 50'));

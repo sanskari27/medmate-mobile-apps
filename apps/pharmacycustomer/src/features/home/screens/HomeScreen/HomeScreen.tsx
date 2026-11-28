@@ -78,6 +78,14 @@ export function openAccount(navigation: {
   parent.dispatch(CommonActions.navigate('Account'));
 }
 
+export function openOffers(navigation: {
+  getParent(): { dispatch(action: unknown): void } | undefined;
+}): void {
+  const parent = navigation.getParent();
+  if (parent === undefined) return;
+  parent.dispatch(CommonActions.navigate('Offers'));
+}
+
 export function openSearch(
   navigation: {
     getParent(): { dispatch(action: unknown): void } | undefined;
@@ -107,6 +115,7 @@ export type HomeScreenProps = {
   onRequest?: () => void;
   onCategory?: (category: string) => void;
   onProfile?: () => void;
+  onOffers?: () => void;
 };
 
 export function HomeScreen({
@@ -116,6 +125,7 @@ export function HomeScreen({
   onRequest = () => undefined,
   onCategory = () => undefined,
   onProfile = () => undefined,
+  onOffers = () => undefined,
 }: HomeScreenProps) {
   const dispatch = useAppDispatch();
   const session = useAppSelector((state) => state.auth.session);
@@ -149,6 +159,7 @@ export function HomeScreen({
         addressActionLabel={selected ? deliverTo(label) : chooseAddress}
         onAddressPress={() => dispatch(reopenAddressPicker())}
         onProfile={onProfile}
+        onWallet={onOffers}
       />
       <ScrollView
         style={styles.body}
@@ -160,6 +171,7 @@ export function HomeScreen({
           coupons={coupons}
           onSearchPress={onSearch}
           onRequestPress={onRequest}
+          onCouponPress={onOffers}
           onCategoryPress={(category) => {
             if (category === 'All') return;
             onCategory(category);

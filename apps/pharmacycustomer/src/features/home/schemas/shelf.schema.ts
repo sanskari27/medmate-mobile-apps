@@ -52,8 +52,15 @@ function readCoupon(value: unknown): StoreCoupon {
   const id = readString(value, 'id');
   const code = readString(value, 'code');
   const title = readString(value, 'title');
+  const discountType = readDiscount(value.discountType);
+  const discountValue = readMoney(value, 'discountValue');
   if (id.length === 0 || code.length === 0 || title.length === 0) throw new Error(rejected);
-  return { id, code, title };
+  return { id, code, title, discountType, discountValue };
+}
+
+function readDiscount(value: unknown): StoreCoupon['discountType'] {
+  if (value === 'pct' || value === 'flat') return value;
+  throw new Error(rejected);
 }
 
 function readString(record: Record<string, unknown>, key: string): string {

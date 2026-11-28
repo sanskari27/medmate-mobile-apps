@@ -116,6 +116,66 @@ export function showMoreLabel(total: number, shown: number): string {
 export const profileLabel = 'Profile';
 export const profileMark = 'P';
 export const walletLabel = 'Wallet';
+export const offersTitle = 'Offers and coupons';
+export const offersSaveTitle = 'Save on health products';
+export const offersNeedAddress = 'Choose a delivery address to see coupons nearby';
+export const offersNoneLead = 'No coupons at pharmacies near you';
+export const offersLoading = 'Loading offers';
+export const offersFailed = 'Coupons could not be loaded';
+export const offersForYou = 'Coupons for you';
+export const offersBest = 'Best for your cart';
+export const offersOff = 'OFF';
+export const offersPercentNeed = 'Percent off eligible health products in this order';
+export const offersFlatNeed = 'Flat amount off eligible health products in this order';
+export const offersCodeLabel = 'Coupon code';
+export const offersCodePlaceholder = 'Enter code';
+export const offersApply = 'Apply';
+export const offersEmptyTitle = 'No coupons nearby';
+export const offersEmptyBody =
+  'Pharmacies near this address are not running a coupon right now. Enter a code above if you have one, and it will be ready at checkout.';
+export const offersAddressTitle = 'Coupons follow your address';
+export const offersAddressBody =
+  'Choose a delivery address to see the coupons those pharmacies accept. You can still enter a code.';
+export const offersEmptyCart =
+  'Your cart is empty. A coupon you apply now is used when you check out.';
+export const offersCartReady = 'A coupon you apply is used when you check out.';
+export const offersMoneyTitle = 'MedMate Money';
+export const offersMoneyLead = 'Rewards balance · earn ₹15 on every order you place';
+export const offersMoneyBody =
+  'Use it at checkout for part or all of an order. It goes back to your wallet if you cancel.';
+export const offersRefer = 'Refer a friend';
+export const offersCheckout = 'Use at checkout';
+export const offersHowLead = 'How coupons ';
+export const offersHowAccent = 'work';
+export const offersRuleOne = 'One coupon per order. Coupons cannot be combined.';
+export const offersRuleMoney = 'MedMate Money can be used together with a coupon.';
+export const offersRuleRx = 'Coupons and offers never apply to prescription medicines.';
+export const offersInviteTitle = 'Invite a friend';
+export const offersInviteBody = 'They save ₹100 on health products, you earn ₹100 MedMate Money.';
+export const offersBalanceBlank = '—';
+
+export function offersLead(addressed: boolean, count: number): string {
+  if (!addressed) return offersNeedAddress;
+  if (count === 0) return offersNoneLead;
+  const noun = count === 1 ? '1 coupon' : `${count} coupons`;
+  return `${noun} · one coupon per order`;
+}
+
+export function offersApplyLabel(code: string): string {
+  return `${offersApply} ${code}`;
+}
+
+export function offersAppliedLabel(code: string): string {
+  return `Applied ${code}`;
+}
+
+export function offersTermsLabel(code: string): string {
+  return `Terms for ${code}`;
+}
+
+export function offersFailure(payload: string | undefined): string {
+  return payload ?? offersFailed;
+}
 export const alertsLabel = 'Notifications';
 export const offersLabel = 'Offers';
 export const sourceEyebrow = "Can't find a medicine?";

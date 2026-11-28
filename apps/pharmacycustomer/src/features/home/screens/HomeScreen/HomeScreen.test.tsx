@@ -22,6 +22,7 @@ import {
   profileMark,
   rupee,
   searchLabel,
+  walletAction,
   sourceAction,
   sourceTitle,
   tryAgain,
@@ -33,6 +34,7 @@ import {
   HomeScreen,
   openAccount,
   openCategory,
+  openOffers,
   openPharmacy,
   openPharmacies,
   openRequests,
@@ -129,7 +131,9 @@ describe('HomeScreen', () => {
     openPharmacy({ getParent: () => ({ dispatch }) }, 'pharmacy-1');
     openAccount({ getParent: () => undefined });
     openAccount({ getParent: () => ({ dispatch }) });
-    expect(dispatch).toHaveBeenCalledTimes(7);
+    openOffers({ getParent: () => undefined });
+    openOffers({ getParent: () => ({ dispatch }) });
+    expect(dispatch).toHaveBeenCalledTimes(8);
     const opened = dispatch.mock.calls[2]?.[0] as { payload?: { name?: string; params?: { query?: string } } };
     expect(opened.payload?.name).toBe('Search');
     expect(opened.payload?.params?.query).toBe('Telma');
@@ -150,6 +154,7 @@ describe('HomeScreen', () => {
     });
     expect(view.getByText(deliveryWindow)).toBeTruthy();
     expect(await view.findByText(rupee(0))).toBeTruthy();
+    fireEvent.press(view.getByLabelText(walletAction(0)));
     expect(view.getByText(profileMark)).toBeTruthy();
     expect(view.getByText(sourceTitle)).toBeTruthy();
     expect(view.getByText(placeSummary(chooseAddress, ''))).toBeTruthy();
@@ -182,7 +187,10 @@ describe('HomeScreen', () => {
     });
     const onCategory = jest.fn();
     const onPharmacy = jest.fn();
-    const view = renderWithStore(<HomeScreen onCategory={onCategory} onPharmacy={onPharmacy} />, {
+    const onOffers = jest.fn();
+    const view = renderWithStore(
+      <HomeScreen onCategory={onCategory} onPharmacy={onPharmacy} onOffers={onOffers} />,
+      {
       homeApi,
       preloadedState: withAddress(),
     });
@@ -194,6 +202,8 @@ describe('HomeScreen', () => {
     releasePharmacies([pharmacy]);
     expect(await view.findByLabelText('Pain')).toBeTruthy();
     expect(view.getByLabelText(coupon.title)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(coupon.title));
+    expect(onOffers).toHaveBeenCalledTimes(1);
     expect(view.getByLabelText('Apollo')).toBeTruthy();
     fireEvent.press(view.getByLabelText('Pain'));
     expect(onCategory).toHaveBeenCalledWith('Pain');

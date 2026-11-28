@@ -39,9 +39,11 @@ describe('pharmacy shelf schema', () => {
       size: 0,
       total: 0,
     });
-    expect(parseStoreCoupons({ coupons: [{ id: 'c1', code: 'SAVE', title: '25% off', extra: true }] })).toEqual([
-      { id: 'c1', code: 'SAVE', title: '25% off' },
-    ]);
+    expect(
+      parseStoreCoupons({
+        coupons: [{ id: 'c1', code: 'SAVE', title: '25% off', discountType: 'pct', discountValue: '25.00', extra: true }],
+      }),
+    ).toEqual([{ id: 'c1', code: 'SAVE', title: '25% off', discountType: 'pct', discountValue: '25.00' }]);
   });
 
   it('rejects a shelf or coupon the app cannot read', () => {
@@ -89,5 +91,11 @@ describe('pharmacy shelf schema', () => {
     expect(() => parseStoreCoupons({ coupons: [{ id: 'c', code: 'A', title: 1 }] })).toThrow(
       'Pharmacy could not be read',
     );
+    expect(() =>
+      parseStoreCoupons({ coupons: [{ id: 'c', code: 'A', title: 'B', discountType: 'free', discountValue: '1.00' }] }),
+    ).toThrow('Pharmacy could not be read');
+    expect(() =>
+      parseStoreCoupons({ coupons: [{ id: 'c', code: 'A', title: 'B', discountType: 'flat', discountValue: '1' }] }),
+    ).toThrow('Pharmacy could not be read');
   });
 });

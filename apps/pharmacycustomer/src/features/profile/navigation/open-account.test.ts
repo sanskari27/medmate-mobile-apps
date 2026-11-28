@@ -34,6 +34,7 @@ describe('openAccount', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('Dosage');
     expect(navigation.navigate).toHaveBeenCalledWith('Family');
     expect(navigation.navigate).toHaveBeenCalledWith('Privacy');
+    expect(navigation.navigate).toHaveBeenCalledWith('Offers');
     expect(navigation.navigate).toHaveBeenCalledWith('Refer');
     expect(navigation.navigate).toHaveBeenCalledWith('Help');
     expect(navigation.navigate).toHaveBeenCalledWith('Legal', { document: 'terms' });
@@ -41,6 +42,6 @@ describe('openAccount', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('Legal', { document: 'payments' });
     expect(navigation.navigate).toHaveBeenCalledWith('Partner');
     expect(onAddresses).toHaveBeenCalledTimes(1);
-    expect(navigation.navigate).toHaveBeenCalledTimes(14);
+    expect(navigation.navigate).toHaveBeenCalledTimes(15);
   });
 });

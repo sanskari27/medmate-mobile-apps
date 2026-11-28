@@ -21,6 +21,7 @@ export type HomeHeroProps = {
   coupons: HomeCoupon[];
   onSearchPress: () => void;
   onRequestPress?: () => void;
+  onCouponPress?: () => void;
   onCategoryPress: (category: HomeCategory) => void;
 };
 
@@ -67,7 +68,13 @@ function SourceCard({ onRequestPress = () => undefined }: { onRequestPress?: () 
   );
 }
 
-export function HomeHero({ coupons, onSearchPress, onRequestPress, onCategoryPress }: HomeHeroProps) {
+export function HomeHero({
+  coupons,
+  onSearchPress,
+  onRequestPress,
+  onCouponPress = () => undefined,
+  onCategoryPress,
+}: HomeHeroProps) {
   const { width } = useWindowDimensions();
   const [chosen, setChosen] = useState<HomeCategory>(homeCategories[0]);
   const [page, setPage] = useState(0);
@@ -157,11 +164,13 @@ export function HomeHero({ coupons, onSearchPress, onRequestPress, onCategoryPre
         >
           {coupons.map((coupon) => (
             <View key={coupon.id} style={[styles.slide, { width }]}>
-              <Image
+              <Pressable
+                accessibilityRole="button"
                 accessibilityLabel={coupon.title}
-                source={{ uri: coupon.banner.url }}
-                style={styles.banner}
-              />
+                onPress={onCouponPress}
+              >
+                <Image accessible={false} source={{ uri: coupon.banner.url }} style={styles.banner} />
+              </Pressable>
             </View>
           ))}
           <View style={[styles.slide, { width }]}>

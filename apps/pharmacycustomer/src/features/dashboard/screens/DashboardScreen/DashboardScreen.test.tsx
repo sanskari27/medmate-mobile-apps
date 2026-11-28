@@ -10,6 +10,11 @@ import type { NearbyPharmacy } from '../../../home/types/home';
 import {
   cartTitle,
   chatTitle,
+  offersCheckout,
+  offersEmptyTitle,
+  offersRefer,
+  offersSaveTitle,
+  walletAction,
   dosageTitle,
   homeTab,
   pharmacySearchLabel,
@@ -22,6 +27,7 @@ import {
   categoryEmpty,
   storeBack,
 } from '../../../home/utils/copy';
+import { accountBack, referTitle } from '../../../profile/utils/copy';
 import { requestsNav } from '../../../requests/utils/copy';
 import { DashboardScreen } from './DashboardScreen';
 
@@ -105,5 +111,28 @@ describe('DashboardScreen', () => {
     fireEvent.press(view.getByLabelText(storeBack));
     fireEvent.press(await view.findByLabelText(seeAllPharmacies));
     expect(await view.findByLabelText(pharmacySearchLabel)).toBeTruthy();
+  });
+
+  it('opens offers from the wallet', async () => {
+    const view = renderWithStore(
+      <NavigationContainer>
+        <DashboardScreen />
+      </NavigationContainer>,
+      {
+        homeApi: idleHomeApi({ listNearby: jest.fn(async () => [pharmacy]) }),
+        preloadedState: atHome(),
+      },
+    );
+    fireEvent.press(await view.findByLabelText(walletAction(0)));
+    expect(await view.findByText(offersSaveTitle)).toBeTruthy();
+    expect(view.getByText(offersEmptyTitle)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(accountBack));
+    fireEvent.press(await view.findByLabelText(walletAction(0)));
+    expect(await view.findByText(offersEmptyTitle)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(offersRefer));
+    expect(await view.findByText(referTitle)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(accountBack));
+    fireEvent.press(view.getByLabelText(offersCheckout));
+    await waitFor(() => expect(view.getAllByText(cartTitle).length).toBeGreaterThan(0));
   });
 });

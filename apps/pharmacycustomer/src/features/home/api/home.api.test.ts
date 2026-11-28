@@ -111,6 +111,8 @@ describe('createHomeApi', () => {
       'Pharmacy could not be read',
     );
     await expect(api.storeCoupons('token', 'p')).rejects.toThrow('Pharmacy could not be read');
+    await expect(api.readCart('token')).rejects.toThrow('Cart could not be read');
+    await expect(api.applyCoupon('token', 'SAVE')).rejects.toThrow('Cart could not be read');
   });
 
   it('reads one pharmacy shelf and writes the cart', async () => {
@@ -125,7 +127,18 @@ describe('createHomeApi', () => {
           total: 1,
         });
       }
-      if (url.includes('/coupons')) return json(200, { coupons: [{ id: 'c1', code: 'SAVE', title: 'Save' }] });
+      if (url.includes('/coupons')) {
+        return json(200, {
+          coupons: [{ id: 'c1', code: 'SAVE', title: 'Save', discountType: 'flat', discountValue: '50.00' }],
+        });
+      }
+      if (url.endsWith('/api/v1/customer/cart/coupon')) {
+        return json(200, {
+          lines: [{}, {}],
+          coupon: { code: ' SAVE ', problem: ' Order total is below the minimum ' },
+        });
+      }
+      if (url.endsWith('/api/v1/customer/cart')) return json(200, { lines: [], coupon: null });
       return json(200, { lines: [], method: init?.method });
     }) as jest.MockedFunction<typeof fetch>;
     const api = createHomeApi('http://127.0.0.1:8080', fetchImpl);
@@ -133,10 +146,15 @@ describe('createHomeApi', () => {
       api.shelf('token', { pharmacyId: 'pharmacy 1', query: 'dolo', rx: 'otc', category: null, page: 1 }),
     ).resolves.toMatchObject({ total: 1 });
     await expect(api.storeCoupons('token', 'pharmacy 1')).resolves.toEqual([
-      { id: 'c1', code: 'SAVE', title: 'Save' },
+      { id: 'c1', code: 'SAVE', title: 'Save', discountType: 'flat', discountValue: '50.00' },
     ]);
+    await expect(api.readCart('token')).resolves.toEqual({ lineCount: 0, couponCode: null, couponProblem: null });
     await expect(api.saveLine('token', 'F1', 2)).resolves.toBeUndefined();
-    await expect(api.applyCoupon('token', 'SAVE')).resolves.toBeUndefined();
+    await expect(api.applyCoupon('token', 'SAVE')).resolves.toEqual({
+      lineCount: 2,
+      couponCode: 'SAVE',
+      couponProblem: 'Order total is below the minimum',
+    });
     expect(String(fetchImpl.mock.calls[0]?.[0])).toContain('/api/v1/customer/pharmacies/pharmacy%201/catalog?');
     expect(fetchImpl.mock.calls[2]?.[1]).toMatchObject({ method: 'PUT' });
   });

@@ -19,6 +19,7 @@ import {
   HomeScreen,
   openAccount,
   openCategory,
+  openOffers,
   openPharmacies,
   openPharmacy,
   openRequests,
@@ -41,6 +42,7 @@ import {
   ProfileRoute,
   ReferRoute,
 } from '../../../profile/navigation/AccountRoutes';
+import { OffersScreen } from '../../../home/screens/OffersScreen';
 import { SearchScreen } from '../../../home/screens/SearchScreen/SearchScreen';
 import { cartTitle, chatTitle, homeTab } from '../../../home/utils/copy';
 import { HomeTabBar } from '../../components/HomeTabBar';
@@ -75,6 +77,7 @@ export type DashboardStackParamList = {
   Help: undefined;
   Legal: { document: 'terms' | 'privacy' | 'payments' };
   Partner: undefined;
+  Offers: undefined;
 };
 
 const Tab = createBottomTabNavigator<HomeTabParamList>();
@@ -112,6 +115,7 @@ export function DashboardScreen() {
       <Stack.Screen name="Help" component={HelpRoute} />
       <Stack.Screen name="Legal" component={LegalRoute} />
       <Stack.Screen name="Partner" component={PartnerRoute} />
+      <Stack.Screen name="Offers" component={OffersRoute} />
     </Stack.Navigator>
   );
 }
@@ -126,6 +130,18 @@ function HomeRoute() {
       onRequest={() => openRequests(navigation)}
       onCategory={(category) => openCategory(navigation, category)}
       onProfile={() => openAccount(navigation)}
+      onOffers={() => openOffers(navigation)}
+    />
+  );
+}
+
+function OffersRoute() {
+  const navigation = useNavigation<NativeStackNavigationProp<DashboardStackParamList>>();
+  return (
+    <OffersScreen
+      onBack={() => navigation.goBack()}
+      onRefer={() => navigation.navigate('Refer')}
+      onCheckout={() => navigation.navigate('Tabs', { screen: 'Cart' })}
     />
   );
 }

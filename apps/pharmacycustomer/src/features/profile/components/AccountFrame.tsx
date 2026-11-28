@@ -25,7 +25,11 @@ export function AccountFrame({
   return (
     <KeyboardAvoidingView style={styles.screen} behavior="padding">
       <StatusBar style="light" backgroundColor={brand.forest} />
-      <ScrollView style={styles.scroll} contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
+      <ScrollView
+        style={styles.scroll}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+      >
         <View style={[styles.zone, { paddingTop: insets.top }]}>
           <View style={styles.bar}>
             {onBack ? (

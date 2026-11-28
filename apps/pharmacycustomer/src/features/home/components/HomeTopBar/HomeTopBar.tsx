@@ -23,6 +23,7 @@ export type HomeTopBarProps = {
   addressActionLabel: string;
   onAddressPress: () => void;
   onProfile?: () => void;
+  onWallet?: () => void;
 };
 
 export function HomeTopBar({
@@ -33,6 +34,7 @@ export function HomeTopBar({
   addressActionLabel,
   onAddressPress,
   onProfile,
+  onWallet = () => undefined,
 }: HomeTopBarProps) {
   const insets = useSafeAreaInsets();
   const { lead, accent } = splitMark(identity.displayName);
@@ -72,6 +74,7 @@ export function HomeTopBar({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={walletAction(balance)}
+            onPress={onWallet}
             style={styles.wallet}
           >
             <View pointerEvents="none" style={styles.glass} />

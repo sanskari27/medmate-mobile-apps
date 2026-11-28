@@ -25,10 +25,14 @@ export type PharmacyShelf = {
   total: number;
 };
 
+export type CouponDiscount = 'pct' | 'flat';
+
 export type StoreCoupon = {
   id: string;
   code: string;
   title: string;
+  discountType: CouponDiscount;
+  discountValue: string;
 };
 
 export type ShelfRequest = {

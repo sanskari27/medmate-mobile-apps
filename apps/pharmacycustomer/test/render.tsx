@@ -207,7 +207,8 @@ export function idleHomeApi(overrides: Partial<HomeApi> = {}): HomeApi {
     shelf: jest.fn(async () => ({ categories: [], items: [], page: 1, size: 0, total: 0 })),
     storeCoupons: jest.fn(async () => []),
     saveLine: jest.fn(async () => undefined),
-    applyCoupon: jest.fn(async () => undefined),
+    readCart: jest.fn(async () => ({ lineCount: 0, couponCode: null, couponProblem: null })),
+    applyCoupon: jest.fn(async () => ({ lineCount: 0, couponCode: null, couponProblem: null })),
     ...overrides,
   };
 }

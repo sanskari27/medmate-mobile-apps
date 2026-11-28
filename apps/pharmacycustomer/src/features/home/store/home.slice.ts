@@ -3,8 +3,10 @@ import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import { errorDetail } from '../../../services/api/problem';
 import { signOut, verifyOtp, type AppExtra } from '../../auth/store/auth.slice';
 import type { AddressState } from '../../address/store/address.slice';
+import type { CartSnapshot } from '../types/cart';
 import type { AppSection, HomeCoupon, NearbyPharmacy, WalletSnapshot } from '../types/home';
 import type { PharmacyShelf, ShelfRequest, StoreCoupon } from '../types/shelf';
+import { collectOffers } from '../utils/offers';
 import type { HomeApi } from '../api/home.api';
 
 export type HomeStatus = 'idle' | 'loading' | 'ready' | 'failed';
@@ -113,13 +115,39 @@ export const savePharmacyLine = createAsyncThunk<void, { productId: string; qty:
   },
 );
 
-export const applyPharmacyCoupon = createAsyncThunk<void, string, ThunkConfig>(
+export const applyPharmacyCoupon = createAsyncThunk<CartSnapshot, string, ThunkConfig>(
   'home/applyPharmacyCoupon',
   async (code, api) => {
     const token = api.getState().auth.session?.accessToken;
     if (!token) return api.rejectWithValue('Sign in is required');
     try {
-      await api.extra.homeApi.applyCoupon(token, code);
+      return await api.extra.homeApi.applyCoupon(token, code);
+    } catch (error) {
+      return api.rejectWithValue(errorDetail(error));
+    }
+  },
+);
+
+export type OfferBoard = {
+  coupons: StoreCoupon[];
+  cart: CartSnapshot;
+  addressed: boolean;
+};
+
+export const loadOffers = createAsyncThunk<OfferBoard, void, ThunkConfig>(
+  'home/offers',
+  async (_argument, api) => {
+    const token = api.getState().auth.session?.accessToken;
+    if (!token) return api.rejectWithValue('Sign in is required');
+    const address = api.getState().address.items.find((item) => item.selected);
+    try {
+      const cart = await api.extra.homeApi.readCart(token);
+      if (!address) return { coupons: [], cart, addressed: false };
+      const pharmacies = await api.extra.homeApi.listNearby(token, address.latitude, address.longitude);
+      const coupons = await collectOffers(pharmacies, (pharmacyId) =>
+        api.extra.homeApi.storeCoupons(token, pharmacyId),
+      );
+      return { coupons, cart, addressed: true };
     } catch (error) {
       return api.rejectWithValue(errorDetail(error));
     }

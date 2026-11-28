@@ -64,6 +64,7 @@ describe('HomeHero', () => {
     const view = renderWithStore(
       <HomeHero coupons={[coupon]} onSearchPress={jest.fn()} onCategoryPress={jest.fn()} />,
     );
+    fireEvent.press(view.getByLabelText(coupon.title));
     fireEvent.press(view.getByLabelText(sourceAction));
     expect(view.getByLabelText(coupon.title)).toBeTruthy();
     expect(view.getByText(sourceTitle)).toBeTruthy();
@@ -78,5 +79,16 @@ describe('HomeHero', () => {
       selected: false,
     });
     expect(view.getByLabelText(slideLabel(1)).props.accessibilityState).toEqual({ selected: true });
+    const onCouponPress = jest.fn();
+    const handled = renderWithStore(
+      <HomeHero
+        coupons={[coupon]}
+        onSearchPress={jest.fn()}
+        onCategoryPress={jest.fn()}
+        onCouponPress={onCouponPress}
+      />,
+    );
+    fireEvent.press(handled.getByLabelText(coupon.title));
+    expect(onCouponPress).toHaveBeenCalledTimes(1);
   });
 });
