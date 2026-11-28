@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -59,6 +59,8 @@ import {
   discountPercent,
   filterCounts,
   filterHits,
+  markedPrice,
+  productDetail,
   sellingPrice,
   sortHits,
   type SearchFilter,
@@ -71,6 +73,7 @@ type SearchStatus = 'idle' | 'loading' | 'ready' | 'failed';
 
 const firstPage = 5;
 const pageStep = 20;
+export const searchPauseMs = 300;
 
 const sortOrder: SearchSort[] = ['relevance', 'name', 'priceAsc', 'priceDesc', 'discount'];
 
@@ -105,34 +108,45 @@ export function SearchScreen() {
   const dispatch = useAppDispatch();
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState(initialQuery(route.params));
+  const [fieldKey, setFieldKey] = useState(0);
   const [hits, setHits] = useState<CatalogHit[]>([]);
   const [status, setStatus] = useState<SearchStatus>('idle');
   const [filter, setFilter] = useState<SearchFilter>('all');
   const [sort, setSort] = useState<SearchSort>('relevance');
   const [sortOpen, setSortOpen] = useState(false);
   const [limit, setLimit] = useState(firstPage);
-  const phase = searchPhase(query, status, hits.length);
+  const trimmed = query.trim();
+  const live = searchPhase(query, status, hits.length);
+  const frame = useRef({ phase: live, query: trimmed });
+  if (live !== 'loading') frame.current = { phase: live, query: trimmed };
+  const shown =
+    live === 'loading' && frame.current.phase !== 'loading' ? frame.current.phase : live;
+  const shownQuery =
+    live === 'loading' && frame.current.phase !== 'loading' ? frame.current.query : trimmed;
   const counts = filterCounts(hits);
   const ordered = sortHits(filterHits(hits, filter), sort);
   const visible = ordered.slice(0, limit);
-  const trimmed = query.trim();
   const filters = searchFilters(hits.length, counts);
 
   useEffect(() => {
-    setFilter('all');
-    setSort('relevance');
-    setSortOpen(false);
-    setLimit(firstPage);
     const next = query.trim();
     if (next.length < 2) {
       setHits([]);
       setStatus('idle');
+      setFilter('all');
+      setSort('relevance');
+      setSortOpen(false);
+      setLimit(firstPage);
       return;
     }
     let active = true;
     setStatus('loading');
     void dispatch(searchMedicines(next)).then((result) => {
       if (!active) return;
+      setFilter('all');
+      setSort('relevance');
+      setSortOpen(false);
+      setLimit(firstPage);
       if (searchMedicines.fulfilled.match(result)) {
         setHits(result.payload);
         setStatus('ready');
@@ -145,6 +159,11 @@ export function SearchScreen() {
       active = false;
     };
   }, [dispatch, query]);
+
+  function selectTerm(term: string) {
+    setQuery(term);
+    setFieldKey((current) => current + 1);
+  }
 
   return (
     <View style={styles.root}>
@@ -159,29 +178,7 @@ export function SearchScreen() {
           >
             <Icon name="arrow-left" size={24} color={semantic.textOnBrand} />
           </Pressable>
-          <View style={styles.search}>
-            <Icon name="search" size={24} color={semantic.textMuted} />
-            <TextInput
-              accessibilityLabel={searchFieldLabel}
-              placeholder={searchFieldLabel}
-              placeholderTextColor={semantic.textMuted}
-              value={query}
-              onChangeText={setQuery}
-              autoCorrect={false}
-              autoFocus
-              style={[styles.searchInput, { fontFamily: fontFamily[fontWeight.regular] }]}
-            />
-            {query.length > 0 ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={searchClear}
-                onPress={() => setQuery('')}
-                style={styles.clear}
-              >
-                <Icon name="x" size={20} color={semantic.text} />
-              </Pressable>
-            ) : null}
-          </View>
+          <SearchField key={fieldKey} initial={query} onCommit={setQuery} />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={searchUpload}
@@ -191,46 +188,63 @@ export function SearchScreen() {
             <Icon name="rx-up" size={20} color={semantic.textOnGold} />
           </Pressable>
         </View>
-        {phase === 'ready' ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.filters}
-          >
-            {filters.map((item) => (
-              <FilterChip
-                key={item.id}
-                label={item.label}
-                selected={filter === item.id}
-                onPress={() => {
-                  setFilter(item.id);
-                  setLimit(firstPage);
-                }}
-              />
-            ))}
-          </ScrollView>
-        ) : null}
+        <View style={styles.filterSlot}>
+          {shown === 'ready' ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.filters}
+            >
+              {filters.map((item) => (
+                <FilterChip
+                  key={item.id}
+                  label={item.label}
+                  selected={filter === item.id}
+                  onPress={() => {
+                    setFilter(item.id);
+                    setLimit(firstPage);
+                  }}
+                />
+              ))}
+            </ScrollView>
+          ) : null}
+        </View>
       </View>
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {phase === 'prompt' ? <Prompt onPick={setQuery} /> : null}
-        {phase === 'loading' ? <Spinner label={searchLoading} /> : null}
-        {phase === 'failed' ? <Text variant="body">{searchFailed}</Text> : null}
-        {phase === 'empty' ? <EmptyState query={trimmed} onPick={setQuery} /> : null}
-        {phase === 'ready' ? (
-          <Results
-            query={trimmed}
-            hits={visible}
-            total={ordered.length}
-            sort={sort}
-            showRx={ordered.some((hit) => hit.rxRequired)}
-            onSort={() => setSortOpen(true)}
-            onMore={visible.length < ordered.length ? () => setLimit((current) => current + pageStep) : null}
-          />
-        ) : null}
+        <View style={styles.stage}>
+          {shown === 'prompt' ? <Prompt onPick={selectTerm} /> : null}
+          {shown === 'loading' ? (
+            <View style={styles.loadingHold}>
+              <Spinner label={searchLoading} />
+            </View>
+          ) : null}
+          {shown === 'failed' ? <Text variant="body">{searchFailed}</Text> : null}
+          {shown === 'empty' ? <EmptyState query={shownQuery} onPick={selectTerm} /> : null}
+          {shown === 'ready' ? (
+            <Results
+              query={shownQuery}
+              hits={visible}
+              total={ordered.length}
+              sort={sort}
+              showRx={ordered.some((hit) => hit.rxRequired)}
+              onSort={() => setSortOpen(true)}
+              onMore={
+                visible.length < ordered.length
+                  ? () => setLimit((current) => current + pageStep)
+                  : null
+              }
+            />
+          ) : null}
+          {live === 'loading' && shown !== 'loading' ? (
+            <View pointerEvents="none" style={styles.loadingOverlay}>
+              <Spinner label={searchLoading} />
+            </View>
+          ) : null}
+        </View>
       </ScrollView>
       <Sheet visible={sortOpen} title={searchSortTitle} onClose={() => setSortOpen(false)}>
         <View style={styles.sortList}>
@@ -252,14 +266,73 @@ export function SearchScreen() {
   );
 }
 
+const SearchField = memo(function SearchField({
+  initial,
+  onCommit,
+}: {
+  initial: string;
+  onCommit: (value: string) => void;
+}) {
+  const [text, setText] = useState(initial);
+  const committed = useRef(initial);
+  const onCommitRef = useRef(onCommit);
+  onCommitRef.current = onCommit;
+
+  useEffect(() => {
+    if (text === committed.current) return;
+    const handle = setTimeout(() => {
+      committed.current = text;
+      onCommitRef.current(text);
+    }, searchPauseMs);
+    return () => clearTimeout(handle);
+  }, [text]);
+
+  function commitNow(next: string) {
+    committed.current = next;
+    setText(next);
+    onCommitRef.current(next);
+  }
+
+  return (
+    <View style={styles.search}>
+      <Icon name="search" size={24} color={semantic.textMuted} />
+      <TextInput
+        accessibilityLabel={searchFieldLabel}
+        placeholder={searchFieldLabel}
+        placeholderTextColor={semantic.textMuted}
+        value={text}
+        onChangeText={setText}
+        autoCorrect={false}
+        autoFocus
+        style={[styles.searchInput, { fontFamily: fontFamily[fontWeight.regular] }]}
+      />
+      {text.length > 0 ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={searchClear}
+          onPress={() => commitNow('')}
+          style={styles.clear}
+        >
+          <Icon name="x" size={20} color={semantic.text} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+});
+
 function searchFilters(
   total: number,
   counts: { otc: number; rx: number; deal: number },
 ): { id: SearchFilter; label: string }[] {
-  const options: { id: SearchFilter; label: string }[] = [{ id: 'all', label: allFilterLabel(total) }];
-  if (counts.otc > 0) options.push({ id: 'otc', label: searchFilterCount(searchFilterOtc, counts.otc) });
-  if (counts.rx > 0) options.push({ id: 'rx', label: searchFilterCount(searchFilterRx, counts.rx) });
-  if (counts.deal > 0) options.push({ id: 'deal', label: searchFilterCount(searchFilterDeal, counts.deal) });
+  const options: { id: SearchFilter; label: string }[] = [
+    { id: 'all', label: allFilterLabel(total) },
+  ];
+  if (counts.otc > 0)
+    options.push({ id: 'otc', label: searchFilterCount(searchFilterOtc, counts.otc) });
+  if (counts.rx > 0)
+    options.push({ id: 'rx', label: searchFilterCount(searchFilterRx, counts.rx) });
+  if (counts.deal > 0)
+    options.push({ id: 'deal', label: searchFilterCount(searchFilterDeal, counts.deal) });
   return options;
 }
 
@@ -554,20 +627,26 @@ function SortOption({
 function ProductLine({ hit }: { hit: CatalogHit }) {
   const price = sellingPrice(hit);
   const discount = discountPercent(hit);
-  const marked = hit.onlineMrp;
+  const marked = markedPrice(hit);
+  const detail = productDetail(hit);
   return (
     <View style={styles.line}>
       <View style={styles.copy}>
         <Text variant="bodyLargeEmphasized" color={semantic.text}>
           {hit.name}
         </Text>
+        {detail !== null ? (
+          <Text variant="bodySmall" color={semantic.textMuted} numberOfLines={2}>
+            {detail}
+          </Text>
+        ) : null}
         <View style={styles.priceRow}>
           <Text variant="bodySmallMedium" color={semantic.text}>
             {rupeeAmount(price)}
           </Text>
-          {discount !== null && marked !== null ? (
+          {marked !== null ? (
             <Text variant="bodySmall" color={semantic.textMuted} style={styles.struck}>
-              {rupeeAmount(Number(marked))}
+              {rupeeAmount(marked)}
             </Text>
           ) : null}
           {discount !== null ? (

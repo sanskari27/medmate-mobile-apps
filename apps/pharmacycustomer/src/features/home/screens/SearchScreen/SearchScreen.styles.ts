@@ -76,6 +76,21 @@ export const searchScreenStyles = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: spacing.lg,
   },
+  filterSlot: {
+    height: spacing.xxxl,
+    justifyContent: 'center',
+  },
+  stage: { flexGrow: 1 },
+  loadingHold: {
+    minHeight: spacing.giant * 4,
+    alignItems: 'center',
+    paddingTop: spacing.xl,
+  },
+  loadingOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    paddingTop: spacing.xl,
+  },
   stack: { gap: spacing.md },
   chip: {
     flexDirection: 'row',

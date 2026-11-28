@@ -20,11 +20,27 @@ export function sellingPrice(hit: CatalogHit): number {
   return moneyAmount(hit.onlinePrice) ?? hit.price;
 }
 
+export function markedPrice(hit: CatalogHit): number | null {
+  const selling = sellingPrice(hit);
+  const online = moneyAmount(hit.onlineMrp);
+  if (online !== null && online > selling) return online;
+  const listed = moneyAmount(hit.onlinePrice);
+  if (listed !== null && hit.price > listed) return hit.price;
+  return null;
+}
+
 export function discountPercent(hit: CatalogHit): number | null {
-  const marked = moneyAmount(hit.onlineMrp);
-  const price = moneyAmount(hit.onlinePrice);
-  if (marked === null || price === null || marked <= 0 || price >= marked) return null;
+  const marked = markedPrice(hit);
+  const price = sellingPrice(hit);
+  if (marked === null || marked <= 0 || price >= marked) return null;
   return Math.round(((marked - price) / marked) * 100);
+}
+
+export function productDetail(hit: CatalogHit): string | null {
+  const parts = [hit.composition, hit.pack, hit.productForm, hit.marketerName].filter(
+    (part): part is string => part !== null && part.length > 0,
+  );
+  return parts.length === 0 ? null : parts.join(' · ');
 }
 
 export function isDeal(hit: CatalogHit): boolean {

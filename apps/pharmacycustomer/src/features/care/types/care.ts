@@ -190,6 +190,10 @@ export type CatalogHit = {
   price: number;
   image: string | null;
   rxRequired: boolean;
+  marketerName: string | null;
+  pack: string | null;
+  productForm: string | null;
+  composition: string | null;
   onlineMrp: string | null;
   onlinePrice: string | null;
 };

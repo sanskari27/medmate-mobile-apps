@@ -3,7 +3,9 @@ import {
   discountPercent,
   filterCounts,
   filterHits,
+  markedPrice,
   moneyAmount,
+  productDetail,
   sellingPrice,
   sortHits,
 } from './search';
@@ -15,6 +17,10 @@ function hit(name: string, extra: Partial<CatalogHit> = {}): CatalogHit {
     price: 10,
     image: null,
     rxRequired: false,
+    marketerName: null,
+    pack: null,
+    productForm: null,
+    composition: null,
     onlineMrp: null,
     onlinePrice: null,
     ...extra,
@@ -45,10 +51,28 @@ describe('search catalogue helpers', () => {
     expect(sellingPrice(calcium)).toBe(28);
     expect(discountPercent(aspirin)).toBeNull();
     expect(discountPercent(zinc)).toBe(20);
+    expect(markedPrice(zinc)).toBe(50);
     expect(discountPercent(calcium)).toBe(7);
-    expect(discountPercent(hit('Free', { onlineMrp: '0.00', onlinePrice: '0.00' }))).toBeNull();
+    expect(discountPercent(hit('Free', { price: 0, onlineMrp: '0.00', onlinePrice: '0.00' }))).toBeNull();
     expect(discountPercent(hit('Up', { onlineMrp: '10.00', onlinePrice: '12.00' }))).toBeNull();
     expect(discountPercent(hit('Bad', { onlineMrp: '10.00', onlinePrice: 'abc' }))).toBeNull();
+    const listed = hit('Listed', { price: 30, onlinePrice: '20.00' });
+    expect(markedPrice(listed)).toBe(30);
+    expect(discountPercent(listed)).toBe(33);
+    const preferred = hit('Both', { price: 80, onlineMrp: '50.00', onlinePrice: '40.00' });
+    expect(markedPrice(preferred)).toBe(50);
+    expect(
+      productDetail(
+        hit('Packed', {
+          composition: 'Paracetamol (650mg)',
+          pack: 'Strip of 15 tablets',
+          productForm: 'Tablet',
+          marketerName: 'GSK',
+        }),
+      ),
+    ).toBe('Paracetamol (650mg) · Strip of 15 tablets · Tablet · GSK');
+    expect(productDetail(hit('Pack', { pack: 'Bottle' }))).toBe('Bottle');
+    expect(productDetail(hit('Bare', { pack: '' }))).toBeNull();
   });
 
   it('counts and applies the filters that the current results can satisfy', () => {

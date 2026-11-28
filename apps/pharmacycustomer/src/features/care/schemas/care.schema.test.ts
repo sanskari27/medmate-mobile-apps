@@ -107,6 +107,10 @@ describe('care schema', () => {
           price: 25.5,
           image: 'https://img.example/telma.jpg',
           rxRequired: true,
+          marketerName: ' GSK ',
+          pack: ' ',
+          productForm: 'Tablet',
+          composition: 'Telmisartan (40mg)',
           onlineMrp: '30.00',
           onlinePrice: '25.50',
         },
@@ -116,6 +120,10 @@ describe('care schema', () => {
     expect(listed?.price).toBe(25.5);
     expect(listed?.image).toBe('https://img.example/telma.jpg');
     expect(listed?.rxRequired).toBe(true);
+    expect(listed?.marketerName).toBe('GSK');
+    expect(listed?.pack).toBeNull();
+    expect(listed?.productForm).toBe('Tablet');
+    expect(listed?.composition).toBe('Telmisartan (40mg)');
     expect(listed?.onlineMrp).toBe('30.00');
     expect(listed?.onlinePrice).toBe('25.50');
     expect(
@@ -128,12 +136,21 @@ describe('care schema', () => {
             price: 10,
             image: null,
             rxRequired: false,
+            marketerName: null,
             onlineMrp: null,
             onlinePrice: null,
           },
         ],
       })[0],
-    ).toMatchObject({ name: 'Telma', image: null, rxRequired: false });
+    ).toMatchObject({
+      name: 'Telma',
+      image: null,
+      rxRequired: false,
+      marketerName: null,
+      pack: null,
+      productForm: null,
+      composition: null,
+    });
     expect(
       parseCatalogHits({
         items: [
@@ -238,5 +255,22 @@ describe('care schema', () => {
     expect(() => parseScheduled({ scheduled: 1.5 })).toThrow('Care could not be read');
     expect(() => parseCatalogHits(null)).toThrow('Care could not be read');
     expect(() => parseCatalogHits({ items: [null] })).toThrow('Care could not be read');
+    expect(() =>
+      parseCatalogHits({
+        items: [
+          {
+            productId: 'CARE1',
+            name: 'Telma',
+            displayName: null,
+            price: 10,
+            image: null,
+            rxRequired: false,
+            marketerName: 1,
+            onlineMrp: null,
+            onlinePrice: null,
+          },
+        ],
+      }),
+    ).toThrow('Care could not be read');
   });
 });

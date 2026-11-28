@@ -2,7 +2,6 @@ import { StyleSheet } from 'react-native';
 import { hairline, radii, sectionGap, semantic, spacing } from '@medmate/theme';
 
 const tile = 76;
-const photo = 60;
 
 export const categoryGridStyles = StyleSheet.create({
   list: {
@@ -27,15 +26,13 @@ export const categoryGridStyles = StyleSheet.create({
   well: {
     width: tile,
     height: tile,
-    alignItems: 'center',
-    justifyContent: 'center',
     borderWidth: hairline,
     borderColor: semantic.tintBorder,
     borderRadius: radii.xxl,
   },
   image: {
-    width: photo,
-    height: photo,
+    width: '100%',
+    height: '100%',
   },
   label: {
     width: tile,

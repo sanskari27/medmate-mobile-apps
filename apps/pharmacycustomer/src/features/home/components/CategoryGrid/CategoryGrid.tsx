@@ -57,7 +57,7 @@ export function CategoryGrid({ sections }: CategoryGridProps) {
                 <Gradient token="art" radius={radii.xxl} style={styles.well}>
                   <Image
                     accessible={false}
-                    resizeMode="contain"
+                    resizeMode="cover"
                     source={{ uri: category.url }}
                     style={styles.image}
                   />

@@ -256,6 +256,10 @@ function readHit(value: unknown): CatalogHit {
     price: readNumber(value, 'price'),
     image: image !== null && image.length > 0 ? image : null,
     rxRequired: readBoolean(value, 'rxRequired'),
+    marketerName: readOptionalText(value, 'marketerName'),
+    pack: readOptionalText(value, 'pack'),
+    productForm: readOptionalText(value, 'productForm'),
+    composition: readOptionalText(value, 'composition'),
     onlineMrp: readNullableString(value, 'onlineMrp'),
     onlinePrice: readNullableString(value, 'onlinePrice'),
   };
@@ -306,6 +310,14 @@ function readNullableString(record: Record<string, unknown>, key: string): strin
   if (value === null) return null;
   if (typeof value !== 'string') throw new Error(rejected);
   return value;
+}
+
+function readOptionalText(record: Record<string, unknown>, key: string): string | null {
+  if (!(key in record) || record[key] === null) return null;
+  const value = record[key];
+  if (typeof value !== 'string') throw new Error(rejected);
+  const trimmed = value.trim();
+  return trimmed.length === 0 ? null : trimmed;
 }
 
 function readInteger(record: Record<string, unknown>, key: string): number {
