@@ -62,6 +62,14 @@ export function openPharmacy(
   if (parent === undefined) return;
   parent.dispatch(CommonActions.navigate('Pharmacy', { pharmacyId }));
 }
+export function openRequests(navigation: {
+  getParent(): { dispatch(action: unknown): void } | undefined;
+}): void {
+  const parent = navigation.getParent();
+  if (parent === undefined) return;
+  parent.dispatch(CommonActions.navigate('MedicineRequests'));
+}
+
 export function openSearch(
   navigation: {
     getParent(): { dispatch(action: unknown): void } | undefined;
@@ -88,6 +96,7 @@ export type HomeScreenProps = {
   onSeeAll?: () => void;
   onPharmacy?: (pharmacyId: string) => void;
   onSearch?: () => void;
+  onRequest?: () => void;
   onCategory?: (category: string) => void;
 };
 
@@ -95,6 +104,7 @@ export function HomeScreen({
   onSeeAll = () => undefined,
   onPharmacy = () => undefined,
   onSearch = () => undefined,
+  onRequest = () => undefined,
   onCategory = () => undefined,
 }: HomeScreenProps) {
   const dispatch = useAppDispatch();
@@ -138,6 +148,7 @@ export function HomeScreen({
         <HomeHero
           coupons={coupons}
           onSearchPress={onSearch}
+          onRequestPress={onRequest}
           onCategoryPress={(category) => {
             if (category === 'All') return;
             onCategory(category);

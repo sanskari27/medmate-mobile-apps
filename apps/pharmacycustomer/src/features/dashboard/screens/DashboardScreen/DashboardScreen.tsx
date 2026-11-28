@@ -12,10 +12,22 @@ import { ScheduleFromPrescriptionScreen } from '../../../care/screens/ScheduleFr
 import { CartScreen } from '../../../home/screens/CartScreen/CartScreen';
 import { ChatScreen } from '../../../home/screens/ChatScreen/ChatScreen';
 import { CategoryListingScreen } from '../../../home/screens/CategoryListingScreen/CategoryListingScreen';
-import { HomeScreen, openCategory, openPharmacies, openPharmacy, openSearch } from '../../../home/screens/HomeScreen/HomeScreen';
+import {
+  HomeScreen,
+  openCategory,
+  openPharmacies,
+  openPharmacy,
+  openRequests,
+  openSearch,
+} from '../../../home/screens/HomeScreen/HomeScreen';
 import { PharmaciesScreen } from '../../../home/screens/PharmaciesScreen/PharmaciesScreen';
 import { PharmacyScreen } from '../../../home/screens/PharmacyScreen/PharmacyScreen';
 import { ProductScreen } from '../../../home/screens/ProductScreen/ProductScreen';
+import { PrescriptionDetailScreen } from '../../../prescriptions/screens/PrescriptionDetailScreen/PrescriptionDetailScreen';
+import { PrescriptionsScreen } from '../../../prescriptions/screens/PrescriptionsScreen/PrescriptionsScreen';
+import { UploadPrescriptionScreen } from '../../../prescriptions/screens/UploadPrescriptionScreen/UploadPrescriptionScreen';
+import { MedicineRequestScreen } from '../../../requests/screens/MedicineRequestScreen/MedicineRequestScreen';
+import { MedicineRequestsScreen } from '../../../requests/screens/MedicineRequestsScreen/MedicineRequestsScreen';
 import { SearchScreen } from '../../../home/screens/SearchScreen/SearchScreen';
 import { cartTitle, chatTitle, homeTab } from '../../../home/utils/copy';
 import { HomeTabBar } from '../../components/HomeTabBar';
@@ -38,6 +50,11 @@ export type DashboardStackParamList = {
   ScheduleFromPrescription: { prescriptionId?: string } | undefined;
   Family: undefined;
   FamilyMember: { memberId?: string } | undefined;
+  UploadPrescription: undefined;
+  Prescriptions: undefined;
+  PrescriptionDetail: { uploadId: string };
+  MedicineRequests: undefined;
+  MedicineRequest: undefined;
 };
 
 const Tab = createBottomTabNavigator<HomeTabParamList>();
@@ -63,6 +80,11 @@ export function DashboardScreen() {
       <Stack.Screen name="ScheduleFromPrescription" component={ScheduleFromPrescriptionScreen} />
       <Stack.Screen name="Family" component={FamilyScreen} />
       <Stack.Screen name="FamilyMember" component={FamilyMemberScreen} />
+      <Stack.Screen name="UploadPrescription" component={UploadPrescriptionScreen} />
+      <Stack.Screen name="Prescriptions" component={PrescriptionsScreen} />
+      <Stack.Screen name="PrescriptionDetail" component={PrescriptionDetailScreen} />
+      <Stack.Screen name="MedicineRequests" component={MedicineRequestsScreen} />
+      <Stack.Screen name="MedicineRequest" component={MedicineRequestScreen} />
     </Stack.Navigator>
   );
 }
@@ -74,6 +96,7 @@ function HomeRoute() {
       onSeeAll={() => openPharmacies(navigation)}
       onPharmacy={(pharmacyId) => openPharmacy(navigation, pharmacyId)}
       onSearch={() => openSearch(navigation)}
+      onRequest={() => openRequests(navigation)}
       onCategory={(category) => openCategory(navigation, category)}
     />
   );

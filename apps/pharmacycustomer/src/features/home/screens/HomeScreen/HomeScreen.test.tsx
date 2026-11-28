@@ -22,6 +22,7 @@ import {
   profileMark,
   rupee,
   searchLabel,
+  sourceAction,
   sourceTitle,
   tryAgain,
 } from '../../utils/copy';
@@ -33,6 +34,7 @@ import {
   openCategory,
   openPharmacy,
   openPharmacies,
+  openRequests,
   openSearch,
 } from './HomeScreen';
 
@@ -118,15 +120,19 @@ describe('HomeScreen', () => {
     openSearch({ getParent: () => undefined });
     openSearch({ getParent: () => ({ dispatch }) });
     openSearch({ getParent: () => ({ dispatch }) }, 'Telma');
+    openRequests({ getParent: () => undefined });
+    openRequests({ getParent: () => ({ dispatch }) });
     openCategory({ getParent: () => undefined }, 'Pain');
     openCategory({ getParent: () => ({ dispatch }) }, 'Pain');
     openPharmacy({ getParent: () => undefined }, 'pharmacy-1');
     openPharmacy({ getParent: () => ({ dispatch }) }, 'pharmacy-1');
-    expect(dispatch).toHaveBeenCalledTimes(5);
+    expect(dispatch).toHaveBeenCalledTimes(6);
     const opened = dispatch.mock.calls[2]?.[0] as { payload?: { name?: string; params?: { query?: string } } };
     expect(opened.payload?.name).toBe('Search');
     expect(opened.payload?.params?.query).toBe('Telma');
-    const listed = dispatch.mock.calls[3]?.[0] as {
+    const requested = dispatch.mock.calls[3]?.[0] as { payload?: { name?: string } };
+    expect(requested.payload?.name).toBe('MedicineRequests');
+    const listed = dispatch.mock.calls[4]?.[0] as {
       payload?: { name?: string; params?: { category?: string } };
     };
     expect(listed.payload?.name).toBe('CategoryListing');
@@ -148,6 +154,7 @@ describe('HomeScreen', () => {
     expect(view.queryByText(pharmaciesTitle)).toBeNull();
     fireEvent.press(view.getByLabelText(chooseAddress));
     expect(view.store.getState().address.awaitingPick).toBe(true);
+    fireEvent.press(view.getByLabelText(sourceAction));
     fireEvent.press(view.getByLabelText(searchLabel));
     fireEvent.press(view.getByLabelText('All'));
     fireEvent.press(view.getByLabelText('Fever & pain'));

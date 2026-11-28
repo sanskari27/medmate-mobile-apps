@@ -183,7 +183,7 @@ export function SearchScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={searchUpload}
-            onPress={() => undefined}
+            onPress={() => navigation.navigate('Prescriptions')}
             style={styles.upload}
           >
             <Icon name="rx-up" size={20} color={semantic.textOnGold} />
@@ -224,7 +224,14 @@ export function SearchScreen() {
             </View>
           ) : null}
           {shown === 'failed' ? <Text variant="body">{searchFailed}</Text> : null}
-          {shown === 'empty' ? <EmptyState query={shownQuery} onPick={selectTerm} /> : null}
+          {shown === 'empty' ? (
+            <EmptyState
+              query={shownQuery}
+              onPick={selectTerm}
+              onRequest={() => navigation.navigate('MedicineRequests')}
+              onUpload={() => navigation.navigate('UploadPrescription')}
+            />
+          ) : null}
           {shown === 'ready' ? (
             <Results
               query={shownQuery}
@@ -239,6 +246,8 @@ export function SearchScreen() {
                   : null
               }
               onOpen={(productId) => navigation.navigate('Product', { productId })}
+              onRequest={() => navigation.navigate('MedicineRequests')}
+              onUpload={() => navigation.navigate('UploadPrescription')}
             />
           ) : null}
           {live === 'loading' && shown !== 'loading' ? (
@@ -450,7 +459,17 @@ function Popular({ onPick }: { onPick: (term: string) => void }) {
   );
 }
 
-function EmptyState({ query, onPick }: { query: string; onPick: (term: string) => void }) {
+function EmptyState({
+  query,
+  onPick,
+  onRequest,
+  onUpload,
+}: {
+  query: string;
+  onPick: (term: string) => void;
+  onRequest: () => void;
+  onUpload: () => void;
+}) {
   return (
     <View style={styles.stack}>
       <View style={styles.empty}>
@@ -473,7 +492,7 @@ function EmptyState({ query, onPick }: { query: string; onPick: (term: string) =
           tone="filled"
           size="large"
           icon="search"
-          onPress={() => undefined}
+          onPress={onRequest}
           style={styles.action}
         />
         <Button
@@ -481,7 +500,7 @@ function EmptyState({ query, onPick }: { query: string; onPick: (term: string) =
           tone="outline"
           size="large"
           icon="rx-up"
-          onPress={() => undefined}
+          onPress={onUpload}
           style={styles.action}
         />
       </View>
@@ -499,6 +518,8 @@ function Results({
   onSort,
   onMore,
   onOpen,
+  onRequest,
+  onUpload,
 }: {
   query: string;
   hits: CatalogHit[];
@@ -508,6 +529,8 @@ function Results({
   onSort: () => void;
   onMore: (() => void) | null;
   onOpen: (productId: string) => void;
+  onRequest: () => void;
+  onUpload: () => void;
 }) {
   const sortLabel = sortLabels[sort];
   return (
@@ -590,11 +613,11 @@ function Results({
       ) : null}
       <Text variant="bodySmall" color={semantic.textMuted} style={styles.footer}>
         {searchFooterLead}
-        <Text variant="bodySmall" color={brand.green} onPress={() => undefined}>
+        <Text variant="bodySmall" color={brand.green} onPress={onRequest}>
           {searchRequest}
         </Text>
         {searchFooterOr}
-        <Text variant="bodySmall" color={brand.green} onPress={() => undefined}>
+        <Text variant="bodySmall" color={brand.green} onPress={onUpload}>
           {searchFooterUpload}
         </Text>
         {searchFooterStop}

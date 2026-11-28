@@ -20,6 +20,7 @@ import { homeHeroStyles as styles } from './HomeHero.styles';
 export type HomeHeroProps = {
   coupons: HomeCoupon[];
   onSearchPress: () => void;
+  onRequestPress?: () => void;
   onCategoryPress: (category: HomeCategory) => void;
 };
 
@@ -34,7 +35,7 @@ export function slideLabel(index: number): string {
   return `Slide ${index + 1}`;
 }
 
-function SourceCard() {
+function SourceCard({ onRequestPress = () => undefined }: { onRequestPress?: () => void }) {
   return (
     <View style={styles.source}>
       <View pointerEvents="none" style={styles.ring} />
@@ -49,7 +50,7 @@ function SourceCard() {
         <Text variant="footnote" color={semantic.textSecondary}>
           {sourceNote}
         </Text>
-        <Button label={sourceAction} tone="forest" chevron style={styles.sourceButton} />
+        <Button label={sourceAction} tone="forest" chevron style={styles.sourceButton} onPress={onRequestPress} />
       </View>
       <View pointerEvents="none" style={styles.sourceArt}>
         <View style={styles.searchOrb}>
@@ -66,7 +67,7 @@ function SourceCard() {
   );
 }
 
-export function HomeHero({ coupons, onSearchPress, onCategoryPress }: HomeHeroProps) {
+export function HomeHero({ coupons, onSearchPress, onRequestPress, onCategoryPress }: HomeHeroProps) {
   const { width } = useWindowDimensions();
   const [chosen, setChosen] = useState<HomeCategory>(homeCategories[0]);
   const [page, setPage] = useState(0);
@@ -164,7 +165,7 @@ export function HomeHero({ coupons, onSearchPress, onCategoryPress }: HomeHeroPr
             </View>
           ))}
           <View style={[styles.slide, { width }]}>
-            <SourceCard />
+            <SourceCard onRequestPress={onRequestPress} />
           </View>
         </ScrollView>
         {slides > 1 ? (

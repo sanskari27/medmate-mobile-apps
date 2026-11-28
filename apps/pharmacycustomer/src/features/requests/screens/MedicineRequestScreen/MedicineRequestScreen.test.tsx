@@ -1,0 +1,178 @@
+import { act, fireEvent } from '@testing-library/react-native';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { Text } from 'react-native';
+
+import { addressFixture } from '../../../../../test/address-fixture';
+import { renderWithStore, signedInState, signedOutState } from '../../../../../test/render';
+import { initialAddressState } from '../../../address/store/address.slice';
+import { ApiError } from '../../../../services/api/problem';
+import { createPrescriptionApi } from '../../../prescriptions/api/prescription.api';
+import { createRequestApi } from '../../api/request.api';
+import {
+  asSoon,
+  attachEmpty,
+  attachFailed,
+  attachNone,
+  attachSignedOut,
+  changeAddress,
+  changePhone,
+  decreaseQuantity,
+  increaseQuantity,
+  medicineName,
+  phoneLabel,
+  prescriptionYes,
+  scheduleLater,
+  sendRequest,
+  tryAgain,
+} from '../../utils/copy';
+import { MedicineRequestScreen } from './MedicineRequestScreen';
+
+jest.mock('../../api/request.api', () => ({
+  createRequestApi: jest.fn(),
+}));
+
+jest.mock('../../../prescriptions/api/prescription.api', () => ({
+  createPrescriptionApi: jest.fn(),
+}));
+
+const Stack = createNativeStackNavigator();
+
+function renderForm(
+  create: jest.Mock,
+  signedIn = true,
+  address = true,
+  list: jest.Mock = jest.fn(async () => [
+    {
+      id: 'up',
+      customerPhone: '+919800000000',
+      fileName: 'rx.pdf',
+      contentType: 'application/pdf',
+      status: 'pending',
+      createdAt: '2026-11-28T10:00:00Z',
+      reviewedAt: null,
+    },
+  ]),
+) {
+  jest.mocked(createRequestApi).mockReturnValue({ create } as never);
+  jest.mocked(createPrescriptionApi).mockReturnValue({ list } as never);
+  const state = signedIn ? signedInState() : signedOutState();
+  return renderWithStore(
+    <NavigationContainer>
+      <Stack.Navigator>
+        <Stack.Screen name="MedicineRequest" component={MedicineRequestScreen} />
+        <Stack.Screen name="MedicineRequests" component={() => <Text>sent</Text>} />
+        <Stack.Screen name="UploadPrescription" component={() => <Text>upload</Text>} />
+      </Stack.Navigator>
+    </NavigationContainer>,
+    {
+      preloadedState: {
+        ...state,
+        address: address
+          ? { ...initialAddressState, items: [addressFixture({ selected: true })] }
+          : state.address,
+      },
+    },
+  );
+}
+
+describe('MedicineRequestScreen', () => {
+  it('sends a scheduled request and reports problems', async () => {
+    const create = jest.fn(async () => ({ id: 'rq' }));
+    const view = renderForm(create, true, false);
+    fireEvent.press(view.getByLabelText(sendRequest));
+    expect(await view.findByText('Enter the medicine name')).toBeTruthy();
+    fireEvent.changeText(view.getByLabelText(medicineName), 'Thyronorm');
+    fireEvent.press(view.getByLabelText(decreaseQuantity));
+    fireEvent.press(view.getByLabelText(increaseQuantity));
+    fireEvent.press(view.getByLabelText(prescriptionYes));
+    fireEvent.press(await view.findByLabelText('rx.pdf'));
+    fireEvent.press(view.getByLabelText(attachNone));
+    fireEvent.press(view.getByLabelText('Upload a prescription'));
+    expect(view.getByText('upload')).toBeTruthy();
+    view.unmount();
+
+    const again = renderForm(create);
+    fireEvent.changeText(again.getByLabelText(medicineName), 'Thyronorm');
+    fireEvent.press(again.getByLabelText(scheduleLater));
+    fireEvent.press(again.getByLabelText('Pick date'));
+    fireEvent.press(again.getByLabelText('Clear date'));
+    fireEvent.press(again.getByLabelText(asSoon));
+    fireEvent.press(again.getByLabelText(changeAddress));
+    fireEvent.press(again.getByLabelText(changePhone));
+    fireEvent.changeText(again.getByLabelText(phoneLabel), '9845012345');
+    fireEvent.press(again.getByLabelText(sendRequest));
+    expect(await again.findByText('sent')).toBeTruthy();
+  });
+
+  it('shows a send failure and a signed-out customer', async () => {
+    const create = jest.fn(async () => Promise.reject(new Error('down')));
+    const view = renderForm(create);
+    fireEvent.changeText(view.getByLabelText(medicineName), 'Thyronorm');
+    fireEvent.press(view.getByLabelText(sendRequest));
+    expect(await view.findByText('Request could not be sent')).toBeTruthy();
+    fireEvent.press(view.getByLabelText('Back'));
+    create.mockRejectedValueOnce(new ApiError(400, 'Bad request', 'Later'));
+    fireEvent.press(view.getByLabelText(sendRequest));
+    expect(await view.findByText('Later')).toBeTruthy();
+    const signedOut = renderForm(jest.fn(), false, false);
+    fireEvent.press(signedOut.getByLabelText(sendRequest));
+    expect(await signedOut.findByText('Sign in to continue')).toBeTruthy();
+    expect(signedOut.getByText(attachSignedOut)).toBeTruthy();
+    const empty = renderForm(
+      jest.fn(),
+      true,
+      true,
+      jest.fn(async () => []),
+    );
+    expect(await empty.findByText(attachEmpty)).toBeTruthy();
+    const failedList = renderForm(
+      jest.fn(),
+      true,
+      true,
+      jest.fn(async () => Promise.reject(new ApiError(500, 'Error', 'No list'))),
+    );
+    expect(await failedList.findByText('No list')).toBeTruthy();
+    fireEvent.press(failedList.getByLabelText(tryAgain));
+    expect(await failedList.findByText('No list')).toBeTruthy();
+    const generic = renderForm(
+      jest.fn(),
+      true,
+      true,
+      jest.fn(async () => Promise.reject(new Error('down'))),
+    );
+    expect(await generic.findByText(attachFailed)).toBeTruthy();
+    let resolve: (rows: unknown[]) => void = () => undefined;
+    const late = renderForm(
+      jest.fn(),
+      true,
+      true,
+      jest.fn(
+        () =>
+          new Promise((done) => {
+            resolve = done;
+          }),
+      ),
+    );
+    late.unmount();
+    await act(async () => {
+      resolve([]);
+    });
+    let reject: (error: unknown) => void = () => undefined;
+    const lateError = renderForm(
+      jest.fn(),
+      true,
+      true,
+      jest.fn(
+        () =>
+          new Promise((_rows, done) => {
+            reject = done;
+          }),
+      ),
+    );
+    lateError.unmount();
+    await act(async () => {
+      reject(new Error('down'));
+    });
+  });
+});

@@ -17,11 +17,11 @@ describe('QuantityStepper', () => {
         <QuantityStepper value={4} min={1} max={99} disabled onChange={onChange} />
       </>,
     );
-    fireEvent.press(view.getAllByLabelText('Increase quantity')[0]);
-    fireEvent.press(view.getAllByLabelText('Decrease quantity')[0]);
-    fireEvent.press(view.getAllByLabelText('Decrease quantity')[1]);
-    fireEvent.press(view.getAllByLabelText('Increase quantity')[2]);
-    fireEvent.press(view.getAllByLabelText('Increase quantity')[3]);
+    fireEvent.press(view.getAllByLabelText('+')[0]);
+    fireEvent.press(view.getAllByLabelText('-')[0]);
+    fireEvent.press(view.getAllByLabelText('-')[1]);
+    fireEvent.press(view.getAllByLabelText('+')[2]);
+    fireEvent.press(view.getAllByLabelText('+')[3]);
     expect(onChange).toHaveBeenCalledWith(3);
     expect(onChange).toHaveBeenCalledWith(1);
   });

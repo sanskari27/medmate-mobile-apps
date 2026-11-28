@@ -49,6 +49,90 @@ export async function requestJson(
   return payload;
 }
 
+export type FormRequest = {
+  path: string;
+  body: FormData;
+  token: string;
+  requestId: string;
+};
+
+export async function requestForm(
+  baseUrl: string,
+  request: FormRequest,
+  fetchImpl: typeof fetch = fetch,
+): Promise<unknown> {
+  return readResponse(
+    baseUrl,
+    request.path,
+    {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        Authorization: `Bearer ${request.token}`,
+        'X-Request-Id': request.requestId,
+      },
+      body: request.body,
+    },
+    fetchImpl,
+  );
+}
+
+export type ByteBody = {
+  body: ArrayBuffer;
+  contentType: string;
+};
+
+export async function requestBytes(
+  baseUrl: string,
+  request: { path: string; token: string; requestId: string },
+  fetchImpl: typeof fetch = fetch,
+): Promise<ByteBody> {
+  const headers: Record<string, string> = {
+    Accept: '*/*',
+    Authorization: `Bearer ${request.token}`,
+    'X-Request-Id': request.requestId,
+  };
+  const root = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
+  let response: Response;
+  try {
+    response = await fetchImpl(`${root}${request.path}`, { method: 'GET', headers });
+  } catch (error) {
+    throw new ApiError(0, 'Network', errorDetail(error));
+  }
+  if (!response.ok) {
+    const payload = await readJson(response);
+    const problem = problemDetail(payload, response.status);
+    throw new ApiError(response.status, problem.title, problem.detail);
+  }
+  const raw = response.headers.get('content-type') ?? 'application/octet-stream';
+  const head = raw.split(';')[0].trim();
+  return {
+    body: await response.arrayBuffer(),
+    contentType: head.length === 0 ? 'application/octet-stream' : head,
+  };
+}
+
+async function readResponse(
+  baseUrl: string,
+  path: string,
+  init: RequestInit,
+  fetchImpl: typeof fetch,
+): Promise<unknown> {
+  const root = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
+  let response: Response;
+  try {
+    response = await fetchImpl(`${root}${path}`, init);
+  } catch (error) {
+    throw new ApiError(0, 'Network', errorDetail(error));
+  }
+  const payload = await readJson(response);
+  if (!response.ok) {
+    const problem = problemDetail(payload, response.status);
+    throw new ApiError(response.status, problem.title, problem.detail);
+  }
+  return payload;
+}
+
 async function readJson(response: Response): Promise<unknown> {
   const text = await response.text();
   if (!text) return null;

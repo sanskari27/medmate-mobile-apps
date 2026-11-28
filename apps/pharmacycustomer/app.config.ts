@@ -32,6 +32,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-font',
     ['expo-secure-store', { faceIDPermission: false }],
     [
+      'expo-image-picker',
+      {
+        cameraPermission: 'MedMate uses the camera to photograph a prescription.',
+      },
+    ],
+    'expo-document-picker',
+    'expo-sharing',
+    '@react-native-community/datetimepicker',
+    [
       'expo-location',
       {
         locationWhenInUsePermission:

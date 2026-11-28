@@ -75,6 +75,15 @@ function ShownProduct({ route }: { route: { params?: { productId?: string } } })
   return <Text>{`opened ${route.params?.productId ?? ''}`}</Text>;
 }
 
+function Place({ route }: { route: { name: string } }) {
+  const navigation = useNavigation();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`back from ${route.name}`} onPress={() => navigation.goBack()}>
+      <Text>{route.name}</Text>
+    </Pressable>
+  );
+}
+
 function renderSearch(careApi: CareApi) {
   return renderWithStore(
     <NavigationContainer>
@@ -82,6 +91,9 @@ function renderSearch(careApi: CareApi) {
         <Stack.Screen name="Home" component={Origin} />
         <Stack.Screen name="Search" component={SearchScreen} />
         <Stack.Screen name="Product" component={ShownProduct} />
+        <Stack.Screen name="UploadPrescription" component={Place} />
+        <Stack.Screen name="Prescriptions" component={Place} />
+        <Stack.Screen name="MedicineRequests" component={Place} />
       </Stack.Navigator>
     </NavigationContainer>,
     { careApi, preloadedState: signedInState() },
@@ -198,8 +210,11 @@ describe('SearchScreen', () => {
       fireEvent.press(view.getByLabelText(searchSortName));
       fireEvent.press(view.getByLabelText(searchAddLabel('Calcium')));
       fireEvent.press(view.getByLabelText(searchUpload));
+      fireEvent.press(view.getByLabelText('back from Prescriptions'));
       fireEvent.press(view.getByText(searchRequest));
+      fireEvent.press(view.getByLabelText('back from MedicineRequests'));
       fireEvent.press(view.getByText(searchFooterUpload));
+      fireEvent.press(view.getByLabelText('back from UploadPrescription'));
 
       fireEvent.changeText(view.getByLabelText(searchFieldLabel), 'C');
       expect(view.getAllByText('Calcium').length).toBeGreaterThan(0);
@@ -216,7 +231,9 @@ describe('SearchScreen', () => {
       });
       expect(view.getByText(noResultsTitle('Zz'))).toBeTruthy();
       fireEvent.press(view.getByLabelText(searchRequest));
+      fireEvent.press(view.getByLabelText('back from MedicineRequests'));
       fireEvent.press(view.getAllByLabelText(searchUpload)[1]);
+      fireEvent.press(view.getByLabelText('back from UploadPrescription'));
       fireEvent.press(view.getAllByLabelText('Fever')[0]);
 
       fireEvent.changeText(view.getByLabelText(searchFieldLabel), 'Err');

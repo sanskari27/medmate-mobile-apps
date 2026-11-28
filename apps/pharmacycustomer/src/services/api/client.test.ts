@@ -1,5 +1,5 @@
 import { ApiError, errorDetail, problemDetail } from './problem';
-import { requestJson } from './client';
+import { requestBytes, requestForm, requestJson } from './client';
 
 function asFetch(
   impl: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>,
@@ -166,5 +166,126 @@ describe('requestJson', () => {
         thrown,
       ),
     ).rejects.toMatchObject({ detail: 'Something went wrong' });
+  });
+});
+
+describe('multipart and file reads', () => {
+  it('posts form data without a json content type', async () => {
+    const fetchImpl = asFetch(async () => response(201, JSON.stringify({ id: 'up' })));
+    const body = new FormData();
+    await expect(
+      requestForm(
+        'http://127.0.0.1:8080/',
+        { path: '/api/v1/customer/prescription-uploads', body, token: 'access', requestId: 'req-form' },
+        fetchImpl,
+      ),
+    ).resolves.toEqual({ id: 'up' });
+    const init = fetchImpl.mock.calls[0]?.[1];
+    expect(init?.method).toBe('POST');
+    expect(init?.body).toBe(body);
+    expect((init?.headers as Record<string, string>)['Content-Type']).toBeUndefined();
+  });
+
+  it('reads file bytes and a problem response', async () => {
+    const ok = asFetch(async () => ({
+      status: 200,
+      ok: true,
+      headers: { get: (name: string) => (name === 'content-type' ? 'application/pdf; charset=binary' : null) },
+      arrayBuffer: async () => new Uint8Array([1, 2]).buffer,
+      text: async () => '',
+    }) as unknown as Response);
+    await expect(
+      requestBytes(
+        'http://127.0.0.1:8080',
+        { path: '/file', token: 'access', requestId: 'req-file' },
+        ok,
+      ),
+    ).resolves.toMatchObject({ contentType: 'application/pdf' });
+
+    const blank = asFetch(async () => ({
+      status: 200,
+      ok: true,
+      headers: { get: () => ';' },
+      arrayBuffer: async () => new ArrayBuffer(0),
+      text: async () => '',
+    }) as unknown as Response);
+    await expect(
+      requestBytes('http://127.0.0.1:8080', { path: '/file', token: 'access', requestId: 'req-blank' }, blank),
+    ).resolves.toMatchObject({ contentType: 'application/octet-stream' });
+
+    const missing = asFetch(async () => ({
+      status: 200,
+      ok: true,
+      headers: { get: () => null },
+      arrayBuffer: async () => new ArrayBuffer(0),
+      text: async () => '',
+    }) as unknown as Response);
+    await expect(
+      requestBytes('http://127.0.0.1:8080', { path: '/file', token: 'access', requestId: 'req-miss' }, missing),
+    ).resolves.toMatchObject({ contentType: 'application/octet-stream' });
+
+    const failed = asFetch(async () => response(404, JSON.stringify({ detail: 'Missing' })));
+    await expect(
+      requestBytes('http://127.0.0.1:8080', { path: '/file', token: 'access', requestId: 'req-missed' }, failed),
+    ).rejects.toMatchObject({ detail: 'Missing' });
+
+    const offline = asFetch(async () => {
+      throw new Error('offline');
+    });
+    await expect(
+      requestBytes('http://127.0.0.1:8080', { path: '/file', token: 'access', requestId: 'req-off' }, offline),
+    ).rejects.toMatchObject({ status: 0 });
+
+    const badForm = asFetch(async () => response(400, JSON.stringify({ detail: 'Too large' })));
+    await expect(
+      requestForm(
+        'http://127.0.0.1:8080',
+        { path: '/upload', body: new FormData(), token: 'access', requestId: 'req-bad' },
+        badForm,
+      ),
+    ).rejects.toMatchObject({ detail: 'Too large' });
+
+    const down = asFetch(async () => {
+      throw 'down';
+    });
+    await expect(
+      requestForm(
+        'http://127.0.0.1:8080',
+        { path: '/upload', body: new FormData(), token: 'access', requestId: 'req-down' },
+        down,
+      ),
+    ).rejects.toMatchObject({ detail: 'Something went wrong' });
+
+    const original = globalThis.fetch;
+    globalThis.fetch = jest.fn(async () => response(200, JSON.stringify({ ok: true }))) as typeof fetch;
+    await expect(
+      requestForm('http://127.0.0.1:8080', {
+        path: '/upload',
+        body: new FormData(),
+        token: 'access',
+        requestId: 'req-default',
+      }),
+    ).resolves.toEqual({ ok: true });
+    globalThis.fetch = jest.fn(async () => ({
+      status: 200,
+      ok: true,
+      headers: { get: () => 'image/jpeg' },
+      arrayBuffer: async () => new ArrayBuffer(0),
+      text: async () => '',
+    }) as unknown as Response) as typeof fetch;
+    await expect(
+      requestBytes('http://127.0.0.1:8080', { path: '/file', token: 'access', requestId: 'req-default-file' }),
+    ).resolves.toMatchObject({ contentType: 'image/jpeg' });
+    globalThis.fetch = jest.fn(async () => ({
+      status: 200,
+      ok: true,
+      headers: { get: () => 'image/png' },
+      arrayBuffer: async () => new ArrayBuffer(0),
+      text: async () => '',
+    }) as unknown as Response) as typeof fetch;
+    await expect(
+      requestBytes('http://127.0.0.1:8080/', { path: '/file', token: 'access', requestId: 'req-slash' }),
+    ).resolves.toMatchObject({ contentType: 'image/png' });
+    globalThis.fetch = original;
   });
 });

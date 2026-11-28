@@ -31,9 +31,15 @@ describe('HomeHero', () => {
 
   it('keeps the source request as the only slide when there are no coupons', () => {
     const onSearchPress = jest.fn();
+    const onRequestPress = jest.fn();
     const onCategoryPress = jest.fn();
     const view = renderWithStore(
-      <HomeHero coupons={[]} onSearchPress={onSearchPress} onCategoryPress={onCategoryPress} />,
+      <HomeHero
+        coupons={[]}
+        onSearchPress={onSearchPress}
+        onRequestPress={onRequestPress}
+        onCategoryPress={onCategoryPress}
+      />,
     );
     expect(view.getByText(deliveryWindow)).toBeTruthy();
     expect(view.getByText(searchLabel)).toBeTruthy();
@@ -45,6 +51,7 @@ describe('HomeHero', () => {
     fireEvent.press(view.getByLabelText(searchLabel));
     expect(onSearchPress).toHaveBeenCalledTimes(1);
     fireEvent.press(view.getByLabelText(sourceAction));
+    expect(onRequestPress).toHaveBeenCalledTimes(1);
     fireEvent.press(view.getByLabelText('Fever & pain'));
     expect(onCategoryPress).toHaveBeenCalledWith('Fever & pain');
     expect(view.getByLabelText('Fever & pain').props.accessibilityState).toEqual({
@@ -57,6 +64,7 @@ describe('HomeHero', () => {
     const view = renderWithStore(
       <HomeHero coupons={[coupon]} onSearchPress={jest.fn()} onCategoryPress={jest.fn()} />,
     );
+    fireEvent.press(view.getByLabelText(sourceAction));
     expect(view.getByLabelText(coupon.title)).toBeTruthy();
     expect(view.getByText(sourceTitle)).toBeTruthy();
     expect(view.getByLabelText(slideLabel(0)).props.accessibilityState).toEqual({ selected: true });

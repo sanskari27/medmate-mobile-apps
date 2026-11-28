@@ -27,7 +27,7 @@ export function QuantityStepper({
     <View className="gap-sm flex-row items-center">
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Decrease quantity"
+        accessibilityLabel="-"
         disabled={minusDisabled}
         onPress={pressHandler(minusDisabled, () => onChange(stepQuantity(value, -1, min, max)))}
       >
@@ -36,7 +36,7 @@ export function QuantityStepper({
       <Text>{String(value)}</Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Increase quantity"
+        accessibilityLabel="+"
         disabled={plusDisabled}
         onPress={pressHandler(plusDisabled, () => onChange(stepQuantity(value, 1, min, max)))}
       >

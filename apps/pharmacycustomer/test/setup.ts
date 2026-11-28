@@ -18,6 +18,52 @@ jest.mock('react-native-safe-area-context', () => {
 
 jest.mock('react-native-webview', () => jest.requireActual('./webview-mock'));
 
+jest.mock('expo-image-picker', () => ({
+  requestCameraPermissionsAsync: jest.fn(async () => ({ status: 'granted' })),
+  launchCameraAsync: jest.fn(async () => ({ canceled: true, assets: [] })),
+}));
+
+jest.mock('expo-document-picker', () => ({
+  getDocumentAsync: jest.fn(async () => ({ canceled: true, assets: [] })),
+}));
+
+jest.mock('expo-file-system/legacy', () => ({
+  cacheDirectory: 'file://cache/',
+  writeAsStringAsync: jest.fn(async () => undefined),
+}));
+
+jest.mock('expo-sharing', () => ({
+  isAvailableAsync: jest.fn(async () => true),
+  shareAsync: jest.fn(async () => undefined),
+}));
+
+jest.mock('@react-native-community/datetimepicker', () => {
+  const React = require('react') as typeof import('react');
+  const { Pressable, Text } = require('react-native') as typeof import('react-native');
+  return function Picker(props: { onChange?: (event: unknown, date?: Date) => void }) {
+    return React.createElement(
+      React.Fragment,
+      null,
+      React.createElement(
+        Pressable,
+        {
+          accessibilityLabel: 'Pick date',
+          onPress: () => props.onChange?.({}, new Date('2026-12-01T10:00:00.000Z')),
+        },
+        React.createElement(Text, null, 'picker'),
+      ),
+      React.createElement(
+        Pressable,
+        {
+          accessibilityLabel: 'Clear date',
+          onPress: () => props.onChange?.({}, undefined),
+        },
+        React.createElement(Text, null, 'clear'),
+      ),
+    );
+  };
+});
+
 jest.mock('expo-location', () => ({
   requestForegroundPermissionsAsync: jest.fn(async () => ({ status: 'denied' })),
   getCurrentPositionAsync: jest.fn(),

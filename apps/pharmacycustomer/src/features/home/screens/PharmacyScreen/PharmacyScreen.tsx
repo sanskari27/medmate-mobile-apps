@@ -171,7 +171,7 @@ export function PharmacyScreen() {
     const items = await collectShelfCategory(async (page) => {
       const result = await dispatch(
         readPharmacyShelf({
-          pharmacyId: pharmacy.pharmacyId,
+          pharmacyId: pharmacy!.pharmacyId,
           query,
           rx,
           category,

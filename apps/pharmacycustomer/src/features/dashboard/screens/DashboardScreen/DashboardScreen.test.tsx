@@ -18,9 +18,11 @@ import {
   searchLabel,
   searchIdleTitle,
   seeAllPharmacies,
+  sourceAction,
   categoryEmpty,
   storeBack,
 } from '../../../home/utils/copy';
+import { requestsNav } from '../../../requests/utils/copy';
 import { DashboardScreen } from './DashboardScreen';
 
 function atHome(): RootState {
@@ -68,6 +70,18 @@ describe('DashboardScreen', () => {
       },
     );
     expect(view.getByLabelText(`${homeTab}, tab, 1 of 4`)).toBeTruthy();
+    const original = globalThis.fetch;
+    globalThis.fetch = jest.fn(async () => ({
+      ok: false,
+      status: 500,
+      text: async () => '',
+      headers: { get: () => null },
+      arrayBuffer: async () => new ArrayBuffer(0),
+    })) as typeof fetch;
+    fireEvent.press(view.getByLabelText(sourceAction));
+    expect(await view.findByText(requestsNav)).toBeTruthy();
+    fireEvent.press(view.getByLabelText('Back'));
+    globalThis.fetch = original;
     fireEvent.press(view.getByLabelText('Fever & pain'));
     expect(await view.findByText(categoryEmpty)).toBeTruthy();
     fireEvent.press(view.getByLabelText(searchBack));
