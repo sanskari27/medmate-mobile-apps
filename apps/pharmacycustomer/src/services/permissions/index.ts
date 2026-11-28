@@ -1,2 +1,6 @@
-/** Module folder. Add the implementation beside this file. */
-export {};
+export {
+  applyPermissionChoice,
+  readPermission,
+  type DevicePermission,
+  type PermissionSnapshot,
+} from './device-permissions';

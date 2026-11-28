@@ -1,4 +1,5 @@
 import { fireEvent } from '@testing-library/react-native';
+import { Modal } from 'react-native';
 
 import { renderUi } from '../../test/render';
 import { Dialog } from './Dialog';
@@ -20,6 +21,7 @@ describe('Dialog', () => {
         />
         <Dialog
           visible
+          icon="info"
           title="Cancel order"
           message="This cannot be undone"
           confirmLabel="Confirm cancel"
@@ -31,7 +33,27 @@ describe('Dialog', () => {
     );
     fireEvent.press(view.getByLabelText('Confirm cancel'));
     fireEvent.press(view.getByLabelText('Keep order'));
+    fireEvent.press(view.getByLabelText('Dismiss dialog'));
+    fireEvent(view.UNSAFE_getByType(Modal), 'requestClose');
     expect(onConfirm).toHaveBeenCalledTimes(1);
-    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onCancel).toHaveBeenCalledTimes(3);
+  });
+
+  it('uses a danger confirm and a custom icon', () => {
+    const onConfirm = jest.fn();
+    const view = renderUi(
+      <Dialog
+        visible
+        tone="danger"
+        title="Delete my account"
+        message="This removes your profile."
+        confirmLabel="Delete account"
+        cancelLabel="Keep account"
+        onConfirm={onConfirm}
+        onCancel={jest.fn()}
+      />,
+    );
+    fireEvent.press(view.getByLabelText('Delete account'));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,6 +1,9 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useNavigation, type NavigatorScreenParams } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import {
+  createNativeStackNavigator,
+  type NativeStackNavigationProp,
+} from '@react-navigation/native-stack';
 import { Icon } from '@medmate/base-components';
 import { semantic } from '@medmate/theme';
 
@@ -14,6 +17,7 @@ import { ChatScreen } from '../../../home/screens/ChatScreen/ChatScreen';
 import { CategoryListingScreen } from '../../../home/screens/CategoryListingScreen/CategoryListingScreen';
 import {
   HomeScreen,
+  openAccount,
   openCategory,
   openPharmacies,
   openPharmacy,
@@ -28,6 +32,15 @@ import { PrescriptionsScreen } from '../../../prescriptions/screens/Prescription
 import { UploadPrescriptionScreen } from '../../../prescriptions/screens/UploadPrescriptionScreen/UploadPrescriptionScreen';
 import { MedicineRequestScreen } from '../../../requests/screens/MedicineRequestScreen/MedicineRequestScreen';
 import { MedicineRequestsScreen } from '../../../requests/screens/MedicineRequestsScreen/MedicineRequestsScreen';
+import {
+  AccountRoute,
+  HelpRoute,
+  LegalRoute,
+  PartnerRoute,
+  PrivacyRoute,
+  ProfileRoute,
+  ReferRoute,
+} from '../../../profile/navigation/AccountRoutes';
 import { SearchScreen } from '../../../home/screens/SearchScreen/SearchScreen';
 import { cartTitle, chatTitle, homeTab } from '../../../home/utils/copy';
 import { HomeTabBar } from '../../components/HomeTabBar';
@@ -55,6 +68,13 @@ export type DashboardStackParamList = {
   PrescriptionDetail: { uploadId: string };
   MedicineRequests: undefined;
   MedicineRequest: undefined;
+  Account: undefined;
+  Profile: undefined;
+  Privacy: undefined;
+  Refer: undefined;
+  Help: undefined;
+  Legal: { document: 'terms' | 'privacy' | 'payments' };
+  Partner: undefined;
 };
 
 const Tab = createBottomTabNavigator<HomeTabParamList>();
@@ -85,12 +105,19 @@ export function DashboardScreen() {
       <Stack.Screen name="PrescriptionDetail" component={PrescriptionDetailScreen} />
       <Stack.Screen name="MedicineRequests" component={MedicineRequestsScreen} />
       <Stack.Screen name="MedicineRequest" component={MedicineRequestScreen} />
+      <Stack.Screen name="Account" component={AccountRoute} />
+      <Stack.Screen name="Profile" component={ProfileRoute} />
+      <Stack.Screen name="Privacy" component={PrivacyRoute} />
+      <Stack.Screen name="Refer" component={ReferRoute} />
+      <Stack.Screen name="Help" component={HelpRoute} />
+      <Stack.Screen name="Legal" component={LegalRoute} />
+      <Stack.Screen name="Partner" component={PartnerRoute} />
     </Stack.Navigator>
   );
 }
 
 function HomeRoute() {
-  const navigation = useNavigation();
+  const navigation = useNavigation<NativeStackNavigationProp<DashboardStackParamList>>();
   return (
     <HomeScreen
       onSeeAll={() => openPharmacies(navigation)}
@@ -98,6 +125,7 @@ function HomeRoute() {
       onSearch={() => openSearch(navigation)}
       onRequest={() => openRequests(navigation)}
       onCategory={(category) => openCategory(navigation, category)}
+      onProfile={() => openAccount(navigation)}
     />
   );
 }

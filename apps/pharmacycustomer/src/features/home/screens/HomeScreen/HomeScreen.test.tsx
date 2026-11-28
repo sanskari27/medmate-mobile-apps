@@ -31,6 +31,7 @@ import {
   headerEmail,
   homeBody,
   HomeScreen,
+  openAccount,
   openCategory,
   openPharmacy,
   openPharmacies,
@@ -126,7 +127,9 @@ describe('HomeScreen', () => {
     openCategory({ getParent: () => ({ dispatch }) }, 'Pain');
     openPharmacy({ getParent: () => undefined }, 'pharmacy-1');
     openPharmacy({ getParent: () => ({ dispatch }) }, 'pharmacy-1');
-    expect(dispatch).toHaveBeenCalledTimes(6);
+    openAccount({ getParent: () => undefined });
+    openAccount({ getParent: () => ({ dispatch }) });
+    expect(dispatch).toHaveBeenCalledTimes(7);
     const opened = dispatch.mock.calls[2]?.[0] as { payload?: { name?: string; params?: { query?: string } } };
     expect(opened.payload?.name).toBe('Search');
     expect(opened.payload?.params?.query).toBe('Telma');

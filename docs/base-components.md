@@ -62,7 +62,7 @@ Controls use NativeWind classes for layout, colour, spacing, radius, and type. G
 | `SearchField`                               | Query field. Clear button when the value is non-empty.                            |
 | `OtpInput`                                  | Digits only, default length 6.                                                    |
 | `Sheet`                                     | Bottom sheet. `visible`, `title`, `onClose`.                                      |
-| `Dialog`                                    | Confirm and cancel buttons.                                                       |
+| `Dialog`                                    | Centered confirm card. Optional `tone` (`default`, `danger`) and `icon`.         |
 
 ## Left in each app
 

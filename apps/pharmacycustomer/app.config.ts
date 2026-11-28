@@ -47,6 +47,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           'MedMate uses your location to pin the delivery spot for the rider while the app is open.',
       },
     ],
+    [
+      'expo-notifications',
+      {
+        enableBackgroundRemoteNotifications: false,
+      },
+    ],
   ],
   extra: {},
 });

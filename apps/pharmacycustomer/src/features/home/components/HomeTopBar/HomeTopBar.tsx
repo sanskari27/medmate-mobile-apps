@@ -22,6 +22,7 @@ export type HomeTopBarProps = {
   addressLine: string;
   addressActionLabel: string;
   onAddressPress: () => void;
+  onProfile?: () => void;
 };
 
 export function HomeTopBar({
@@ -31,6 +32,7 @@ export function HomeTopBar({
   addressLine,
   addressActionLabel,
   onAddressPress,
+  onProfile,
 }: HomeTopBarProps) {
   const insets = useSafeAreaInsets();
   const { lead, accent } = splitMark(identity.displayName);
@@ -91,6 +93,7 @@ export function HomeTopBar({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={profileLabel}
+            onPress={onProfile}
             style={styles.profile}
           >
             <Text variant="headline" color={brand.forest}>

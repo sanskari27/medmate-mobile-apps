@@ -19,9 +19,25 @@ jest.mock('react-native-safe-area-context', () => {
 jest.mock('react-native-webview', () => jest.requireActual('./webview-mock'));
 
 jest.mock('expo-image-picker', () => ({
-  requestCameraPermissionsAsync: jest.fn(async () => ({ status: 'granted' })),
+  getCameraPermissionsAsync: jest.fn(async () => ({ status: 'granted', canAskAgain: true })),
+  requestCameraPermissionsAsync: jest.fn(async () => ({ status: 'granted', canAskAgain: true })),
   launchCameraAsync: jest.fn(async () => ({ canceled: true, assets: [] })),
 }));
+
+jest.mock('expo-notifications', () => ({
+  getPermissionsAsync: jest.fn(async () => ({ status: 'undetermined', canAskAgain: true })),
+  requestPermissionsAsync: jest.fn(async () => ({ status: 'granted', canAskAgain: true })),
+}));
+
+const expoRuntime = globalThis as { expo?: { modules?: Record<string, object> } };
+expoRuntime.expo = {
+  ...expoRuntime.expo,
+  modules: {
+    ...expoRuntime.expo?.modules,
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    ExpoNotificationPermissionsModule: require('expo-notifications') as object,
+  },
+};
 
 jest.mock('expo-document-picker', () => ({
   getDocumentAsync: jest.fn(async () => ({ canceled: true, assets: [] })),
@@ -38,7 +54,9 @@ jest.mock('expo-sharing', () => ({
 }));
 
 jest.mock('@react-native-community/datetimepicker', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const React = require('react') as typeof import('react');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { Pressable, Text } = require('react-native') as typeof import('react-native');
   return function Picker(props: { onChange?: (event: unknown, date?: Date) => void }) {
     return React.createElement(
@@ -65,6 +83,7 @@ jest.mock('@react-native-community/datetimepicker', () => {
 });
 
 jest.mock('expo-location', () => ({
+  getForegroundPermissionsAsync: jest.fn(async () => ({ status: 'denied', canAskAgain: true })),
   requestForegroundPermissionsAsync: jest.fn(async () => ({ status: 'denied' })),
   getCurrentPositionAsync: jest.fn(),
 }));

@@ -8,6 +8,7 @@ import { isIndianMobile, nationalDigits, toE164 } from '../../../utils/phone';
 import type { AddressApi } from '../../address/api/address.api';
 import type { CareApi } from '../../care/api/care.api';
 import type { HomeApi } from '../../home/api/home.api';
+import type { ProfileApi } from '../../profile/api/profile.api';
 import type { AuthApi } from '../api/auth.api';
 import { pinModeMessage } from '../utils/copy';
 import type { OtpMode } from '../types/auth';
@@ -17,6 +18,7 @@ export type AppExtra = {
   addressApi: AddressApi;
   homeApi: HomeApi;
   careApi: CareApi;
+  profileApi: ProfileApi;
   sessionStore: SessionStore;
 };
 
@@ -150,6 +152,11 @@ const authSlice = createSlice({
     termsAccepted(state) {
       state.termsAccepted = true;
     },
+    accountNamed(state, action: PayloadAction<{ displayName: string; email: string | null }>) {
+      if (state.session === null) return;
+      state.session.account.displayName = action.payload.displayName;
+      state.session.account.email = action.payload.email;
+    },
   },
   extraReducers(builder) {
     builder
@@ -225,5 +232,5 @@ function rejectedDetail(payload: string | undefined): string {
   return 'Something went wrong';
 }
 
-export const { phoneChanged, challengeReset, termsAccepted } = authSlice.actions;
+export const { phoneChanged, challengeReset, termsAccepted, accountNamed } = authSlice.actions;
 export const authReducer = authSlice.reducer;

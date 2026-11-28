@@ -17,6 +17,9 @@ import type {
 } from '../src/features/care/types/care';
 import type { HomeApi } from '../src/features/home/api/home.api';
 import { initialHomeState } from '../src/features/home/store/home.slice';
+import type { ProfileApi } from '../src/features/profile/api/profile.api';
+import { initialProfileState } from '../src/features/profile/store/profile.slice';
+import type { CustomerProfile, PrivacySettings } from '../src/features/profile/types/profile';
 import {
   initialAuthState,
   type AppExtra,
@@ -162,6 +165,39 @@ export function idleCareApi(overrides: Partial<CareApi> = {}): CareApi {
   };
 }
 
+export const idleProfile: CustomerProfile = {
+  displayName: '',
+  email: null,
+  birthday: null,
+  gender: null,
+  bloodGroup: null,
+  allergies: [],
+  allergyNote: null,
+  emergencyName: null,
+  emergencyPhone: null,
+};
+
+export const idlePrivacy: PrivacySettings = {
+  permissions: {
+    location: false,
+    notifications: false,
+    camera: false,
+  },
+  consents: { health: true, usage: false, offers: false, payments: false },
+};
+
+export function idleProfileApi(overrides: Partial<ProfileApi> = {}): ProfileApi {
+  return {
+    read: jest.fn(async () => idleProfile),
+    save: jest.fn(async () => idleProfile),
+    remove: jest.fn(async () => undefined),
+    registerInterest: jest.fn(async () => 'interest-1'),
+    readPrivacy: jest.fn(async () => idlePrivacy),
+    savePrivacy: jest.fn(async (_token, settings) => settings),
+    ...overrides,
+  };
+}
+
 export function idleHomeApi(overrides: Partial<HomeApi> = {}): HomeApi {
   return {
     listSections: jest.fn(async () => []),
@@ -182,8 +218,9 @@ export function testExtra(
   addressApi: AddressApi = idleAddressApi(),
   homeApi: HomeApi = idleHomeApi(),
   careApi: CareApi = idleCareApi(),
+  profileApi: ProfileApi = idleProfileApi(),
 ): AppExtra {
-  return { authApi, sessionStore, addressApi, homeApi, careApi };
+  return { authApi, sessionStore, addressApi, homeApi, careApi, profileApi };
 }
 
 export function signedOutState(phone = ''): RootState {
@@ -192,6 +229,7 @@ export function signedOutState(phone = ''): RootState {
     address: initialAddressState,
     home: initialHomeState,
     care: initialCareState,
+    profile: initialProfileState,
   };
 }
 
@@ -207,6 +245,7 @@ export function signedInState(phone = '9876543210'): RootState {
     address: initialAddressState,
     home: initialHomeState,
     care: initialCareState,
+    profile: initialProfileState,
   };
 }
 
@@ -217,6 +256,7 @@ export function renderWithStore(
     addressApi?: AddressApi;
     homeApi?: HomeApi;
     careApi?: CareApi;
+    profileApi?: ProfileApi;
     sessionStore?: SessionStore;
     preloadedState?: RootState;
     renderOptions?: RenderOptions;
@@ -227,8 +267,9 @@ export function renderWithStore(
   const addressApi = options?.addressApi ?? idleAddressApi();
   const homeApi = options?.homeApi ?? idleHomeApi();
   const careApi = options?.careApi ?? idleCareApi();
+  const profileApi = options?.profileApi ?? idleProfileApi();
   const store = createAppStore(
-    testExtra(authApi, sessionStore, addressApi, homeApi, careApi),
+    testExtra(authApi, sessionStore, addressApi, homeApi, careApi, profileApi),
     options?.preloadedState,
   );
   const view = render(
@@ -237,7 +278,7 @@ export function renderWithStore(
     </SafeAreaProvider>,
     options?.renderOptions,
   );
-  return { store, authApi, addressApi, homeApi, careApi, sessionStore, ...view };
+  return { store, authApi, addressApi, homeApi, careApi, profileApi, sessionStore, ...view };
 }
 
 export function storeWrapper(store: AppStore) {

@@ -13,6 +13,7 @@ import {
   restoreSession,
   sendOtp,
   signOut,
+  accountNamed,
   termsAccepted,
   verifyOtp,
 } from './auth.slice';
@@ -31,6 +32,8 @@ describe('auth slice', () => {
     expect(authApi.sendOtp).not.toHaveBeenCalled();
     expect(store.getState().auth.error).toBe('Enter an Indian mobile number');
 
+    store.dispatch(accountNamed({ displayName: 'Asha', email: null }));
+    expect(store.getState().auth.session).toBeNull();
     store.dispatch(phoneChanged('98ab76543210999'));
     expect(store.getState().auth.phone).toBe('9876543210');
     await store.dispatch(sendOtp());
@@ -74,6 +77,9 @@ describe('auth slice', () => {
     expect(store.getState().auth.termsAccepted).toBe(false);
     store.dispatch(termsAccepted());
     expect(store.getState().auth.termsAccepted).toBe(true);
+    store.dispatch(accountNamed({ displayName: 'Asha', email: 'asha@medmate.in' }));
+    expect(store.getState().auth.session?.account.displayName).toBe('Asha');
+    expect(store.getState().auth.session?.account.email).toBe('asha@medmate.in');
     expect(await sessionStore.read()).toMatchObject({ accessToken: 'access' });
     expect(selectAccountPhone(store.getState())).toBe('+919876543210');
   });

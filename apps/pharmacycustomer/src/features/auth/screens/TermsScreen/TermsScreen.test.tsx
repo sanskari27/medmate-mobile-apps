@@ -4,6 +4,7 @@ import { renderWithStore, signedInState } from '../../../../../test/render';
 import { initialAddressState } from '../../../address/store/address.slice';
 import { initialCareState } from '../../../care/store/care.slice';
 import { initialHomeState } from '../../../home/store/home.slice';
+import { initialProfileState } from '../../../profile/store/profile.slice';
 import { initialAuthState } from '../../store/auth.slice';
 import { sessionFixture } from '../../../../../test/session-fixture';
 import {
@@ -30,6 +31,7 @@ function pendingTerms() {
     address: initialAddressState,
     home: initialHomeState,
     care: initialCareState,
+    profile: initialProfileState,
   };
 }
 
@@ -81,6 +83,7 @@ describe('TermsScreen', () => {
         address: initialAddressState,
         home: initialHomeState,
         care: initialCareState,
+        profile: initialProfileState,
       },
     });
     expect(view.queryByText(/Signed in as/)).toBeNull();

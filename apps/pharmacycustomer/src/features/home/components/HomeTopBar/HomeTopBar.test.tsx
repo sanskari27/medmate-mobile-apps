@@ -50,10 +50,12 @@ describe('HomeTopBar', () => {
 
   it('uses the first letter of the email and the wallet balance', () => {
     const onAddressPress = jest.fn();
+    const onProfile = jest.fn();
     const view = renderWithStore(
       <HomeTopBar
         email="  ada@medmate.in  "
         balance={15}
+        onProfile={onProfile}
         addressLabel="Home"
         addressLine="Flat 302, Sri Sai Residency"
         addressActionLabel="Deliver to Home"
@@ -64,7 +66,9 @@ describe('HomeTopBar', () => {
     expect(view.getByText(rupee(15))).toBeTruthy();
     expect(view.getByText(placeSummary('Home', 'Flat 302, Sri Sai Residency'))).toBeTruthy();
     fireEvent.press(view.getByLabelText(walletAction(15)));
+    fireEvent.press(view.getByLabelText(profileLabel));
     fireEvent.press(view.getByLabelText('Deliver to Home'));
+    expect(onProfile).toHaveBeenCalledTimes(1);
     expect(onAddressPress).toHaveBeenCalledTimes(1);
   });
 });

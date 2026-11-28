@@ -70,6 +70,14 @@ export function openRequests(navigation: {
   parent.dispatch(CommonActions.navigate('MedicineRequests'));
 }
 
+export function openAccount(navigation: {
+  getParent(): { dispatch(action: unknown): void } | undefined;
+}): void {
+  const parent = navigation.getParent();
+  if (parent === undefined) return;
+  parent.dispatch(CommonActions.navigate('Account'));
+}
+
 export function openSearch(
   navigation: {
     getParent(): { dispatch(action: unknown): void } | undefined;
@@ -98,6 +106,7 @@ export type HomeScreenProps = {
   onSearch?: () => void;
   onRequest?: () => void;
   onCategory?: (category: string) => void;
+  onProfile?: () => void;
 };
 
 export function HomeScreen({
@@ -106,6 +115,7 @@ export function HomeScreen({
   onSearch = () => undefined,
   onRequest = () => undefined,
   onCategory = () => undefined,
+  onProfile = () => undefined,
 }: HomeScreenProps) {
   const dispatch = useAppDispatch();
   const session = useAppSelector((state) => state.auth.session);
@@ -138,6 +148,7 @@ export function HomeScreen({
         addressLine={selected?.line1 ?? ''}
         addressActionLabel={selected ? deliverTo(label) : chooseAddress}
         onAddressPress={() => dispatch(reopenAddressPicker())}
+        onProfile={onProfile}
       />
       <ScrollView
         style={styles.body}
