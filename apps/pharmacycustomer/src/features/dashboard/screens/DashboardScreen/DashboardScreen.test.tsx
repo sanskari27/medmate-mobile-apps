@@ -6,6 +6,7 @@ import { idleHomeApi, renderWithStore, signedInState } from '../../../../../test
 import { initialAddressState } from '../../../address/store/address.slice';
 import type { RootState } from '../../../../store/root.reducer';
 import { careBack, everyoneLabel } from '../../../care/utils/copy';
+import type { NearbyPharmacy } from '../../../home/types/home';
 import {
   cartTitle,
   chatTitle,
@@ -18,6 +19,7 @@ import {
   searchIdleTitle,
   seeAllPharmacies,
   categoryEmpty,
+  storeBack,
 } from '../../../home/utils/copy';
 import { DashboardScreen } from './DashboardScreen';
 
@@ -32,13 +34,38 @@ function atHome(): RootState {
   };
 }
 
+const pharmacy: NearbyPharmacy = {
+  pharmacyId: 'pharmacy-1',
+  name: 'Apollo',
+  address: '12 MG Road',
+  city: 'Bengaluru',
+  state: 'Karnataka',
+  pincode: '560001',
+  latitude: 12.97,
+  longitude: 77.59,
+  distanceKm: 1.2,
+  acceptOnlineOrders: true,
+  licenceNumber: null,
+  pharmacistName: null,
+  openingHours: [],
+  closed: false,
+  closesOn: '21:00',
+  deliveryCharge: { amount: '0.00', distanceKm: 1.2 },
+  image: null,
+  banner: null,
+  openAllHours: false,
+};
+
 describe('DashboardScreen', () => {
   it('opens on Home and can show Cart, Dosage, and Chat', async () => {
     const view = renderWithStore(
       <NavigationContainer>
         <DashboardScreen />
       </NavigationContainer>,
-      { homeApi: idleHomeApi(), preloadedState: atHome() },
+      {
+        homeApi: idleHomeApi({ listNearby: jest.fn(async () => [pharmacy]) }),
+        preloadedState: atHome(),
+      },
     );
     expect(view.getByLabelText(`${homeTab}, tab, 1 of 4`)).toBeTruthy();
     fireEvent.press(view.getByLabelText('Fever & pain'));
@@ -59,6 +86,9 @@ describe('DashboardScreen', () => {
     expect(view.getByLabelText(`${homeTab}, tab, 1 of 4`)).toHaveProp('accessibilityState', {
       selected: true,
     });
+    fireEvent.press(await view.findByLabelText('Apollo'));
+    expect(await view.findByLabelText(storeBack)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(storeBack));
     fireEvent.press(await view.findByLabelText(seeAllPharmacies));
     expect(await view.findByLabelText(pharmacySearchLabel)).toBeTruthy();
   });

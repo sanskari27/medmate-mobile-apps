@@ -240,6 +240,62 @@ export function namedPlace(name: string, place: string): string {
   return `${name} · ${place}`;
 }
 
+export const storeBack = 'Pharmacies';
+export const storeHelp = 'Help';
+export const storeCategories = 'Categories';
+export const storeAllItems = 'All items';
+export const storeOpen = 'Open';
+export const storeWindow = '32–47 min';
+export const storeStandard = 'Standard delivery time · Express 12 min for +₹25 at checkout';
+export const storePrescription =
+  'Prescription medicines are dispensed only against a valid prescription checked by the registered pharmacist named above.';
+export const storeEmpty = 'This store has nothing in that filter';
+export const storeMissing = 'This pharmacy is not nearby';
+export const storeDrugLicence = 'Drug licence';
+export const storePharmacist = 'Pharmacist';
+export const storeAddressLabel = 'Address';
+export const storeHours = 'Hours';
+export const storeDelivery = 'Delivery';
+export const zeroDelivery = '₹0 delivery';
+export const shelfPauseMs = 300;
+export const storeLoading = 'Loading this pharmacy';
+
+export function storeSearchLabel(name: string): string {
+  return `Search in ${name}`;
+}
+
+export function storeCouponApply(code: string): string {
+  return `Use ${code} · tap to apply`;
+}
+
+export function storeShowAll(total: number, category: string): string {
+  return `Show all ${total} in ${category}`;
+}
+
+export function openStoreLabel(eyebrow: string, title: string): string {
+  return `${eyebrow}, ${title}`;
+}
+
+export function storePlace(place: string, distance: string): string {
+  if (place.length === 0) return `${distance} away`;
+  return `${place} · ${distance} away`;
+}
+
+export function storeAddressLine(place: string, city: string, distance: string): string {
+  const parts = [place, city].filter((part) => part.length > 0);
+  const away = `${distance} from you`;
+  if (parts.length === 0) return away;
+  return `${parts.join(', ')} · ${away}`;
+}
+
+export function cartBarAmount(total: string, delivery: string): string {
+  return `Add ${total} + ${delivery}`;
+}
+
+export function cartBarStore(name: string): string {
+  return `${name} · ${storeWindow}`;
+}
+
 export function storesDelivering(count: number, fastestMinutes: number | null): string {
   const stores = `${count} licensed stores delivering now`;
   if (fastestMinutes === null) return stores;

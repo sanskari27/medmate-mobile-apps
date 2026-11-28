@@ -51,14 +51,16 @@ const unnamed: NearbyPharmacy = {
 describe('PharmacyRail', () => {
   it('shows an empty line when no pharmacy accepts online orders', () => {
     const onSeeAll = jest.fn();
-    const view = renderWithStore(<PharmacyRail pharmacies={[]} onSeeAll={onSeeAll} />);
+    const view = renderWithStore(<PharmacyRail pharmacies={[]} onSeeAll={onSeeAll} onOpen={() => undefined} />);
     expect(view.getByText(pharmaciesTitle)).toBeTruthy();
     expect(view.getByText(pharmaciesAccent)).toBeTruthy();
     expect(view.getByText(pharmaciesEmpty)).toBeTruthy();
     fireEvent.press(view.getByLabelText(seeAllPharmacies));
     expect(onSeeAll).toHaveBeenCalledTimes(1);
 
-    const hidden = renderWithStore(<PharmacyRail pharmacies={[unnamed]} onSeeAll={onSeeAll} />);
+    const hidden = renderWithStore(
+      <PharmacyRail pharmacies={[unnamed]} onSeeAll={onSeeAll} onOpen={() => undefined} />,
+    );
     expect(hidden.getByText(pharmaciesEmpty)).toBeTruthy();
     expect(hidden.queryByLabelText(pharmacyFallback)).toBeNull();
   });
@@ -97,10 +99,12 @@ describe('PharmacyRail', () => {
       city: '',
       distanceKm: 0.8,
     };
+    const onOpen = jest.fn();
     const view = renderWithStore(
       <PharmacyRail
         pharmacies={[unnamed, apollo, nearer, blank, missingName, tied]}
         onSeeAll={() => undefined}
+        onOpen={onOpen}
       />,
     );
 
@@ -108,6 +112,12 @@ describe('PharmacyRail', () => {
     fireEvent.press(view.getByLabelText('Apollo'));
     fireEvent.press(view.getAllByLabelText(pharmacyFallback)[0]);
     fireEvent.press(view.getByLabelText('sri sai'));
+    expect(onOpen.mock.calls.map((call) => call[0])).toEqual([
+      'pharmacy-3',
+      'pharmacy-1',
+      'pharmacy-4',
+      'pharmacy-6',
+    ]);
 
     expect(view.getByText('HF')).toBeTruthy();
     expect(view.getByText('AP')).toBeTruthy();

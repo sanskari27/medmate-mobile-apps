@@ -23,7 +23,7 @@ export function storeAccent(index: number): { bg: string; ink: string } {
 }
 
 export function headerTop(insetTop: number): number {
-  const next = insetTop - spacing.xs;
+  const next = insetTop - spacing.xl;
   if (next < 0) return 0;
   return next;
 }

@@ -1,10 +1,13 @@
 import { useState } from 'react';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Image, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Gradient, Icon, Text } from '@medmate/base-components';
 import { brand, fontFamily, fontWeight, gold, mint, semantic, spacing } from '@medmate/theme';
 
+import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { useAppSelector } from '../../../../hooks/use-store';
 import { selectHomePharmacies } from '../../../../store/selectors/home.selectors';
 import { pharmacyInitials, pharmacyTitle, type NearbyPharmacy } from '../../types/home';
@@ -40,6 +43,7 @@ import {
   namedPlace,
   nearestToYou,
   openAllNight,
+  openStoreLabel,
 } from '../../utils/copy';
 import {
   fastestOpenMinutes,
@@ -58,6 +62,7 @@ import { pharmaciesScreenStyles as styles } from './PharmaciesScreen.styles';
 
 export function PharmaciesScreen({ clock = new Date() }: { clock?: Date }) {
   const insets = useSafeAreaInsets();
+  const navigation = useNavigation<NativeStackNavigationProp<DashboardStackParamList>>();
   const pharmacies = useAppSelector(selectHomePharmacies);
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState<PharmacyFilters>(openFilters);
@@ -99,7 +104,10 @@ export function PharmaciesScreen({ clock = new Date() }: { clock?: Date }) {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.body}>
-          <HighlightRail pharmacies={online} />
+          <HighlightRail
+            pharmacies={online}
+            onOpen={(pharmacyId) => navigation.navigate('Pharmacy', { pharmacyId })}
+          />
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -137,7 +145,12 @@ export function PharmaciesScreen({ clock = new Date() }: { clock?: Date }) {
             <EmptyStores filtered={online.length > 0} />
           ) : (
             visible.map((pharmacy) => (
-              <PharmacyCard key={pharmacy.pharmacyId} pharmacy={pharmacy} clock={clock} />
+              <PharmacyCard
+                key={pharmacy.pharmacyId}
+                pharmacy={pharmacy}
+                clock={clock}
+                onOpen={() => navigation.navigate('Pharmacy', { pharmacyId: pharmacy.pharmacyId })}
+              />
             ))
           )}
           <View style={styles.note}>
@@ -161,7 +174,13 @@ export function PharmaciesScreen({ clock = new Date() }: { clock?: Date }) {
   );
 }
 
-function HighlightRail({ pharmacies }: { pharmacies: NearbyPharmacy[] }) {
+function HighlightRail({
+  pharmacies,
+  onOpen,
+}: {
+  pharmacies: NearbyPharmacy[];
+  onOpen: (pharmacyId: string) => void;
+}) {
   const free = nearestFreePharmacy(pharmacies);
   const allHours = nearestAllHoursPharmacy(pharmacies);
   if (free === null && allHours === null) return null;
@@ -171,16 +190,27 @@ function HighlightRail({ pharmacies }: { pharmacies: NearbyPharmacy[] }) {
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.highlights}
     >
-      {free === null ? null : <FreeHighlight pharmacy={free} />}
-      {allHours === null ? null : <AllHoursHighlight pharmacy={allHours} />}
+      {free === null ? null : <FreeHighlight pharmacy={free} onOpen={onOpen} />}
+      {allHours === null ? null : <AllHoursHighlight pharmacy={allHours} onOpen={onOpen} />}
     </ScrollView>
   );
 }
 
-function FreeHighlight({ pharmacy }: { pharmacy: NearbyPharmacy }) {
+function FreeHighlight({
+  pharmacy,
+  onOpen,
+}: {
+  pharmacy: NearbyPharmacy;
+  onOpen: (pharmacyId: string) => void;
+}) {
   const title = pharmacyTitle(pharmacy.name?.trim() || null, pharmacyFallback);
   return (
-    <View style={[styles.highlight, styles.highlightFree]}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={openStoreLabel(nearestToYou, title)}
+      onPress={() => onOpen(pharmacy.pharmacyId)}
+      style={[styles.highlight, styles.highlightFree]}
+    >
       <View style={styles.highlightCopy}>
         <Text variant="sectionEyebrow" color={brand.gold}>
           {nearestToYou}
@@ -193,15 +223,26 @@ function FreeHighlight({ pharmacy }: { pharmacy: NearbyPharmacy }) {
         </Text>
       </View>
       <PharmacyPhoto pharmacy={pharmacy} />
-    </View>
+    </Pressable>
   );
 }
 
-function AllHoursHighlight({ pharmacy }: { pharmacy: NearbyPharmacy }) {
+function AllHoursHighlight({
+  pharmacy,
+  onOpen,
+}: {
+  pharmacy: NearbyPharmacy;
+  onOpen: (pharmacyId: string) => void;
+}) {
   const title = pharmacyTitle(pharmacy.name?.trim() || null, pharmacyFallback);
   const place = pharmacy.address || pharmacy.city || '';
   return (
-    <View style={styles.nightCard}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={openStoreLabel(openAllNight, title)}
+      onPress={() => onOpen(pharmacy.pharmacyId)}
+      style={styles.nightCard}
+    >
       <View style={styles.highlightCopy}>
         <Text variant="sectionEyebrow" color={gold.ink}>
           {openAllNight}
@@ -220,7 +261,7 @@ function AllHoursHighlight({ pharmacy }: { pharmacy: NearbyPharmacy }) {
         </View>
       </View>
       <PharmacyPhoto pharmacy={pharmacy} />
-    </View>
+    </Pressable>
   );
 }
 
@@ -283,7 +324,15 @@ function FilterChip({
   );
 }
 
-function PharmacyCard({ pharmacy, clock }: { pharmacy: NearbyPharmacy; clock: Date }) {
+function PharmacyCard({
+  pharmacy,
+  clock,
+  onOpen,
+}: {
+  pharmacy: NearbyPharmacy;
+  clock: Date;
+  onOpen: () => void;
+}) {
   const title = pharmacyTitle(pharmacy.name?.trim() || null, pharmacyFallback);
   const place = pharmacy.address || pharmacy.city || '';
   const licence = licenceLine(pharmacy.licenceNumber, pharmacy.pharmacistName);
@@ -291,7 +340,7 @@ function PharmacyCard({ pharmacy, clock }: { pharmacy: NearbyPharmacy; clock: Da
   const tag = storeHoursTag(pharmacy.closed, pharmacy.closesOn, clock);
 
   return (
-    <View accessibilityLabel={title} style={styles.card}>
+    <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onOpen} style={styles.card}>
       <View style={styles.cover}>
         <CardCover pharmacy={pharmacy} title={title} />
         <View style={styles.coverMeta}>
@@ -337,7 +386,7 @@ function PharmacyCard({ pharmacy, clock }: { pharmacy: NearbyPharmacy; clock: Da
         </Text>
       </View>
       </View>
-    </View>
+    </Pressable>
   );
 }
 

@@ -27,6 +27,7 @@ import {
   namedPlace,
   nearestToYou,
   openAllNight,
+  openStoreLabel,
   visitStore,
   noDeliveryFee,
   openNowLabel,
@@ -163,6 +164,20 @@ function Open({ navigation }: { navigation: { navigate(name: string): void } }) 
   );
 }
 
+function Shown({
+  route,
+  navigation,
+}: {
+  route: { params?: { pharmacyId?: string } };
+  navigation: { goBack(): void };
+}) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel="Back to list" onPress={() => navigation.goBack()}>
+      <Text>{route.params?.pharmacyId}</Text>
+    </Pressable>
+  );
+}
+
 function renderList(state: RootState, clock?: Date) {
   function Screen() {
     return <PharmaciesScreen clock={clock} />;
@@ -172,6 +187,7 @@ function renderList(state: RootState, clock?: Date) {
       <Stack.Navigator>
         <Stack.Screen name="Open" component={Open} />
         <Stack.Screen name="Pharmacies" component={clock === undefined ? PharmaciesScreen : Screen} />
+        <Stack.Screen name="Pharmacy" component={Shown} />
       </Stack.Navigator>
     </NavigationContainer>,
     { preloadedState: state },
@@ -345,6 +361,19 @@ describe('PharmaciesScreen', () => {
     );
     fireEvent.press(unnamedHours.getByLabelText('Open list'));
     expect(unnamedHours.getAllByText(pharmacyFallback).length).toBeGreaterThan(0);
+  });
+
+  it('opens a store from a card and from either highlight', () => {
+    const view = renderList(ready([paid, near, night]), evening);
+    fireEvent.press(view.getByLabelText('Open list'));
+    fireEvent.press(view.getByLabelText(openStoreLabel(nearestToYou, 'Apollo')));
+    expect(view.getByText('pharmacy-1')).toBeTruthy();
+    fireEvent.press(view.getByLabelText('Back to list'));
+    fireEvent.press(view.getByLabelText(openStoreLabel(openAllNight, 'Night Care')));
+    expect(view.getByText('pharmacy-6')).toBeTruthy();
+    fireEvent.press(view.getByLabelText('Back to list'));
+    fireEvent.press(view.getByLabelText('Sri Sai'));
+    expect(view.getByText('pharmacy-2')).toBeTruthy();
   });
 
   it('shows an empty list when nothing is nearby', () => {

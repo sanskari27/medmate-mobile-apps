@@ -4,6 +4,7 @@ import { errorDetail } from '../../../services/api/problem';
 import { signOut, verifyOtp, type AppExtra } from '../../auth/store/auth.slice';
 import type { AddressState } from '../../address/store/address.slice';
 import type { AppSection, HomeCoupon, NearbyPharmacy, WalletSnapshot } from '../types/home';
+import type { PharmacyShelf, ShelfRequest, StoreCoupon } from '../types/shelf';
 import type { HomeApi } from '../api/home.api';
 
 export type HomeStatus = 'idle' | 'loading' | 'ready' | 'failed';
@@ -77,6 +78,53 @@ export const loadHome = createAsyncThunk<
     return api.rejectWithValue(errorDetail(error));
   }
 });
+
+export const readPharmacyShelf = createAsyncThunk<
+  { shelf: PharmacyShelf; coupons: StoreCoupon[] },
+  ShelfRequest,
+  ThunkConfig
+>('home/pharmacyShelf', async (request, api) => {
+  const token = api.getState().auth.session?.accessToken;
+  if (!token) return api.rejectWithValue('Sign in is required');
+  try {
+    const shelf = await api.extra.homeApi.shelf(token, request);
+    if (request.category !== null) return { shelf, coupons: [] };
+    try {
+      const coupons = await api.extra.homeApi.storeCoupons(token, request.pharmacyId);
+      return { shelf, coupons };
+    } catch {
+      return { shelf, coupons: [] };
+    }
+  } catch (error) {
+    return api.rejectWithValue(errorDetail(error));
+  }
+});
+
+export const savePharmacyLine = createAsyncThunk<void, { productId: string; qty: number }, ThunkConfig>(
+  'home/savePharmacyLine',
+  async ({ productId, qty }, api) => {
+    const token = api.getState().auth.session?.accessToken;
+    if (!token) return api.rejectWithValue('Sign in is required');
+    try {
+      await api.extra.homeApi.saveLine(token, productId, qty);
+    } catch (error) {
+      return api.rejectWithValue(errorDetail(error));
+    }
+  },
+);
+
+export const applyPharmacyCoupon = createAsyncThunk<void, string, ThunkConfig>(
+  'home/applyPharmacyCoupon',
+  async (code, api) => {
+    const token = api.getState().auth.session?.accessToken;
+    if (!token) return api.rejectWithValue('Sign in is required');
+    try {
+      await api.extra.homeApi.applyCoupon(token, code);
+    } catch (error) {
+      return api.rejectWithValue(errorDetail(error));
+    }
+  },
+);
 
 const homeSlice = createSlice({
   name: 'home',

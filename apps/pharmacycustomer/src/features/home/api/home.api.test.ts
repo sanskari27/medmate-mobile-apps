@@ -107,5 +107,37 @@ describe('createHomeApi', () => {
     await expect(api.listNearby('token', 1, 2)).rejects.toThrow('Home could not be read');
     await expect(api.listCoupons('token')).rejects.toThrow('Home could not be read');
     await expect(api.readWallet('token')).rejects.toThrow('Home could not be read');
+    await expect(api.shelf('token', { pharmacyId: 'p', query: '', rx: 'all', category: null, page: 1 })).rejects.toThrow(
+      'Pharmacy could not be read',
+    );
+    await expect(api.storeCoupons('token', 'p')).rejects.toThrow('Pharmacy could not be read');
+  });
+
+  it('reads one pharmacy shelf and writes the cart', async () => {
+    const fetchImpl = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes('/catalog')) {
+        return json(200, {
+          categories: [{ name: 'Fever & Pain', total: 1 }],
+          items: [],
+          page: 1,
+          size: 0,
+          total: 1,
+        });
+      }
+      if (url.includes('/coupons')) return json(200, { coupons: [{ id: 'c1', code: 'SAVE', title: 'Save' }] });
+      return json(200, { lines: [], method: init?.method });
+    }) as jest.MockedFunction<typeof fetch>;
+    const api = createHomeApi('http://127.0.0.1:8080', fetchImpl);
+    await expect(
+      api.shelf('token', { pharmacyId: 'pharmacy 1', query: 'dolo', rx: 'otc', category: null, page: 1 }),
+    ).resolves.toMatchObject({ total: 1 });
+    await expect(api.storeCoupons('token', 'pharmacy 1')).resolves.toEqual([
+      { id: 'c1', code: 'SAVE', title: 'Save' },
+    ]);
+    await expect(api.saveLine('token', 'F1', 2)).resolves.toBeUndefined();
+    await expect(api.applyCoupon('token', 'SAVE')).resolves.toBeUndefined();
+    expect(String(fetchImpl.mock.calls[0]?.[0])).toContain('/api/v1/customer/pharmacies/pharmacy%201/catalog?');
+    expect(fetchImpl.mock.calls[2]?.[1]).toMatchObject({ method: 'PUT' });
   });
 });

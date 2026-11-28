@@ -52,6 +52,16 @@ export function openPharmacies(navigation: {
   parent.dispatch(CommonActions.navigate('Pharmacies'));
 }
 
+export function openPharmacy(
+  navigation: {
+    getParent(): { dispatch(action: unknown): void } | undefined;
+  },
+  pharmacyId: string,
+): void {
+  const parent = navigation.getParent();
+  if (parent === undefined) return;
+  parent.dispatch(CommonActions.navigate('Pharmacy', { pharmacyId }));
+}
 export function openSearch(
   navigation: {
     getParent(): { dispatch(action: unknown): void } | undefined;
@@ -76,12 +86,14 @@ export function openCategory(
 
 export type HomeScreenProps = {
   onSeeAll?: () => void;
+  onPharmacy?: (pharmacyId: string) => void;
   onSearch?: () => void;
   onCategory?: (category: string) => void;
 };
 
 export function HomeScreen({
   onSeeAll = () => undefined,
+  onPharmacy = () => undefined,
   onSearch = () => undefined,
   onCategory = () => undefined,
 }: HomeScreenProps) {
@@ -146,7 +158,7 @@ export function HomeScreen({
           {phase === 'ready' ? (
             <View>
               <CategoryGrid sections={sections} onCategoryPress={onCategory} />
-              <PharmacyRail pharmacies={pharmacies} onSeeAll={onSeeAll} />
+              <PharmacyRail pharmacies={pharmacies} onSeeAll={onSeeAll} onOpen={onPharmacy} />
             </View>
           ) : null}
         </View>

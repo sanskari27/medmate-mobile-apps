@@ -31,6 +31,7 @@ import {
   homeBody,
   HomeScreen,
   openCategory,
+  openPharmacy,
   openPharmacies,
   openSearch,
 } from './HomeScreen';
@@ -119,7 +120,9 @@ describe('HomeScreen', () => {
     openSearch({ getParent: () => ({ dispatch }) }, 'Telma');
     openCategory({ getParent: () => undefined }, 'Pain');
     openCategory({ getParent: () => ({ dispatch }) }, 'Pain');
-    expect(dispatch).toHaveBeenCalledTimes(4);
+    openPharmacy({ getParent: () => undefined }, 'pharmacy-1');
+    openPharmacy({ getParent: () => ({ dispatch }) }, 'pharmacy-1');
+    expect(dispatch).toHaveBeenCalledTimes(5);
     const opened = dispatch.mock.calls[2]?.[0] as { payload?: { name?: string; params?: { query?: string } } };
     expect(opened.payload?.name).toBe('Search');
     expect(opened.payload?.params?.query).toBe('Telma');
@@ -168,7 +171,8 @@ describe('HomeScreen', () => {
       listCoupons: jest.fn(async () => [coupon]),
     });
     const onCategory = jest.fn();
-    const view = renderWithStore(<HomeScreen onCategory={onCategory} />, {
+    const onPharmacy = jest.fn();
+    const view = renderWithStore(<HomeScreen onCategory={onCategory} onPharmacy={onPharmacy} />, {
       homeApi,
       preloadedState: withAddress(),
     });
@@ -184,6 +188,7 @@ describe('HomeScreen', () => {
     fireEvent.press(view.getByLabelText('Pain'));
     expect(onCategory).toHaveBeenCalledWith('Pain');
     fireEvent.press(view.getByLabelText('Apollo'));
+    expect(onPharmacy).toHaveBeenCalledWith(pharmacy.pharmacyId);
     fireEvent.press(view.getByLabelText(deliverTo(labelHome)));
     expect(view.store.getState().address.awaitingPick).toBe(true);
   });
@@ -204,6 +209,16 @@ describe('HomeScreen', () => {
     expect(view.getByText(pharmaciesEmpty)).toBeTruthy();
     fireEvent.press(view.getByLabelText(seeAllPharmacies));
     expect(view.queryByLabelText('Pain')).toBeNull();
+  });
+
+  it('does nothing when a pharmacy card has no opener', async () => {
+    const homeApi = idleHomeApi({
+      listSections: jest.fn(async () => []),
+      listNearby: jest.fn(async () => [pharmacy]),
+    });
+    const view = renderWithStore(<HomeScreen />, { homeApi, preloadedState: withAddress() });
+    fireEvent.press(await view.findByLabelText('Apollo'));
+    expect(view.queryByLabelText(pharmaciesEmpty)).toBeNull();
   });
 
   it('shows the profile initial from the account email and the wallet balance', async () => {

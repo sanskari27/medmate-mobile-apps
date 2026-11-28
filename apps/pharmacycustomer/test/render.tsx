@@ -168,6 +168,10 @@ export function idleHomeApi(overrides: Partial<HomeApi> = {}): HomeApi {
     listNearby: jest.fn(async () => []),
     listCoupons: jest.fn(async () => []),
     readWallet: jest.fn(async () => ({ balance: 0, referralCode: 'ABCD2345', referrerCode: null })),
+    shelf: jest.fn(async () => ({ categories: [], items: [], page: 1, size: 0, total: 0 })),
+    storeCoupons: jest.fn(async () => []),
+    saveLine: jest.fn(async () => undefined),
+    applyCoupon: jest.fn(async () => undefined),
     ...overrides,
   };
 }

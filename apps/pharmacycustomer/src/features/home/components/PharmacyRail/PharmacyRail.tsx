@@ -19,9 +19,10 @@ import { pharmacyRailStyles as styles } from './PharmacyRail.styles';
 export type PharmacyRailProps = {
   pharmacies: NearbyPharmacy[];
   onSeeAll: () => void;
+  onOpen: (pharmacyId: string) => void;
 };
 
-export function PharmacyRail({ pharmacies, onSeeAll }: PharmacyRailProps) {
+export function PharmacyRail({ pharmacies, onSeeAll, onOpen }: PharmacyRailProps) {
   const online = pharmacies
     .filter((pharmacy) => pharmacy.acceptOnlineOrders)
     .slice()
@@ -66,6 +67,7 @@ export function PharmacyRail({ pharmacies, onSeeAll }: PharmacyRailProps) {
                 key={pharmacy.pharmacyId}
                 accessibilityRole="button"
                 accessibilityLabel={title}
+                onPress={() => onOpen(pharmacy.pharmacyId)}
                 style={styles.card}
               >
                 <View style={styles.identity}>

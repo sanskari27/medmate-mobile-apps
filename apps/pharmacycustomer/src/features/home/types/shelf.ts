@@ -1,0 +1,40 @@
+export type ShelfRx = 'all' | 'otc' | 'required';
+
+export type ShelfItem = {
+  productId: string;
+  name: string | null;
+  displayName: string | null;
+  image: string | null;
+  rxRequired: boolean;
+  pack: string | null;
+  category: string;
+  onlineMrp: string;
+  onlinePrice: string;
+};
+
+export type ShelfCategory = {
+  name: string;
+  total: number;
+};
+
+export type PharmacyShelf = {
+  categories: ShelfCategory[];
+  items: ShelfItem[];
+  page: number;
+  size: number;
+  total: number;
+};
+
+export type StoreCoupon = {
+  id: string;
+  code: string;
+  title: string;
+};
+
+export type ShelfRequest = {
+  pharmacyId: string;
+  query: string;
+  rx: ShelfRx;
+  category: string | null;
+  page: number;
+};

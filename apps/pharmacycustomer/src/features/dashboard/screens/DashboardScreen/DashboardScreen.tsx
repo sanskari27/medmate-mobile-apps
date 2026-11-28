@@ -1,5 +1,5 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, type NavigatorScreenParams } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Icon } from '@medmate/base-components';
 import { semantic } from '@medmate/theme';
@@ -12,8 +12,9 @@ import { ScheduleFromPrescriptionScreen } from '../../../care/screens/ScheduleFr
 import { CartScreen } from '../../../home/screens/CartScreen/CartScreen';
 import { ChatScreen } from '../../../home/screens/ChatScreen/ChatScreen';
 import { CategoryListingScreen } from '../../../home/screens/CategoryListingScreen/CategoryListingScreen';
-import { HomeScreen, openCategory, openPharmacies, openSearch } from '../../../home/screens/HomeScreen/HomeScreen';
+import { HomeScreen, openCategory, openPharmacies, openPharmacy, openSearch } from '../../../home/screens/HomeScreen/HomeScreen';
 import { PharmaciesScreen } from '../../../home/screens/PharmaciesScreen/PharmaciesScreen';
+import { PharmacyScreen } from '../../../home/screens/PharmacyScreen/PharmacyScreen';
 import { ProductScreen } from '../../../home/screens/ProductScreen/ProductScreen';
 import { SearchScreen } from '../../../home/screens/SearchScreen/SearchScreen';
 import { cartTitle, chatTitle, homeTab } from '../../../home/utils/copy';
@@ -26,8 +27,9 @@ export type HomeTabParamList = {
 };
 
 export type DashboardStackParamList = {
-  Tabs: undefined;
+  Tabs: NavigatorScreenParams<HomeTabParamList> | undefined;
   Pharmacies: undefined;
+  Pharmacy: { pharmacyId: string };
   Search: { query?: string } | undefined;
   Product: { productId: string };
   CategoryListing: { category: string };
@@ -52,6 +54,7 @@ export function DashboardScreen() {
     >
       <Stack.Screen name="Tabs" component={HomeTabs} />
       <Stack.Screen name="Pharmacies" component={PharmaciesScreen} />
+      <Stack.Screen name="Pharmacy" component={PharmacyScreen} />
       <Stack.Screen name="Search" component={SearchScreen} />
       <Stack.Screen name="Product" component={ProductScreen} />
       <Stack.Screen name="CategoryListing" component={CategoryListingScreen} />
@@ -69,6 +72,7 @@ function HomeRoute() {
   return (
     <HomeScreen
       onSeeAll={() => openPharmacies(navigation)}
+      onPharmacy={(pharmacyId) => openPharmacy(navigation, pharmacyId)}
       onSearch={() => openSearch(navigation)}
       onCategory={(category) => openCategory(navigation, category)}
     />
