@@ -101,7 +101,7 @@ export function HelpScreen({
               {helpHeadlineAccent}
             </Text>
           </Text>
-          <TextField label={''} value={query} placeholder={helpSearch} onChangeText={setQuery} />
+          <TextField label="" value={query} placeholder={helpSearch} onChangeText={setQuery} />
         </View>
       }
     >

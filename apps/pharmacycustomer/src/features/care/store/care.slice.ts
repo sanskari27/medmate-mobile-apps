@@ -15,6 +15,9 @@ import type {
   CatalogPage,
   ProductDetail,
 } from '../types/care';
+import { syncDoseReminders } from './sync-dose-reminders';
+
+export { clearDoseReminders, syncDoseReminders } from './sync-dose-reminders';
 
 export type CareStatus = 'idle' | 'loading' | 'ready' | 'failed';
 
@@ -139,8 +142,12 @@ export const saveMedicine = createAsyncThunk<
   const token = tokenOf(api);
   if (!token) return api.rejectWithValue('Sign in is required');
   try {
-    if (query.id === null) return await api.extra.careApi.createMedicine(token, query.input);
-    return await api.extra.careApi.updateMedicine(token, query.id, query.input);
+    const medicine =
+      query.id === null
+        ? await api.extra.careApi.createMedicine(token, query.input)
+        : await api.extra.careApi.updateMedicine(token, query.id, query.input);
+    void api.dispatch(syncDoseReminders());
+    return medicine;
   } catch (error) {
     return api.rejectWithValue(errorDetail(error));
   }
@@ -170,7 +177,14 @@ export const confirmSchedule = createAsyncThunk<
   const token = tokenOf(api);
   if (!token) return api.rejectWithValue('Sign in is required');
   try {
-    return await api.extra.careApi.schedule(token, query.id, query.memberId, query.lines);
+    const scheduled = await api.extra.careApi.schedule(
+      token,
+      query.id,
+      query.memberId,
+      query.lines,
+    );
+    void api.dispatch(syncDoseReminders());
+    return scheduled;
   } catch (error) {
     return api.rejectWithValue(errorDetail(error));
   }

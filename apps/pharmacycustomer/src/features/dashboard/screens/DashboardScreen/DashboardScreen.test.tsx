@@ -7,8 +7,23 @@ import { initialAddressState } from '../../../address/store/address.slice';
 import type { RootState } from '../../../../store/root.reducer';
 import { careBack, everyoneLabel } from '../../../care/utils/copy';
 import type { NearbyPharmacy } from '../../../home/types/home';
+
+jest.mock('../../../../services/notifications', () => {
+  const actual = jest.requireActual(
+    '../../../../services/notifications',
+  ) as typeof import('../../../../services/notifications');
+  return {
+    ...actual,
+    doseAlarmOpenedApp: jest.fn(() => false),
+    listenDoseAlarmTap: jest.fn(() => () => undefined),
+  };
+});
+
+import { doseAlarmOpenedApp } from '../../../../services/notifications';
 import {
   cartTitle,
+  categoryEmpty,
+  categoryHome,
   chatTitle,
   offersCheckout,
   offersEmptyTitle,
@@ -24,10 +39,9 @@ import {
   searchIdleTitle,
   seeAllPharmacies,
   sourceAction,
-  categoryEmpty,
   storeBack,
 } from '../../../home/utils/copy';
-import { accountBack, referTitle } from '../../../profile/utils/copy';
+import { accountBack, accountTitle, referTitle } from '../../../profile/utils/copy';
 import { requestsNav } from '../../../requests/utils/copy';
 import { DashboardScreen } from './DashboardScreen';
 
@@ -90,7 +104,7 @@ describe('DashboardScreen', () => {
     globalThis.fetch = original;
     fireEvent.press(view.getByLabelText('Fever & pain'));
     expect(await view.findByText(categoryEmpty)).toBeTruthy();
-    fireEvent.press(view.getByLabelText(searchBack));
+    fireEvent.press(view.getByLabelText(categoryHome));
     fireEvent.press(view.getByLabelText(searchLabel));
     expect(await view.findByLabelText(searchFieldLabel)).toHaveProp('value', '');
     expect(view.getByText(searchIdleTitle)).toBeTruthy();
@@ -106,6 +120,9 @@ describe('DashboardScreen', () => {
     expect(view.getByLabelText(`${homeTab}, tab, 1 of 4`)).toHaveProp('accessibilityState', {
       selected: true,
     });
+    fireEvent.press(await view.findByLabelText('Profile'));
+    expect(await view.findByText(accountTitle)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(accountBack));
     fireEvent.press(await view.findByLabelText('Apollo'));
     expect(await view.findByLabelText(storeBack)).toBeTruthy();
     fireEvent.press(view.getByLabelText(storeBack));
@@ -134,5 +151,20 @@ describe('DashboardScreen', () => {
     fireEvent.press(view.getByLabelText(accountBack));
     fireEvent.press(view.getByLabelText(offersCheckout));
     await waitFor(() => expect(view.getAllByText(cartTitle).length).toBeGreaterThan(0));
+  });
+
+  it('opens Dosage when a dose alarm launched the app', async () => {
+    jest.mocked(doseAlarmOpenedApp).mockReturnValue(true);
+    const view = renderWithStore(
+      <NavigationContainer>
+        <DashboardScreen />
+      </NavigationContainer>,
+      {
+        homeApi: idleHomeApi({ listNearby: jest.fn(async () => [pharmacy]) }),
+        preloadedState: atHome(),
+      },
+    );
+    expect(await view.findByText(everyoneLabel)).toBeTruthy();
+    jest.mocked(doseAlarmOpenedApp).mockReturnValue(false);
   });
 });

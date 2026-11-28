@@ -17,14 +17,14 @@ export const dueNow = 'Due now';
 export const takeDose = 'Take';
 export const dosageScreenTitle = 'Medicine dosage reminder';
 export const dosageNote =
-  'Tap the circle when you take a dose. Reminders show in the app at dose time while MedMate is open, with a phone notification too if you allow it. They can’t reach you when the app is closed. Your schedule is saved to your account, so it is on every device you sign in on.';
+  'Tap the circle when you take a dose. When notifications are allowed, your phone alerts you at each set time even if MedMate is closed. Your schedule is saved to your account, so it is on every device you sign in on.';
 export const dosageDisclaimer =
   'This schedule is a reminder you set yourself. Always follow your doctor’s or pharmacist’s instructions, and ask them before you change a dose.';
 export const weekHint = 'Tap an earlier day to see it and mark doses you took.';
 export const whatLead = 'What do you ';
 export const whatAccent = 'take?';
 export const setTheTimes =
-  'Set the times. Reminders show in the app at dose time while it is open, and we track how much is left.';
+  'Set the times. Your phone alerts you at those times when notifications are allowed, and we track how much is left.';
 export const forWhom = 'For';
 export const medicineNameLabel = 'Medicine name';
 export const foundInCatalogue = 'Found in the MedMate catalogue, so you can refill in one tap.';
@@ -42,7 +42,7 @@ export const unitsHint = 'Tablets, capsules or ml you have now';
 export const unitsPerDose = 'Units per dose';
 export const unitsPerDoseHint = 'Set by the dose you pick';
 export const remindersLabel = 'Dose reminders';
-export const remindersHint = 'In the app at dose time, while MedMate is open';
+export const remindersHint = 'Phone alert at each dose time, even when MedMate is closed';
 export const noteLabel = 'Note (optional)';
 export const addToSchedule = 'Add to schedule';
 export const saveMedicine = 'Save changes';

@@ -51,7 +51,7 @@ import { completion, devicePermissionOn } from '../../utils/profile';
 
 const permissions: { id: DevicePermission; title: string; detail: string; icon: IconName }[] = [
   { id: 'location', title: 'Location', detail: 'Finds pharmacies near you. Only while the app is open.', icon: 'pin' },
-  { id: 'notifications', title: 'Notifications', detail: 'Dose reminders and order updates while the app is open', icon: 'bell' },
+  { id: 'notifications', title: 'Notifications', detail: 'Dose reminders at the set time, even when MedMate is closed', icon: 'bell' },
   { id: 'camera', title: 'Camera', detail: 'Only when you photograph a prescription', icon: 'camera' },
 ];
 

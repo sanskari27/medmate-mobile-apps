@@ -27,15 +27,27 @@ jest.mock('expo-image-picker', () => ({
 jest.mock('expo-notifications', () => ({
   getPermissionsAsync: jest.fn(async () => ({ status: 'undetermined', canAskAgain: true })),
   requestPermissionsAsync: jest.fn(async () => ({ status: 'granted', canAskAgain: true })),
+  scheduleNotificationAsync: jest.fn(async (request: { identifier?: string }) => request.identifier ?? 'id'),
+  cancelScheduledNotificationAsync: jest.fn(async () => undefined),
+  getAllScheduledNotificationsAsync: jest.fn(async () => []),
+  setNotificationChannelAsync: jest.fn(async () => undefined),
+  setNotificationHandler: jest.fn(),
+  addNotificationResponseReceivedListener: jest.fn(() => ({ remove() {} })),
+  getLastNotificationResponse: jest.fn(() => null),
 }));
 
 const expoRuntime = globalThis as { expo?: { modules?: Record<string, object> } };
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const notificationsMock = require('expo-notifications') as object;
 expoRuntime.expo = {
   ...expoRuntime.expo,
   modules: {
     ...expoRuntime.expo?.modules,
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    ExpoNotificationPermissionsModule: require('expo-notifications') as object,
+    ExpoNotificationPermissionsModule: notificationsMock,
+    ExpoNotificationScheduler: notificationsMock,
+    ExpoNotificationChannelManager: notificationsMock,
+    ExpoNotificationsHandlerModule: notificationsMock,
+    ExpoNotificationsEmitter: notificationsMock,
   },
 };
 

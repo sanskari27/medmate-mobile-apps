@@ -12,6 +12,7 @@ import { OtpScreen } from '../../features/auth/screens/OtpScreen/OtpScreen';
 import { TermsScreen } from '../../features/auth/screens/TermsScreen/TermsScreen';
 import { challengeReset, restoreSession } from '../../features/auth/store/auth.slice';
 import { useSessionKeepAlive } from '../../features/auth/hooks/useSessionKeepAlive';
+import { useDoseReminders } from '../../features/care/hooks/useDoseReminders';
 import { useAppDispatch, useAppSelector } from '../../hooks/use-store';
 import {
   selectAddressStatus,
@@ -44,6 +45,7 @@ export type RootNavigatorProps = {
 export function RootNavigator({ holdSplash = false }: RootNavigatorProps) {
   const dispatch = useAppDispatch();
   useSessionKeepAlive();
+  useDoseReminders();
   const status = useAppSelector(selectStatus);
   const termsAccepted = useAppSelector(selectTermsAccepted);
   const addressStatus = useAppSelector(selectAddressStatus);

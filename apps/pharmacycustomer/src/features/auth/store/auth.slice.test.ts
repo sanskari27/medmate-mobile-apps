@@ -135,9 +135,11 @@ describe('auth slice', () => {
     const sessionStore = createMemorySessionStore();
     await sessionStore.write(sessionFixture());
     const authApi = idleAuthApi();
-    const store = createAppStore(testExtra(authApi, sessionStore), signedInState());
+    const extra = testExtra(authApi, sessionStore);
+    const store = createAppStore(extra, signedInState());
     await store.dispatch(signOut());
     expect(authApi.signOut).toHaveBeenCalledWith('refresh');
+    expect(extra.doseAlarms.cancelAll).toHaveBeenCalled();
     expect(store.getState().auth.status).toBe('signedOut');
     expect(store.getState().auth.termsAccepted).toBe(false);
     expect(await sessionStore.read()).toBeNull();

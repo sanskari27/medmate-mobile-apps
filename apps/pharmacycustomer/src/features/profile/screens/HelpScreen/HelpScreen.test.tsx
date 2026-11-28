@@ -15,9 +15,9 @@ describe('HelpScreen', () => {
     fireEvent.press(view.getByLabelText('How fast is delivery?'));
     expect(view.getByText(/12–30 minutes/)).toBeTruthy();
     fireEvent.press(view.getByLabelText('What are the delivery charges?'));
-    fireEvent.changeText(view.getByLabelText(helpSearch), 'doctor');
+    fireEvent.changeText(view.getByPlaceholderText(helpSearch), 'doctor');
     expect(view.getByText('How does the doctor call work?')).toBeTruthy();
-    fireEvent.changeText(view.getByLabelText(helpSearch), 'zzzz');
+    fireEvent.changeText(view.getByPlaceholderText(helpSearch), 'zzzz');
     expect(view.queryByText('How does the doctor call work?')).toBeNull();
     fireEvent.press(view.getByLabelText(privacyPolicy));
     fireEvent.press(view.getByLabelText(termsShort));

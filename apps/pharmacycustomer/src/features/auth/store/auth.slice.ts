@@ -9,6 +9,7 @@ import type { AddressApi } from '../../address/api/address.api';
 import type { CareApi } from '../../care/api/care.api';
 import type { HomeApi } from '../../home/api/home.api';
 import type { ProfileApi } from '../../profile/api/profile.api';
+import type { DoseAlarmService } from '../../../services/notifications';
 import type { AuthApi } from '../api/auth.api';
 import { pinModeMessage } from '../utils/copy';
 import type { OtpMode } from '../types/auth';
@@ -20,6 +21,7 @@ export type AppExtra = {
   careApi: CareApi;
   profileApi: ProfileApi;
   sessionStore: SessionStore;
+  doseAlarms: DoseAlarmService;
 };
 
 type Challenge = 'idle' | 'sending' | 'codeSent' | 'verifying';
@@ -133,6 +135,7 @@ export const signOut = createAsyncThunk<void, void, ThunkConfig>(
         // Drop the local session even when the server is unreachable.
       }
     }
+    await api.extra.doseAlarms.cancelAll();
     await api.extra.sessionStore.clear();
   },
 );

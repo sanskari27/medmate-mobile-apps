@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useNavigation, type NavigatorScreenParams } from '@react-navigation/native';
 import {
@@ -7,6 +8,7 @@ import {
 import { Icon } from '@medmate/base-components';
 import { semantic } from '@medmate/theme';
 
+import { useDoseAlarmNavigation } from '../../../care/hooks/useDoseAlarmNavigation';
 import { AddMedicineScreen } from '../../../care/screens/AddMedicineScreen/AddMedicineScreen';
 import { DosageScreen } from '../../../care/screens/DosageScreen/DosageScreen';
 import { FamilyMemberScreen } from '../../../care/screens/FamilyMemberScreen/FamilyMemberScreen';
@@ -147,6 +149,12 @@ function OffersRoute() {
 }
 
 function HomeTabs() {
+  const navigation = useNavigation<NativeStackNavigationProp<DashboardStackParamList>>();
+  const openDosage = useCallback(() => {
+    navigation.navigate('Dosage');
+  }, [navigation]);
+  useDoseAlarmNavigation(openDosage);
+
   return (
     <Tab.Navigator
       tabBar={HomeTabBar}

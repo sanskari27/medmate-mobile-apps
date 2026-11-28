@@ -25,6 +25,10 @@ import {
   type AppExtra,
   type AuthState,
 } from '../src/features/auth/store/auth.slice';
+import {
+  createDoseAlarmService,
+  type DoseAlarmService,
+} from '../src/services/notifications';
 import { createMemorySessionStore, type SessionStore } from '../src/services/storage/session-store';
 import type { RootState } from '../src/store/root.reducer';
 import { createAppStore, type AppStore } from '../src/store/store';
@@ -213,6 +217,18 @@ export function idleHomeApi(overrides: Partial<HomeApi> = {}): HomeApi {
   };
 }
 
+export function idleDoseAlarms(overrides: Partial<DoseAlarmService> = {}): DoseAlarmService {
+  return {
+    ...createDoseAlarmService(),
+    ensureReady: jest.fn(async () => 'unavailable' as const),
+    replace: jest.fn(async () => undefined),
+    cancelAll: jest.fn(async () => undefined),
+    openedApp: jest.fn(() => false),
+    listenTap: jest.fn(() => () => undefined),
+    ...overrides,
+  };
+}
+
 export function testExtra(
   authApi: AuthApi,
   sessionStore: SessionStore,
@@ -220,8 +236,9 @@ export function testExtra(
   homeApi: HomeApi = idleHomeApi(),
   careApi: CareApi = idleCareApi(),
   profileApi: ProfileApi = idleProfileApi(),
+  doseAlarms: DoseAlarmService = idleDoseAlarms(),
 ): AppExtra {
-  return { authApi, sessionStore, addressApi, homeApi, careApi, profileApi };
+  return { authApi, sessionStore, addressApi, homeApi, careApi, profileApi, doseAlarms };
 }
 
 export function signedOutState(phone = ''): RootState {

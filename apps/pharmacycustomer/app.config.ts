@@ -27,6 +27,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: identity.bundleId,
     versionCode: version.androidVersionCode,
+    permissions: ['android.permission.SCHEDULE_EXACT_ALARM'],
   },
   plugins: [
     'expo-font',

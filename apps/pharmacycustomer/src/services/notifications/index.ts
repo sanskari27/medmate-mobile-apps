@@ -1,2 +1,16 @@
-/** Module folder. Add the implementation beside this file. */
-export {};
+export {
+  cancelDoseAlarms,
+  createDoseAlarmService,
+  doseAlarmChannelId,
+  doseAlarmIdPrefix,
+  doseAlarmOpenedApp,
+  ensureDoseAlarmsReady,
+  isDoseAlarmId,
+  listenDoseAlarmTap,
+  replaceDoseAlarms,
+  resetDoseAlarmRuntime,
+  setDoseAlarmModuleReader,
+  type DoseAlarmReady,
+  type DoseAlarmService,
+  type PlannedDoseAlarm,
+} from './dose-alarms';

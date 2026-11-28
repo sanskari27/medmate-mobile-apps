@@ -156,6 +156,6 @@ describe('createHomeApi', () => {
       couponProblem: 'Order total is below the minimum',
     });
     expect(String(fetchImpl.mock.calls[0]?.[0])).toContain('/api/v1/customer/pharmacies/pharmacy%201/catalog?');
-    expect(fetchImpl.mock.calls[2]?.[1]).toMatchObject({ method: 'PUT' });
+    expect(fetchImpl.mock.calls[3]?.[1]).toMatchObject({ method: 'PUT' });
   });
 });
