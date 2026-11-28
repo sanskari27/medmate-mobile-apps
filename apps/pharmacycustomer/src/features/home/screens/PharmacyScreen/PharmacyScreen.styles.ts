@@ -57,7 +57,7 @@ export const pharmacyScreenStyles = StyleSheet.create({
   dashed: { borderTopWidth: hairline, borderStyle: 'dashed', borderColor: semantic.borderStrong },
   licenceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   body: { paddingHorizontal: spacing.lg, gap: spacing.md },
-  section: { gap: spacing.md },
+  section: { gap: spacing.md, marginBottom: spacing.md },
   coupons: { gap: spacing.md, paddingRight: spacing.lg },
   coupon: {
     width: couponWidth,
