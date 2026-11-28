@@ -39,7 +39,10 @@ export const productSimilarLead = 'Similar ';
 export const productSimilarAccent = 'products';
 export const productLicensed = 'From a licensed pharmacy';
 export const productNoPrescription = 'No prescription needed';
-export const productNeedsPrescription = 'Prescription needed';
+export const productNeedsPrescription = 'Rx - Prescription needed';
+export const productRxMark = 'Rx';
+export const productRxNote =
+  ' means this is a prescription-only medicine. By law the pharmacist can dispense it only against a valid prescription from a registered doctor, and checks it before your order leaves the store. Use it only as your doctor directs.';
 export const productPriceNote = 'Prices are each pharmacy’s own, at or below MRP.';
 export const productSoldNote =
   'The registered pharmacist checks every order before it leaves the store.';

@@ -1,16 +1,21 @@
-import { useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, Share, useWindowDimensions, View } from 'react-native';
+import { Button, Icon, Spinner, Text } from '@medmate/base-components';
+import { brand, gold, mint, semantic, spacing } from '@medmate/theme';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect, useState } from 'react';
+import { Image, Pressable, ScrollView, Share, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Icon, Spinner, Text } from '@medmate/base-components';
-import { brand, gold, mint, semantic, spacing } from '@medmate/theme';
 
-import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { useAppDispatch } from '../../../../hooks/use-store';
 import { loadProduct } from '../../../care/store/care.slice';
-import type { CatalogHit, ProductDetail, ProductOffer, ProductQuestion } from '../../../care/types/care';
+import type {
+  CatalogHit,
+  ProductDetail,
+  ProductOffer,
+  ProductQuestion,
+} from '../../../care/types/care';
+import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { rupeeAmount, searchAdd, searchAddLabel, searchBack } from '../../utils/copy';
 import {
   availabilityDetail,
@@ -26,10 +31,10 @@ import {
   hiddenOfferCount,
   hoursLabel,
   licenceLabel,
-  offLabel,
   offerDiscount,
   offerMarked,
   offerSelling,
+  offLabel,
   openProductLabel,
   pharmacistLabel,
   pharmacyInitials,
@@ -47,6 +52,8 @@ import {
   productNoPrescription,
   productPriceCaption,
   productPriceNote,
+  productRxMark,
+  productRxNote,
   productShare,
   productSimilarAccent,
   productSimilarLead,
@@ -107,7 +114,11 @@ export function ProductScreen() {
         {status === 'failed' ? (
           <View style={styles.copy}>
             <Text variant="body">{productFailed}</Text>
-            <Button label={productTryAgain} tone="outline" onPress={() => setAttempt((value) => value + 1)} />
+            <Button
+              label={productTryAgain}
+              tone="outline"
+              onPress={() => setAttempt((value) => value + 1)}
+            />
           </View>
         ) : (
           <Spinner label={productLoading} />
@@ -134,7 +145,11 @@ export function ProductScreen() {
         <View style={styles.hero}>
           <View style={[styles.actions, { paddingTop: insets.top }]}>
             <RoundButton label={searchBack} icon="arrow-left" onPress={() => navigation.goBack()} />
-            <RoundButton label={productShare} icon="share" onPress={() => shareProduct(detail.name)} />
+            <RoundButton
+              label={productShare}
+              icon="share"
+              onPress={() => shareProduct(detail.name)}
+            />
           </View>
           <Photos detail={detail} />
         </View>
@@ -168,8 +183,8 @@ export function ProductScreen() {
             ) : null}
           </View>
           <View style={styles.badges}>
-            <View style={[styles.badge, styles.badgeMint]}>
-              <Text variant="tag" color={brand.green700}>
+            <View style={[styles.badge, detail.rxRequired ? styles.badgeDanger : styles.badgeMint]}>
+              <Text variant="tag" color={detail.rxRequired ? semantic.textOnBrand : brand.green700}>
                 {detail.rxRequired ? productNeedsPrescription : productNoPrescription}
               </Text>
             </View>
@@ -224,6 +239,16 @@ export function ProductScreen() {
               </View>
             </View>
           ) : null}
+          {detail.rxRequired ? (
+            <View style={styles.rxNote}>
+              <Text variant="bodySmall" color={semantic.textSecondary}>
+                <Text variant="bodySmallMedium" color={semantic.danger}>
+                  {productRxMark}
+                </Text>
+                {productRxNote}
+              </Text>
+            </View>
+          ) : null}
           {best !== null ? (
             <View style={styles.card}>
               <View style={styles.heading}>
@@ -240,7 +265,11 @@ export function ProductScreen() {
                 </View>
               </View>
               {shown.map((offer) => (
-                <OfferRow key={offer.pharmacyId} offer={offer} best={offer.pharmacyId === best.pharmacyId} />
+                <OfferRow
+                  key={offer.pharmacyId}
+                  offer={offer}
+                  best={offer.pharmacyId === best.pharmacyId}
+                />
               ))}
               {hiddenOfferCount(detail.offers.length) > 0 && !expanded ? (
                 <Pressable
@@ -270,14 +299,21 @@ export function ProductScreen() {
                 onPress={() => setTab(item)}
                 style={styles.tab}
               >
-                <Text variant="captionStrong" color={tab === item ? brand.forest : semantic.textMuted}>
+                <Text
+                  variant="captionStrong"
+                  color={tab === item ? brand.forest : semantic.textMuted}
+                >
                   {productTabLabel[item]}
                 </Text>
                 <View style={[styles.indicator, tab === item ? styles.indicatorOn : null]} />
               </Pressable>
             ))}
           </View>
-          {tab === 'faqs' ? <Questions questions={detail.questions} /> : <Lines lines={tabLines(detail, tab)} />}
+          {tab === 'faqs' ? (
+            <Questions questions={detail.questions} />
+          ) : (
+            <Lines lines={tabLines(detail, tab)} />
+          )}
           {tab === 'overview' ? (
             <View style={styles.card}>
               <View style={styles.heading}>
@@ -305,7 +341,11 @@ export function ProductScreen() {
                   {productSimilarAccent}
                 </Text>
               </Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.railRow}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.railRow}
+              >
                 {detail.similar.map((hit) => (
                   <SimilarCard
                     key={hit.productId}
@@ -367,7 +407,12 @@ function RoundButton({
   onPress: () => void;
 }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.round}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={styles.round}
+    >
       <Icon name={icon} size={18} color={semantic.text} />
     </Pressable>
   );
@@ -426,7 +471,10 @@ function OfferRow({ offer, best }: { offer: ProductOffer; best: boolean }) {
         <Text variant="caption" color={semantic.textMuted}>
           {formatKm(offer.distanceKm)}
         </Text>
-        <Text variant="caption" color={offer.deliveryCharge.amount === '0.00' ? brand.green700 : semantic.textMuted}>
+        <Text
+          variant="caption"
+          color={offer.deliveryCharge.amount === '0.00' ? brand.green700 : semantic.textMuted}
+        >
           {deliveryFeeLabel(offer.deliveryCharge.amount)}
         </Text>
         {hours !== null ? (
@@ -585,7 +633,11 @@ function SimilarCard({ hit, onOpen }: { hit: CatalogHit; onOpen: () => void }) {
   const discount = discountPercent(hit);
   return (
     <View style={styles.mini}>
-      <Pressable accessibilityRole="button" accessibilityLabel={openProductLabel(hit.name)} onPress={onOpen}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={openProductLabel(hit.name)}
+        onPress={onOpen}
+      >
         <View style={styles.miniArt}>
           {hit.image !== null ? (
             <Image source={{ uri: hit.image }} style={styles.miniPhoto} resizeMode="contain" />
@@ -621,7 +673,12 @@ function SimilarCard({ hit, onOpen }: { hit: CatalogHit; onOpen: () => void }) {
           </View>
         </View>
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={searchAddLabel(hit.name)} onPress={() => undefined} style={styles.add}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={searchAddLabel(hit.name)}
+        onPress={() => undefined}
+        style={styles.add}
+      >
         <Text variant="labelMedium" color={brand.green}>
           {searchAdd}
         </Text>

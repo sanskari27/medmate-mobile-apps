@@ -17,15 +17,47 @@ const accents = [
   storeAccents.elderly,
 ] as const;
 
+export type CategoryHeaderFacts = {
+  brands: number;
+  withoutPrescription: number;
+  needsPrescription: number;
+};
+
+export function categoryHeaderFacts(hits: CatalogHit[]): CategoryHeaderFacts {
+  const brands = new Set<string>();
+  let withoutPrescription = 0;
+  let needsPrescription = 0;
+  for (const hit of hits) {
+    const marketer = hit.marketerName?.trim() ?? '';
+    if (marketer.length > 0) brands.add(marketer);
+    if (hit.rxRequired) needsPrescription += 1;
+    else withoutPrescription += 1;
+  }
+  return { brands: brands.size, withoutPrescription, needsPrescription };
+}
+
+export function categoryArt(sections: AppSection[], category: string, hits: CatalogHit[]): string | null {
+  for (const section of sections) {
+    for (const item of section.categories) {
+      if (item.category !== category) continue;
+      const image = item.images[0];
+      if (image !== undefined) return image.url;
+    }
+  }
+  for (const hit of hits) {
+    if (hit.image !== null) return hit.image;
+  }
+  return null;
+}
+
 export function storeAccent(index: number): { bg: string; ink: string } {
   const accent = accents[index % accents.length];
   return accent ?? accents[0];
 }
 
 export function headerTop(insetTop: number): number {
-  const next = insetTop - spacing.xl;
-  if (next < 0) return 0;
-  return next;
+  if (insetTop < 0) return 0;
+  return insetTop;
 }
 
 export function productCardWidth(screenWidth: number): number {

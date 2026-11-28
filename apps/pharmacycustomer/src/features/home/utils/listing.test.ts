@@ -3,6 +3,8 @@ import { storeAccents } from '@medmate/theme';
 import type { CatalogHit, CatalogPage } from '../../care/types/care';
 import type { AppSection, SectionCategory } from '../types/home';
 import {
+  categoryArt,
+  categoryHeaderFacts,
   collectCatalog,
   headerTop,
   listingOrder,
@@ -54,10 +56,10 @@ function section(
 }
 
 describe('category listing helpers', () => {
-  it('keeps the header below the status bar with less top inset', () => {
+  it('keeps the header below the status bar', () => {
+    expect(headerTop(-4)).toBe(0);
     expect(headerTop(0)).toBe(0);
-    expect(headerTop(20)).toBe(0);
-    expect(headerTop(47)).toBe(27);
+    expect(headerTop(47)).toBe(47);
   });
 
   it('sizes a three-column card from the screen width', () => {
@@ -83,6 +85,29 @@ describe('category listing helpers', () => {
       'Pain',
     );
     expect(names).toEqual(['Heart', 'Baby', 'Zinc']);
+  });
+
+  it('counts brands and prescriptions and picks the category picture', () => {
+    const pictured = hit('Belt', 30);
+    pictured.image = 'https://cdn.example/belt.jpg';
+    pictured.marketerName = ' Moov ';
+    const sameBrand = hit('Gel', 20);
+    sameBrand.marketerName = 'Moov';
+    sameBrand.rxRequired = true;
+    const blank = hit('Spray', 10);
+    blank.marketerName = ' ';
+    expect(categoryHeaderFacts([pictured, sameBrand, blank])).toEqual({
+      brands: 1,
+      withoutPrescription: 2,
+      needsPrescription: 1,
+    });
+    const bare = category('Pain', 0);
+    bare.images = [];
+    expect(categoryArt([section('care', 'Care', 0, [bare])], 'Pain', [pictured])).toBe(pictured.image);
+    expect(categoryArt([section('care', 'Care', 0, [category('Skin', 0)])], 'Pain', [blank])).toBeNull();
+    expect(categoryArt([section('care', 'Care', 0, [category('Pain', 0)])], 'Pain', [])).toBe(
+      'https://cdn.example/item.jpg',
+    );
   });
 
   it('keeps server order until a price sort is chosen', () => {

@@ -5,7 +5,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Gradient, Icon, Spinner, Text } from '@medmate/base-components';
-import { brand, mint, radii, semantic } from '@medmate/theme';
+import { brand, gold, mint, radii, semantic } from '@medmate/theme';
 
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
@@ -14,24 +14,30 @@ import type { CatalogHit } from '../../../care/types/care';
 import { selectHomeSections } from '../../../../store/selectors/home.selectors';
 import {
   categoryArrival,
+  categoryCatalogLine,
+  categoryCheckoutNote,
   categoryDisclaimer,
   categoryEmpty,
+  categoryEyebrow,
+  categoryHome,
   categoryLoading,
+  categoryPrescriptionLine,
   categoryRecommended,
   offLabel,
   otherStoresLabel,
-  productCount,
   rupeeAmount,
   searchAdd,
   searchAddLabel,
-  searchBack,
   searchFailed,
+  searchScreenTitle,
   searchSortPriceAsc,
   searchSortPriceDesc,
   tryAgain,
 } from '../../utils/copy';
 import {
   catalogPageSize,
+  categoryArt,
+  categoryHeaderFacts,
   collectCatalog,
   listingOrder,
   otherStoreNames,
@@ -62,6 +68,8 @@ export function CategoryListingScreen() {
   const stores = otherStoreNames(sections, category);
   const ordered = listingOrder(hits, sort);
   const cardWidth = productCardWidth(width);
+  const facts = categoryHeaderFacts(hits);
+  const art = categoryArt(sections, category, hits);
 
   useEffect(() => {
     setSort('recommended');
@@ -96,25 +104,57 @@ export function CategoryListingScreen() {
         radius={radii.huge}
         style={[styles.header, { paddingTop: headerTop(insets.top), backgroundColor: brand.green700 }]}
       >
-        <View style={styles.bar}>
+        <View style={styles.nav}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={searchBack}
+            accessibilityLabel={categoryHome}
             onPress={() => navigation.goBack()}
             style={styles.back}
           >
-            <Icon name="arrow-left" size={24} color={semantic.textOnBrand} />
+            <Icon name="arrow-left" size={22} color={semantic.textOnBrand} />
+            <Text variant="bodyStrong" color={semantic.textOnBrand}>
+              {categoryHome}
+            </Text>
           </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={searchScreenTitle}
+            onPress={() => navigation.navigate('Search')}
+            style={styles.search}
+          >
+            <Icon name="search" size={20} color={semantic.textOnBrand} />
+          </Pressable>
+        </View>
+        <View style={styles.hero}>
           <View style={styles.titles}>
+            <Text variant="sectionEyebrow" color={gold[300]}>
+              {categoryEyebrow}
+            </Text>
             <Text variant="categoryTitle" color={semantic.textOnBrand} numberOfLines={2}>
               {category}
             </Text>
             {status === 'ready' ? (
-              <Text variant="caption" color={mint[200]}>
-                {productCount(total)}
+              <Text variant="bodyStrong" color={semantic.textOnBrand}>
+                {categoryCatalogLine(total, facts.brands)}
               </Text>
             ) : null}
+            {status === 'ready' ? (
+              <Text variant="caption" color={mint[300]}>
+                {categoryPrescriptionLine(facts.withoutPrescription, facts.needsPrescription)}
+              </Text>
+            ) : null}
+            <View style={styles.checkout}>
+              <Icon name="zap" size={14} color={gold[300]} />
+              <Text variant="captionStrong" color={gold[200]}>
+                {categoryCheckoutNote}
+              </Text>
+            </View>
           </View>
+          {art !== null ? (
+            <View style={styles.preview}>
+              <Image accessible={false} resizeMode="contain" source={{ uri: art }} style={styles.previewPhoto} />
+            </View>
+          ) : null}
         </View>
       </Gradient>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>

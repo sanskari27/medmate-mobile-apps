@@ -22,6 +22,7 @@ import {
   productCompare,
   productNeedsPrescription,
   productNoPrescription,
+  productRxNote,
   productShare,
   productTabLabel,
   productTryAgain,
@@ -224,6 +225,7 @@ describe('ProductScreen', () => {
     expect(view.getAllByText(productBestPrice).length).toBeGreaterThan(0);
     expect(view.getAllByText(rupeeAmount(38)).length).toBeGreaterThan(0);
     expect(view.getByText(productNoPrescription)).toBeTruthy();
+    expect(view.queryByText(productRxNote, { exact: false })).toBeNull();
     expect(view.getAllByText(offLabel(14)).length).toBeGreaterThan(0);
     expect(view.getByLabelText(photoLabel('Moov', 0, 2))).toBeTruthy();
     expect(view.getByLabelText(photoLabel('Moov', 1, 2))).toBeTruthy();
@@ -270,6 +272,7 @@ describe('ProductScreen', () => {
     fireEvent.press(view.getByLabelText('open product'));
     expect(await view.findByText('Plain Soap')).toBeTruthy();
     expect(view.getByText(productNeedsPrescription)).toBeTruthy();
+    expect(view.getByText(productRxNote, { exact: false })).toBeTruthy();
     expect(view.getAllByText(rupeeAmount(44)).length).toBeGreaterThan(0);
     expect(view.queryByText(availabilityTitle(1))).toBeNull();
     expect(view.getAllByText(productEmpty).length).toBeGreaterThan(0);

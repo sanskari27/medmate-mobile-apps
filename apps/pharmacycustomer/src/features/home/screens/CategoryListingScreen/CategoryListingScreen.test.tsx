@@ -12,17 +12,21 @@ import type { AppSection } from '../../types/home';
 import { initialHomeState } from '../../store/home.slice';
 import {
   categoryArrival,
+  categoryCatalogLine,
+  categoryCheckoutNote,
   categoryDisclaimer,
   categoryEmpty,
+  categoryEyebrow,
+  categoryHome,
   categoryLoading,
+  categoryPrescriptionLine,
   categoryRecommended,
   offLabel,
   otherStoresLabel,
-  productCount,
   rupeeAmount,
   searchAddLabel,
-  searchBack,
   searchFailed,
+  searchScreenTitle,
   searchSortPriceAsc,
   searchSortPriceDesc,
   tryAgain,
@@ -50,11 +54,12 @@ function hit(name: string, extra: Partial<CatalogHit> = {}): CatalogHit {
 const belt = hit('Lumbo Belt', {
   price: 870,
   image: 'https://cdn.example/belt.jpg',
+  marketerName: 'Moov',
   pack: 'Box of 1 Belt',
   onlineMrp: '870.00',
   onlinePrice: '740.00',
 });
-const spray = hit('Volini Spray', { price: 61 });
+const spray = hit('Volini Spray', { price: 61, rxRequired: true, marketerName: 'Volini' });
 
 function section(name: string, position: number): AppSection {
   return {
@@ -87,6 +92,15 @@ function Origin() {
   );
 }
 
+function SearchStub() {
+  const navigation = useNavigation<NativeStackNavigationProp<DashboardStackParamList>>();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel="close search" onPress={() => navigation.goBack()}>
+      <Text>search open</Text>
+    </Pressable>
+  );
+}
+
 function ProductStub() {
   const navigation = useNavigation<NativeStackNavigationProp<DashboardStackParamList>>();
   return (
@@ -104,6 +118,7 @@ function renderListing(careApi: CareApi, sections: AppSection[]) {
       <Stack.Navigator>
         <Stack.Screen name="Tabs" component={Origin} />
         <Stack.Screen name="CategoryListing" component={CategoryListingScreen} />
+        <Stack.Screen name="Search" component={SearchStub} />
         <Stack.Screen name="Product" component={ProductStub} />
       </Stack.Navigator>
     </NavigationContainer>,
@@ -123,7 +138,10 @@ describe('CategoryListingScreen', () => {
     const view = renderListing(careApi, [section('Skin', 1), section('Pain', 0), section('Baby', 2)]);
     fireEvent.press(view.getByLabelText('open category'));
     expect(view.getByLabelText(categoryLoading)).toBeTruthy();
-    expect(await view.findByText(productCount(2))).toBeTruthy();
+    expect(await view.findByText(categoryCatalogLine(2, 2))).toBeTruthy();
+    expect(view.getByText(categoryPrescriptionLine(1, 1))).toBeTruthy();
+    expect(view.getByText(categoryEyebrow)).toBeTruthy();
+    expect(view.getByText(categoryCheckoutNote)).toBeTruthy();
     expect(view.getByText('Pain')).toBeTruthy();
     expect(view.getByText('Box of 1 Belt')).toBeTruthy();
     expect(view.getByText(offLabel(15))).toBeTruthy();
@@ -150,7 +168,8 @@ describe('CategoryListingScreen', () => {
     fireEvent.press(view.getByLabelText(categoryRecommended));
     expect(view.getByLabelText(categoryRecommended).props.accessibilityState).toEqual({ selected: true });
     fireEvent.press(view.getByLabelText('Skin'));
-    expect(await view.findByText(productCount(1))).toBeTruthy();
+    expect(await view.findByText(categoryCatalogLine(1, 0))).toBeTruthy();
+    expect(view.getByText(categoryPrescriptionLine(1, 0))).toBeTruthy();
     expect(view.getByText('Cream')).toBeTruthy();
     expect(view.getByText('Tube')).toBeTruthy();
     expect(view.queryByText(offLabel(15))).toBeNull();
@@ -158,7 +177,10 @@ describe('CategoryListingScreen', () => {
     expect(view.getByText('product open')).toBeTruthy();
     fireEvent.press(view.getByLabelText('close product'));
     expect(view.getByText('Cream')).toBeTruthy();
-    fireEvent.press(view.getByLabelText(searchBack));
+    fireEvent.press(view.getByLabelText(searchScreenTitle));
+    expect(view.getByText('search open')).toBeTruthy();
+    fireEvent.press(view.getByLabelText('close search'));
+    fireEvent.press(view.getByLabelText(categoryHome));
     expect(view.getByLabelText('open category')).toBeTruthy();
   });
 
@@ -177,7 +199,8 @@ describe('CategoryListingScreen', () => {
     expect(view.queryByText(otherStoresLabel)).toBeNull();
     fireEvent.press(view.getByLabelText(tryAgain));
     expect(await view.findByText(categoryEmpty)).toBeTruthy();
-    expect(view.getByText(productCount(0))).toBeTruthy();
+    expect(view.getByText(categoryCatalogLine(0, 0))).toBeTruthy();
+    expect(view.getByText(categoryPrescriptionLine(0, 0))).toBeTruthy();
     expect(view.queryByLabelText(categoryRecommended)).toBeNull();
   });
 

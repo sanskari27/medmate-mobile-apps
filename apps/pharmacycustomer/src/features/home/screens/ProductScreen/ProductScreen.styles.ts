@@ -69,6 +69,7 @@ export const productScreenStyles = StyleSheet.create({
     paddingVertical: spacing.xxs,
   },
   badgeMint: { backgroundColor: mint[100] },
+  badgeDanger: { backgroundColor: semantic.danger },
   badgeSunken: { backgroundColor: semantic.surfaceSunken, flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   badgeGold: { backgroundColor: gold[50] },
   price: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
@@ -90,6 +91,12 @@ export const productScreenStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   forestCopy: { flex: 1, gap: spacing.xxs },
+  rxNote: {
+    backgroundColor: semantic.dangerMuted,
+    borderRadius: radii.xl,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+  },
   card: {
     borderWidth: hairline,
     borderColor: mint[200],

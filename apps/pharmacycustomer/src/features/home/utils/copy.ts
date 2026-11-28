@@ -79,6 +79,9 @@ export function searchAddLabel(name: string): string {
 }
 
 export const categoryLoading = 'Loading products';
+export const categoryEyebrow = 'Category';
+export const categoryHome = 'Home';
+export const categoryCheckoutNote = 'Choose the pharmacy at checkout';
 export const categoryRecommended = 'Recommended';
 export const categoryArrival = '32–47 min';
 export const categoryEmpty = 'Nothing in this category yet';
@@ -88,6 +91,18 @@ export const otherStoresLabel = 'Other health stores';
 
 export function productCount(total: number): string {
   return total === 1 ? '1 product' : `${total} products`;
+}
+
+export function categoryCatalogLine(products: number, brands: number): string {
+  const brandCount = brands === 1 ? '1 brand' : `${brands} brands`;
+  return `${productCount(products)} · ${brandCount}`;
+}
+
+export function categoryPrescriptionLine(withoutPrescription: number, needsPrescription: number): string {
+  const open =
+    withoutPrescription === 1 ? '1 without prescription' : `${withoutPrescription} without prescription`;
+  const closed = needsPrescription === 1 ? '1 needs a prescription' : `${needsPrescription} need a prescription`;
+  return `${open} · ${closed}`;
 }
 
 export function offLabel(percent: number): string {

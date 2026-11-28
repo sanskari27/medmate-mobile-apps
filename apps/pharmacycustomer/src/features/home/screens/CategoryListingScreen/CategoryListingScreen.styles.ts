@@ -1,24 +1,50 @@
+import { brand, hairline, mint, neutral, radii, semantic, spacing, vHuge } from '@medmate/theme';
 import { StyleSheet } from 'react-native';
-import { brand, hairline, mint, neutral, radii, semantic, spacing } from '@medmate/theme';
 
 export const categoryListingStyles = StyleSheet.create({
   root: { flex: 1, backgroundColor: semantic.page },
   header: {
-    gap: spacing.sm,
+    gap: spacing.lg,
+    paddingHorizontal: spacing.lg,
     paddingBottom: spacing.xxl,
   },
-  bar: {
+  nav: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    paddingRight: spacing.lg,
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   back: {
-    width: spacing.giant,
-    height: spacing.xxxl,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    height: spacing.huge,
+  },
+  search: {
+    width: spacing.huge,
+    height: spacing.huge,
     alignItems: 'center',
     justifyContent: 'center',
+    borderRadius: radii.circle,
+    backgroundColor: brand.forest,
   },
-  titles: { flex: 1, gap: spacing.xxs, paddingRight: spacing.lg },
+  hero: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  titles: { flex: 1, gap: spacing.xs },
+  checkout: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  preview: {
+    width: spacing.giant + spacing.huge,
+    height: spacing.giant + spacing.huge,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    borderRadius: radii.xl,
+    backgroundColor: semantic.surface,
+    transform: [{ rotate: '-8deg' }],
+  },
+  previewPhoto: { width: '100%', height: '100%' },
   content: {
     gap: spacing.md,
     paddingTop: spacing.lg,
@@ -92,9 +118,11 @@ export const categoryListingStyles = StyleSheet.create({
     borderRadius: radii.sm,
   },
   status: {
-    alignItems: 'flex-start',
     gap: spacing.md,
     paddingVertical: spacing.lg,
+    height: vHuge,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   note: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   noteCopy: { flex: 1 },

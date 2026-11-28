@@ -13,6 +13,8 @@ export const spacing = {
   giant: 48,
 } as const;
 
+export const vHuge = 600;
+
 export type Spacing = typeof spacing;
 export type SpacingToken = keyof Spacing;
 
