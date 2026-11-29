@@ -35,7 +35,7 @@ const Stack = createNativeStackNavigator();
 function renderUpload(
   signedIn = true,
   initialParams?: { purpose?: 'cart' | 'request' | 'library' },
-  homeApi?: { attachPrescription: jest.Mock },
+  homeApi?: { attachPrescription?: jest.Mock },
 ) {
   return renderWithStore(
     <NavigationContainer>
@@ -144,4 +144,5 @@ describe('UploadPrescriptionScreen', () => {
     fireEvent.press(view.getByLabelText(sendPrescription));
     expect(await view.findByText('request-form')).toBeTruthy();
   });
+
 });

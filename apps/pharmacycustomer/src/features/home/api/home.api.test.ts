@@ -225,8 +225,34 @@ describe('createHomeApi', () => {
     };
     const fetchImpl = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
-      if (url.endsWith('/checkout')) {
-        return json(200, { id: 'ord-1', status: 'CONFIRMATION_PENDING', payable: '95.00' });
+      if (url.endsWith('/checkout') || url.includes('/orders/ord-1')) {
+        return json(200, {
+          id: 'ord-1',
+          status: 'CONFIRMATION_PENDING',
+          paymentMethod: 'COD',
+          deliveryType: 'STANDARD',
+          couponCode: null,
+          prescriptionUploadId: null,
+          lines: [],
+          pharmacies: [],
+          address: null,
+          deliveryInstructions: null,
+          eta: { distanceKm: null, minutesLow: null, minutesHigh: null },
+          reward: { earned: 15, walletBalance: 15 },
+          currency: 'INR',
+          merchandise: '95.00',
+          delivery: '0.00',
+          discount: '0.00',
+          taxTotal: '0.00',
+          platformFee: '0.00',
+          handlingFee: '0.00',
+          codFee: '0.00',
+          instantFee: '0.00',
+          payable: '95.00',
+          createdAt: '2026-10-30T10:42:00Z',
+          updatedAt: '2026-10-30T10:42:00Z',
+          events: [],
+        });
       }
       if (url.includes('/cart')) return json(200, detail);
       return json(200, { method: init?.method });
@@ -244,11 +270,13 @@ describe('createHomeApi', () => {
     await expect(api.applyCartCoupon('token', 'SAVE')).resolves.toMatchObject({ couponCode: null });
     await expect(api.clearCoupon('token')).resolves.toMatchObject({ couponCode: null });
     await expect(api.attachPrescription('token', 'rx-1')).resolves.toMatchObject({ prescriptionUploadId: null });
-    await expect(api.checkout('token')).resolves.toEqual({
+    await expect(api.checkout('token')).resolves.toMatchObject({
       id: 'ord-1',
       status: 'CONFIRMATION_PENDING',
       payable: '95.00',
+      reward: { earned: 15 },
     });
+    await expect(api.getOrder('token', 'ord-1')).resolves.toMatchObject({ id: 'ord-1' });
     expect(fetchImpl.mock.calls.some((call) => String(call[0]).endsWith('/checkout'))).toBe(true);
   });
 });

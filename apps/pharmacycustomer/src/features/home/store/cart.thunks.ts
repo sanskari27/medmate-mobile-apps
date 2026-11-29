@@ -3,6 +3,7 @@ import { createAsyncThunk } from '@reduxjs/toolkit';
 import { errorDetail } from '../../../services/api/problem';
 import type { AppExtra } from '../../auth/store/auth.slice';
 import type { CartDetail, DeliveryKind, PaymentType, PlacedOrder } from '../types/cart-detail';
+import type { CustomerOrder } from '../types/order-detail';
 
 type ThunkConfig = {
   state: { auth: { session: { accessToken: string } | null } };
@@ -61,6 +62,19 @@ export const placeOrder = createAsyncThunk<PlacedOrder, void, ThunkConfig>(
     if (!token) return api.rejectWithValue('Sign in is required');
     try {
       return await api.extra.homeApi.checkout(token);
+    } catch (error) {
+      return api.rejectWithValue(errorDetail(error));
+    }
+  },
+);
+
+export const loadOrder = createAsyncThunk<CustomerOrder, string, ThunkConfig>(
+  'home/loadOrder',
+  async (orderId, api) => {
+    const token = api.getState().auth.session?.accessToken;
+    if (!token) return api.rejectWithValue('Sign in is required');
+    try {
+      return await api.extra.homeApi.getOrder(token, orderId);
     } catch (error) {
       return api.rejectWithValue(errorDetail(error));
     }

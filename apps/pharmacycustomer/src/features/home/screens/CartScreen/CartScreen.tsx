@@ -195,7 +195,7 @@ export function CartScreen() {
       setNotice(failureMessage(result.payload));
       return;
     }
-    openStack('OrderDetails', { orderId: result.payload.id })(navigation);
+    openStack('OrderPlaced', { orderId: result.payload.id })(navigation);
   }
 
   const empty = cart.lines.length === 0;

@@ -312,6 +312,99 @@ export const cartPlaceBlocked = 'Finish the steps above to place your order';
 export const cartPlacing = 'Placing order';
 export const orderDetailsTitle = 'Order';
 export const orderDetailsStub = 'Order details will show here.';
+export const orderPlacedTitle = 'Order placed';
+export const orderPlacedBadge = 'ORDER PLACED';
+export const orderPlacedFailed = 'Order could not be loaded';
+export const orderPlacedRetry = 'Try again';
+export const orderPlacedTrack = 'Track order';
+export const orderPlacedTrackShort = 'Track';
+export const orderPlacedHelpCentre = 'Help centre';
+export const orderPlacedRefundPolicy = 'Refund policy';
+export const orderPlacedCancelTitle = 'Cancellation and help';
+export const orderPlacedCancelBody =
+  'You can cancel while the pharmacy is still confirming. After that, open Help if something goes wrong.';
+export const orderPlacedNotifyTitle = 'Get live order updates';
+export const orderPlacedNotifyAction = 'Turn on';
+export const orderPlacedNextLead = 'What happens';
+export const orderPlacedNextAccent = 'next';
+export const orderPlacedNextTitle = 'What happens next';
+export const orderPlacedNextRx = 'Your prescription is verified';
+export const orderPlacedNextRxBody = 'By a pharmacist check, or a registered doctor after a call';
+export const orderPlacedNextPacked = 'Packed and checked';
+export const orderPlacedNextPackedBody = 'The pharmacy packs prescription medicines once that is done';
+export const orderPlacedNextPackedBodyOtc = 'The pharmacy packs and checks your medicines';
+export const orderPlacedNextWay = 'On its way';
+export const orderPlacedNextWayBody = 'A rider brings it to your door';
+export const orderPlacedDetails = 'Order details';
+export const orderPlacedItemTotal = 'Item total';
+export const orderPlacedDelivery = 'Delivery';
+export const orderPlacedToPay = 'To pay on delivery';
+export const orderPlacedDeliverTo = 'Deliver to';
+export const orderPlacedInstructions = 'Instructions';
+export const orderPlacedSoldBy = 'Sold by';
+export const orderPlacedPayment = 'Payment';
+export const orderPlacedRewardTitle = 'You earned MedMate Money';
+export const orderPlacedRewardWallet = 'Wallet balance';
+export const orderTrackingTitle = 'Track order';
+export const orderTrackingStub = 'Live tracking will show here.';
+export function orderPlacedStatusLabel(status: string): string {
+  switch (status) {
+    case 'CONFIRMATION_PENDING':
+      return 'Placed';
+    case 'ORDER_CONFIRMED':
+      return 'Confirmed';
+    case 'RIDER_ASSIGNED':
+      return 'Assigned';
+    case 'RIDER_ON_THE_WAY':
+      return 'On the way';
+    case 'DELIVERED':
+      return 'Delivered';
+    case 'CANCELLED':
+      return 'Cancelled';
+    default:
+      return status;
+  }
+}
+export function orderPlacedPaymentLine(method: string, placedAt: string): string {
+  if (method === 'COD') {
+    return `Cash on Delivery · Pay when it arrives · Placed ${placedAt}`;
+  }
+  return `${method} · placed ${placedAt}`;
+}
+export function orderPlacedEtaBanner(low: number, high: number): string {
+  return `Arriving in ${low}–${high} min`;
+}
+export function orderPlacedEtaSub(deliveryType: string): string {
+  if (deliveryType === 'INSTANT') return 'Instant delivery';
+  if (deliveryType === 'STANDARD') return 'Standard delivery';
+  return `${deliveryType} delivery`;
+}
+export function orderPlacedItemsLine(count: number, pharmacyName: string): string {
+  const unit = count === 1 ? 'item' : 'items';
+  return `${count} ${unit} · ${pharmacyName}`;
+}
+export function orderPlacedKeepReady(amount: string): string {
+  return `Keep ${amount} ready for the rider.`;
+}
+export function orderPlacedRewardEarned(amount: number): string {
+  return `You earned ₹${amount} MedMate Money`;
+}
+export function orderPlacedWalletBalance(amount: number): string {
+  return `Wallet balance: ₹${amount}`;
+}
+export function orderPlacedQty(qty: number): string {
+  return `Qty ${qty}`;
+}
+export function orderPlacedShortId(orderId: string): string {
+  const compact = orderId.replace(/-/g, '').slice(0, 8).toUpperCase();
+  return `#${compact}`;
+}
+export function orderPlacedLicenceLine(licence: string | null, pharmacist: string | null): string {
+  const parts: string[] = [];
+  if (licence) parts.push(`Drug Licence ${licence}`);
+  if (pharmacist) parts.push(`Pharmacist ${pharmacist}`);
+  return parts.join(' · ');
+}
 export const cartStepCart = 'Cart';
 export const cartStepPharmacy = 'Pharmacy';
 export const cartStepRx = 'Rx';

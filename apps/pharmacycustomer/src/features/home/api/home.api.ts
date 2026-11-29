@@ -7,8 +7,10 @@ import {
   parseWallet,
 } from '../schemas/home.schema';
 import { parseCart } from '../schemas/cart.schema';
-import { parseCartDetail, parsePlacedOrder } from '../schemas/cart-detail.schema';
+import { parseCartDetail } from '../schemas/cart-detail.schema';
+import { parseCustomerOrder, parsePlacedOrder } from '../schemas/order-detail.schema';
 import type { CartDetail, DeliveryKind, PaymentType, PlacedOrder } from '../types/cart-detail';
+import type { CustomerOrder } from '../types/order-detail';
 import { parsePharmacyShelf, parseStoreCoupons } from '../schemas/shelf.schema';
 import type { CartSnapshot } from '../types/cart';
 import type { AppSection, HomeCoupon, NearbyPharmacy, WalletSnapshot } from '../types/home';
@@ -35,6 +37,7 @@ export type HomeApi = {
   clearCoupon: (token: string) => Promise<CartDetail>;
   attachPrescription: (token: string, prescriptionUploadId: string) => Promise<CartDetail>;
   checkout: (token: string) => Promise<PlacedOrder>;
+  getOrder: (token: string, orderId: string) => Promise<CustomerOrder>;
 };
 
 type Method = 'GET' | 'PUT' | 'POST' | 'DELETE';
@@ -114,6 +117,11 @@ export function createHomeApi(baseUrl: string, fetchImpl?: typeof fetch): HomeAp
     },
     async checkout(token) {
       return parsePlacedOrder(await send('/api/v1/customer/cart/checkout', token, 'POST', {}));
+    },
+    async getOrder(token, orderId) {
+      return parseCustomerOrder(
+        await send(`/api/v1/customer/orders/${encodeURIComponent(orderId)}`, token),
+      );
     },
   };
 }

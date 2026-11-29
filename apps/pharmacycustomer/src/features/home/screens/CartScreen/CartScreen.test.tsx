@@ -184,7 +184,7 @@ function renderCart(homeApi: Partial<HomeApi>, addressed = true) {
             </Nested.Navigator>
           )}
         </Root.Screen>
-        <Root.Screen name="OrderDetails">{() => <Stub label="order-screen" />}</Root.Screen>
+        <Root.Screen name="OrderPlaced">{() => <Stub label="order-screen" />}</Root.Screen>
         <Root.Screen name="Help">{() => <Stub label="help-screen" />}</Root.Screen>
         <Root.Screen name="Search">{() => <Stub label="search-screen" />}</Root.Screen>
         <Root.Screen name="Offers">{() => <Stub label="offers-screen" />}</Root.Screen>

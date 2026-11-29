@@ -1,0 +1,171 @@
+import { fireEvent } from '@testing-library/react-native';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { Text } from '@medmate/base-components';
+
+import { idleHomeApi, renderWithStore, signedInState } from '../../../../../test/render';
+import { accountBack } from '../../../profile/utils/copy';
+import type { CustomerOrder } from '../../types/order-detail';
+import {
+  orderPlacedBadge,
+  orderPlacedHelpCentre,
+  orderPlacedNextAccent,
+  orderPlacedNextLead,
+  orderPlacedNextPacked,
+  orderPlacedNextRx,
+  orderPlacedNextWay,
+  orderPlacedNotifyAction,
+  orderPlacedRefundPolicy,
+  orderPlacedRetry,
+  orderPlacedTrack,
+  orderTrackingStub,
+} from '../../utils/copy';
+import { OrderTrackingScreen } from '../OrderTrackingScreen';
+import { OrderPlacedScreen } from './OrderPlacedScreen';
+
+const Stack = createNativeStackNavigator();
+
+function Stub({ label }: { label: string }) {
+  return <Text>{label}</Text>;
+}
+
+const order: CustomerOrder = {
+  id: 'ord-42',
+  status: 'CONFIRMATION_PENDING',
+  paymentMethod: 'COD',
+  deliveryType: 'STANDARD',
+  couponCode: null,
+  prescriptionUploadId: null,
+  lines: [
+    {
+      pharmacyId: 'ph-1',
+      productId: 'P1',
+      name: 'Moov',
+      image: null,
+      qty: 1,
+      unitPrice: '76.00',
+      lineTotal: '76.00',
+      requiresPrescription: false,
+    },
+    {
+      pharmacyId: 'ph-1',
+      productId: 'P2',
+      name: 'Telma',
+      image: 'https://img/t.png',
+      qty: 1,
+      unitPrice: '161.00',
+      lineTotal: '161.00',
+      requiresPrescription: true,
+    },
+  ],
+  pharmacies: [
+    {
+      pharmacyId: 'ph-1',
+      name: 'HealthFirst Chemist',
+      distanceKm: 1.2,
+      drugLicenceNo: 'KA-DL-22118',
+      pharmacistName: 'Meena Rao',
+      merchandise: '237.00',
+      delivery: '0.00',
+      discount: '0.00',
+      payable: '242.00',
+    },
+  ],
+  address: {
+    label: 'home',
+    line1: 'Flat 302',
+    line2: 'Jayanagar',
+    landmark: null,
+    city: 'Bengaluru',
+    pincode: '560041',
+    receiverName: 'Priya',
+    receiverPhone: '9845012345',
+  },
+  deliveryInstructions: 'Leave at the door',
+  eta: { distanceKm: 1.2, minutesLow: 20, minutesHigh: 35 },
+  reward: { earned: 15, walletBalance: 15 },
+  currency: 'INR',
+  merchandise: '237.00',
+  delivery: '0.00',
+  discount: '0.00',
+  taxTotal: '0.00',
+  platformFee: '10.00',
+  handlingFee: '5.00',
+  codFee: '0.00',
+  instantFee: '0.00',
+  payable: '252.00',
+  createdAt: '2026-10-30T10:42:00Z',
+  updatedAt: '2026-10-30T10:42:00Z',
+  events: [{ status: 'CONFIRMATION_PENDING', occurredAt: '2026-10-30T10:42:00Z' }],
+};
+
+function renderOrder(homeApi = idleHomeApi({ getOrder: jest.fn(async () => order) })) {
+  return renderWithStore(
+    <NavigationContainer>
+      <Stack.Navigator initialRouteName="OrderPlaced">
+        <Stack.Screen name="OrderPlaced" component={OrderPlacedScreen} initialParams={{ orderId: 'ord-42' }} />
+        <Stack.Screen name="OrderTracking" component={OrderTrackingScreen} />
+        <Stack.Screen name="Help">{() => <Stub label="help-screen" />}</Stack.Screen>
+        <Stack.Screen name="Legal">{() => <Stub label="legal-screen" />}</Stack.Screen>
+        <Stack.Screen name="Privacy">{() => <Stub label="privacy-screen" />}</Stack.Screen>
+      </Stack.Navigator>
+    </NavigationContainer>,
+    { homeApi, preloadedState: signedInState() },
+  );
+}
+
+describe('OrderPlacedScreen', () => {
+  it('loads the order and opens tracking and help', async () => {
+    const view = renderOrder();
+    expect(await view.findByText(orderPlacedBadge)).toBeTruthy();
+    expect(view.getAllByText('HealthFirst Chemist').length).toBeGreaterThan(0);
+    expect(view.getByText('Telma')).toBeTruthy();
+    expect(view.getByText('You earned ₹15 MedMate Money')).toBeTruthy();
+    expect(view.getByText(new RegExp(`${orderPlacedNextLead}`))).toBeTruthy();
+    expect(view.getByText(orderPlacedNextAccent)).toBeTruthy();
+    expect(view.getByText(orderPlacedNextRx)).toBeTruthy();
+    expect(view.getByText(orderPlacedNextPacked)).toBeTruthy();
+    expect(view.getByText(orderPlacedNextWay)).toBeTruthy();
+    expect(view.queryByText(/One more step: verify your prescription/i)).toBeNull();
+    expect(view.queryByText(/Or upload a prescription instead/i)).toBeNull();
+
+    fireEvent.press(view.getByLabelText(orderPlacedTrack));
+    expect(await view.findByText(orderTrackingStub)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(accountBack));
+    expect(await view.findByText(orderPlacedBadge)).toBeTruthy();
+
+    fireEvent.press(view.getByLabelText(orderPlacedHelpCentre));
+    expect(await view.findByText('help-screen')).toBeTruthy();
+  });
+
+  it('retries after a failed load and opens refund', async () => {
+    const getOrder = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce(order);
+    const view = renderOrder(idleHomeApi({ getOrder }));
+    fireEvent.press(await view.findByLabelText(orderPlacedRetry));
+    expect(await view.findByText(orderPlacedBadge)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(orderPlacedRefundPolicy));
+    expect(await view.findByText('legal-screen')).toBeTruthy();
+  });
+
+  it('opens privacy from notifications', async () => {
+    const view = renderOrder();
+    expect(await view.findByText(orderPlacedBadge)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(orderPlacedNotifyAction));
+    expect(await view.findByText('privacy-screen')).toBeTruthy();
+  });
+
+  it('hides the prescription timeline step for OTC-only orders', async () => {
+    const otc: CustomerOrder = {
+      ...order,
+      lines: order.lines.map((line) => ({ ...line, requiresPrescription: false })),
+    };
+    const view = renderOrder(idleHomeApi({ getOrder: jest.fn(async () => otc) }));
+    expect(await view.findByText(orderPlacedBadge)).toBeTruthy();
+    expect(view.getByText(orderPlacedNextPacked)).toBeTruthy();
+    expect(view.getByText(orderPlacedNextWay)).toBeTruthy();
+    expect(view.queryByText(orderPlacedNextRx)).toBeNull();
+  });
+});

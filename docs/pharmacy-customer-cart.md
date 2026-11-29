@@ -21,7 +21,7 @@ Offers load nearby store coupons on focus into a horizontal dashed-ticket rail (
 | Payment | `PUT /api/v1/customer/cart/payment-method` `{type}` (`COD` only for now) |
 | Coupon | `PUT` / `DELETE /api/v1/customer/cart/coupon` |
 | Attach Rx | `PUT /api/v1/customer/cart/prescription` `{prescriptionUploadId}` (one upload for the whole cart) |
-| Place order | `POST /api/v1/customer/cart/checkout` → navigates to OrderDetails stub with `orderId` |
+| Place order | `POST /api/v1/customer/cart/checkout` → navigates to **OrderPlaced** with `orderId` |
 
 Prescription is cart-level, not per line. Line `requiresPrescription` only marks which medicines need Rx; the Checkout Rx section attaches one upload for the whole cart. Tapping **Add a prescription** opens a dialog: **Upload your own** (navigates to `UploadPrescription` with `purpose: 'cart'`) or **Use a verified prescription** (lists `approved` uploads, then attaches via the cart prescription endpoint). Cart purpose attaches then returns to the Cart tab. Medicine-request opens upload with `purpose: 'request'` and returns the new upload id to the request form. Library/default purpose keeps the existing PrescriptionDetail flow.
 
@@ -43,6 +43,12 @@ Prices and fees always come from the cart `totals` payload. Pharmacy suggestions
 
 Distance delivery remains ₹0 within 3 km and ₹20 beyond. CARD and UPI stay disabled (`COMING_SOON`).
 
+## Order placed
+
+After checkout, the app opens `OrderPlaced` (not `OrderDetails`). The screen loads `GET /api/v1/customer/orders/{orderId}` and shows a full-bleed success header, overlapping order summary card (order id, item count, pharmacy, thumbs, ETA), a “What happens next” card with icon steps, bill, delivery address, sold-by, MedMate Money reward, help/refund, and notifications. Prescription verification stays on the cart before checkout; this screen does not show an Rx upload CTA or doctor-call step. The timeline includes an Rx info step only when the order has prescription lines. **Track order** is a footer link that opens the `OrderTracking` stub (the ETA banner also links there).
+
+Checkout credits ₹15 MedMate Money via the wallet (`ORDER_CREDITS`) and returns `reward` on the order payload.
+
 ## Out of this pass
 
-Doctor consultation, upsell rail, and a full order-details UI are not built. OrderDetails is a stub that shows the order id.
+Doctor consultation, upsell rail, live rider tracking, and My orders list are not built. `OrderDetails` remains a stub for later account entry.

@@ -8,11 +8,11 @@ import type {
   CartTotals,
   DeliveryOption,
   PaymentOption,
-  PlacedOrder,
 } from '../types/cart-detail';
 
+export { parsePlacedOrder } from './order-detail.schema';
+
 const rejected = 'Cart could not be read';
-const orderRejected = 'Order could not be read';
 
 function fail(message: string = rejected): never {
   throw new Error(message);
@@ -159,11 +159,3 @@ export function parseCartDetail(payload: unknown): CartDetail {
   };
 }
 
-export function parsePlacedOrder(payload: unknown): PlacedOrder {
-  if (!isRecord(payload)) return fail(orderRejected);
-  try {
-    return { id: text(payload.id), status: text(payload.status), payable: text(payload.payable) };
-  } catch {
-    return fail(orderRejected);
-  }
-}

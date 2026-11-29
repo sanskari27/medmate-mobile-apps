@@ -1,0 +1,98 @@
+import { parseCustomerOrder, parsePlacedOrder } from './order-detail.schema';
+
+const orderBody = {
+  id: 'ord-1',
+  status: 'CONFIRMATION_PENDING',
+  paymentMethod: 'COD',
+  deliveryType: 'STANDARD',
+  couponCode: null,
+  prescriptionUploadId: 'rx-1',
+  lines: [
+    {
+      pharmacyId: 'ph-1',
+      productId: 'P1',
+      name: 'Crocin',
+      image: 'https://img/p1.png',
+      qty: 1,
+      unitPrice: '90.00',
+      lineTotal: '90.00',
+      requiresPrescription: true,
+    },
+  ],
+  pharmacies: [
+    {
+      pharmacyId: 'ph-1',
+      name: 'HealthFirst',
+      distanceKm: 1.2,
+      drugLicenceNo: 'DL-1',
+      pharmacistName: 'Meena',
+      merchandise: '90.00',
+      delivery: '0.00',
+      discount: '0.00',
+      payable: '95.00',
+    },
+  ],
+  address: {
+    label: 'home',
+    line1: 'Flat 302',
+    line2: 'Jayanagar',
+    landmark: null,
+    city: 'Bengaluru',
+    pincode: '560041',
+    receiverName: 'Priya',
+    receiverPhone: '9845012345',
+  },
+  deliveryInstructions: 'Leave with security',
+  eta: { distanceKm: 1.2, minutesLow: 20, minutesHigh: 35 },
+  reward: { earned: 15, walletBalance: 15 },
+  currency: 'INR',
+  merchandise: '90.00',
+  delivery: '0.00',
+  discount: '0.00',
+  taxTotal: '0.00',
+  platformFee: '0.00',
+  handlingFee: '5.00',
+  codFee: '0.00',
+  instantFee: '0.00',
+  payable: '95.00',
+  createdAt: '2026-10-30T10:42:00Z',
+  updatedAt: '2026-10-30T10:42:00Z',
+  events: [{ status: 'CONFIRMATION_PENDING', occurredAt: '2026-10-30T10:42:00Z' }],
+};
+
+describe('parseCustomerOrder', () => {
+  it('reads a full order payload', () => {
+    expect(parseCustomerOrder(orderBody)).toMatchObject({
+      id: 'ord-1',
+      payable: '95.00',
+      eta: { minutesLow: 20, minutesHigh: 35 },
+      reward: { earned: 15 },
+      address: { line1: 'Flat 302' },
+      lines: [{ productId: 'P1', image: 'https://img/p1.png' }],
+    });
+    expect(parsePlacedOrder(orderBody).id).toBe('ord-1');
+  });
+
+  it('allows null address and empty eta/reward', () => {
+    expect(
+      parseCustomerOrder({
+        ...orderBody,
+        address: null,
+        deliveryInstructions: null,
+        eta: null,
+        reward: null,
+        pharmacies: [{ ...orderBody.pharmacies[0], name: null, distanceKm: null }],
+      }),
+    ).toMatchObject({
+      address: null,
+      eta: { distanceKm: null, minutesLow: null, minutesHigh: null },
+      reward: { earned: 0, walletBalance: 0 },
+    });
+  });
+
+  it('rejects a body the order cannot read', () => {
+    expect(() => parseCustomerOrder({})).toThrow('Order could not be read');
+    expect(() => parseCustomerOrder(null)).toThrow('Order could not be read');
+    expect(() => parseCustomerOrder({ id: 1 })).toThrow('Order could not be read');
+  });
+});

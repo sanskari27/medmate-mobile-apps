@@ -1,5 +1,5 @@
 import { emptyCartDetail } from '../utils/cart-detail';
-import { parseCartDetail, parsePlacedOrder } from './cart-detail.schema';
+import { parseCartDetail } from './cart-detail.schema';
 
 const cartBody = {
   lines: [
@@ -164,19 +164,5 @@ describe('parseCartDetail', () => {
   it('keeps emptyCartDetail shape stable', () => {
     expect(emptyCartDetail.lines).toEqual([]);
     expect(emptyCartDetail.totals.payable).toBe('0.00');
-  });
-});
-
-describe('parsePlacedOrder', () => {
-  it('reads a checkout response', () => {
-    expect(
-      parsePlacedOrder({ id: 'ord-1', status: 'CONFIRMATION_PENDING', payable: '175.00' }),
-    ).toEqual({ id: 'ord-1', status: 'CONFIRMATION_PENDING', payable: '175.00' });
-  });
-
-  it('rejects a body the order cannot read', () => {
-    expect(() => parsePlacedOrder({})).toThrow('Order could not be read');
-    expect(() => parsePlacedOrder(null)).toThrow('Order could not be read');
-    expect(() => parsePlacedOrder({ id: 1, status: 'x', payable: '1' })).toThrow('Order could not be read');
   });
 });

@@ -1,0 +1,426 @@
+import { Button, Gradient, Icon, Text } from '@medmate/base-components';
+import { brand, gold, semantic } from '@medmate/theme';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { StatusBar } from 'expo-status-bar';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Image, Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useAppDispatch } from '../../../../hooks/use-store';
+import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
+import { loadOrder } from '../../store/cart.thunks';
+import type { CustomerOrder } from '../../types/order-detail';
+import { money } from '../../utils/cart-detail';
+import {
+  cartHandlingLabel,
+  cartPlatformLabel,
+  orderPlacedBadge,
+  orderPlacedCancelBody,
+  orderPlacedCancelTitle,
+  orderPlacedDeliverTo,
+  orderPlacedDelivery,
+  orderPlacedDetails,
+  orderPlacedFailed,
+  orderPlacedHelpCentre,
+  orderPlacedInstructions,
+  orderPlacedItemTotal,
+  orderPlacedItemsLine,
+  orderPlacedKeepReady,
+  orderPlacedLicenceLine,
+  orderPlacedNextAccent,
+  orderPlacedNextLead,
+  orderPlacedNotifyAction,
+  orderPlacedNotifyTitle,
+  orderPlacedPayment,
+  orderPlacedPaymentLine,
+  orderPlacedQty,
+  orderPlacedRefundPolicy,
+  orderPlacedRetry,
+  orderPlacedRewardEarned,
+  orderPlacedShortId,
+  orderPlacedSoldBy,
+  orderPlacedTitle,
+  orderPlacedToPay,
+  orderPlacedTrack,
+  orderPlacedTrackShort,
+  orderPlacedWalletBalance,
+} from '../../utils/copy';
+import { headerTop } from '../../utils/listing';
+import {
+  deliveryFeeLabel,
+  etaLabel,
+  etaSubtitle,
+  formatOrderAddress,
+  formatPlacedAt,
+  paymentMethodLabel,
+  pharmacyInitials,
+  primaryPharmacy,
+  statusBadge,
+  timelineSteps,
+} from '../../utils/order-placed';
+import { orderPlacedStyles as styles } from './OrderPlacedScreen.styles';
+
+type Navigation = NativeStackNavigationProp<DashboardStackParamList>;
+type ScreenRoute = RouteProp<DashboardStackParamList, 'OrderPlaced'>;
+
+export function OrderPlacedScreen() {
+  const navigation = useNavigation<Navigation>();
+  const route = useRoute<ScreenRoute>();
+  const insets = useSafeAreaInsets();
+  const dispatch = useAppDispatch();
+  const [order, setOrder] = useState<CustomerOrder | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    const result = await dispatch(loadOrder(route.params.orderId));
+    if (loadOrder.fulfilled.match(result)) {
+      setOrder(result.payload);
+    } else {
+      setError(result.payload ?? orderPlacedFailed);
+      setOrder(null);
+    }
+    setLoading(false);
+  }, [dispatch, route.params.orderId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (loading && order === null) {
+    return (
+      <View style={[styles.root, styles.center]}>
+        <ActivityIndicator color={brand.green} />
+      </View>
+    );
+  }
+
+  if (order === null) {
+    return (
+      <View style={[styles.root, styles.center]}>
+        <Text variant="body">{error ?? orderPlacedFailed}</Text>
+        <Button label={orderPlacedRetry} onPress={() => void load()} />
+      </View>
+    );
+  }
+
+  const pharmacy = primaryPharmacy(order);
+  const pharmacyName = pharmacy?.name ?? 'Pharmacy';
+  const arrival = etaLabel(order);
+  const arrivalSub = etaSubtitle(order);
+  const steps = timelineSteps(order);
+  const payable = money(order.payable);
+  const placedAt = formatPlacedAt(order.createdAt);
+  const itemCount = order.lines.reduce((sum, line) => sum + line.qty, 0);
+
+  return (
+    <View style={styles.root}>
+      <StatusBar style="light" backgroundColor={brand.forest} />
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 88 }]}
+        showsVerticalScrollIndicator={false}
+      >
+        <Gradient
+          token="brand"
+          style={[
+            styles.header,
+            { paddingTop: headerTop(insets.top) + 12, backgroundColor: brand.green700 },
+          ]}
+        >
+          <View style={styles.check} accessibilityLabel={orderPlacedTitle}>
+            <Icon name="check" size={28} color={brand.forest} />
+          </View>
+          <Text variant="footnoteEmphasized" color={gold[300]}>
+            {orderPlacedBadge}
+          </Text>
+          <Text variant="title1" color={semantic.textOnBrand} style={styles.amount}>
+            {payable}
+          </Text>
+          <Text variant="footnote" color={semantic.textOnBrand} style={styles.paymentLine}>
+            {orderPlacedPaymentLine(order.paymentMethod, placedAt)}
+          </Text>
+        </Gradient>
+
+        <View style={styles.body}>
+          <View style={styles.card}>
+            <View style={styles.between}>
+              <View style={[styles.row, styles.grow]}>
+                <View style={styles.avatar}>
+                  <Text variant="headline" color={semantic.textOnBrand}>
+                    {pharmacyInitials(pharmacy?.name ?? null)}
+                  </Text>
+                </View>
+                <View style={styles.grow}>
+                  <View style={styles.orderIdRow}>
+                    <Text variant="headline">{`Order ${orderPlacedShortId(order.id)}`}</Text>
+                    <Icon name="rx-doc" size={14} color={semantic.textMuted} />
+                  </View>
+                  <Text variant="footnote" color={semantic.textMuted}>
+                    {orderPlacedItemsLine(itemCount, pharmacyName)}
+                  </Text>
+                </View>
+              </View>
+              <View style={styles.badge}>
+                <Text variant="caption1" color={brand.green}>
+                  {statusBadge(order)}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.thumbs}>
+              {order.lines.slice(0, 4).map((line) => (
+                <View key={line.productId} style={styles.thumb}>
+                  {line.image ? (
+                    <Image source={{ uri: line.image }} style={styles.thumbImage} />
+                  ) : (
+                    <Icon name="pill" size={18} color={brand.green} />
+                  )}
+                </View>
+              ))}
+            </View>
+
+            {arrival ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${orderPlacedTrack} banner`}
+                onPress={() => navigation.navigate('OrderTracking', { orderId: order.id })}
+                style={styles.eta}
+              >
+                <View style={styles.etaCopy}>
+                  <Text variant="footnoteEmphasized" color={semantic.textOnBrand}>
+                    {arrival}
+                  </Text>
+                  <Text variant="caption1" color={gold[300]}>
+                    {arrivalSub}
+                  </Text>
+                </View>
+                <Text variant="footnoteEmphasized" color={gold.ink}>
+                  {orderPlacedTrackShort} ›
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+
+          <View style={styles.card}>
+            <Text variant="title3">
+              {orderPlacedNextLead}{' '}
+              <Text variant="title3" color={brand.green}>
+                {orderPlacedNextAccent}
+              </Text>
+            </Text>
+            <View style={styles.timeline}>
+              {steps.map((step) => (
+                <View key={step.key} style={styles.step}>
+                  <View
+                    style={[
+                      styles.stepIcon,
+                      step.done ? styles.stepIconDone : step.active ? styles.stepIconActive : null,
+                    ]}
+                  >
+                    <Icon
+                      name={step.done ? 'check' : step.icon}
+                      size={18}
+                      color={step.done ? semantic.textOnBrand : brand.forest}
+                    />
+                  </View>
+                  <View style={styles.stepCopy}>
+                    <Text
+                      variant={step.active || step.done ? 'footnoteEmphasized' : 'footnote'}
+                      color={step.active || step.done ? semantic.text : semantic.textMuted}
+                    >
+                      {step.title}
+                    </Text>
+                    <Text variant="caption1" color={semantic.textMuted}>
+                      {step.body}
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          </View>
+
+          <View style={styles.card}>
+            <Text variant="title3">{orderPlacedDetails}</Text>
+            {order.lines.map((line) => (
+              <View key={line.productId} style={styles.line}>
+                <View style={styles.thumb}>
+                  {line.image ? (
+                    <Image source={{ uri: line.image }} style={styles.thumbImage} />
+                  ) : (
+                    <Icon name="pill" size={18} color={brand.green} />
+                  )}
+                </View>
+                <View style={styles.lineBody}>
+                  <View style={styles.row}>
+                    <Text variant="bodySmallMedium" style={{ flex: 1 }}>
+                      {line.name}
+                    </Text>
+                    {line.requiresPrescription ? (
+                      <View style={styles.rxMark}>
+                        <Text variant="bodySmall" color={semantic.danger}>
+                          Rx
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  <Text variant="footnote" color={semantic.textMuted}>
+                    {orderPlacedQty(line.qty)}
+                  </Text>
+                </View>
+                <Text variant="bodySmallMedium">{money(line.lineTotal)}</Text>
+              </View>
+            ))}
+
+            <View style={styles.billRow}>
+              <Text variant="footnote" color={semantic.textMuted}>
+                {orderPlacedItemTotal}
+              </Text>
+              <Text variant="footnote">{money(order.merchandise)}</Text>
+            </View>
+            <View style={styles.billRow}>
+              <Text variant="footnote" color={semantic.textMuted}>
+                {orderPlacedDelivery}
+              </Text>
+              <Text variant="footnote">{deliveryFeeLabel(order)}</Text>
+            </View>
+            {Number(order.handlingFee) > 0 ? (
+              <View style={styles.billRow}>
+                <Text variant="footnote" color={semantic.textMuted}>
+                  {cartHandlingLabel}
+                </Text>
+                <Text variant="footnote">{money(order.handlingFee)}</Text>
+              </View>
+            ) : null}
+            {Number(order.platformFee) > 0 ? (
+              <View style={styles.billRow}>
+                <Text variant="footnote" color={semantic.textMuted}>
+                  {cartPlatformLabel}
+                </Text>
+                <Text variant="footnote">{money(order.platformFee)}</Text>
+              </View>
+            ) : null}
+            <View style={[styles.between, { alignItems: 'center' }]}>
+              <Text variant="headline">{orderPlacedToPay}</Text>
+              <Text variant="headline">{payable}</Text>
+            </View>
+            {order.paymentMethod === 'COD' ? (
+              <View style={styles.keepReady}>
+                <Text variant="footnote">{orderPlacedKeepReady(payable)}</Text>
+              </View>
+            ) : null}
+
+            {order.address ? (
+              <View style={styles.metaBlock}>
+                <Text variant="caption1" color={semantic.textMuted}>
+                  {orderPlacedDeliverTo}
+                </Text>
+                <Text variant="footnote">{formatOrderAddress(order.address)}</Text>
+              </View>
+            ) : null}
+            {order.deliveryInstructions ? (
+              <View style={styles.metaBlock}>
+                <Text variant="caption1" color={semantic.textMuted}>
+                  {orderPlacedInstructions}
+                </Text>
+                <Text variant="footnote">{order.deliveryInstructions}</Text>
+              </View>
+            ) : null}
+            <View style={styles.metaBlock}>
+              <Text variant="caption1" color={semantic.textMuted}>
+                {orderPlacedSoldBy}
+              </Text>
+              <Text variant="footnote">{pharmacyName}</Text>
+              {pharmacy && (pharmacy.drugLicenceNo || pharmacy.pharmacistName) ? (
+                <Text variant="caption1" color={semantic.textMuted}>
+                  {orderPlacedLicenceLine(pharmacy.drugLicenceNo, pharmacy.pharmacistName)}
+                </Text>
+              ) : null}
+            </View>
+            <View style={styles.metaBlock}>
+              <Text variant="caption1" color={semantic.textMuted}>
+                {orderPlacedPayment}
+              </Text>
+              <Text variant="footnote">{paymentMethodLabel(order.paymentMethod)}</Text>
+            </View>
+          </View>
+
+          {order.reward.earned > 0 ? (
+            <View style={styles.reward}>
+              <View style={styles.row}>
+                <Icon name="gift" size={20} color={brand.forest} />
+                <Text variant="headline">{orderPlacedRewardEarned(order.reward.earned)}</Text>
+              </View>
+              <Text variant="footnote" color={semantic.textSecondary}>
+                {orderPlacedWalletBalance(order.reward.walletBalance)}
+              </Text>
+            </View>
+          ) : null}
+
+          <View style={styles.card}>
+            <Text variant="title3">{orderPlacedCancelTitle}</Text>
+            <Text variant="footnote" color={semantic.textSecondary}>
+              {orderPlacedCancelBody}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={orderPlacedHelpCentre}
+              onPress={() => navigation.navigate('Help')}
+              style={styles.outlineBtn}
+            >
+              <Text variant="footnoteEmphasized">{orderPlacedHelpCentre}</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={orderPlacedRefundPolicy}
+              onPress={() => navigation.navigate('Legal', { document: 'payments' })}
+            >
+              <Text
+                variant="footnoteEmphasized"
+                color={brand.green}
+                style={{ textAlign: 'center' }}
+              >
+                {orderPlacedRefundPolicy}
+              </Text>
+            </Pressable>
+          </View>
+
+          <View style={styles.notify}>
+            <View style={[styles.row, { flex: 1 }]}>
+              <Icon name="bell" size={18} color={brand.green} />
+              <Text variant="footnote" style={{ flex: 1 }}>
+                {orderPlacedNotifyTitle}
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={orderPlacedNotifyAction}
+              onPress={() => navigation.navigate('Privacy')}
+            >
+              <Text variant="footnoteEmphasized" color={brand.green}>
+                {orderPlacedNotifyAction}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      </ScrollView>
+
+      <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={orderPlacedTrack}
+          onPress={() => navigation.navigate('OrderTracking', { orderId: order.id })}
+          style={styles.trackLink}
+        >
+          <Text variant="linkLabel" color={brand.green}>
+            {orderPlacedTrack}
+          </Text>
+        </Pressable>
+      </View>
+      <View pointerEvents="none" style={[styles.statusFill, { height: insets.top }]} />
+    </View>
+  );
+}

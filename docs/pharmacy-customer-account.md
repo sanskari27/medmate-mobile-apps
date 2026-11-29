@@ -10,7 +10,7 @@ Privacy reads `GET /api/v1/customer/privacy` and saves with `PUT /api/v1/custome
 
 ## Orders, still to add
 
-Checkout places an order through `POST /api/v1/customer/cart/checkout` and opens a stub OrderDetails screen with the new id. My orders on Account still shows the static line “1 order · 1 in progress” and does not list server orders yet. When the list exists, add these from the account design as well:
+Checkout places an order through `POST /api/v1/customer/cart/checkout` and opens the OrderPlaced screen (see [pharmacy-customer-cart.md](pharmacy-customer-cart.md)). My orders on Account still shows the static line “1 order · 1 in progress” and does not list server orders yet. When the list exists, add these from the account design as well:
 
 - The stats strip under the name: order count, delivered count, and prescription count.
 - The live-order card, including the sample “Order waiting for a prescription”, reference, and Track.

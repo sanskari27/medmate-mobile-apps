@@ -1,0 +1,80 @@
+export type OrderLine = {
+  pharmacyId: string;
+  productId: string;
+  name: string;
+  image: string | null;
+  qty: number;
+  unitPrice: string;
+  lineTotal: string;
+  requiresPrescription: boolean;
+};
+
+export type OrderPharmacy = {
+  pharmacyId: string;
+  name: string | null;
+  distanceKm: number | null;
+  drugLicenceNo: string | null;
+  pharmacistName: string | null;
+  merchandise: string;
+  delivery: string;
+  discount: string;
+  payable: string;
+};
+
+export type OrderEvent = {
+  status: string;
+  occurredAt: string;
+};
+
+export type OrderAddress = {
+  label: string;
+  line1: string;
+  line2: string;
+  landmark: string | null;
+  city: string;
+  pincode: string;
+  receiverName: string;
+  receiverPhone: string;
+};
+
+export type OrderEta = {
+  distanceKm: number | null;
+  minutesLow: number | null;
+  minutesHigh: number | null;
+};
+
+export type OrderReward = {
+  earned: number;
+  walletBalance: number;
+};
+
+export type CustomerOrder = {
+  id: string;
+  status: string;
+  paymentMethod: string;
+  deliveryType: string;
+  couponCode: string | null;
+  prescriptionUploadId: string | null;
+  lines: OrderLine[];
+  pharmacies: OrderPharmacy[];
+  address: OrderAddress | null;
+  deliveryInstructions: string | null;
+  eta: OrderEta;
+  reward: OrderReward;
+  currency: string;
+  merchandise: string;
+  delivery: string;
+  discount: string;
+  taxTotal: string;
+  platformFee: string;
+  handlingFee: string;
+  codFee: string;
+  instantFee: string;
+  payable: string;
+  createdAt: string;
+  updatedAt: string;
+  events: OrderEvent[];
+};
+
+/** @deprecated Use CustomerOrder — kept as an alias for checkout thunk typing. */
+export type PlacedOrder = CustomerOrder;

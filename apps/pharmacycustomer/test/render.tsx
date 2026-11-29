@@ -223,7 +223,10 @@ export function idleHomeApi(overrides: Partial<HomeApi> = {}): HomeApi {
     applyCartCoupon: jest.fn(async () => emptyCartDetail),
     clearCoupon: jest.fn(async () => emptyCartDetail),
     attachPrescription: jest.fn(async () => emptyCartDetail),
-    checkout: jest.fn(async () => ({ id: 'order-1', status: 'CONFIRMATION_PENDING', payable: '0.00' })),
+    checkout: jest.fn(async () => ({ id: 'order-1', status: 'CONFIRMATION_PENDING', payable: '0.00' }) as never),
+    getOrder: jest.fn(async () => {
+      throw new Error('Order was not found');
+    }),
     ...overrides,
   };
 }

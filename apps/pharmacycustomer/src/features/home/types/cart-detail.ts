@@ -80,8 +80,4 @@ export type CartDetail = {
   prescriptionUploadId: string | null;
 };
 
-export type PlacedOrder = {
-  id: string;
-  status: string;
-  payable: string;
-};
+export type { CustomerOrder as PlacedOrder } from './order-detail';
