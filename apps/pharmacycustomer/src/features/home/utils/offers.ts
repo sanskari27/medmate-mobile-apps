@@ -1,7 +1,6 @@
 import type { NearbyPharmacy } from '../types/home';
 import type { StoreCoupon } from '../types/shelf';
-import { offersFailed, offersFlatNeed, offersPercentNeed } from './copy';
-import { rupeeAmount } from './copy';
+import { offersFailed, offersFlatNeed, offersOff, offersPercentNeed, rupeeAmount } from './copy';
 import { moneyAmount } from './search';
 
 export type OfferRead = (pharmacyId: string) => Promise<StoreCoupon[]>;
@@ -44,6 +43,10 @@ export function couponFigure(coupon: StoreCoupon): string {
   const amount = shownAmount(coupon.discountValue);
   if (coupon.discountType === 'pct') return `${plainAmount(amount)}%`;
   return rupeeAmount(amount);
+}
+
+export function couponOffLabel(coupon: StoreCoupon): string {
+  return `${couponFigure(coupon)} ${offersOff}`;
 }
 
 export function couponRequirement(coupon: StoreCoupon): string {

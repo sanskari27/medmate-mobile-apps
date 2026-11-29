@@ -117,6 +117,13 @@ export const profileLabel = 'Profile';
 export const profileMark = 'P';
 export const walletLabel = 'Wallet';
 export const offersTitle = 'Offers and coupons';
+export const offersRailLead = 'Offers';
+export const offersRailAccent = '& coupons';
+export const offersRailTitle = `${offersRailLead} ${offersRailAccent}`;
+export const seeAllOffers = 'See all';
+export const offersRailEmpty = 'No coupons nearby';
+export const offersRailNote =
+  'One coupon per order. Prescription medicines are never discounted.';
 export const offersSaveTitle = 'Save on health products';
 export const offersNeedAddress = 'Choose a delivery address to see coupons nearby';
 export const offersNoneLead = 'No coupons at pharmacies near you';

@@ -75,10 +75,19 @@ function readyAddress() {
 describe('home slice', () => {
   it('loads sections and pharmacies for the selected address', async () => {
     const listCoupons = jest.fn(async () => [coupon]);
+    const storeCoupon = {
+      id: 'store-1',
+      code: 'MEDMATE25',
+      title: '25% off health products',
+      discountType: 'pct' as const,
+      discountValue: '25.00',
+    };
+    const storeCoupons = jest.fn(async () => [storeCoupon]);
     const homeApi = idleHomeApi({
       listSections: jest.fn(async () => [section]),
       listNearby: jest.fn(async () => [pharmacy]),
       listCoupons,
+      storeCoupons,
     });
     const store = createAppStore(
       testExtra(idleAuthApi(), createMemorySessionStore(), undefined, homeApi),
@@ -89,18 +98,22 @@ describe('home slice', () => {
     expect(homeApi.listSections).toHaveBeenCalledWith('access');
     expect(homeApi.listNearby).toHaveBeenCalledWith('access', 12.9716, 77.5946);
     expect(listCoupons).toHaveBeenCalledWith('access');
+    expect(storeCoupons).toHaveBeenCalledWith('access', pharmacy.pharmacyId);
     expect(store.getState().home).toEqual({
       status: 'ready',
       sections: [section],
       pharmacies: [pharmacy],
       coupons: [coupon],
+      storeCoupons: [storeCoupon],
       balance: null,
       error: null,
     });
     listCoupons.mockRejectedValueOnce(new Error('forbidden'));
+    storeCoupons.mockRejectedValueOnce(new Error('forbidden'));
     await store.dispatch(loadHome());
     expect(store.getState().home.status).toBe('ready');
     expect(store.getState().home.coupons).toEqual([]);
+    expect(store.getState().home.storeCoupons).toEqual([]);
 
     await store.dispatch(verifyOtp('123456'));
     expect(store.getState().home).toEqual(initialHomeState);

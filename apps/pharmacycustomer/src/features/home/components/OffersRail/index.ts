@@ -1,0 +1,1 @@
+export { OffersRail } from './OffersRail';

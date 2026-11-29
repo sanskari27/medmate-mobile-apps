@@ -1,10 +1,10 @@
-import { fireEvent, waitFor } from '@testing-library/react-native';
 import { NavigationContainer } from '@react-navigation/native';
+import { fireEvent, waitFor } from '@testing-library/react-native';
 
 import { addressFixture } from '../../../../../test/address-fixture';
 import { idleHomeApi, renderWithStore, signedInState } from '../../../../../test/render';
-import { initialAddressState } from '../../../address/store/address.slice';
 import type { RootState } from '../../../../store/root.reducer';
+import { initialAddressState } from '../../../address/store/address.slice';
 import { careBack, everyoneLabel } from '../../../care/utils/copy';
 import type { NearbyPharmacy } from '../../../home/types/home';
 
@@ -25,21 +25,21 @@ import {
   categoryEmpty,
   categoryHome,
   chatTitle,
+  dosageTitle,
+  homeTab,
   offersCheckout,
   offersEmptyTitle,
   offersRefer,
   offersSaveTitle,
-  walletAction,
-  dosageTitle,
-  homeTab,
   pharmacySearchLabel,
   searchBack,
   searchFieldLabel,
-  searchLabel,
   searchIdleTitle,
+  searchLabel,
   seeAllPharmacies,
   sourceAction,
   storeBack,
+  walletAction,
 } from '../../../home/utils/copy';
 import { accountBack, accountTitle, referTitle } from '../../../profile/utils/copy';
 import { requestsNav } from '../../../requests/utils/copy';

@@ -15,11 +15,13 @@ import {
   selectHomePharmacies,
   selectHomeSections,
   selectHomeStatus,
+  selectHomeStoreCoupons,
 } from '../../../../store/selectors/home.selectors';
 import type { Session } from '../../../../types/session';
 import { CategoryGrid } from '../../components/CategoryGrid/CategoryGrid';
 import { HomeHero } from '../../components/HomeHero/HomeHero';
 import { HomeTopBar } from '../../components/HomeTopBar/HomeTopBar';
+import { OffersRail } from '../../components/OffersRail/OffersRail';
 import { PharmacyRail } from '../../components/PharmacyRail/PharmacyRail';
 import type { HomeStatus } from '../../store/home.slice';
 import { loadHome, loadWallet } from '../../store/home.slice';
@@ -134,6 +136,7 @@ export function HomeScreen({
   const sections = useAppSelector(selectHomeSections);
   const pharmacies = useAppSelector(selectHomePharmacies);
   const coupons = useAppSelector(selectHomeCoupons);
+  const storeCoupons = useAppSelector(selectHomeStoreCoupons);
   const balance = useAppSelector(selectHomeBalance);
   const error = useAppSelector(selectHomeError);
   const phase = homeBody(selected !== null, status);
@@ -192,6 +195,7 @@ export function HomeScreen({
           {phase === 'ready' ? (
             <View>
               <CategoryGrid sections={sections} onCategoryPress={onCategory} />
+              <OffersRail coupons={storeCoupons} onSeeAll={onOffers} />
               <PharmacyRail pharmacies={pharmacies} onSeeAll={onSeeAll} onOpen={onPharmacy} />
             </View>
           ) : null}

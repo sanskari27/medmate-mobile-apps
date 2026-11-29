@@ -16,6 +16,10 @@ export function selectHomeCoupons(state: RootState) {
   return state.home.coupons;
 }
 
+export function selectHomeStoreCoupons(state: RootState) {
+  return state.home.storeCoupons;
+}
+
 export function selectHomeBalance(state: RootState) {
   return state.home.balance;
 }

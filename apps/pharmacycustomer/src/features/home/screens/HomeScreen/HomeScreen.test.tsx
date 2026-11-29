@@ -13,10 +13,13 @@ import {
   deliveryWindow,
   homeFailed,
   homeLoading,
+  offersRailEmpty,
+  offersRailTitle,
   pharmaciesAccent,
   pharmaciesEmpty,
   pharmaciesTitle,
   profileLabel,
+  seeAllOffers,
   seeAllPharmacies,
   placeSummary,
   profileMark,
@@ -27,6 +30,7 @@ import {
   sourceTitle,
   tryAgain,
 } from '../../utils/copy';
+import { couponOffLabel } from '../../utils/offers';
 import {
   failureCopy,
   headerEmail,
@@ -180,10 +184,18 @@ describe('HomeScreen', () => {
     const pharmacies = new Promise<NearbyPharmacy[]>((resolve) => {
       releasePharmacies = resolve;
     });
+    const storeCoupon = {
+      id: 'store-1',
+      code: 'MEDMATE25',
+      title: '25% off health products on your first order',
+      discountType: 'pct' as const,
+      discountValue: '25.00',
+    };
     const homeApi = idleHomeApi({
       listSections: jest.fn(() => sections),
       listNearby: jest.fn(() => pharmacies),
       listCoupons: jest.fn(async () => [coupon]),
+      storeCoupons: jest.fn(async () => [storeCoupon]),
     });
     const onCategory = jest.fn();
     const onPharmacy = jest.fn();
@@ -204,6 +216,14 @@ describe('HomeScreen', () => {
     expect(view.getByLabelText(coupon.title)).toBeTruthy();
     fireEvent.press(view.getByLabelText(coupon.title));
     expect(onOffers).toHaveBeenCalledTimes(1);
+    expect(view.getByText(offersRailTitle)).toBeTruthy();
+    expect(
+      view.getByLabelText(
+        `${couponOffLabel(storeCoupon)}. ${storeCoupon.code}. ${storeCoupon.title}`,
+      ),
+    ).toBeTruthy();
+    fireEvent.press(view.getByLabelText(`${seeAllOffers}. ${offersRailTitle}`));
+    expect(onOffers).toHaveBeenCalledTimes(2);
     expect(view.getByLabelText('Apollo')).toBeTruthy();
     fireEvent.press(view.getByLabelText('Pain'));
     expect(onCategory).toHaveBeenCalledWith('Pain');
@@ -227,6 +247,8 @@ describe('HomeScreen', () => {
     expect(await view.findByText(pharmaciesTitle)).toBeTruthy();
     expect(view.getByText(pharmaciesAccent)).toBeTruthy();
     expect(view.getByText(pharmaciesEmpty)).toBeTruthy();
+    expect(view.getByText(offersRailTitle)).toBeTruthy();
+    expect(view.getByText(offersRailEmpty)).toBeTruthy();
     fireEvent.press(view.getByLabelText(seeAllPharmacies));
     expect(view.queryByLabelText('Pain')).toBeNull();
   });

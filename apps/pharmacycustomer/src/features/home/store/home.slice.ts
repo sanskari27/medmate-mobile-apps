@@ -16,6 +16,7 @@ export type HomeState = {
   sections: AppSection[];
   pharmacies: NearbyPharmacy[];
   coupons: HomeCoupon[];
+  storeCoupons: StoreCoupon[];
   balance: number | null;
   error: string | null;
 };
@@ -34,6 +35,7 @@ export const initialHomeState: HomeState = {
   sections: [],
   pharmacies: [],
   coupons: [],
+  storeCoupons: [],
   balance: null,
   error: null,
 };
@@ -41,6 +43,18 @@ export const initialHomeState: HomeState = {
 export async function loadOfferBanners(homeApi: HomeApi, token: string): Promise<HomeCoupon[]> {
   try {
     return await homeApi.listCoupons(token);
+  } catch {
+    return [];
+  }
+}
+
+export async function loadStoreCoupons(
+  homeApi: HomeApi,
+  token: string,
+  pharmacies: NearbyPharmacy[],
+): Promise<StoreCoupon[]> {
+  try {
+    return await collectOffers(pharmacies, (pharmacyId) => homeApi.storeCoupons(token, pharmacyId));
   } catch {
     return [];
   }
@@ -61,7 +75,12 @@ export const loadWallet = createAsyncThunk<number | null, void, ThunkConfig>(
 );
 
 export const loadHome = createAsyncThunk<
-  { sections: AppSection[]; pharmacies: NearbyPharmacy[]; coupons: HomeCoupon[] },
+  {
+    sections: AppSection[];
+    pharmacies: NearbyPharmacy[];
+    coupons: HomeCoupon[];
+    storeCoupons: StoreCoupon[];
+  },
   void,
   ThunkConfig
 >('home/load', async (_argument, api) => {
@@ -70,12 +89,15 @@ export const loadHome = createAsyncThunk<
   const address = api.getState().address.items.find((item) => item.selected);
   if (!address) return api.rejectWithValue('A delivery address is required');
   try {
-    const [sections, pharmacies, coupons] = await Promise.all([
+    const [sections, pharmacies] = await Promise.all([
       api.extra.homeApi.listSections(token),
       api.extra.homeApi.listNearby(token, address.latitude, address.longitude),
-      loadOfferBanners(api.extra.homeApi, token),
     ]);
-    return { sections, pharmacies, coupons };
+    const [coupons, storeCoupons] = await Promise.all([
+      loadOfferBanners(api.extra.homeApi, token),
+      loadStoreCoupons(api.extra.homeApi, token, pharmacies),
+    ]);
+    return { sections, pharmacies, coupons, storeCoupons };
   } catch (error) {
     return api.rejectWithValue(errorDetail(error));
   }
@@ -169,6 +191,7 @@ const homeSlice = createSlice({
         state.sections = action.payload.sections;
         state.pharmacies = action.payload.pharmacies;
         state.coupons = action.payload.coupons;
+        state.storeCoupons = action.payload.storeCoupons;
         state.error = null;
       })
       .addCase(loadWallet.fulfilled, (state, action) => {
