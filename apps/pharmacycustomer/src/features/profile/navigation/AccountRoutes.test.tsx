@@ -2,10 +2,12 @@ import { fireEvent, waitFor } from '@testing-library/react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { Share } from 'react-native';
 
+import { initialAddressState } from '../../address/store/address.slice';
 import { renderWithStore, signedInState } from '../../../../test/render';
 import { profileLabel } from '../../home/utils/copy';
 import { cartTitle, homeTab } from '../../home/utils/copy';
 import { DashboardScreen } from '../../dashboard/screens/DashboardScreen/DashboardScreen';
+import { addressBack } from '../../address/utils/copy';
 import {
   accountBack,
   accountTitle,
@@ -32,7 +34,12 @@ describe('account routes', () => {
       <NavigationContainer>
         <DashboardScreen />
       </NavigationContainer>,
-      { preloadedState: signedInState() },
+      {
+        preloadedState: {
+          ...signedInState(),
+          address: { ...initialAddressState, status: 'ready' },
+        },
+      },
     );
     fireEvent.press(await view.findByLabelText(profileLabel));
     expect(await view.findByText(accountTitle)).toBeTruthy();
@@ -69,7 +76,9 @@ describe('account routes', () => {
     fireEvent.press(view.getByLabelText(`${partnerRow}. List your pharmacy on MedMate`));
     fireEvent.press(view.getByLabelText(accountBack));
     fireEvent.press(view.getByLabelText(`${savedAddresses}. 0 saved`));
-    expect(view.store.getState().address.awaitingPick).toBe(true);
+    expect(await view.findByLabelText(addressBack)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(addressBack));
+    expect(await view.findByText(accountTitle)).toBeTruthy();
     fireEvent.press(view.getByLabelText(termsAndConditions));
     fireEvent.press(view.getByLabelText(privacyPolicy));
     fireEvent.press(view.getByLabelText(deleteYourAccount));

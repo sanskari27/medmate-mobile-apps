@@ -8,6 +8,7 @@ import {
 import { Icon } from '@medmate/base-components';
 import { semantic } from '@medmate/theme';
 
+import { AddressFlow } from '../../../address/screens/AddressFlow/AddressFlow';
 import { useDoseAlarmNavigation } from '../../../care/hooks/useDoseAlarmNavigation';
 import { AddMedicineScreen } from '../../../care/screens/AddMedicineScreen/AddMedicineScreen';
 import { DosageScreen } from '../../../care/screens/DosageScreen/DosageScreen';
@@ -17,6 +18,7 @@ import { ScheduleFromPrescriptionScreen } from '../../../care/screens/ScheduleFr
 import { CartScreen } from '../../../home/screens/CartScreen/CartScreen';
 import { ChatScreen } from '../../../home/screens/ChatScreen/ChatScreen';
 import { CategoryListingScreen } from '../../../home/screens/CategoryListingScreen/CategoryListingScreen';
+import { OrderDetailsScreen } from '../../../home/screens/OrderDetailsScreen';
 import {
   HomeScreen,
   openAccount,
@@ -67,11 +69,11 @@ export type DashboardStackParamList = {
   ScheduleFromPrescription: { prescriptionId?: string } | undefined;
   Family: undefined;
   FamilyMember: { memberId?: string } | undefined;
-  UploadPrescription: undefined;
+  UploadPrescription: { purpose?: 'cart' | 'request' | 'library' } | undefined;
   Prescriptions: undefined;
-  PrescriptionDetail: { uploadId: string };
+  PrescriptionDetail: { uploadId: string; purpose?: 'cart' | 'request' | 'library' };
   MedicineRequests: undefined;
-  MedicineRequest: undefined;
+  MedicineRequest: { prescriptionUploadId?: string } | undefined;
   Account: undefined;
   Profile: undefined;
   Privacy: undefined;
@@ -80,6 +82,8 @@ export type DashboardStackParamList = {
   Legal: { document: 'terms' | 'privacy' | 'payments' };
   Partner: undefined;
   Offers: undefined;
+  OrderDetails: { orderId: string };
+  AddressPicker: undefined;
 };
 
 const Tab = createBottomTabNavigator<HomeTabParamList>();
@@ -118,8 +122,15 @@ export function DashboardScreen() {
       <Stack.Screen name="Legal" component={LegalRoute} />
       <Stack.Screen name="Partner" component={PartnerRoute} />
       <Stack.Screen name="Offers" component={OffersRoute} />
+      <Stack.Screen name="OrderDetails" component={OrderDetailsScreen} />
+      <Stack.Screen name="AddressPicker" component={AddressPickerRoute} />
     </Stack.Navigator>
   );
+}
+
+function AddressPickerRoute() {
+  const navigation = useNavigation<NativeStackNavigationProp<DashboardStackParamList>>();
+  return <AddressFlow onClose={() => navigation.goBack()} />;
 }
 
 function HomeRoute() {
@@ -133,6 +144,7 @@ function HomeRoute() {
       onCategory={(category) => openCategory(navigation, category)}
       onProfile={() => openAccount(navigation)}
       onOffers={() => openOffers(navigation)}
+      onAddress={() => navigation.navigate('AddressPicker')}
     />
   );
 }

@@ -130,7 +130,8 @@ export const savePharmacyLine = createAsyncThunk<void, { productId: string; qty:
     const token = api.getState().auth.session?.accessToken;
     if (!token) return api.rejectWithValue('Sign in is required');
     try {
-      await api.extra.homeApi.saveLine(token, productId, qty);
+      if (qty <= 0) await api.extra.homeApi.removeLine(token, productId);
+      else await api.extra.homeApi.saveLine(token, productId, qty);
     } catch (error) {
       return api.rejectWithValue(errorDetail(error));
     }

@@ -4,11 +4,11 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Pressable, Share } from 'react-native';
 
-import { idleCareApi, renderWithStore, signedInState } from '../../../../../test/render';
+import { idleCareApi, idleHomeApi, renderWithStore, signedInState } from '../../../../../test/render';
 import type { CareApi } from '../../../care/api/care.api';
 import type { CatalogHit, ProductDetail, ProductOffer } from '../../../care/types/care';
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
-import { rupeeAmount, searchAddLabel, searchBack } from '../../utils/copy';
+import { rupeeAmount, searchAddLabel, searchBack, searchFailed } from '../../utils/copy';
 import {
   availabilityTitle,
   offLabel,
@@ -171,7 +171,7 @@ function Origin() {
   );
 }
 
-function renderProduct(careApi: CareApi, productId: string) {
+function renderProduct(careApi: CareApi, productId: string, homeApi = idleHomeApi()) {
   nextProductId = productId;
   return renderWithStore(
     <NavigationContainer>
@@ -180,7 +180,7 @@ function renderProduct(careApi: CareApi, productId: string) {
         <Stack.Screen name="Product" component={ProductScreen} />
       </Stack.Navigator>
     </NavigationContainer>,
-    { careApi, preloadedState: signedInState() },
+    { careApi, homeApi, preloadedState: signedInState() },
   );
 }
 
@@ -205,7 +205,7 @@ describe('ProductScreen', () => {
     });
   });
 
-  it('retries a failed read and shows the product without adding it to the cart', async () => {
+  it('retries a failed read, adds the product and similar items to the cart', async () => {
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.sharedAction });
     let calls = 0;
     const careApi = idleCareApi({
@@ -215,7 +215,13 @@ describe('ProductScreen', () => {
         return id === 'VOL1' ? bareProduct() : richProduct();
       }),
     });
-    const view = renderProduct(careApi, 'MOOV1');
+    const homeApi = idleHomeApi({
+      saveLine: jest
+        .fn()
+        .mockRejectedValueOnce(new Error('cart full'))
+        .mockResolvedValue(undefined),
+    });
+    const view = renderProduct(careApi, 'MOOV1', homeApi);
     fireEvent.press(view.getByLabelText('open product'));
     expect(await view.findByText(productFailed)).toBeTruthy();
     fireEvent.press(view.getByLabelText(productTryAgain));
@@ -255,10 +261,30 @@ describe('ProductScreen', () => {
     expect(view.queryByLabelText('Save')).toBeNull();
     fireEvent.press(view.getByLabelText(productShare));
     expect(share).toHaveBeenCalledWith({ message: 'Moov' });
-    fireEvent.press(view.getByLabelText(productAddToCart));
-    fireEvent.press(view.getByLabelText(searchAddLabel('Volini')));
-    fireEvent.press(view.getByLabelText(searchAddLabel('Zandu')));
-    expect(careApi.refill).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.press(view.getByLabelText(productAddToCart));
+    });
+    expect(view.getByText('cart full')).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(view.getByLabelText(productAddToCart));
+    });
+    expect(homeApi.saveLine).toHaveBeenCalledWith('access', 'MOOV1', 1);
+    expect(view.queryByLabelText(productAddToCart)).toBeNull();
+    expect(view.getByLabelText('+')).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(view.getByLabelText('+'));
+    });
+    expect(homeApi.saveLine).toHaveBeenCalledWith('access', 'MOOV1', 2);
+    await act(async () => {
+      fireEvent.press(view.getByLabelText(searchAddLabel('Volini')));
+    });
+    expect(homeApi.saveLine).toHaveBeenCalledWith('access', 'VOL1', 1);
+    await act(async () => {
+      fireEvent.press(view.getByLabelText(searchAddLabel('Zandu')));
+    });
+    expect(homeApi.saveLine).toHaveBeenCalledWith('access', 'ZAN1', 1);
+    expect(view.queryByLabelText(searchAddLabel('Volini'))).toBeNull();
+    expect(view.queryByLabelText(searchAddLabel('Zandu'))).toBeNull();
     fireEvent.press(view.getByLabelText(openProductLabel('Volini')));
     expect(await view.findByText('Plain Soap')).toBeTruthy();
     share.mockRestore();
@@ -268,7 +294,8 @@ describe('ProductScreen', () => {
     const careApi = idleCareApi({
       product: jest.fn(async (_token: string, id: string) => (id === 'SHORT' ? shortProduct() : bareProduct())),
     });
-    const view = renderProduct(careApi, 'BARE');
+    const homeApi = idleHomeApi();
+    const view = renderProduct(careApi, 'BARE', homeApi);
     fireEvent.press(view.getByLabelText('open product'));
     expect(await view.findByText('Plain Soap')).toBeTruthy();
     expect(view.getByText(productNeedsPrescription)).toBeTruthy();
@@ -281,15 +308,20 @@ describe('ProductScreen', () => {
     fireEvent.press(view.getByLabelText(productTabLabel.faqs));
     expect(view.getAllByText(productEmpty).length).toBeGreaterThan(0);
     fireEvent.press(view.getByLabelText(searchBack));
-    const again = renderProduct(careApi, 'SHORT');
+    const again = renderProduct(careApi, 'SHORT', homeApi);
     fireEvent.press(again.getByLabelText('open product'));
     expect(await again.findByText('Short Gel')).toBeTruthy();
     expect(again.getByText(availabilityTitle(1))).toBeTruthy();
     expect(again.getAllByText('Only Pharmacy').length).toBeGreaterThan(0);
     expect(again.queryByLabelText(showAllPharmacies(1))).toBeNull();
     expect(again.queryByText('Drug licence KA-1')).toBeNull();
-    fireEvent.press(again.getByLabelText(productAddToCart));
-    expect(careApi.refill).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.press(again.getByLabelText(productAddToCart));
+    });
+    expect(homeApi.saveLine).toHaveBeenCalledWith('access', 'SHORT', 1);
+    expect(again.getByLabelText('+')).toBeTruthy();
+    expect(again.queryByLabelText(productAddToCart)).toBeNull();
+    expect(again.queryByText(searchFailed)).toBeNull();
     fireEvent.press(again.getByLabelText(searchBack));
     expect(again.getByLabelText('open product')).toBeTruthy();
   });

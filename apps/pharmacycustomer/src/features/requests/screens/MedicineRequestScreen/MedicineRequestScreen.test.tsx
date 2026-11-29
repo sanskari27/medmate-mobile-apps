@@ -53,6 +53,7 @@ function renderForm(
       reviewedAt: null,
     },
   ]),
+  initialParams?: { prescriptionUploadId?: string },
 ) {
   jest.mocked(createRequestApi).mockReturnValue({ create } as never);
   jest.mocked(createPrescriptionApi).mockReturnValue({ list } as never);
@@ -60,7 +61,11 @@ function renderForm(
   return renderWithStore(
     <NavigationContainer>
       <Stack.Navigator>
-        <Stack.Screen name="MedicineRequest" component={MedicineRequestScreen} />
+        <Stack.Screen
+          name="MedicineRequest"
+          component={MedicineRequestScreen}
+          initialParams={initialParams}
+        />
         <Stack.Screen name="MedicineRequests" component={() => <Text>sent</Text>} />
         <Stack.Screen name="UploadPrescription" component={() => <Text>upload</Text>} />
       </Stack.Navigator>
@@ -174,5 +179,12 @@ describe('MedicineRequestScreen', () => {
     await act(async () => {
       reject(new Error('down'));
     });
+  });
+
+  it('selects a prescription returned from upload', async () => {
+    const create = jest.fn(async () => ({ id: 'rq' }));
+    const view = renderForm(create, true, true, undefined, { prescriptionUploadId: 'up' });
+    expect(await view.findByLabelText('rx.pdf')).toBeTruthy();
+    expect(view.getByLabelText('rx.pdf').props.accessibilityState?.selected).toBe(true);
   });
 });

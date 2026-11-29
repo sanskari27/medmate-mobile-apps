@@ -1,14 +1,17 @@
-import { act, fireEvent } from '@testing-library/react-native';
+import { act, fireEvent, waitFor } from '@testing-library/react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Text } from 'react-native';
 
 import { renderWithStore, signedInState, signedOutState } from '../../../../../test/render';
+import { emptyCartDetail } from '../../../home/utils/cart-detail';
 import { ApiError } from '../../../../services/api/problem';
 import { createPrescriptionApi } from '../../api/prescription.api';
 import { pickPrescriptionDocument, takePrescriptionPhoto } from '../../utils/capture';
 import {
   addPrescription,
+  attachFailed,
+  attachToCart,
   chooseFile,
   consultLink,
   sendPrescription,
@@ -29,15 +32,28 @@ jest.mock('../../utils/capture', () => ({
 
 const Stack = createNativeStackNavigator();
 
-function renderUpload(signedIn = true) {
+function renderUpload(
+  signedIn = true,
+  initialParams?: { purpose?: 'cart' | 'request' | 'library' },
+  homeApi?: { attachPrescription: jest.Mock },
+) {
   return renderWithStore(
     <NavigationContainer>
       <Stack.Navigator>
-        <Stack.Screen name="UploadPrescription" component={UploadPrescriptionScreen} />
+        <Stack.Screen
+          name="UploadPrescription"
+          component={UploadPrescriptionScreen}
+          initialParams={initialParams}
+        />
         <Stack.Screen name="PrescriptionDetail" component={() => <Text>detail</Text>} />
+        <Stack.Screen name="Tabs" component={() => <Text>cart-tab</Text>} />
+        <Stack.Screen name="MedicineRequest" component={() => <Text>request-form</Text>} />
       </Stack.Navigator>
     </NavigationContainer>,
-    { preloadedState: signedIn ? signedInState() : signedOutState() },
+    {
+      preloadedState: signedIn ? signedInState() : signedOutState(),
+      homeApi: homeApi as never,
+    },
   );
 }
 
@@ -85,5 +101,47 @@ describe('UploadPrescriptionScreen', () => {
     fireEvent.press(view.getByLabelText(sendPrescription));
     expect(await view.findByText(chooseFile)).toBeTruthy();
     await act(async () => undefined);
+  });
+
+  it('attaches an upload to the cart and returns', async () => {
+    const upload = jest.fn(async () => ({ id: 'rx-9' }));
+    const attachPrescription = jest.fn(async () => ({
+      ...emptyCartDetail,
+      prescriptionUploadId: 'rx-9',
+    }));
+    jest.mocked(createPrescriptionApi).mockReturnValue({ upload } as never);
+    jest.mocked(pickPrescriptionDocument).mockResolvedValueOnce(file);
+    const view = renderUpload(true, { purpose: 'cart' }, { attachPrescription });
+    expect(view.getByLabelText(attachToCart)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(uploadFile));
+    expect(await view.findByText('rx.pdf')).toBeTruthy();
+    fireEvent.press(view.getByLabelText(attachToCart));
+    await waitFor(() => expect(attachPrescription).toHaveBeenCalledWith('access', 'rx-9'));
+    expect(await view.findByText('cart-tab')).toBeTruthy();
+  });
+
+  it('reports cart attach failures', async () => {
+    const upload = jest.fn(async () => ({ id: 'rx-9' }));
+    const attachPrescription = jest.fn(async () => {
+      throw new Error(attachFailed);
+    });
+    jest.mocked(createPrescriptionApi).mockReturnValue({ upload } as never);
+    jest.mocked(pickPrescriptionDocument).mockResolvedValueOnce(file);
+    const view = renderUpload(true, { purpose: 'cart' }, { attachPrescription });
+    fireEvent.press(view.getByLabelText(uploadFile));
+    await view.findByText('rx.pdf');
+    fireEvent.press(view.getByLabelText(attachToCart));
+    expect(await view.findByText(attachFailed)).toBeTruthy();
+  });
+
+  it('returns a new upload to the medicine request form', async () => {
+    const upload = jest.fn(async () => ({ id: 'rx-req' }));
+    jest.mocked(createPrescriptionApi).mockReturnValue({ upload } as never);
+    jest.mocked(pickPrescriptionDocument).mockResolvedValueOnce(file);
+    const view = renderUpload(true, { purpose: 'request' });
+    fireEvent.press(view.getByLabelText(uploadFile));
+    await view.findByText('rx.pdf');
+    fireEvent.press(view.getByLabelText(sendPrescription));
+    expect(await view.findByText('request-form')).toBeTruthy();
   });
 });

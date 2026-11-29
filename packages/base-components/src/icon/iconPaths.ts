@@ -62,7 +62,10 @@ export const iconGlyphs = {
     circles: [],
   },
   briefcase: {
-    paths: ['M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16'],
+    paths: [
+      'M4 6h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z',
+      'M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16',
+    ],
     circles: [],
   },
   camera: {
@@ -70,11 +73,17 @@ export const iconGlyphs = {
     circles: [{ cx: 12.0, cy: 13.0, r: 4.0 }],
   },
   card: {
-    paths: ['M2 10h20'],
+    paths: [
+      'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z',
+      'M2 10h20',
+    ],
     circles: [],
   },
   cash: {
-    paths: ['M6 12h.01M18 12h.01'],
+    paths: [
+      'M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z',
+      'M6 12h.01M18 12h.01',
+    ],
     circles: [{ cx: 12.0, cy: 12.0, r: 2.5 }],
   },
   chat: {

@@ -1,10 +1,580 @@
-import { renderWithStore } from '../../../../../test/render';
-import { cartTitle } from '../../utils/copy';
-import { CartScreen } from './CartScreen';
+import { fireEvent, waitFor } from '@testing-library/react-native';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { Text } from '@medmate/base-components';
+
+import { addressFixture } from '../../../../../test/address-fixture';
+import { idleHomeApi, renderWithStore, signedInState } from '../../../../../test/render';
+import { initialAddressState } from '../../../address/store/address.slice';
+import type { HomeApi } from '../../api/home.api';
+import type { CartDetail } from '../../types/cart-detail';
+import { emptyCartDetail } from '../../utils/cart-detail';
+import {
+  cartAddItems,
+  cartBrowse,
+  cartCashOnDelivery,
+  cartChangeAddress,
+  cartChargesMean,
+  cartClearCoupon,
+  cartEmptyTitle,
+  cartFailed,
+  cartInstant,
+  cartLoading,
+  cartNoAddress,
+  cartPlaceOrder,
+  cartScheduled,
+  cartSpeedHint,
+  cartSelectRx,
+  cartUploadRx,
+  cartUploadRxPrompt,
+  cartViewAllOffers,
+  checkoutTitle,
+  tryAgain,
+} from '../../utils/copy';
+import { CartScreen, failureMessage, openStack } from './CartScreen';
+
+jest.mock('../../../prescriptions/api/prescription.api', () => ({
+  createPrescriptionApi: jest.fn(() => ({
+    list: jest.fn(async () => []),
+  })),
+}));
+
+const Root = createNativeStackNavigator();
+const Nested = createNativeStackNavigator();
+
+function Stub({ label }: { label: string }) {
+  return <Text>{label}</Text>;
+}
+
+function detail(overrides: Partial<CartDetail> = {}): CartDetail {
+  return {
+    ...emptyCartDetail,
+    lines: [
+      {
+        productId: 'P1',
+        name: 'Moov Cool Therapy Gel',
+        image: 'https://cdn.example/moov.png',
+        qty: 2,
+        assignedPharmacyId: 'ph-1',
+        onlineMrp: '100.00',
+        onlinePrice: '80.00',
+        lineTotal: '160.00',
+        available: true,
+        requiresPrescription: false,
+      },
+      {
+        productId: 'P2',
+        name: 'Telma-H',
+        image: null,
+        qty: 1,
+        assignedPharmacyId: 'ph-1',
+        onlineMrp: '200.00',
+        onlinePrice: '200.00',
+        lineTotal: '200.00',
+        available: true,
+        requiresPrescription: true,
+      },
+    ],
+    stacks: [
+      {
+        rank: 1,
+        pharmacyCount: 1,
+        estimatedTotal: '375.00',
+        selected: true,
+        pharmacies: [
+          {
+            pharmacyId: 'ph-1',
+            name: 'HealthFirst Chemist',
+            distanceKm: 1.2,
+            deliveryAmount: '0.00',
+            payable: '375.00',
+            problem: null,
+          },
+        ],
+      },
+      {
+        rank: 2,
+        pharmacyCount: 2,
+        estimatedTotal: '400.00',
+        selected: false,
+        pharmacies: [
+          {
+            pharmacyId: 'ph-2',
+            name: 'Sri Sai',
+            distanceKm: null,
+            deliveryAmount: '20.00',
+            payable: '200.00',
+            problem: null,
+          },
+          {
+            pharmacyId: 'ph-3',
+            name: 'Lakshmi',
+            distanceKm: null,
+            deliveryAmount: '20.00',
+            payable: '200.00',
+            problem: null,
+          },
+        ],
+      },
+      {
+        rank: 3,
+        pharmacyCount: 1,
+        estimatedTotal: '410.00',
+        selected: false,
+        pharmacies: [
+          {
+            pharmacyId: 'ph-4',
+            name: 'Third Chemist',
+            distanceKm: 5,
+            deliveryAmount: '20.00',
+            payable: '410.00',
+            problem: null,
+          },
+        ],
+      },
+    ],
+    unfulfillableItems: ['Rare drug'],
+    couponCode: 'SAVE25',
+    couponProblem: 'Almost',
+    prescription: { required: true, statuses: ['NOT_UPLOADED'] },
+    totals: {
+      merchandise: '360.00',
+      delivery: '20.00',
+      discount: '25.00',
+      taxTotal: '1.00',
+      platformFee: '10.00',
+      handlingFee: '5.00',
+      codFee: '2.00',
+      instantFee: '25.00',
+      payable: '398.00',
+    },
+    paymentMethods: [
+      { type: 'COD', enabled: true, reason: null },
+      { type: 'UPI', enabled: false, reason: 'COMING_SOON' },
+      { type: 'CARD', enabled: false, reason: 'COMING_SOON' },
+    ],
+    deliveryTypes: [
+      { type: 'STANDARD', enabled: true, fee: '0.00', reason: null },
+      { type: 'INSTANT', enabled: true, fee: '25.00', reason: null },
+    ],
+    checkoutAllowed: false,
+    checkoutBlockers: ['SELECT_PAYMENT_METHOD', 'SELECT_DELIVERY_TYPE', 'PRESCRIPTION_REQUIRED'],
+    paymentMethod: null,
+    deliveryType: null,
+    prescriptionUploadId: null,
+    ...overrides,
+  };
+}
+
+function renderCart(homeApi: Partial<HomeApi>, addressed = true) {
+  const state = signedInState();
+  state.address = {
+    ...initialAddressState,
+    status: 'ready',
+    items: addressed ? [addressFixture({ selected: true, riderNote: 'Gate 2' })] : [],
+  };
+  return renderWithStore(
+    <NavigationContainer>
+      <Root.Navigator>
+        <Root.Screen name="Shell">
+          {() => (
+            <Nested.Navigator>
+              <Nested.Screen name="Cart" component={CartScreen} />
+            </Nested.Navigator>
+          )}
+        </Root.Screen>
+        <Root.Screen name="OrderDetails">{() => <Stub label="order-screen" />}</Root.Screen>
+        <Root.Screen name="Help">{() => <Stub label="help-screen" />}</Root.Screen>
+        <Root.Screen name="Search">{() => <Stub label="search-screen" />}</Root.Screen>
+        <Root.Screen name="Offers">{() => <Stub label="offers-screen" />}</Root.Screen>
+        <Root.Screen name="Pharmacies">{() => <Stub label="pharmacies-screen" />}</Root.Screen>
+        <Root.Screen name="UploadPrescription">{() => <Stub label="rx-screen" />}</Root.Screen>
+      </Root.Navigator>
+    </NavigationContainer>,
+    { homeApi: idleHomeApi(homeApi), preloadedState: state },
+  );
+}
 
 describe('CartScreen', () => {
-  it('shows the cart title', () => {
-    const view = renderWithStore(<CartScreen />);
-    expect(view.getByText(cartTitle)).toBeTruthy();
+  it('shows an empty cart and opens pharmacies', async () => {
+    const view = renderCart({
+      readCartDetail: jest.fn(async () => emptyCartDetail),
+    });
+    expect(await view.findByText(checkoutTitle)).toBeTruthy();
+    expect(await view.findByText(cartEmptyTitle)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(cartBrowse));
+    expect(await view.findByText('pharmacies-screen')).toBeTruthy();
+  });
+
+  it('shows a failed load and retries', async () => {
+    const readCartDetail = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('down'))
+      .mockResolvedValueOnce(emptyCartDetail);
+    const view = renderCart({ readCartDetail });
+    expect(await view.findByText('down')).toBeTruthy();
+    fireEvent.press(view.getByLabelText(tryAgain));
+    expect(await view.findByText(cartEmptyTitle)).toBeTruthy();
+  });
+
+  it('renders a full cart and opens help', async () => {
+    const view = renderCart({
+      readCartDetail: jest.fn(async () => detail()),
+    });
+    expect(await view.findByText('Moov Cool Therapy Gel')).toBeTruthy();
+    expect(view.getByText('Telma-H')).toBeTruthy();
+    expect(view.queryByText(cartLoading)).toBeNull();
+    fireEvent.press(view.getByLabelText('Help'));
+    expect(await view.findByText('help-screen')).toBeTruthy();
+  });
+
+  it('keeps Place order disabled while blocked and opens search', async () => {
+    const view = renderCart({
+      readCartDetail: jest.fn(async () => detail({ couponCode: null, couponProblem: null })),
+    });
+    expect(await view.findByText('Moov Cool Therapy Gel')).toBeTruthy();
+    expect(view.getByLabelText(cartPlaceOrder).props.accessibilityState?.disabled).toBe(true);
+    fireEvent.press(view.getByLabelText(cartAddItems));
+    expect(await view.findByText('search-screen')).toBeTruthy();
+  });
+
+  it('selects stack, delivery, payment, clears coupon, and folds charges', async () => {
+    const board = detail();
+    const choosePharmacies = jest.fn(async () => board);
+    const setDeliveryType = jest.fn(async () => board);
+    const setPaymentMethod = jest.fn(async () => board);
+    const clearCoupon = jest.fn(async () => board);
+    const view = renderCart({
+      readCartDetail: jest.fn(async () => board),
+      choosePharmacies,
+      setDeliveryType,
+      setPaymentMethod,
+      clearCoupon,
+    });
+    await view.findByText('Moov Cool Therapy Gel');
+
+    fireEvent.press(view.getByLabelText('Sri Sai + Lakshmi'));
+    await waitFor(() => expect(choosePharmacies).toHaveBeenCalledWith('access', ['ph-2', 'ph-3']));
+    expect(view.getByText(cartSpeedHint)).toBeTruthy();
+    await waitFor(() =>
+      expect(view.getByLabelText(cartScheduled).props.accessibilityState?.disabled).not.toBe(true),
+    );
+
+    fireEvent.press(view.getByLabelText(cartScheduled));
+    await waitFor(() => expect(setDeliveryType).toHaveBeenCalledWith('access', 'STANDARD'));
+    await waitFor(() =>
+      expect(view.getByLabelText(cartInstant).props.accessibilityState?.disabled).not.toBe(true),
+    );
+
+    fireEvent.press(view.getByLabelText(cartInstant));
+    await waitFor(() => expect(setDeliveryType).toHaveBeenCalledWith('access', 'INSTANT'));
+    await waitFor(() =>
+      expect(view.getByLabelText(cartCashOnDelivery).props.accessibilityState?.disabled).not.toBe(true),
+    );
+
+    fireEvent.press(view.getByLabelText(cartCashOnDelivery));
+    await waitFor(() => expect(setPaymentMethod).toHaveBeenCalledWith('access', 'COD'));
+    await waitFor(() =>
+      expect(view.getByLabelText(cartClearCoupon).props.accessibilityState?.disabled).not.toBe(true),
+    );
+
+    fireEvent.press(view.getByLabelText(cartClearCoupon));
+    await waitFor(() => expect(clearCoupon).toHaveBeenCalled());
+
+    fireEvent.press(view.getByLabelText(cartChargesMean));
+    expect(view.getByText(/Delivery follows distance/)).toBeTruthy();
+
+    fireEvent.press(view.getByLabelText(cartUploadRxPrompt));
+    fireEvent.press(view.getByLabelText(cartUploadRx));
+    expect(await view.findByText('rx-screen')).toBeTruthy();
+  });
+
+  it('attaches a verified prescription from the cart dialog', async () => {
+    const { createPrescriptionApi } = jest.requireMock(
+      '../../../prescriptions/api/prescription.api',
+    ) as { createPrescriptionApi: jest.Mock };
+    const attachPrescription = jest.fn(async () =>
+      detail({
+        prescriptionUploadId: 'rx-ok',
+        checkoutBlockers: ['SELECT_PAYMENT_METHOD', 'SELECT_DELIVERY_TYPE'],
+      }),
+    );
+    createPrescriptionApi.mockReturnValue({
+      list: jest.fn(async () => [
+        {
+          id: 'rx-ok',
+          customerPhone: '+919800000000',
+          fileName: 'verified-rx.pdf',
+          contentType: 'application/pdf',
+          status: 'approved',
+          createdAt: '2026-11-20T10:00:00Z',
+          reviewedAt: '2026-11-20T12:00:00Z',
+        },
+      ]),
+    });
+    const view = renderCart({
+      readCartDetail: jest.fn(async () => detail()),
+      attachPrescription,
+    });
+    await view.findByText('Moov Cool Therapy Gel');
+    fireEvent.press(view.getByLabelText(cartUploadRxPrompt));
+    fireEvent.press(view.getByLabelText(cartSelectRx));
+    fireEvent.press(await view.findByLabelText('verified-rx.pdf'));
+    await waitFor(() => expect(attachPrescription).toHaveBeenCalledWith('access', 'rx-ok'));
+  });
+
+  it('opens offers when no coupon is applied', async () => {
+    const view = renderCart({
+      readCartDetail: jest.fn(async () =>
+        detail({
+          couponCode: null,
+          couponProblem: null,
+          prescriptionUploadId: 'rx-ready',
+          paymentMethod: 'UPI',
+        }),
+      ),
+    });
+    await view.findByText('Moov Cool Therapy Gel');
+    fireEvent.press(view.getAllByLabelText(cartViewAllOffers)[0]!);
+    expect(await view.findByText('offers-screen')).toBeTruthy();
+  });
+
+  it('applies a coupon ticket from the offers rail', async () => {
+    const board = detail({ couponCode: null, couponProblem: null });
+    const applyCartCoupon = jest.fn(async () => detail({ couponCode: 'MEDMATE25', couponProblem: null }));
+    const storeCoupons = jest.fn(async () => [
+      {
+        id: 'c1',
+        code: 'MEDMATE25',
+        title: '25% off',
+        discountType: 'pct' as const,
+        discountValue: '25.00',
+      },
+    ]);
+    const view = renderCart({
+      readCartDetail: jest.fn(async () => board),
+      applyCartCoupon,
+      listNearby: jest.fn(async () => [
+        {
+          pharmacyId: 'ph-1',
+          name: 'HealthFirst',
+          address: 'FC Road',
+          city: 'Pune',
+          state: 'MH',
+          pincode: '411001',
+          latitude: 18.5,
+          longitude: 73.8,
+          distanceKm: 1,
+          acceptOnlineOrders: true,
+          licenceNumber: null,
+          pharmacistName: null,
+          openingHours: [],
+          closed: false,
+          closesOn: null,
+          deliveryCharge: { amount: '0.00', distanceKm: 1 },
+          image: null,
+          banner: null,
+          openAllHours: false,
+        },
+      ]),
+      storeCoupons,
+    });
+    expect(await view.findByText('MEDMATE25')).toBeTruthy();
+    expect(storeCoupons).toHaveBeenCalled();
+    fireEvent.press(view.getByLabelText(/MEDMATE25/));
+    await waitFor(() => expect(applyCartCoupon).toHaveBeenCalledWith('access', 'MEDMATE25'));
+  });
+
+  it('opens offers from the empty coupon row', async () => {
+    const view = renderCart({
+      readCartDetail: jest.fn(async () => detail({ couponCode: null, couponProblem: null })),
+    });
+    await view.findByText('Moov Cool Therapy Gel');
+    fireEvent.press(view.getAllByLabelText(cartViewAllOffers)[1]!);
+    expect(await view.findByText('offers-screen')).toBeTruthy();
+  });
+
+  it('covers openStack without a parent navigator', () => {
+    openStack('Help')({ getParent: () => undefined });
+    const dispatch = jest.fn();
+    openStack('Help')({ getParent: () => ({ dispatch }) });
+    expect(dispatch).toHaveBeenCalled();
+    expect(failureMessage(undefined)).toBe(cartFailed);
+    expect(failureMessage('x')).toBe('x');
+  });
+
+  it('changes qty', async () => {
+    const board = detail();
+    const updateLine = jest.fn(async () => board);
+    const view = renderCart({
+      readCartDetail: jest.fn(async () => board),
+      updateLine,
+    });
+    await view.findByText('Moov Cool Therapy Gel');
+    fireEvent.press(view.getAllByLabelText('+')[0]!);
+    await waitFor(() => expect(updateLine).toHaveBeenCalledWith('access', 'P1', 3));
+  });
+
+  it('places an order when checkout is allowed', async () => {
+    const checkout = jest.fn(async () => ({
+      id: 'ord-9',
+      status: 'CONFIRMATION_PENDING',
+      payable: '175.00',
+    }));
+    const view = renderCart({
+      readCartDetail: jest.fn(async () =>
+        detail({
+          checkoutAllowed: true,
+          checkoutBlockers: [],
+          paymentMethod: 'COD',
+          deliveryType: 'STANDARD',
+          prescription: { required: false, statuses: [] },
+          unfulfillableItems: [],
+        }),
+      ),
+      checkout,
+    });
+    fireEvent.press(await view.findByLabelText(cartPlaceOrder));
+    await waitFor(() => expect(checkout).toHaveBeenCalled());
+    expect(await view.findByText('order-screen')).toBeTruthy();
+  });
+
+  it('shows place-order failure and no-address copy', async () => {
+    const view = renderCart(
+      {
+        readCartDetail: jest.fn(async () =>
+          detail({
+            checkoutAllowed: true,
+            checkoutBlockers: [],
+            paymentMethod: 'COD',
+            deliveryType: 'STANDARD',
+            prescription: { required: false, statuses: [] },
+            stacks: [],
+            unfulfillableItems: [],
+          }),
+        ),
+        checkout: jest.fn(async () => {
+          throw new Error('blocked');
+        }),
+      },
+      false,
+    );
+    await view.findByText('Moov Cool Therapy Gel');
+    expect(view.getByText(cartNoAddress)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(cartPlaceOrder));
+    await waitFor(() => expect(view.getByText('blocked')).toBeTruthy());
+  });
+
+  it('changes address and opens rider note', async () => {
+    const view = renderCart({
+      readCartDetail: jest.fn(async () => detail({ prescription: { required: false, statuses: [] } })),
+    });
+    await view.findByText('Moov Cool Therapy Gel');
+    expect(view.getByText('Gate 2')).toBeTruthy();
+    fireEvent.press(view.getByLabelText(cartChangeAddress));
+    fireEvent.press(view.getByText('Gate 2'));
+    expect(view.getByText(checkoutTitle)).toBeTruthy();
+  });
+
+  it('surfaces mutation failures without crashing', async () => {
+    const view = renderCart({
+      readCartDetail: jest.fn(async () => detail({ couponCode: 'X', couponProblem: null })),
+      clearCoupon: jest.fn(async () => {
+        throw new Error(cartFailed);
+      }),
+    });
+    await view.findByText('Moov Cool Therapy Gel');
+    fireEvent.press(view.getByLabelText(cartClearCoupon));
+    await waitFor(() => expect(view.getByText(cartFailed)).toBeTruthy());
+  });
+
+  it('removes a line when qty hits zero', async () => {
+    const board = detail({
+      lines: [
+        {
+          productId: 'P1',
+          name: 'Moov Cool Therapy Gel',
+          image: null,
+          qty: 1,
+          assignedPharmacyId: 'ph-1',
+          onlineMrp: null,
+          onlinePrice: null,
+          lineTotal: null,
+          available: true,
+          requiresPrescription: false,
+        },
+      ],
+      stacks: [
+        {
+          rank: 2,
+          pharmacyCount: 1,
+          estimatedTotal: '80.00',
+          selected: true,
+          pharmacies: [
+            {
+              pharmacyId: 'ph-1',
+              name: 'Only',
+              distanceKm: 0.5,
+              deliveryAmount: '0.00',
+              payable: '80.00',
+              problem: null,
+            },
+          ],
+        },
+      ],
+      prescription: { required: false, statuses: [] },
+      unfulfillableItems: [],
+      couponCode: 'SAVE',
+      couponProblem: null,
+      totals: { ...emptyCartDetail.totals, merchandise: '80.00', payable: '80.00' },
+    });
+    const removeLine = jest.fn(async () => emptyCartDetail);
+    const view = renderCart({
+      readCartDetail: jest.fn(async () => board),
+      removeLine,
+    });
+    await view.findByText('Moov Cool Therapy Gel');
+    expect(view.getByText('—')).toBeTruthy();
+    fireEvent.press(view.getByLabelText('-'));
+    await waitFor(() => expect(removeLine).toHaveBeenCalledWith('access', 'P1'));
+  });
+
+  it('shows empty rider note prompt when address has none', async () => {
+    const state = signedInState();
+    state.address = {
+      ...initialAddressState,
+      status: 'ready',
+      items: [addressFixture({ selected: true, riderNote: null })],
+    };
+    const view = renderWithStore(
+      <NavigationContainer>
+        <Root.Navigator>
+          <Root.Screen name="Shell">
+            {() => (
+              <Nested.Navigator>
+                <Nested.Screen name="Cart" component={CartScreen} />
+              </Nested.Navigator>
+            )}
+          </Root.Screen>
+        </Root.Navigator>
+      </NavigationContainer>,
+      {
+        homeApi: {
+          readCartDetail: jest.fn(async () =>
+            detail({
+              prescription: { required: false, statuses: [] },
+              checkoutAllowed: true,
+              checkoutBlockers: [],
+              paymentMethod: 'CARD',
+              deliveryType: 'INSTANT',
+            }),
+          ),
+        } as HomeApi,
+        preloadedState: state,
+      },
+    );
+    await view.findByText('Moov Cool Therapy Gel');
+    expect(view.getByText('Add instructions for the rider')).toBeTruthy();
+    fireEvent.press(view.getByLabelText(cartPlaceOrder));
   });
 });

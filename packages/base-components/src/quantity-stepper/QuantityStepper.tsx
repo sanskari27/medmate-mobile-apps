@@ -1,4 +1,5 @@
 import { Pressable, View } from 'react-native';
+import { brand, cn, semantic } from '@medmate/theme';
 
 import { pressHandler } from '../press/press';
 import { Text } from '../text/Text';
@@ -13,34 +14,66 @@ export function QuantityStepper({
   min = 1,
   max = 99,
   disabled = false,
+  tone = 'pill',
 }: {
   value: number;
   onChange: (value: number) => void;
   min?: number;
   max?: number;
   disabled?: boolean;
+  /** `pill` is the freestanding control. `embedded` fills a parent ADD frame. */
+  tone?: 'pill' | 'embedded';
 }) {
   const minusDisabled = disabled || value <= min;
   const plusDisabled = disabled || value >= max;
+  const embedded = tone === 'embedded';
 
   return (
-    <View className="gap-sm flex-row items-center">
+    <View
+      className={cn(
+        'flex-row items-center',
+        embedded
+          ? 'w-full flex-1 justify-between self-stretch'
+          : 'overflow-hidden rounded-pill border border-mint-200 bg-semantic-surface',
+        disabled ? 'opacity-40' : null,
+      )}
+    >
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="-"
+        accessibilityState={{ disabled: minusDisabled }}
         disabled={minusDisabled}
         onPress={pressHandler(minusDisabled, () => onChange(stepQuantity(value, -1, min, max)))}
+        className={cn(
+          'items-center justify-center',
+          embedded ? 'h-full px-md' : 'px-md py-sm',
+          minusDisabled ? 'opacity-40' : null,
+        )}
       >
-        <Text>−</Text>
+        <Text variant="callout" color={brand.forest}>
+          −
+        </Text>
       </Pressable>
-      <Text>{String(value)}</Text>
+      <View className={cn('items-center', embedded ? 'px-xs' : 'px-sm')}>
+        <Text variant="callout" color={semantic.text}>
+          {String(value)}
+        </Text>
+      </View>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="+"
+        accessibilityState={{ disabled: plusDisabled }}
         disabled={plusDisabled}
         onPress={pressHandler(plusDisabled, () => onChange(stepQuantity(value, 1, min, max)))}
+        className={cn(
+          'items-center justify-center',
+          embedded ? 'h-full px-md' : 'px-md py-sm',
+          plusDisabled ? 'opacity-40' : null,
+        )}
       >
-        <Text>+</Text>
+        <Text variant="callout" color={brand.forest}>
+          +
+        </Text>
       </Pressable>
     </View>
   );

@@ -152,7 +152,8 @@ describe('HomeScreen', () => {
 
   it('shows the header and opens the address picker before a delivery address is chosen', async () => {
     const homeApi = idleHomeApi();
-    const view = renderWithStore(<HomeScreen />, {
+    const onAddress = jest.fn();
+    const view = renderWithStore(<HomeScreen onAddress={onAddress} />, {
       homeApi,
       preloadedState: signedInState(),
     });
@@ -165,7 +166,7 @@ describe('HomeScreen', () => {
     expect(view.queryByLabelText(homeLoading)).toBeNull();
     expect(view.queryByText(pharmaciesTitle)).toBeNull();
     fireEvent.press(view.getByLabelText(chooseAddress));
-    expect(view.store.getState().address.awaitingPick).toBe(true);
+    expect(onAddress).toHaveBeenCalledTimes(1);
     fireEvent.press(view.getByLabelText(sourceAction));
     fireEvent.press(view.getByLabelText(searchLabel));
     fireEvent.press(view.getByLabelText('All'));
@@ -200,8 +201,14 @@ describe('HomeScreen', () => {
     const onCategory = jest.fn();
     const onPharmacy = jest.fn();
     const onOffers = jest.fn();
+    const onAddress = jest.fn();
     const view = renderWithStore(
-      <HomeScreen onCategory={onCategory} onPharmacy={onPharmacy} onOffers={onOffers} />,
+      <HomeScreen
+        onCategory={onCategory}
+        onPharmacy={onPharmacy}
+        onOffers={onOffers}
+        onAddress={onAddress}
+      />,
       {
       homeApi,
       preloadedState: withAddress(),
@@ -230,7 +237,7 @@ describe('HomeScreen', () => {
     fireEvent.press(view.getByLabelText('Apollo'));
     expect(onPharmacy).toHaveBeenCalledWith(pharmacy.pharmacyId);
     fireEvent.press(view.getByLabelText(deliverTo(labelHome)));
-    expect(view.store.getState().address.awaitingPick).toBe(true);
+    expect(onAddress).toHaveBeenCalledTimes(1);
   });
 
   it('retries a failed load and shows an empty pharmacy line', async () => {

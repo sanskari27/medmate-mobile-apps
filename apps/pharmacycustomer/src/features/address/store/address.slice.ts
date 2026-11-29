@@ -12,6 +12,8 @@ export type AddressState = {
   error: string | null;
   /** Stays on the picker after terms until this session confirms a delivery address. */
   awaitingPick: boolean;
+  /** True when the picker was reopened from Home; back can return without choosing. */
+  dismissible: boolean;
 };
 
 type ThunkConfig = {
@@ -25,6 +27,7 @@ export const initialAddressState: AddressState = {
   items: [],
   error: null,
   awaitingPick: false,
+  dismissible: false,
 };
 
 export const loadAddresses = createAsyncThunk<Address[], void, ThunkConfig>(
@@ -74,6 +77,12 @@ const addressSlice = createSlice({
   reducers: {
     reopenAddressPicker(state) {
       state.awaitingPick = true;
+      state.dismissible = true;
+    },
+    closeAddressPicker(state) {
+      if (!state.dismissible) return;
+      state.awaitingPick = false;
+      state.dismissible = false;
     },
   },
   extraReducers(builder) {
@@ -95,7 +104,10 @@ const addressSlice = createSlice({
         state.status = 'ready';
         state.error = null;
         state.items = upsert(state.items, action.payload);
-        if (action.payload.selected) state.awaitingPick = false;
+        if (action.payload.selected) {
+          state.awaitingPick = false;
+          state.dismissible = false;
+        }
       })
       .addCase(saveAddress.rejected, (state, action) => {
         state.error = action.payload ?? 'Something went wrong';
@@ -105,12 +117,14 @@ const addressSlice = createSlice({
         state.error = null;
         state.items = upsert(state.items, action.payload);
         state.awaitingPick = false;
+        state.dismissible = false;
       })
       .addCase(chooseAddress.rejected, (state, action) => {
         state.error = action.payload ?? 'Something went wrong';
       })
       .addCase(termsAccepted, (state) => {
         state.awaitingPick = true;
+        state.dismissible = false;
       })
       .addCase(verifyOtp.fulfilled, () => initialAddressState)
       .addCase(signOut.fulfilled, () => initialAddressState);
@@ -123,5 +137,5 @@ function upsert(items: Address[], next: Address): Address[] {
   return [next, ...cleared];
 }
 
-export const { reopenAddressPicker } = addressSlice.actions;
+export const { reopenAddressPicker, closeAddressPicker } = addressSlice.actions;
 export const addressReducer = addressSlice.reducer;

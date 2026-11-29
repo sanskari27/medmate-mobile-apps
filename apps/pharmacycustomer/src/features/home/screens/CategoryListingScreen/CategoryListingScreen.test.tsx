@@ -4,10 +4,11 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Pressable, Text } from 'react-native';
 
-import { idleCareApi, renderWithStore, signedInState } from '../../../../../test/render';
+import { idleCareApi, idleHomeApi, renderWithStore, signedInState } from '../../../../../test/render';
 import type { CareApi } from '../../../care/api/care.api';
 import type { CatalogHit, CatalogPage } from '../../../care/types/care';
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
+import type { HomeApi } from '../../api/home.api';
 import type { AppSection } from '../../types/home';
 import { initialHomeState } from '../../store/home.slice';
 import {
@@ -110,7 +111,7 @@ function ProductStub() {
   );
 }
 
-function renderListing(careApi: CareApi, sections: AppSection[]) {
+function renderListing(careApi: CareApi, sections: AppSection[], homeApi: HomeApi = idleHomeApi()) {
   const state = signedInState();
   state.home = { ...initialHomeState, sections };
   return renderWithStore(
@@ -122,7 +123,7 @@ function renderListing(careApi: CareApi, sections: AppSection[]) {
         <Stack.Screen name="Product" component={ProductStub} />
       </Stack.Navigator>
     </NavigationContainer>,
-    { careApi, preloadedState: state },
+    { careApi, homeApi, preloadedState: state },
   );
 }
 
@@ -135,7 +136,17 @@ describe('CategoryListingScreen', () => {
         return { items: [spray], total: 2 };
       }),
     });
-    const view = renderListing(careApi, [section('Skin', 1), section('Pain', 0), section('Baby', 2)]);
+    const homeApi = idleHomeApi({
+      saveLine: jest
+        .fn()
+        .mockRejectedValueOnce(new Error('cart'))
+        .mockResolvedValue(undefined),
+    });
+    const view = renderListing(
+      careApi,
+      [section('Skin', 1), section('Pain', 0), section('Baby', 2)],
+      homeApi,
+    );
     fireEvent.press(view.getByLabelText('open category'));
     expect(view.getByLabelText(categoryLoading)).toBeTruthy();
     expect(await view.findByText(categoryCatalogLine(2, 2))).toBeTruthy();
@@ -154,7 +165,6 @@ describe('CategoryListingScreen', () => {
       searchAddLabel(belt.name),
       searchAddLabel(spray.name),
     ]);
-    fireEvent.press(view.getByLabelText(searchAddLabel(belt.name)));
     fireEvent.press(view.getByLabelText(searchSortPriceAsc));
     expect(view.getAllByLabelText(/^Add /).map((node) => node.props.accessibilityLabel)).toEqual([
       searchAddLabel(spray.name),
@@ -167,6 +177,22 @@ describe('CategoryListingScreen', () => {
     ]);
     fireEvent.press(view.getByLabelText(categoryRecommended));
     expect(view.getByLabelText(categoryRecommended).props.accessibilityState).toEqual({ selected: true });
+    await act(async () => {
+      fireEvent.press(view.getByLabelText(searchAddLabel(belt.name)));
+    });
+    expect(view.getByText('cart')).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(view.getByLabelText(searchAddLabel(belt.name)));
+    });
+    expect(homeApi.saveLine).toHaveBeenCalledWith('access', belt.productId, 1);
+    expect(view.queryByText('cart')).toBeNull();
+    expect(view.queryByLabelText(searchAddLabel(belt.name))).toBeNull();
+    expect(view.getByLabelText(searchAddLabel(spray.name))).toBeTruthy();
+    expect(view.getByLabelText('+')).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(view.getByLabelText('+'));
+    });
+    expect(homeApi.saveLine).toHaveBeenCalledWith('access', belt.productId, 2);
     fireEvent.press(view.getByLabelText('Skin'));
     expect(await view.findByText(categoryCatalogLine(1, 0))).toBeTruthy();
     expect(view.getByText(categoryPrescriptionLine(1, 0))).toBeTruthy();

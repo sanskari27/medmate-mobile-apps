@@ -1,0 +1,68 @@
+import { createAsyncThunk } from '@reduxjs/toolkit';
+
+import { errorDetail } from '../../../services/api/problem';
+import type { AppExtra } from '../../auth/store/auth.slice';
+import type { CartDetail, DeliveryKind, PaymentType, PlacedOrder } from '../types/cart-detail';
+
+type ThunkConfig = {
+  state: { auth: { session: { accessToken: string } | null } };
+  extra: AppExtra;
+  rejectValue: string;
+};
+
+export type CartAction =
+  | { kind: 'load' }
+  | { kind: 'qty'; productId: string; qty: number }
+  | { kind: 'remove'; productId: string }
+  | { kind: 'pharmacies'; pharmacyIds: string[] }
+  | { kind: 'delivery'; type: DeliveryKind }
+  | { kind: 'payment'; type: PaymentType }
+  | { kind: 'coupon'; code: string }
+  | { kind: 'clearCoupon' }
+  | { kind: 'prescription'; uploadId: string };
+
+export const runCartAction = createAsyncThunk<CartDetail, CartAction, ThunkConfig>(
+  'home/cartAction',
+  async (action, api) => {
+    const token = api.getState().auth.session?.accessToken;
+    if (!token) return api.rejectWithValue('Sign in is required');
+    const home = api.extra.homeApi;
+    try {
+      switch (action.kind) {
+        case 'load':
+          return await home.readCartDetail(token);
+        case 'qty':
+          return await home.updateLine(token, action.productId, action.qty);
+        case 'remove':
+          return await home.removeLine(token, action.productId);
+        case 'pharmacies':
+          return await home.choosePharmacies(token, action.pharmacyIds);
+        case 'delivery':
+          return await home.setDeliveryType(token, action.type);
+        case 'payment':
+          return await home.setPaymentMethod(token, action.type);
+        case 'coupon':
+          return await home.applyCartCoupon(token, action.code);
+        case 'clearCoupon':
+          return await home.clearCoupon(token);
+        case 'prescription':
+          return await home.attachPrescription(token, action.uploadId);
+      }
+    } catch (error) {
+      return api.rejectWithValue(errorDetail(error));
+    }
+  },
+);
+
+export const placeOrder = createAsyncThunk<PlacedOrder, void, ThunkConfig>(
+  'home/placeOrder',
+  async (_argument, api) => {
+    const token = api.getState().auth.session?.accessToken;
+    if (!token) return api.rejectWithValue('Sign in is required');
+    try {
+      return await api.extra.homeApi.checkout(token);
+    } catch (error) {
+      return api.rejectWithValue(errorDetail(error));
+    }
+  },
+);

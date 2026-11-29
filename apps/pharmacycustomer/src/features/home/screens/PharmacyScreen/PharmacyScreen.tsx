@@ -17,6 +17,7 @@ import {
   readPharmacyShelf,
   savePharmacyLine,
 } from '../../store/home.slice';
+import { CartQtyControl } from '../../components/CartQtyControl';
 import {
   cartBarAmount,
   cartBarStore,
@@ -30,8 +31,6 @@ import {
   noDeliveryFee,
   pharmacyFallback,
   rupeeAmount,
-  searchAdd,
-  searchAddLabel,
   searchFailed,
   searchFilterOtc,
   searchFilterRx,
@@ -146,14 +145,20 @@ export function PharmacyScreen() {
       ? zeroDelivery
       : deliveryFeeLabel(pharmacy.deliveryCharge.amount);
 
-  async function add(item: ShelfItem) {
-    const next = (basket[item.productId] ?? 0) + 1;
-    const result = await dispatch(savePharmacyLine({ productId: item.productId, qty: next }));
+  async function setQty(productId: string, qty: number) {
+    const result = await dispatch(savePharmacyLine({ productId, qty }));
     if (!savePharmacyLine.fulfilled.match(result)) {
       setNotice(failureNotice(result.payload));
       return;
     }
-    setBasket((current) => ({ ...current, [item.productId]: next }));
+    setBasket((current) => {
+      if (qty <= 0) {
+        const next = { ...current };
+        delete next[productId];
+        return next;
+      }
+      return { ...current, [productId]: qty };
+    });
     setNotice(null);
   }
 
@@ -286,8 +291,9 @@ export function PharmacyScreen() {
                         {index > 0 ? <View style={styles.divider} /> : null}
                         <ProductLine
                           item={item}
+                          qty={basket[item.productId] ?? 0}
                           onOpen={() => navigation.navigate('Product', { productId: item.productId })}
-                          onAdd={() => void add(item)}
+                          onQty={(qty) => void setQty(item.productId, qty)}
                         />
                       </View>
                     ))}
@@ -459,12 +465,14 @@ function Details({ pharmacy, title }: { pharmacy: NearbyPharmacy; title: string 
 
 function ProductLine({
   item,
+  qty,
   onOpen,
-  onAdd,
+  onQty,
 }: {
   item: ShelfItem;
+  qty: number;
   onOpen: () => void;
-  onAdd: () => void;
+  onQty: (qty: number) => void;
 }) {
   const title = itemTitle(item);
   const price = moneyAmount(item.onlinePrice) ?? 0;
@@ -507,16 +515,7 @@ function ProductLine({
       </Pressable>
       <View style={styles.media}>
         <ProductPhoto item={item} />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={searchAddLabel(title)}
-          onPress={onAdd}
-          style={styles.add}
-        >
-          <Text variant="labelMedium" color={brand.green}>
-            {searchAdd}
-          </Text>
-        </Pressable>
+        <CartQtyControl name={title} qty={qty} addStyle={styles.add} onChange={onQty} />
       </View>
     </View>
   );

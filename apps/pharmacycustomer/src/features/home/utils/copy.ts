@@ -232,8 +232,138 @@ export const homeFailed = 'Something went wrong';
 export const tryAgain = 'Try again';
 export const homeTab = 'Home';
 export const cartTitle = 'Cart';
+export const checkoutTitle = 'Checkout';
+export const cartHelp = 'Help';
+export const cartAddItems = '+ Add items';
+export const cartMedicines = 'Your medicines';
+export const cartDeliverTo = 'Deliver to';
+export const cartChangeAddress = 'Change';
+export const cartReceiver = 'Receiver:';
+export const cartChoosePharmacy = 'Choose pharmacy';
+export const cartPrescription = 'Prescription';
+export const cartDeliverySpeed = 'Delivery speed';
+export const cartDeliverySpeedLead = 'Delivery';
+export const cartDeliverySpeedAccent = 'speed';
+export const cartOffers = 'Offers and coupons';
+export const cartOffersLead = 'Offers and';
+export const cartOffersAccent = 'coupons';
+export const cartViewAllOffers = 'View all';
+export const cartOfferBest = 'Best';
+export const cartOffersEmpty = 'No coupons nearby';
+export const cartOffersNote =
+  'One coupon per order. Coupons never apply to prescription medicines.';
+export const cartOfferTap = 'tap to apply';
+export function cartOfferSaveHint(amount: string): string {
+  return `Save ${amount} · ${cartOfferTap}`;
+}
+export function cartOfferSavedHint(amount: string): string {
+  return `Saved ${amount}`;
+}
+export const cartBill = 'Bill summary';
+export const cartBillLead = 'Bill';
+export const cartBillAccent = 'summary';
+export const cartPayment = 'Payment';
+export const cartPlaceOrder = 'Place order';
+export const cartEmptyTitle = 'Your cart is empty';
+export const cartEmptyBody = 'Add medicines from a pharmacy nearby, then check out here.';
+export const cartBrowse = 'Browse pharmacies';
+export const cartLoading = 'Loading cart';
+export const cartFailed = 'Cart could not be loaded';
+export const cartRxRequired = 'Prescription required';
+export const cartUploadRxPrompt = 'Add a prescription';
+export const cartUploadRxPromptBody = 'Upload or select an approved prescription';
+export const cartUploadRx = 'Upload your own';
+export const cartUploadRxBody = 'Photo or PDF · a pharmacist will check it';
+export const cartRxMethodTitle = 'Add or select prescription?';
+export const cartSelectRx = 'Use a verified prescription';
+export const cartSelectRxBody = 'Choose one already approved on file';
+export const cartSelectRxEmpty = 'No verified prescriptions on file yet';
+export const cartSelectRxFailed = 'Verified prescriptions could not be loaded';
+export const cartRxAttached = 'Prescription attached';
+export const cartRiderNote = 'Add instructions for the rider';
+export const cartRiderNoteSet = 'Instructions for the rider';
+export const cartNoAddress = 'Choose a delivery address';
+export const cartNoStacks = 'No pharmacy nearby can fill every item';
+export const cartBestChoice = 'Best choice';
+export const cartLowestPrice = 'Lowest price';
+export const cartAllInStock = 'All items in stock';
+export const cartInstant = 'Instant';
+export const cartScheduled = 'Scheduled';
+export const cartInstantEta = '12 min';
+export const cartScheduledEta = 'Pick a slot';
+export const cartSpeedHint =
+  'Shares a rider with nearby orders when you schedule. Instant uses a dedicated rider. Times are estimates.';
+export const cartClearCoupon = 'Remove';
+export const cartToPay = 'To pay';
+export const cartSavingsLead = 'You save ';
+export const cartSavingsTail = ' on health products';
+export const cartBillDetail = 'See detailed bill';
+export const cartChargesMean = 'What do these charges mean?';
+export const cartChargesBody =
+  'Delivery follows distance. Handling and platform fees come from MedMate. Instant fee applies only for Instant delivery. COD fee applies only when you pay cash.';
+export const cartSoon = 'Soon';
+export const cartPlaceBlocked = 'Finish the steps above to place your order';
+export const cartPlacing = 'Placing order';
+export const orderDetailsTitle = 'Order';
+export const orderDetailsStub = 'Order details will show here.';
+export const cartStepCart = 'Cart';
+export const cartStepPharmacy = 'Pharmacy';
+export const cartStepRx = 'Rx';
+export const cartStepPay = 'Pay';
+export const cartMedicinesLabel = 'Medicines';
+export const cartDeliveryLabel = 'Delivery';
+export const cartDiscountLabel = 'Discount';
+export const cartHandlingLabel = 'Handling charge';
+export const cartPlatformLabel = 'Platform fee';
+export const cartTaxLabel = 'Tax';
+export const cartCodFeeLabel = 'COD fee';
+export const cartInstantFeeLabel = 'Instant fee';
+export const cartCashOnDelivery = 'Cash on delivery';
+export const cartUpi = 'UPI';
+export const cartCard = 'Card';
+export const cartNoDeliveryFee = 'No delivery fee';
+export const cartFree = 'Free';
 export const dosageTitle = 'Dosage';
 export const chatTitle = 'Chat';
+
+export function cartItemsAt(count: number, pharmacy: string | null): string {
+  const items = count === 1 ? '1 item' : `${count} items`;
+  if (!pharmacy) return items;
+  return `${items} · ${pharmacy}`;
+}
+
+export function cartRxNeed(count: number): string {
+  return count === 1
+    ? 'You need a prescription for 1 medicine in your cart'
+    : `You need a prescription for ${count} medicines in your cart`;
+}
+
+export function cartUnfulfillable(names: string[]): string {
+  if (names.length === 0) return cartNoStacks;
+  if (names.length === 1) return `${names[0]} is not available nearby`;
+  return `${names.length} items are not available nearby`;
+}
+
+export function cartBlockerHint(blockers: string[]): string {
+  if (blockers.includes('EMPTY_CART')) return cartEmptyTitle;
+  if (blockers.includes('SELECT_ADDRESS')) return cartNoAddress;
+  if (blockers.includes('NO_STACK')) return cartNoStacks;
+  if (blockers.includes('PRESCRIPTION_REQUIRED')) return cartRxRequired;
+  if (blockers.includes('SELECT_DELIVERY_TYPE')) return 'Choose a delivery speed';
+  if (blockers.includes('SELECT_PAYMENT_METHOD')) return 'Choose a payment method';
+  return cartPlaceBlocked;
+}
+
+export function cartPaymentLabel(type: string | null): string {
+  if (type === 'COD') return 'CASH';
+  if (type === 'UPI') return 'UPI';
+  if (type === 'CARD') return 'CARD';
+  return '—';
+}
+
+export function cartToPayLine(type: string | null, payable: string): string {
+  return `TO PAY · ${cartPaymentLabel(type)} ${payable}`;
+}
 
 export function distanceLabel(km: number): string {
   const rounded = Math.round(km * 10) / 10;

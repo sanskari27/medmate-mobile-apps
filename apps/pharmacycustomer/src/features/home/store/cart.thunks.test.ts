@@ -1,0 +1,70 @@
+import { createAppStore } from '../../../store/store';
+import { idleHomeApi, signedInState, testExtra } from '../../../../test/render';
+import { idleAuthApi } from '../../../../test/render';
+import { createMemorySessionStore } from '../../../services/storage/session-store';
+import { emptyCartDetail } from '../utils/cart-detail';
+import { placeOrder, runCartAction } from './cart.thunks';
+
+describe('cart.thunks', () => {
+  it('runs cart actions and places an order', async () => {
+    const detail = { ...emptyCartDetail, checkoutAllowed: true };
+    const homeApi = idleHomeApi({
+      readCartDetail: jest.fn(async () => detail),
+      updateLine: jest.fn(async () => detail),
+      removeLine: jest.fn(async () => detail),
+      choosePharmacies: jest.fn(async () => detail),
+      setDeliveryType: jest.fn(async () => detail),
+      setPaymentMethod: jest.fn(async () => detail),
+      applyCartCoupon: jest.fn(async () => detail),
+      clearCoupon: jest.fn(async () => detail),
+      attachPrescription: jest.fn(async () => detail),
+      checkout: jest.fn(async () => ({ id: 'ord-1', status: 'CONFIRMATION_PENDING', payable: '10.00' })),
+    });
+    const store = createAppStore(
+      testExtra(idleAuthApi(), createMemorySessionStore(), undefined, homeApi),
+      signedInState(),
+    );
+
+    await expect(store.dispatch(runCartAction({ kind: 'load' }))).resolves.toMatchObject({
+      payload: detail,
+    });
+    await store.dispatch(runCartAction({ kind: 'qty', productId: 'P1', qty: 2 }));
+    await store.dispatch(runCartAction({ kind: 'remove', productId: 'P1' }));
+    await store.dispatch(runCartAction({ kind: 'pharmacies', pharmacyIds: ['ph-1'] }));
+    await store.dispatch(runCartAction({ kind: 'delivery', type: 'STANDARD' }));
+    await store.dispatch(runCartAction({ kind: 'payment', type: 'COD' }));
+    await store.dispatch(runCartAction({ kind: 'coupon', code: 'SAVE' }));
+    await store.dispatch(runCartAction({ kind: 'clearCoupon' }));
+    await store.dispatch(runCartAction({ kind: 'prescription', uploadId: 'rx-1' }));
+    await expect(store.dispatch(placeOrder())).resolves.toMatchObject({
+      payload: { id: 'ord-1' },
+    });
+  });
+
+  it('rejects when signed out', async () => {
+    const store = createAppStore(testExtra(idleAuthApi(), createMemorySessionStore()));
+    const result = await store.dispatch(runCartAction({ kind: 'load' }));
+    expect(runCartAction.rejected.match(result)).toBe(true);
+    const placed = await store.dispatch(placeOrder());
+    expect(placeOrder.rejected.match(placed)).toBe(true);
+  });
+
+  it('rejects API failures', async () => {
+    const homeApi = idleHomeApi({
+      readCartDetail: jest.fn(async () => {
+        throw new Error('cart down');
+      }),
+      checkout: jest.fn(async () => {
+        throw new Error('checkout down');
+      }),
+    });
+    const store = createAppStore(
+      testExtra(idleAuthApi(), createMemorySessionStore(), undefined, homeApi),
+      signedInState(),
+    );
+    const result = await store.dispatch(runCartAction({ kind: 'load' }));
+    expect(result.payload).toBe('cart down');
+    const placed = await store.dispatch(placeOrder());
+    expect(placed.payload).toBe('checkout down');
+  });
+});

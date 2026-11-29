@@ -18,6 +18,7 @@ import { chooseAddress } from '../../store/address.slice';
 import type { Address, AddressLabel } from '../../types/address';
 import {
   addAddressLabel,
+  addressBack,
   addressHeadingAccent,
   addressHeadingLead,
   addressLabel,
@@ -35,9 +36,13 @@ import { addressListStyles as styles } from './AddressListScreen.styles';
 export type AddressListScreenProps = {
   onCreate: (pin: CurrentPin | null) => void;
   onEdit: (address: Address) => void;
+  /** Shown when the picker sits over Home; omitted during first-time onboarding. */
+  onBack?: () => void;
+  /** After a delivery address is confirmed from this list. */
+  onDone?: () => void;
 };
 
-export function AddressListScreen({ onCreate, onEdit }: AddressListScreenProps) {
+export function AddressListScreen({ onCreate, onEdit, onBack, onDone }: AddressListScreenProps) {
   const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
   const items = useAppSelector(selectAddresses);
@@ -50,6 +55,16 @@ export function AddressListScreen({ onCreate, onEdit }: AddressListScreenProps) 
     <View style={styles.root}>
       <StatusBar style="light" />
       <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
+        {onBack ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={addressBack}
+            onPress={onBack}
+            style={styles.back}
+          >
+            <Icon name="arrow-left" size={24} color={semantic.textOnBrand} />
+          </Pressable>
+        ) : null}
         <Text variant="wordmark">
           <Text variant="wordmark" color={semantic.textOnBrand}>
             {lead}
@@ -114,7 +129,9 @@ export function AddressListScreen({ onCreate, onEdit }: AddressListScreenProps) 
             onPress={
               chosen
                 ? () => {
-                    void dispatch(chooseAddress(chosen.id));
+                    void dispatch(chooseAddress(chosen.id)).then((result) => {
+                      if (chooseAddress.fulfilled.match(result)) onDone?.();
+                    });
                   }
                 : undefined
             }

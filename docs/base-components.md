@@ -55,7 +55,7 @@ Controls use NativeWind classes for layout, colour, spacing, radius, and type. G
 | `FactTile`                                  | Label and value.                                                                  |
 | `ChoiceTile`                                | Selectable tile. Optional `description`.                                          |
 | `FoldRow`                                   | Disclosure row. `expanded`, `onToggle`.                                           |
-| `QuantityStepper`                           | `value`, `min`, `max`, `onChange`.                                                |
+| `QuantityStepper`                           | `value`, `min`, `max`, `onChange`, `tone` (`pill` default, `embedded` for ADD frames). |
 | `Stepper`                                   | Steps with `complete`, `current`, or `upcoming`.                                  |
 | `SegmentedControl`                          | `options`, `value`, `onChange`.                                                   |
 | `ProgressRing`                              | `progress` clamped to 0–1.                                                        |

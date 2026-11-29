@@ -17,6 +17,7 @@ import type {
 } from '../src/features/care/types/care';
 import type { HomeApi } from '../src/features/home/api/home.api';
 import { initialHomeState } from '../src/features/home/store/home.slice';
+import { emptyCartDetail } from '../src/features/home/utils/cart-detail';
 import type { ProfileApi } from '../src/features/profile/api/profile.api';
 import { initialProfileState } from '../src/features/profile/store/profile.slice';
 import type { CustomerProfile, PrivacySettings } from '../src/features/profile/types/profile';
@@ -213,6 +214,16 @@ export function idleHomeApi(overrides: Partial<HomeApi> = {}): HomeApi {
     saveLine: jest.fn(async () => undefined),
     readCart: jest.fn(async () => ({ lineCount: 0, couponCode: null, couponProblem: null })),
     applyCoupon: jest.fn(async () => ({ lineCount: 0, couponCode: null, couponProblem: null })),
+    readCartDetail: jest.fn(async () => emptyCartDetail),
+    updateLine: jest.fn(async () => emptyCartDetail),
+    removeLine: jest.fn(async () => emptyCartDetail),
+    choosePharmacies: jest.fn(async () => emptyCartDetail),
+    setDeliveryType: jest.fn(async () => emptyCartDetail),
+    setPaymentMethod: jest.fn(async () => emptyCartDetail),
+    applyCartCoupon: jest.fn(async () => emptyCartDetail),
+    clearCoupon: jest.fn(async () => emptyCartDetail),
+    attachPrescription: jest.fn(async () => emptyCartDetail),
+    checkout: jest.fn(async () => ({ id: 'order-1', status: 'CONFIRMATION_PENDING', payable: '0.00' })),
     ...overrides,
   };
 }

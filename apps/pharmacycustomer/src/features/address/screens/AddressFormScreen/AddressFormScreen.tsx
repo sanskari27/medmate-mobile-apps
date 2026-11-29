@@ -64,9 +64,11 @@ export type AddressFormScreenProps = {
   address: Address | null;
   pin: CurrentPin | null;
   onBack: () => void;
+  /** After saving a selected delivery address when the picker sits over Home. */
+  onDelivered?: () => void;
 };
 
-export function AddressFormScreen({ address, pin, onBack }: AddressFormScreenProps) {
+export function AddressFormScreen({ address, pin, onBack, onDelivered }: AddressFormScreenProps) {
   const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
   const accountPhone = useAppSelector(selectAccountPhone);
@@ -142,7 +144,9 @@ export function AddressFormScreen({ address, pin, onBack }: AddressFormScreenPro
     setSaving(true);
     const result = await dispatch(saveAddress(address ? { id: address.id, body } : { body }));
     setSaving(false);
-    if (saveAddress.fulfilled.match(result) && !selected) onBack();
+    if (!saveAddress.fulfilled.match(result)) return;
+    if (selected) onDelivered?.();
+    else onBack();
   }
 
   const fieldError = (key: keyof typeof errors) => (showErrors ? errors[key] : undefined);

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { Button, Icon, Text } from '@medmate/base-components';
@@ -9,7 +9,8 @@ import { StyleSheet } from 'react-native';
 
 import { configuredApiBaseUrl } from '../../../../config/env';
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
-import { useAppSelector } from '../../../../hooks/use-store';
+import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
+import { runCartAction } from '../../../home/store/cart.thunks';
 import { ApiError } from '../../../../services/api/problem';
 import { FlowHeader } from '../../components/FlowHeader/FlowHeader';
 import { createPrescriptionApi } from '../../api/prescription.api';
@@ -19,6 +20,8 @@ import {
   addHint,
   addPrescription,
   addTypes,
+  attachFailed,
+  attachToCart,
   chooseFile,
   consultLink,
   photoLines,
@@ -35,9 +38,13 @@ import {
 import { prescriptionFileProblem } from '../../utils/file';
 
 type Navigation = NativeStackNavigationProp<DashboardStackParamList>;
+type UploadRoute = RouteProp<DashboardStackParamList, 'UploadPrescription'>;
 
 export function UploadPrescriptionScreen() {
   const navigation = useNavigation<Navigation>();
+  const route = useRoute<UploadRoute>();
+  const purpose = route.params?.purpose ?? 'library';
+  const dispatch = useAppDispatch();
   const token = useAppSelector((state) => state.auth.session?.accessToken ?? null);
   const api = useMemo(() => createPrescriptionApi(configuredApiBaseUrl()), []);
   const [file, setFile] = useState<PickedFile | null>(null);
@@ -69,13 +76,28 @@ export function UploadPrescriptionScreen() {
     setError(null);
     try {
       const saved = await api.upload(token, file);
-      navigation.replace('PrescriptionDetail', { uploadId: saved.id });
+      if (purpose === 'cart') {
+        const result = await dispatch(runCartAction({ kind: 'prescription', uploadId: saved.id }));
+        if (!runCartAction.fulfilled.match(result)) {
+          setError(result.payload ?? attachFailed);
+          return;
+        }
+        navigation.navigate('Tabs', { screen: 'Cart' });
+        return;
+      }
+      if (purpose === 'request') {
+        navigation.navigate('MedicineRequest', { prescriptionUploadId: saved.id });
+        return;
+      }
+      navigation.replace('PrescriptionDetail', { uploadId: saved.id, purpose });
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.detail : 'Prescription could not be sent');
     } finally {
       setSending(false);
     }
   }
+
+  const submitLabel = purpose === 'cart' ? attachToCart : sendPrescription;
 
   return (
     <View style={styles.root}>
@@ -139,7 +161,7 @@ export function UploadPrescriptionScreen() {
         ) : null}
       </ScrollView>
       <View style={styles.bar}>
-        <Button label={sendPrescription} tone="filled" size="large" disabled={sending} onPress={() => void send()} />
+        <Button label={submitLabel} tone="filled" size="large" disabled={sending} onPress={() => void send()} />
       </View>
     </View>
   );

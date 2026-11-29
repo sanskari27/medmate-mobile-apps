@@ -7,6 +7,8 @@ import {
   parseWallet,
 } from '../schemas/home.schema';
 import { parseCart } from '../schemas/cart.schema';
+import { parseCartDetail, parsePlacedOrder } from '../schemas/cart-detail.schema';
+import type { CartDetail, DeliveryKind, PaymentType, PlacedOrder } from '../types/cart-detail';
 import { parsePharmacyShelf, parseStoreCoupons } from '../schemas/shelf.schema';
 import type { CartSnapshot } from '../types/cart';
 import type { AppSection, HomeCoupon, NearbyPharmacy, WalletSnapshot } from '../types/home';
@@ -23,10 +25,22 @@ export type HomeApi = {
   saveLine: (token: string, productId: string, qty: number) => Promise<void>;
   readCart: (token: string) => Promise<CartSnapshot>;
   applyCoupon: (token: string, code: string) => Promise<CartSnapshot>;
+  readCartDetail: (token: string) => Promise<CartDetail>;
+  updateLine: (token: string, productId: string, qty: number) => Promise<CartDetail>;
+  removeLine: (token: string, productId: string) => Promise<CartDetail>;
+  choosePharmacies: (token: string, pharmacyIds: string[]) => Promise<CartDetail>;
+  setDeliveryType: (token: string, type: DeliveryKind) => Promise<CartDetail>;
+  setPaymentMethod: (token: string, type: PaymentType) => Promise<CartDetail>;
+  applyCartCoupon: (token: string, code: string) => Promise<CartDetail>;
+  clearCoupon: (token: string) => Promise<CartDetail>;
+  attachPrescription: (token: string, prescriptionUploadId: string) => Promise<CartDetail>;
+  checkout: (token: string) => Promise<PlacedOrder>;
 };
 
+type Method = 'GET' | 'PUT' | 'POST' | 'DELETE';
+
 export function createHomeApi(baseUrl: string, fetchImpl?: typeof fetch): HomeApi {
-  const send = (path: string, token: string, method: 'GET' | 'PUT' = 'GET', body?: unknown) =>
+  const send = (path: string, token: string, method: Method = 'GET', body?: unknown) =>
     requestJson(baseUrl, { method, path, token, body, requestId: createRequestId() }, fetchImpl);
 
   return {
@@ -64,6 +78,42 @@ export function createHomeApi(baseUrl: string, fetchImpl?: typeof fetch): HomeAp
     },
     async applyCoupon(token, code) {
       return parseCart(await send('/api/v1/customer/cart/coupon', token, 'PUT', { code }));
+    },
+    async readCartDetail(token) {
+      return parseCartDetail(await send('/api/v1/customer/cart', token));
+    },
+    async updateLine(token, productId, qty) {
+      return parseCartDetail(await send('/api/v1/customer/cart/lines', token, 'PUT', { productId, qty }));
+    },
+    async removeLine(token, productId) {
+      return parseCartDetail(
+        await send(`/api/v1/customer/cart/lines/${encodeURIComponent(productId)}`, token, 'DELETE'),
+      );
+    },
+    async choosePharmacies(token, pharmacyIds) {
+      return parseCartDetail(
+        await send('/api/v1/customer/cart/pharmacies', token, 'PUT', { pharmacyIds }),
+      );
+    },
+    async setDeliveryType(token, type) {
+      return parseCartDetail(await send('/api/v1/customer/cart/delivery-type', token, 'PUT', { type }));
+    },
+    async setPaymentMethod(token, type) {
+      return parseCartDetail(await send('/api/v1/customer/cart/payment-method', token, 'PUT', { type }));
+    },
+    async applyCartCoupon(token, code) {
+      return parseCartDetail(await send('/api/v1/customer/cart/coupon', token, 'PUT', { code }));
+    },
+    async clearCoupon(token) {
+      return parseCartDetail(await send('/api/v1/customer/cart/coupon', token, 'DELETE'));
+    },
+    async attachPrescription(token, prescriptionUploadId) {
+      return parseCartDetail(
+        await send('/api/v1/customer/cart/prescription', token, 'PUT', { prescriptionUploadId }),
+      );
+    },
+    async checkout(token) {
+      return parsePlacedOrder(await send('/api/v1/customer/cart/checkout', token, 'POST', {}));
     },
   };
 }

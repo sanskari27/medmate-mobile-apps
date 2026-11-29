@@ -5,7 +5,13 @@ import { addressFixture } from '../../../../test/address-fixture';
 import { idleAddressApi, idleAuthApi, signedInState, testExtra } from '../../../../test/render';
 import { phoneChanged, signOut, termsAccepted, verifyOtp } from '../../auth/store/auth.slice';
 import type { AddressInput } from '../types/address';
-import { chooseAddress, loadAddresses, reopenAddressPicker, saveAddress } from './address.slice';
+import {
+  chooseAddress,
+  closeAddressPicker,
+  loadAddresses,
+  reopenAddressPicker,
+  saveAddress,
+} from './address.slice';
 
 const input = {
   label: 'home',
@@ -42,19 +48,24 @@ describe('address slice', () => {
     );
 
     store.dispatch(reopenAddressPicker());
-    expect(store.getState().address.awaitingPick).toBe(true);
+    expect(store.getState().address).toMatchObject({ awaitingPick: true, dismissible: true });
+    store.dispatch(closeAddressPicker());
+    expect(store.getState().address).toMatchObject({ awaitingPick: false, dismissible: false });
 
+    store.dispatch(reopenAddressPicker());
     await store.dispatch(loadAddresses());
     expect(store.getState().address.status).toBe('ready');
     expect(store.getState().address.items).toEqual([home]);
 
     store.dispatch(termsAccepted());
+    expect(store.getState().address).toMatchObject({ awaitingPick: true, dismissible: false });
+    store.dispatch(closeAddressPicker());
     expect(store.getState().address.awaitingPick).toBe(true);
     await store.dispatch(saveAddress({ body: input }));
     expect(addressApi.create).toHaveBeenCalledWith('access', input);
     expect(store.getState().address.items.map((item) => item.id)).toEqual(['work', 'home']);
     expect(store.getState().address.items.find((item) => item.id === 'home')?.selected).toBe(false);
-    expect(store.getState().address.awaitingPick).toBe(false);
+    expect(store.getState().address).toMatchObject({ awaitingPick: false, dismissible: false });
 
     store.dispatch(termsAccepted());
     await store.dispatch(saveAddress({ id: 'home', body: { ...input, selected: false } }));
@@ -62,7 +73,7 @@ describe('address slice', () => {
     expect(store.getState().address.awaitingPick).toBe(true);
 
     await store.dispatch(chooseAddress('home'));
-    expect(store.getState().address.awaitingPick).toBe(false);
+    expect(store.getState().address).toMatchObject({ awaitingPick: false, dismissible: false });
     expect(store.getState().address.items[0]).toMatchObject({ id: 'home', selected: true });
     expect(store.getState().address.items.find((item) => item.id === 'work')?.selected).toBe(false);
   });

@@ -1,7 +1,7 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,11 +17,10 @@ import {
 import { brand, elevation, gold, hairline, mint, radii, semantic, spacing } from '@medmate/theme';
 
 import { selectSelectedAddress } from '../../../../store/selectors/address.selectors';
-import { reopenAddressPicker } from '../../../address/store/address.slice';
 import { addressLabel } from '../../../address/utils/copy';
 import { configuredApiBaseUrl } from '../../../../config/env';
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
-import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
+import { useAppSelector } from '../../../../hooks/use-store';
 import { ApiError } from '../../../../services/api/problem';
 import { formatSignedInPhone, storedNationalDigits } from '../../../../utils/phone';
 import { backLabel, sentWhen, statusLabel } from '../../../prescriptions/utils/copy';
@@ -76,6 +75,7 @@ import {
 import { requestBody, requestProblem } from '../../utils/form';
 
 type Navigation = NativeStackNavigationProp<DashboardStackParamList>;
+type RequestRoute = RouteProp<DashboardStackParamList, 'MedicineRequest'>;
 
 const choices = [
   { value: 'required', label: prescriptionYes },
@@ -91,7 +91,7 @@ const statusTone: Record<UploadStatus, { fill: string; ink: string }> = {
 
 export function MedicineRequestScreen() {
   const navigation = useNavigation<Navigation>();
-  const dispatch = useAppDispatch();
+  const route = useRoute<RequestRoute>();
   const insets = useSafeAreaInsets();
   const token = useAppSelector((state) => state.auth.session?.accessToken ?? null);
   const phone = useAppSelector((state) => state.auth.session?.account.phone ?? '');
@@ -116,6 +116,11 @@ export function MedicineRequestScreen() {
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    const returned = route.params?.prescriptionUploadId;
+    if (returned) setUploadId(returned);
+  }, [route.params?.prescriptionUploadId]);
 
   const loadUploads = useCallback(() => {
     if (token === null) {
@@ -296,7 +301,7 @@ export function MedicineRequestScreen() {
             tone="outline"
             icon="rx-up"
             style={styles.full}
-            onPress={() => navigation.navigate('UploadPrescription')}
+            onPress={() => navigation.navigate('UploadPrescription', { purpose: 'request' })}
           />
           <Text variant="caption" color={semantic.textMuted}>
             {uploadLater}
@@ -337,7 +342,7 @@ export function MedicineRequestScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={changeAddress}
-              onPress={() => dispatch(reopenAddressPicker())}
+              onPress={() => navigation.navigate('AddressPicker')}
             >
               <Text variant="linkLabel" color={brand.green}>
                 {changeLabel}

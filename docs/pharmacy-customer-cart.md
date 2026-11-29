@@ -1,0 +1,46 @@
+# Pharmacy customer cart
+
+The Cart tab is the checkout screen. It loads `GET /api/v1/customer/cart` on focus and keeps the full cart response in local screen state after every mutation.
+
+UI is a sectioned checkout (medicines, address, pharmacy stacks, Rx, delivery speed, offers, bill, payment) with a sticky place-order bar. Quantity changes use the shared `QuantityStepper`. Each cart line shows the catalogue product image when the cart response includes `image` (pill icon fallback when null).
+
+Offers load nearby store coupons on focus into a horizontal dashed-ticket rail (best coupon highlighted). Tap a ticket to apply; tap the applied ticket to remove. View all opens the Offers screen.
+
+## Add from catalogue
+
+`ADD` / Add to cart on Search, Category listing, Product detail (including similar products), and Pharmacy shelf all call `PUT /api/v1/customer/cart/lines` through `savePharmacyLine`. After the first add, the control becomes a `QuantityStepper` so the on-card counter updates with + / −. Qty `0` removes the line (`DELETE`). Each screen keeps a session basket for that visit.
+
+## Client calls
+
+| Action | Endpoint |
+| --- | --- |
+| Add / change qty | `PUT /api/v1/customer/cart/lines` `{productId, qty}` |
+| Remove line | `DELETE /api/v1/customer/cart/lines/{productId}` |
+| Choose stack | `PUT /api/v1/customer/cart/pharmacies` `{pharmacyIds}` |
+| Delivery speed | `PUT /api/v1/customer/cart/delivery-type` `{type}` (`STANDARD` \| `INSTANT`). UI labels: Instant (`INSTANT`) and Scheduled (`STANDARD`) |
+| Payment | `PUT /api/v1/customer/cart/payment-method` `{type}` (`COD` only for now) |
+| Coupon | `PUT` / `DELETE /api/v1/customer/cart/coupon` |
+| Attach Rx | `PUT /api/v1/customer/cart/prescription` `{prescriptionUploadId}` (one upload for the whole cart) |
+| Place order | `POST /api/v1/customer/cart/checkout` → navigates to OrderDetails stub with `orderId` |
+
+Prescription is cart-level, not per line. Line `requiresPrescription` only marks which medicines need Rx; the Checkout Rx section attaches one upload for the whole cart. Tapping **Add a prescription** opens a dialog: **Upload your own** (navigates to `UploadPrescription` with `purpose: 'cart'`) or **Use a verified prescription** (lists `approved` uploads, then attaches via the cart prescription endpoint). Cart purpose attaches then returns to the Cart tab. Medicine-request opens upload with `purpose: 'request'` and returns the new upload id to the request form. Library/default purpose keeps the existing PrescriptionDetail flow.
+
+Quantity and remove updates apply optimistically and soft-refresh on tab focus so the checkout UI does not flash a full loading state.
+
+Prices and fees always come from the cart `totals` payload. Pharmacy suggestions are **stacks** shown as a horizontal scroll; each card maps to one stack.
+
+## Server fees (already configured)
+
+`medmate.cart.fees` in pharmacy_server `application.yml`:
+
+- handling-fee: 5.00
+- platform-fee: 10.00
+- tax-total: 0.00
+- cod-fee: 0.00
+- instant-fee: 25.00
+
+Distance delivery remains ₹0 within 3 km and ₹20 beyond. CARD and UPI stay disabled (`COMING_SOON`).
+
+## Out of this pass
+
+Doctor consultation, upsell rail, and a full order-details UI are not built. OrderDetails is a stub that shows the order id.

@@ -81,6 +81,7 @@ export const categoryListingStyles = StyleSheet.create({
     borderRadius: radii.xl,
     backgroundColor: mint[200],
   },
+  cardBody: { flexGrow: 1 },
   art: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -111,11 +112,14 @@ export const categoryListingStyles = StyleSheet.create({
     height: spacing.xxxl,
     alignItems: 'center',
     justifyContent: 'center',
+    alignSelf: 'stretch',
+    marginTop: 'auto',
     marginHorizontal: spacing.sm,
     marginBottom: spacing.sm,
     borderWidth: 1.5,
     borderColor: brand.green,
     borderRadius: radii.sm,
+    backgroundColor: semantic.surface,
   },
   status: {
     gap: spacing.md,

@@ -3,7 +3,6 @@ import { useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { useAppDispatch } from '../../../hooks/use-store';
-import { reopenAddressPicker } from '../../address/store/address.slice';
 import type { DashboardStackParamList } from '../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { AccountScreen } from '../screens/AccountScreen/AccountScreen';
 import { HelpScreen } from '../screens/HelpScreen/HelpScreen';
@@ -19,11 +18,12 @@ type Navigation = NativeStackNavigationProp<DashboardStackParamList>;
 
 export function AccountRoute() {
   const navigation = useNavigation<Navigation>();
-  const dispatch = useAppDispatch();
   return (
     <AccountScreen
       onBack={() => navigation.goBack()}
-      onOpen={(action) => openAccount(navigation, () => dispatch(reopenAddressPicker()), action)}
+      onOpen={(action) =>
+        openAccount(navigation, () => navigation.navigate('AddressPicker'), action)
+      }
     />
   );
 }

@@ -27,7 +27,12 @@ type AddressStackParamList = {
 
 const Stack = createNativeStackNavigator<AddressStackParamList>();
 
-export function AddressFlow() {
+export type AddressFlowProps = {
+  /** Closes the picker when it was opened over Home (cart, account, …). */
+  onClose?: () => void;
+};
+
+export function AddressFlow({ onClose }: AddressFlowProps = {}) {
   return (
     <Stack.Navigator
       screenOptions={{
@@ -36,13 +41,17 @@ export function AddressFlow() {
         contentStyle: { backgroundColor: brand.forest },
       }}
     >
-      <Stack.Screen name="Addresses" component={AddressListRoute} />
-      <Stack.Screen name="AddressForm" component={AddressFormRoute} />
+      <Stack.Screen name="Addresses">
+        {() => <AddressListRoute onClose={onClose} />}
+      </Stack.Screen>
+      <Stack.Screen name="AddressForm">
+        {(props) => <AddressFormRoute {...props} onClose={onClose} />}
+      </Stack.Screen>
     </Stack.Navigator>
   );
 }
 
-function AddressListRoute() {
+function AddressListRoute({ onClose }: { onClose?: () => void }) {
   const navigation = useNavigation<NativeStackNavigationProp<AddressStackParamList, 'Addresses'>>();
   const dispatch = useAppDispatch();
   const status = useAppSelector(selectAddressStatus);
@@ -88,6 +97,8 @@ function AddressListRoute() {
     <AddressListScreen
       onCreate={(pin) => navigation.navigate('AddressForm', { address: null, pin })}
       onEdit={(address) => navigation.navigate('AddressForm', { address, pin: null })}
+      onBack={onClose}
+      onDone={onClose}
     />
   );
 }
@@ -95,12 +106,14 @@ function AddressListRoute() {
 function AddressFormRoute({
   route,
   navigation,
-}: NativeStackScreenProps<AddressStackParamList, 'AddressForm'>) {
+  onClose,
+}: NativeStackScreenProps<AddressStackParamList, 'AddressForm'> & { onClose?: () => void }) {
   return (
     <AddressFormScreen
       address={route.params.address}
       pin={route.params.pin}
       onBack={() => navigation.goBack()}
+      onDelivered={onClose}
     />
   );
 }

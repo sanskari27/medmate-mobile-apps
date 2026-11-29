@@ -12,6 +12,8 @@ import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
 import { browseCatalog } from '../../../care/store/care.slice';
 import type { CatalogHit } from '../../../care/types/care';
 import { selectHomeSections } from '../../../../store/selectors/home.selectors';
+import { CartQtyControl } from '../../components/CartQtyControl';
+import { savePharmacyLine } from '../../store/home.slice';
 import {
   categoryArrival,
   categoryCatalogLine,
@@ -26,8 +28,6 @@ import {
   offLabel,
   otherStoresLabel,
   rupeeAmount,
-  searchAdd,
-  searchAddLabel,
   searchFailed,
   searchScreenTitle,
   searchSortPriceAsc,
@@ -48,6 +48,7 @@ import {
 } from '../../utils/listing';
 import { openProductLabel } from '../../utils/product';
 import { discountPercent, markedPrice, sellingPrice } from '../../utils/search';
+import { failureNotice } from '../../utils/shelf';
 import { categoryListingStyles as styles } from './CategoryListingScreen.styles';
 
 type ListingStatus = 'loading' | 'ready' | 'failed';
@@ -65,6 +66,8 @@ export function CategoryListingScreen() {
   const [status, setStatus] = useState<ListingStatus>('loading');
   const [sort, setSort] = useState<CategorySort>('recommended');
   const [attempt, setAttempt] = useState(0);
+  const [basket, setBasket] = useState<Record<string, number>>({});
+  const [notice, setNotice] = useState<string | null>(null);
   const stores = otherStoreNames(sections, category);
   const ordered = listingOrder(hits, sort);
   const cardWidth = productCardWidth(width);
@@ -73,6 +76,7 @@ export function CategoryListingScreen() {
 
   useEffect(() => {
     setSort('recommended');
+    setNotice(null);
     let active = true;
     setStatus('loading');
     void collectCatalog(async (page) => {
@@ -95,6 +99,23 @@ export function CategoryListingScreen() {
       active = false;
     };
   }, [attempt, category, dispatch]);
+
+  async function setQty(productId: string, qty: number) {
+    const result = await dispatch(savePharmacyLine({ productId, qty }));
+    if (!savePharmacyLine.fulfilled.match(result)) {
+      setNotice(failureNotice(result.payload));
+      return;
+    }
+    setBasket((current) => {
+      if (qty <= 0) {
+        const next = { ...current };
+        delete next[productId];
+        return next;
+      }
+      return { ...current, [productId]: qty };
+    });
+    setNotice(null);
+  }
 
   return (
     <View style={styles.root}>
@@ -158,6 +179,11 @@ export function CategoryListingScreen() {
         </View>
       </Gradient>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {notice === null ? null : (
+          <Text variant="caption" color={semantic.danger}>
+            {notice}
+          </Text>
+        )}
         {status === 'loading' ? (
           <View style={styles.status}>
             <Spinner label={categoryLoading} />
@@ -200,7 +226,9 @@ export function CategoryListingScreen() {
                 key={hit.productId}
                 hit={hit}
                 width={cardWidth}
+                qty={basket[hit.productId] ?? 0}
                 onOpen={() => navigation.navigate('Product', { productId: hit.productId })}
+                onQty={(qty) => void setQty(hit.productId, qty)}
               />
             ))}
           </View>
@@ -268,13 +296,30 @@ function SortChip({
   );
 }
 
-function ProductCard({ hit, width, onOpen }: { hit: CatalogHit; width: number; onOpen: () => void }) {
+function ProductCard({
+  hit,
+  width,
+  qty,
+  onOpen,
+  onQty,
+}: {
+  hit: CatalogHit;
+  width: number;
+  qty: number;
+  onOpen: () => void;
+  onQty: (qty: number) => void;
+}) {
   const price = sellingPrice(hit);
   const marked = markedPrice(hit);
   const discount = discountPercent(hit);
   return (
     <Gradient token="art" radius={radii.xl} style={[styles.card, { width }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={openProductLabel(hit.name)} onPress={onOpen}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={openProductLabel(hit.name)}
+        onPress={onOpen}
+        style={styles.cardBody}
+      >
         <View style={[styles.art, { height: width }]}>
           {hit.image !== null ? (
             <Image accessible={false} resizeMode="cover" source={{ uri: hit.image }} style={styles.photo} />
@@ -316,16 +361,7 @@ function ProductCard({ hit, width, onOpen }: { hit: CatalogHit; width: number; o
           </View>
         </View>
       </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={searchAddLabel(hit.name)}
-        onPress={() => undefined}
-        style={styles.add}
-      >
-        <Text variant="labelMedium" color={brand.green}>
-          {searchAdd}
-        </Text>
-      </Pressable>
+      <CartQtyControl name={hit.name} qty={qty} addStyle={styles.add} onChange={onQty} />
     </Gradient>
   );
 }

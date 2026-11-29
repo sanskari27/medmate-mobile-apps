@@ -7,6 +7,7 @@ This repository is the monorepo for MedMate React Native apps.
 | [Getting started](getting-started.md) | Install, scripts, and the pnpm linker      |
 | [Architecture](architecture.md)       | Workspaces, dependency direction, Nx       |
 | [Pharmacy customer account](pharmacy-customer-account.md) | Profile, privacy, and orders still to add |
+| [Pharmacy customer cart](pharmacy-customer-cart.md) | Checkout cart, stacks, COD place order |
 | [Theme](theme.md)                     | Tokens, dark palette, NativeWind preset    |
 | [Base components](base-components.md) | Shared controls and what stays in each app |
 | [Creating an app](creating-an-app.md) | `create-app` and the files it writes       |

@@ -15,6 +15,7 @@ describe('QuantityStepper', () => {
         <QuantityStepper value={1} onChange={onChange} />
         <QuantityStepper value={99} onChange={onChange} />
         <QuantityStepper value={4} min={1} max={99} disabled onChange={onChange} />
+        <QuantityStepper value={2} tone="embedded" onChange={onChange} />
       </>,
     );
     fireEvent.press(view.getAllByLabelText('+')[0]);
@@ -22,6 +23,7 @@ describe('QuantityStepper', () => {
     fireEvent.press(view.getAllByLabelText('-')[1]);
     fireEvent.press(view.getAllByLabelText('+')[2]);
     fireEvent.press(view.getAllByLabelText('+')[3]);
+    fireEvent.press(view.getAllByLabelText('+')[4]);
     expect(onChange).toHaveBeenCalledWith(3);
     expect(onChange).toHaveBeenCalledWith(1);
   });

@@ -52,6 +52,8 @@ export function stackMove(
   stack: readonly RootScreenName[],
   index: number,
 ): StackMove {
+  // Reopening the picker from Home keeps Dashboard (cart / profile) underneath.
+  if (from === 'Dashboard' && to === 'Address') return { type: 'push', name: to };
   const toIndex = stack.lastIndexOf(to);
   if (toIndex >= 0 && toIndex < index) return { type: 'pop', count: index - toIndex };
   if (rootScreenNames.indexOf(to) > rootScreenNames.indexOf(from))

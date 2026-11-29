@@ -158,4 +158,97 @@ describe('createHomeApi', () => {
     expect(String(fetchImpl.mock.calls[0]?.[0])).toContain('/api/v1/customer/pharmacies/pharmacy%201/catalog?');
     expect(fetchImpl.mock.calls[3]?.[1]).toMatchObject({ method: 'PUT' });
   });
+
+  it('mutates the cart detail and checks out', async () => {
+    const detail = {
+      lines: [
+        {
+          productId: 'P1',
+          name: 'Moov',
+          image: 'https://cdn.example/moov.png',
+          qty: 1,
+          assignedPharmacyId: 'ph-1',
+          onlineMrp: '100.00',
+          onlinePrice: '80.00',
+          lineTotal: '80.00',
+          available: true,
+          requiresPrescription: false,
+          alternatives: [],
+        },
+      ],
+      stacks: [
+        {
+          rank: 1,
+          pharmacyCount: 1,
+          estimatedTotal: '95.00',
+          selected: true,
+          pharmacies: [
+            {
+              pharmacyId: 'ph-1',
+              name: 'HealthFirst',
+              distanceKm: 1,
+              assignedProductIds: ['P1'],
+              merchandise: '80.00',
+              deliveryCharge: { amount: '0.00', distanceKm: 1 },
+              discount: '0.00',
+              problem: null,
+              payable: '95.00',
+            },
+          ],
+        },
+      ],
+      unfulfillableItems: [],
+      pharmacies: [],
+      coupon: null,
+      prescription: { required: false, items: [] },
+      totals: {
+        currency: 'INR',
+        merchandise: '80.00',
+        delivery: '0.00',
+        discount: '0.00',
+        taxTotal: '0.00',
+        platformFee: '10.00',
+        handlingFee: '5.00',
+        codFee: '0.00',
+        instantFee: '0.00',
+        payable: '95.00',
+      },
+      paymentMethods: [{ type: 'COD', enabled: true, reason: null }],
+      deliveryTypes: [{ type: 'STANDARD', enabled: true, fee: '0.00', reason: null }],
+      selectionSource: 'recommended',
+      notice: null,
+      checkoutAllowed: true,
+      checkoutBlockers: [],
+      paymentMethod: 'COD',
+      deliveryType: 'STANDARD',
+      prescriptionUploadId: null,
+    };
+    const fetchImpl = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith('/checkout')) {
+        return json(200, { id: 'ord-1', status: 'CONFIRMATION_PENDING', payable: '95.00' });
+      }
+      if (url.includes('/cart')) return json(200, detail);
+      return json(200, { method: init?.method });
+    }) as jest.MockedFunction<typeof fetch>;
+    const api = createHomeApi('http://127.0.0.1:8080', fetchImpl);
+
+    await expect(api.readCartDetail('token')).resolves.toMatchObject({ totals: { payable: '95.00' } });
+    await expect(api.updateLine('token', 'P1', 2)).resolves.toMatchObject({ lines: [{ productId: 'P1' }] });
+    await expect(api.removeLine('token', 'P1')).resolves.toMatchObject({ checkoutAllowed: true });
+    await expect(api.choosePharmacies('token', ['ph-1'])).resolves.toMatchObject({
+      stacks: [{ selected: true }],
+    });
+    await expect(api.setDeliveryType('token', 'STANDARD')).resolves.toMatchObject({ deliveryType: 'STANDARD' });
+    await expect(api.setPaymentMethod('token', 'COD')).resolves.toMatchObject({ paymentMethod: 'COD' });
+    await expect(api.applyCartCoupon('token', 'SAVE')).resolves.toMatchObject({ couponCode: null });
+    await expect(api.clearCoupon('token')).resolves.toMatchObject({ couponCode: null });
+    await expect(api.attachPrescription('token', 'rx-1')).resolves.toMatchObject({ prescriptionUploadId: null });
+    await expect(api.checkout('token')).resolves.toEqual({
+      id: 'ord-1',
+      status: 'CONFIRMATION_PENDING',
+      payable: '95.00',
+    });
+    expect(fetchImpl.mock.calls.some((call) => String(call[0]).endsWith('/checkout'))).toBe(true);
+  });
 });

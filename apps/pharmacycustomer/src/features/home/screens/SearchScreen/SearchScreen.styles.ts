@@ -222,7 +222,7 @@ export const searchScreenStyles = StyleSheet.create({
   },
   add: {
     height: spacing.xxxl,
-    paddingHorizontal: spacing.xl,
+    alignSelf: 'stretch',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,

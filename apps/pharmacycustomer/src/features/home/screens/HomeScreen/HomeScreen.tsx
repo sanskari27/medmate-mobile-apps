@@ -5,7 +5,6 @@ import { StatusBar } from 'expo-status-bar';
 import { Button, Spinner, Text } from '@medmate/base-components';
 
 import { addressLabel, deliverTo } from '../../../address/utils/copy';
-import { reopenAddressPicker } from '../../../address/store/address.slice';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
 import { selectSelectedAddress } from '../../../../store/selectors/address.selectors';
 import {
@@ -118,6 +117,7 @@ export type HomeScreenProps = {
   onCategory?: (category: string) => void;
   onProfile?: () => void;
   onOffers?: () => void;
+  onAddress?: () => void;
 };
 
 export function HomeScreen({
@@ -128,6 +128,7 @@ export function HomeScreen({
   onCategory = () => undefined,
   onProfile = () => undefined,
   onOffers = () => undefined,
+  onAddress = () => undefined,
 }: HomeScreenProps) {
   const dispatch = useAppDispatch();
   const session = useAppSelector((state) => state.auth.session);
@@ -160,7 +161,7 @@ export function HomeScreen({
         addressLabel={label}
         addressLine={selected?.line1 ?? ''}
         addressActionLabel={selected ? deliverTo(label) : chooseAddress}
-        onAddressPress={() => dispatch(reopenAddressPicker())}
+        onAddressPress={onAddress}
         onProfile={onProfile}
         onWallet={onOffers}
       />

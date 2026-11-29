@@ -1,4 +1,4 @@
-import { Button, Icon, Spinner, Text } from '@medmate/base-components';
+import { Button, Icon, QuantityStepper, Spinner, Text } from '@medmate/base-components';
 import { brand, gold, mint, semantic, spacing } from '@medmate/theme';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -16,7 +16,9 @@ import type {
   ProductQuestion,
 } from '../../../care/types/care';
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
-import { rupeeAmount, searchAdd, searchAddLabel, searchBack } from '../../utils/copy';
+import { CartQtyControl } from '../../components/CartQtyControl';
+import { savePharmacyLine } from '../../store/home.slice';
+import { rupeeAmount, searchBack } from '../../utils/copy';
 import {
   availabilityDetail,
   availabilityTitle,
@@ -71,6 +73,7 @@ import {
   type ProductTab,
 } from '../../utils/product';
 import { discountPercent, markedPrice, sellingPrice } from '../../utils/search';
+import { failureNotice } from '../../utils/shelf';
 import { productScreenStyles as styles } from './ProductScreen.styles';
 
 type Navigation = NativeStackNavigationProp<DashboardStackParamList>;
@@ -86,6 +89,8 @@ export function ProductScreen() {
   const [attempt, setAttempt] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const [tab, setTab] = useState<ProductTab>('overview');
+  const [basket, setBasket] = useState<Record<string, number>>({});
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -93,6 +98,7 @@ export function ProductScreen() {
     setDetail(null);
     setExpanded(false);
     setTab('overview');
+    setNotice(null);
     void dispatch(loadProduct(productId)).then((result) => {
       if (!active) return;
       if (loadProduct.fulfilled.match(result)) {
@@ -105,6 +111,23 @@ export function ProductScreen() {
       active = false;
     };
   }, [attempt, dispatch, productId]);
+
+  async function setQty(id: string, qty: number) {
+    const result = await dispatch(savePharmacyLine({ productId: id, qty }));
+    if (!savePharmacyLine.fulfilled.match(result)) {
+      setNotice(failureNotice(result.payload));
+      return;
+    }
+    setBasket((current) => {
+      if (qty <= 0) {
+        const next = { ...current };
+        delete next[id];
+        return next;
+      }
+      return { ...current, [id]: qty };
+    });
+    setNotice(null);
+  }
 
   if (detail === null) {
     return (
@@ -134,6 +157,7 @@ export function ProductScreen() {
   const shown = visibleOffers(detail.offers, expanded);
   const packLine = containsPack(detail.pack);
   const category = eyebrow(detail);
+  const qty = basket[detail.productId] ?? 0;
 
   return (
     <View style={styles.root}>
@@ -350,7 +374,9 @@ export function ProductScreen() {
                   <SimilarCard
                     key={hit.productId}
                     hit={hit}
+                    qty={basket[hit.productId] ?? 0}
                     onOpen={() => navigation.navigate('Product', { productId: hit.productId })}
+                    onQty={(next) => void setQty(hit.productId, next)}
                   />
                 ))}
               </ScrollView>
@@ -361,33 +387,49 @@ export function ProductScreen() {
           </Text>
         </View>
       </ScrollView>
-      <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
-        <View style={styles.barCopy}>
-          <Text variant="captionStrong" color={brand.green700}>
-            {best !== null ? productBestPrice : productPriceCaption}
+      <View style={[styles.chrome, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
+        {notice === null ? null : (
+          <Text variant="caption" color={semantic.danger}>
+            {notice}
           </Text>
-          {best !== null ? (
-            <Text variant="caption" color={semantic.textMuted} numberOfLines={1}>
-              {best.pharmacyName}
+        )}
+        <View style={styles.bar}>
+          <View style={styles.barCopy}>
+            <Text variant="captionStrong" color={brand.green700}>
+              {best !== null ? productBestPrice : productPriceCaption}
             </Text>
-          ) : null}
-          <View style={styles.barPrice}>
-            <Text variant="storeNavTitle" color={semantic.text}>
-              {rupeeAmount(price.selling)}
-            </Text>
+            {best !== null ? (
+              <Text variant="caption" color={semantic.textMuted} numberOfLines={1}>
+                {best.pharmacyName}
+              </Text>
+            ) : null}
+            <View style={styles.barPrice}>
+              <Text variant="storeNavTitle" color={semantic.text}>
+                {rupeeAmount(price.selling)}
+              </Text>
+              {price.marked !== null ? (
+                <Text variant="caption" color={semantic.textFaint} style={styles.struck}>
+                  {rupeeAmount(price.marked)}
+                </Text>
+              ) : null}
+            </View>
             {price.marked !== null ? (
-              <Text variant="caption" color={semantic.textFaint} style={styles.struck}>
-                {rupeeAmount(price.marked)}
+              <Text variant="captionStrong" color={brand.green700}>
+                {saveLabel(price.marked - price.selling)}
               </Text>
             ) : null}
           </View>
-          {price.marked !== null ? (
-            <Text variant="captionStrong" color={brand.green700}>
-              {saveLabel(price.marked - price.selling)}
-            </Text>
-          ) : null}
+          {qty > 0 ? (
+            <QuantityStepper value={qty} min={0} max={99} onChange={(next) => void setQty(detail.productId, next)} />
+          ) : (
+            <Button
+              label={productAddToCart}
+              tone="forest"
+              size="large"
+              onPress={() => void setQty(detail.productId, 1)}
+            />
+          )}
         </View>
-        <Button label={productAddToCart} tone="forest" size="large" onPress={() => undefined} />
       </View>
     </View>
   );
@@ -627,7 +669,17 @@ function SoldBy({ offer }: { offer: ProductOffer }) {
   );
 }
 
-function SimilarCard({ hit, onOpen }: { hit: CatalogHit; onOpen: () => void }) {
+function SimilarCard({
+  hit,
+  qty,
+  onOpen,
+  onQty,
+}: {
+  hit: CatalogHit;
+  qty: number;
+  onOpen: () => void;
+  onQty: (qty: number) => void;
+}) {
   const price = sellingPrice(hit);
   const marked = markedPrice(hit);
   const discount = discountPercent(hit);
@@ -637,6 +689,7 @@ function SimilarCard({ hit, onOpen }: { hit: CatalogHit; onOpen: () => void }) {
         accessibilityRole="button"
         accessibilityLabel={openProductLabel(hit.name)}
         onPress={onOpen}
+        style={styles.miniBody}
       >
         <View style={styles.miniArt}>
           {hit.image !== null ? (
@@ -673,16 +726,7 @@ function SimilarCard({ hit, onOpen }: { hit: CatalogHit; onOpen: () => void }) {
           </View>
         </View>
       </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={searchAddLabel(hit.name)}
-        onPress={() => undefined}
-        style={styles.add}
-      >
-        <Text variant="labelMedium" color={brand.green}>
-          {searchAdd}
-        </Text>
-      </Pressable>
+      <CartQtyControl name={hit.name} qty={qty} addStyle={styles.add} onChange={onQty} />
     </View>
   );
 }

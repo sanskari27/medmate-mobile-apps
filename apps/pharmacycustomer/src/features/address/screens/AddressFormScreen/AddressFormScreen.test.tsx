@@ -63,12 +63,16 @@ beforeEach(() => {
 describe('AddressFormScreen', () => {
   it('blocks an incomplete address, then saves a new one without delivering now', async () => {
     const onBack = jest.fn();
+    const onDelivered = jest.fn();
     const created = addressFixture({ selected: false });
     const addressApi = idleAddressApi({ create: jest.fn(async () => created) });
-    const view = renderWithStore(<AddressFormScreen address={null} pin={null} onBack={onBack} />, {
-      addressApi,
-      preloadedState: sheet(),
-    });
+    const view = renderWithStore(
+      <AddressFormScreen address={null} pin={null} onBack={onBack} onDelivered={onDelivered} />,
+      {
+        addressApi,
+        preloadedState: sheet(),
+      },
+    );
 
     expect(view.getByText(addAddressTitle)).toBeTruthy();
     expect(view.getByLabelText(detectLocationLabel)).toBeTruthy();
@@ -133,6 +137,7 @@ describe('AddressFormScreen', () => {
       }),
     );
     expect(onBack).not.toHaveBeenCalled();
+    expect(onDelivered).toHaveBeenCalledTimes(1);
   });
 
   it('updates a saved address and reports a rejected save', async () => {

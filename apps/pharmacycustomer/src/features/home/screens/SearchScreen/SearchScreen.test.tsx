@@ -4,10 +4,11 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Image, Pressable, Text } from 'react-native';
 
-import { idleCareApi, renderWithStore, signedInState } from '../../../../../test/render';
+import { idleCareApi, idleHomeApi, renderWithStore, signedInState } from '../../../../../test/render';
 import type { CareApi } from '../../../care/api/care.api';
 import type { CatalogHit } from '../../../care/types/care';
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
+import type { HomeApi } from '../../api/home.api';
 import {
   allFilterLabel,
   discountLabel,
@@ -84,7 +85,7 @@ function Place({ route }: { route: { name: string } }) {
   );
 }
 
-function renderSearch(careApi: CareApi) {
+function renderSearch(careApi: CareApi, homeApi: HomeApi = idleHomeApi()) {
   return renderWithStore(
     <NavigationContainer>
       <Stack.Navigator>
@@ -96,7 +97,7 @@ function renderSearch(careApi: CareApi) {
         <Stack.Screen name="MedicineRequests" component={Place} />
       </Stack.Navigator>
     </NavigationContainer>,
-    { careApi, preloadedState: signedInState() },
+    { careApi, homeApi, preloadedState: signedInState() },
   );
 }
 
@@ -133,7 +134,12 @@ describe('SearchScreen', () => {
             }),
         ),
       });
-      const view = renderSearch(careApi);
+      const homeApi = idleHomeApi({
+        saveLine: jest.fn(async () => {
+          throw new Error('cart');
+        }),
+      });
+      const view = renderSearch(careApi, homeApi);
       fireEvent.press(view.getByLabelText('open search'));
       expect(view.getByLabelText(searchFieldLabel)).toHaveProp('value', 'Telma');
       expect(view.getByLabelText(searchLoading)).toBeTruthy();
@@ -208,7 +214,22 @@ describe('SearchScreen', () => {
       ]);
       fireEvent.press(view.getByLabelText(searchSort));
       fireEvent.press(view.getByLabelText(searchSortName));
-      fireEvent.press(view.getByLabelText(searchAddLabel('Calcium')));
+      await act(async () => {
+        fireEvent.press(view.getByLabelText(searchAddLabel('Calcium')));
+      });
+      expect(view.getByText('cart')).toBeTruthy();
+      homeApi.saveLine.mockResolvedValue(undefined);
+      await act(async () => {
+        fireEvent.press(view.getByLabelText(searchAddLabel('Calcium')));
+      });
+      expect(homeApi.saveLine).toHaveBeenCalledWith('access', 'CARE2', 1);
+      expect(view.queryByText('cart')).toBeNull();
+      expect(view.queryByLabelText(searchAddLabel('Calcium'))).toBeNull();
+      expect(view.getByLabelText('+')).toBeTruthy();
+      await act(async () => {
+        fireEvent.press(view.getByLabelText('+'));
+      });
+      expect(homeApi.saveLine).toHaveBeenCalledWith('access', 'CARE2', 2);
       fireEvent.press(view.getByLabelText(searchUpload));
       fireEvent.press(view.getByLabelText('back from Prescriptions'));
       fireEvent.press(view.getByText(searchRequest));

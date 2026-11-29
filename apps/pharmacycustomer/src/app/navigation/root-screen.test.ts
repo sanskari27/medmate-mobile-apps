@@ -85,6 +85,14 @@ describe('stackMove', () => {
   it('pushes the next screen, pops back to one underneath, and replaces the rest', () => {
     expect(stackMove('Login', 'Otp', ['Login'], 0)).toEqual({ type: 'push', name: 'Otp' });
     expect(stackMove('Login', 'Otp', ['Login', 'Otp'], 0)).toEqual({ type: 'push', name: 'Otp' });
+    expect(stackMove('Dashboard', 'Address', ['Dashboard'], 0)).toEqual({
+      type: 'push',
+      name: 'Address',
+    });
+    expect(stackMove('Address', 'Dashboard', ['Dashboard', 'Address'], 1)).toEqual({
+      type: 'pop',
+      count: 1,
+    });
     expect(
       stackMove('Dashboard', 'Login', ['Login', 'Otp', 'Terms', 'Address', 'Dashboard'], 4),
     ).toEqual({ type: 'pop', count: 4 });

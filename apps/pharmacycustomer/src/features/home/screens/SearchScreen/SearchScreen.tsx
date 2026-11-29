@@ -11,6 +11,8 @@ import type { DashboardStackParamList } from '../../../dashboard/screens/Dashboa
 import { useAppDispatch } from '../../../../hooks/use-store';
 import { searchMedicines } from '../../../care/store/care.slice';
 import type { CatalogHit } from '../../../care/types/care';
+import { CartQtyControl } from '../../components/CartQtyControl';
+import { savePharmacyLine } from '../../store/home.slice';
 import {
   allFilterLabel,
   discountLabel,
@@ -20,8 +22,6 @@ import {
   popularLead,
   popularSearches,
   rupeeAmount,
-  searchAdd,
-  searchAddLabel,
   searchBack,
   searchClear,
   searchCompareNote,
@@ -67,6 +67,7 @@ import {
   type SearchFilter,
   type SearchSort,
 } from '../../utils/search';
+import { failureNotice } from '../../utils/shelf';
 import { searchScreenStyles as styles } from './SearchScreen.styles';
 
 type SearchParams = DashboardStackParamList['Search'];
@@ -116,6 +117,8 @@ export function SearchScreen() {
   const [sort, setSort] = useState<SearchSort>('relevance');
   const [sortOpen, setSortOpen] = useState(false);
   const [limit, setLimit] = useState(firstPage);
+  const [basket, setBasket] = useState<Record<string, number>>({});
+  const [notice, setNotice] = useState<string | null>(null);
   const trimmed = query.trim();
   const live = searchPhase(query, status, hits.length);
   const frame = useRef({ phase: live, query: trimmed });
@@ -164,6 +167,23 @@ export function SearchScreen() {
   function selectTerm(term: string) {
     setQuery(term);
     setFieldKey((current) => current + 1);
+  }
+
+  async function setQty(productId: string, qty: number) {
+    const result = await dispatch(savePharmacyLine({ productId, qty }));
+    if (!savePharmacyLine.fulfilled.match(result)) {
+      setNotice(failureNotice(result.payload));
+      return;
+    }
+    setBasket((current) => {
+      if (qty <= 0) {
+        const next = { ...current };
+        delete next[productId];
+        return next;
+      }
+      return { ...current, [productId]: qty };
+    });
+    setNotice(null);
   }
 
   return (
@@ -217,6 +237,11 @@ export function SearchScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.stage}>
+          {notice === null ? null : (
+            <Text variant="caption" color={semantic.danger}>
+              {notice}
+            </Text>
+          )}
           {shown === 'prompt' ? <Prompt onPick={selectTerm} /> : null}
           {shown === 'loading' ? (
             <View style={styles.loadingHold}>
@@ -246,6 +271,8 @@ export function SearchScreen() {
                   : null
               }
               onOpen={(productId) => navigation.navigate('Product', { productId })}
+              qtyOf={(productId) => basket[productId] ?? 0}
+              onQty={(productId, qty) => void setQty(productId, qty)}
               onRequest={() => navigation.navigate('MedicineRequests')}
               onUpload={() => navigation.navigate('UploadPrescription')}
             />
@@ -518,6 +545,8 @@ function Results({
   onSort,
   onMore,
   onOpen,
+  qtyOf,
+  onQty,
   onRequest,
   onUpload,
 }: {
@@ -529,6 +558,8 @@ function Results({
   onSort: () => void;
   onMore: (() => void) | null;
   onOpen: (productId: string) => void;
+  qtyOf: (productId: string) => number;
+  onQty: (productId: string, qty: number) => void;
   onRequest: () => void;
   onUpload: () => void;
 }) {
@@ -592,7 +623,12 @@ function Results({
         {hits.map((hit, index) => (
           <View key={hit.productId}>
             {index > 0 ? <View style={styles.divider} /> : null}
-            <ProductLine hit={hit} onOpen={() => onOpen(hit.productId)} />
+            <ProductLine
+              hit={hit}
+              qty={qtyOf(hit.productId)}
+              onOpen={() => onOpen(hit.productId)}
+              onQty={(qty) => onQty(hit.productId, qty)}
+            />
           </View>
         ))}
       </View>
@@ -651,7 +687,17 @@ function SortOption({
   );
 }
 
-function ProductLine({ hit, onOpen }: { hit: CatalogHit; onOpen: () => void }) {
+function ProductLine({
+  hit,
+  qty,
+  onOpen,
+  onQty,
+}: {
+  hit: CatalogHit;
+  qty: number;
+  onOpen: () => void;
+  onQty: (qty: number) => void;
+}) {
   const price = sellingPrice(hit);
   const discount = discountPercent(hit);
   const marked = markedPrice(hit);
@@ -697,16 +743,7 @@ function ProductLine({ hit, onOpen }: { hit: CatalogHit; onOpen: () => void }) {
       </Pressable>
       <View style={styles.media}>
         <ProductPhoto hit={hit} />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={searchAddLabel(hit.name)}
-          onPress={() => undefined}
-          style={styles.add}
-        >
-          <Text variant="labelMedium" color={brand.green}>
-            {searchAdd}
-          </Text>
-        </Pressable>
+        <CartQtyControl name={hit.name} qty={qty} addStyle={styles.add} onChange={onQty} />
       </View>
     </View>
   );

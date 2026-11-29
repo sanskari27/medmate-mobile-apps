@@ -1,4 +1,4 @@
-import { act, fireEvent } from '@testing-library/react-native';
+import { act, fireEvent, waitFor } from '@testing-library/react-native';
 
 import { addressFixture } from '../../../../../test/address-fixture';
 import { idleAddressApi, renderWithStore, signedInState } from '../../../../../test/render';
@@ -6,6 +6,7 @@ import type { RootState } from '../../../../store/root.reducer';
 import * as Location from 'expo-location';
 import {
   addAddressLabel,
+  addressBack,
   addressHeadingAccent,
   deliverTo,
   deliveringHere,
@@ -22,7 +23,7 @@ const position = jest.mocked(Location.getCurrentPositionAsync);
 function ready(items: ReturnType<typeof addressFixture>[], error: string | null = null): RootState {
   return {
     ...signedInState(),
-    address: { status: 'ready', items, error, awaitingPick: false },
+    address: { status: 'ready', items, error, awaitingPick: false, dismissible: false },
   };
 }
 
@@ -33,9 +34,31 @@ describe('AddressListScreen', () => {
       preloadedState: ready([]),
     });
     expect(view.getByText(addressHeadingAccent)).toBeTruthy();
+    expect(view.queryByLabelText(addressBack)).toBeNull();
     expect(view.getByLabelText('Deliver here')).toBeTruthy();
     fireEvent.press(view.getByLabelText(addAddressLabel));
     expect(onCreate).toHaveBeenCalledWith(null);
+  });
+
+  it('closes over Home without changing the selected address', async () => {
+    const home = addressFixture({ selected: true });
+    const onBack = jest.fn();
+    const onDone = jest.fn();
+    const addressApi = idleAddressApi();
+    const view = renderWithStore(
+      <AddressListScreen
+        onCreate={jest.fn()}
+        onEdit={jest.fn()}
+        onBack={onBack}
+        onDone={onDone}
+      />,
+      { addressApi, preloadedState: ready([home]) },
+    );
+    fireEvent.press(view.getByLabelText(addressBack));
+    expect(onBack).toHaveBeenCalledTimes(1);
+    fireEvent.press(view.getByLabelText(deliverTo(labelHome)));
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+    expect(addressApi.select).toHaveBeenCalledWith('access', home.id);
   });
 
   it('chooses a saved address, edits it, and can detect a pin', async () => {

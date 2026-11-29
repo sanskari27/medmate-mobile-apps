@@ -8,6 +8,7 @@ export const addressListStyles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingBottom: spacing.xxxl,
   },
+  back: { alignSelf: 'flex-start', marginBottom: spacing.xs },
   title: { marginTop: spacing.xs },
   sheet: {
     flex: 1,

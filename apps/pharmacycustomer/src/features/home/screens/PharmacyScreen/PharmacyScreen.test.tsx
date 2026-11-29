@@ -253,7 +253,8 @@ describe('PharmacyScreen', () => {
     fireEvent.press(view.getByLabelText('Back to product'));
     fireEvent.press(view.getByLabelText(searchAddLabel('Medicine')));
     expect(await view.findByText(cartBarAmount(rupeeAmount(45), zeroDelivery))).toBeTruthy();
-    fireEvent.press(view.getByLabelText(searchAddLabel('Medicine')));
+    expect(view.getByLabelText('+')).toBeTruthy();
+    fireEvent.press(view.getByLabelText('+'));
     expect(await view.findByText(cartBarAmount(rupeeAmount(90), zeroDelivery))).toBeTruthy();
     fireEvent.press(view.getByLabelText('Dolo 650'));
     expect(view.getByText('F1')).toBeTruthy();
