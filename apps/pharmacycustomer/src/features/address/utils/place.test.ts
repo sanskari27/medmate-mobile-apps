@@ -30,7 +30,7 @@ describe('place lookup', () => {
       response({ address: { city: 1, town: '  ', village: ' Mysuru ', postcode: '570001' } }),
     );
     const previous = global.fetch;
-    global.fetch = fetchImpl as typeof fetch;
+    global.fetch = fetchImpl as unknown as typeof fetch;
     try {
       await expect(readPlace(12.3, 76.6)).resolves.toEqual({ city: 'Mysuru', pincode: '570001' });
     } finally {
@@ -85,7 +85,7 @@ describe('place lookup', () => {
             json: async () => {
               throw new Error('bad json');
             },
-          } as Response;
+          } as unknown as Response;
         }),
       ),
     ).resolves.toBeNull();

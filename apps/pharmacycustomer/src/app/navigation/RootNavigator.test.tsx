@@ -92,7 +92,7 @@ describe('RootNavigator', () => {
     global.fetch = jest.fn(async () => ({
       ok: true,
       json: async () => ({ address: { city: 'Bengaluru', postcode: '560011' } }),
-    })) as typeof fetch;
+    })) as unknown as typeof fetch;
     fireEvent(view.getByTestId(pinMapTestId), 'message', {
       nativeEvent: { data: JSON.stringify({ latitude: 12.95, longitude: 77.61 }) },
     });

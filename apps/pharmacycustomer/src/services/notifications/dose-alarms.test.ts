@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 jest.mock('expo-modules-core', () => {
   const actual = jest.requireActual('expo-modules-core') as typeof import('expo-modules-core');
   const mockLegacyAddListener = jest.fn(() => ({ remove: jest.fn() }));
-  (globalThis as { mockLegacyAddListener?: typeof mockLegacyAddListener }).mockLegacyAddListener =
+  (globalThis as unknown as { mockLegacyAddListener?: typeof mockLegacyAddListener }).mockLegacyAddListener =
     mockLegacyAddListener;
   return {
     ...actual,
@@ -14,7 +14,7 @@ jest.mock('expo-modules-core', () => {
 });
 
 function legacyAddListenerMock() {
-  return (globalThis as { mockLegacyAddListener: jest.Mock }).mockLegacyAddListener;
+  return (globalThis as unknown as { mockLegacyAddListener: jest.Mock }).mockLegacyAddListener;
 }
 
 import {
@@ -37,10 +37,12 @@ function runtime(): ExpoRuntime {
 
 describe('dose alarm service', () => {
   const scheduled: { identifier: string }[] = [];
-  const scheduleNotificationAsync = jest.fn(async (identifier: string) => {
-    scheduled.push({ identifier });
-    return identifier;
-  });
+  const scheduleNotificationAsync = jest.fn(
+    async (identifier: string, _content?: unknown, _trigger?: { channelId?: string }) => {
+      scheduled.push({ identifier });
+      return identifier;
+    },
+  );
   const cancelScheduledNotificationAsync = jest.fn(async (identifier: string) => {
     const index = scheduled.findIndex((item) => item.identifier === identifier);
     if (index >= 0) scheduled.splice(index, 1);
@@ -396,15 +398,15 @@ describe('dose alarm service', () => {
     handlerListeners.onHandleNotification?.({ id: 'n2' });
 
     resetDoseAlarmRuntime();
-    setDoseAlarmModuleReader((name) => {
+    setDoseAlarmModuleReader(<T extends object>(name: string): T | null => {
       if (name === 'ExpoNotificationsHandlerModule') return null;
       if (name === 'ExpoNotificationPermissionsModule') {
-        return { getPermissionsAsync: async () => ({ status: 'granted' }) };
+        return { getPermissionsAsync: async () => ({ status: 'granted' }) } as T;
       }
       if (name === 'ExpoNotificationScheduler') {
-        return { scheduleNotificationAsync };
+        return { scheduleNotificationAsync } as T;
       }
-      if (name === 'ExpoNotificationChannelManager') return {};
+      if (name === 'ExpoNotificationChannelManager') return {} as T;
       return null;
     });
     await expect(ensureDoseAlarmsReady()).resolves.toBe('ready');

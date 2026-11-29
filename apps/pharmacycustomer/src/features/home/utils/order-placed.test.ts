@@ -110,7 +110,9 @@ describe('order placed helpers', () => {
     expect(statusBadge(order)).toBe('Placed');
     expect(orderPlacedShortId(order.id)).toBe('#AAAAAAAA');
     expect(orderPlacedLicenceLine('KA-DL-22118', 'Meena Rao')).toContain('Pharmacist');
-    expect(orderPlacedPaymentLine('COD', '30 Oct')).toContain('Cash on Delivery · pay when it arrives');
+    expect(orderPlacedPaymentLine('COD', '30 Oct')).toContain(
+      'Cash on Delivery · Pay when it arrives · Placed 30 Oct',
+    );
     expect(orderPlacedStatusLabel('RIDER_ON_THE_WAY')).toBe('On the way');
     expect(orderPlacedStatusLabel('ORDER_CONFIRMED')).toBe('Confirmed');
     expect(orderPlacedStatusLabel('RIDER_ASSIGNED')).toBe('Assigned');

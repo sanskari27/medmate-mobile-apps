@@ -2,6 +2,7 @@ import { createAppStore } from '../../../store/store';
 import { idleHomeApi, signedInState, testExtra } from '../../../../test/render';
 import { idleAuthApi } from '../../../../test/render';
 import { createMemorySessionStore } from '../../../services/storage/session-store';
+import type { HomeApi } from '../api/home.api';
 import { emptyCartDetail } from '../utils/cart-detail';
 import { listOrders, loadOrder, placeOrder, runCartAction } from './cart.thunks';
 
@@ -18,9 +19,13 @@ describe('cart.thunks', () => {
       applyCartCoupon: jest.fn(async () => detail),
       clearCoupon: jest.fn(async () => detail),
       attachPrescription: jest.fn(async () => detail),
-      checkout: jest.fn(async () => ({ id: 'ord-1', status: 'CONFIRMATION_PENDING', payable: '10.00' })),
-      listOrders: jest.fn(async () => [{ id: 'ord-1' }]),
-      getOrder: jest.fn(async () => ({ id: 'ord-1' })),
+      checkout: jest.fn(async () => ({
+        id: 'ord-1',
+        status: 'CONFIRMATION_PENDING',
+        payable: '10.00',
+      })) as unknown as HomeApi['checkout'],
+      listOrders: jest.fn(async () => [{ id: 'ord-1' }]) as unknown as HomeApi['listOrders'],
+      getOrder: jest.fn(async () => ({ id: 'ord-1' })) as unknown as HomeApi['getOrder'],
     });
     const store = createAppStore(
       testExtra(idleAuthApi(), createMemorySessionStore(), undefined, homeApi),

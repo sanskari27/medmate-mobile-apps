@@ -331,7 +331,7 @@ describe('PharmacyScreen', () => {
     expect(view.queryByText(storeDrugLicence)).toBeNull();
     fireEvent.press(view.getByLabelText(searchAddLabel('Medicine')));
     expect(await view.findByText('cart')).toBeTruthy();
-    homeApi.storeCoupons.mockResolvedValueOnce([
+    (homeApi.storeCoupons as jest.Mock).mockResolvedValueOnce([
       { id: 'c1', code: 'FLAT50', title: 'Flat 50', discountType: 'flat', discountValue: '50.00' },
     ]);
     fireEvent.press(view.getByLabelText(searchFilterOtc));

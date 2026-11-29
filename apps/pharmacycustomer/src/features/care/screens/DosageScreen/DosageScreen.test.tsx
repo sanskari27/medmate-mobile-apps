@@ -280,7 +280,9 @@ describe('DosageScreen', () => {
   });
 
   it('keeps the week in place while another day loads', async () => {
-    let release: ((board: DosageBoard) => void) | null = null;
+    const deferred: {
+      resolve: ((value: DosageBoard | PromiseLike<DosageBoard>) => void) | null;
+    } = { resolve: null };
     let calls = 0;
     const careApi = idleCareApi({
       dosage: jest.fn(
@@ -291,7 +293,7 @@ describe('DosageScreen', () => {
               resolve(rich());
               return;
             }
-            release = resolve;
+            deferred.resolve = resolve;
           }),
       ),
     });
@@ -300,7 +302,7 @@ describe('DosageScreen', () => {
     fireEvent.press(view.getByLabelText('Sat'));
     expect(view.getByText(thisWeek)).toBeTruthy();
     expect(view.queryByText(careLoading)).toBeNull();
-    release?.(rich({ date: '2026-11-29' }));
+    deferred.resolve?.(rich({ date: '2026-11-29' }));
     expect(await view.findByText(dosageDisclaimer)).toBeTruthy();
   });
 

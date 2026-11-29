@@ -73,7 +73,7 @@ describe('dose reminder planning', () => {
         format: () => '',
         resolvedOptions: () => ({}) as Intl.ResolvedDateTimeFormatOptions,
       };
-    }) as typeof Intl.DateTimeFormat);
+    }) as unknown as typeof Intl.DateTimeFormat);
     expect(addKolkataDays('2026-11-30', 0).length).toBeGreaterThan(0);
     const now = new Date('2026-11-30T03:00:00.000Z');
     expect(planMedicineAlarms(base, now)).toHaveLength(1);
@@ -125,7 +125,7 @@ describe('dose reminder planning', () => {
         };
       }
       return base;
-    }) as typeof Intl.DateTimeFormat);
+    }) as unknown as typeof Intl.DateTimeFormat);
     expect(planMedicineAlarms(course, now)).toEqual([]);
     weekday.mockRestore();
   });

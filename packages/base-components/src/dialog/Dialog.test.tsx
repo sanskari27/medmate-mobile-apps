@@ -56,4 +56,20 @@ describe('Dialog', () => {
     fireEvent.press(view.getByLabelText('Delete account'));
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
+
+  it('renders a default dialog without an icon mark', () => {
+    const view = renderUi(
+      <Dialog
+        visible
+        title="Save changes"
+        message="Keep the draft on this phone."
+        confirmLabel="Save draft"
+        cancelLabel="Discard"
+        onConfirm={jest.fn()}
+        onCancel={jest.fn()}
+      />,
+    );
+    expect(view.getByText('Save changes')).toBeTruthy();
+    expect(view.getByLabelText('Save draft')).toBeTruthy();
+  });
 });

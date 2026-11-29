@@ -218,7 +218,7 @@ describe('SearchScreen', () => {
         fireEvent.press(view.getByLabelText(searchAddLabel('Calcium')));
       });
       expect(view.getByText('cart')).toBeTruthy();
-      homeApi.saveLine.mockResolvedValue(undefined);
+      (homeApi.saveLine as jest.Mock).mockResolvedValue(undefined);
       await act(async () => {
         fireEvent.press(view.getByLabelText(searchAddLabel('Calcium')));
       });

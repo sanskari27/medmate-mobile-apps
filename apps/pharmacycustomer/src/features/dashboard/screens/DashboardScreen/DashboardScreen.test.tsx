@@ -97,7 +97,7 @@ describe('DashboardScreen', () => {
       text: async () => '',
       headers: { get: () => null },
       arrayBuffer: async () => new ArrayBuffer(0),
-    })) as typeof fetch;
+    })) as unknown as typeof fetch;
     fireEvent.press(view.getByLabelText(sourceAction));
     expect(await view.findByText(requestsNav)).toBeTruthy();
     fireEvent.press(view.getByLabelText('Back'));

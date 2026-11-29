@@ -57,7 +57,7 @@ const fetchMock = jest.fn();
 beforeEach(() => {
   fetchMock.mockReset();
   fetchMock.mockResolvedValue(placeResponse('Bengaluru', '560011'));
-  global.fetch = fetchMock as typeof fetch;
+  global.fetch = fetchMock as unknown as typeof fetch;
 });
 
 describe('AddressFormScreen', () => {

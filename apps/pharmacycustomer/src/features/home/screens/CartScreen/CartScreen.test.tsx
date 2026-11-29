@@ -421,7 +421,7 @@ describe('CartScreen', () => {
       id: 'ord-9',
       status: 'CONFIRMATION_PENDING',
       payable: '175.00',
-    }));
+    })) as unknown as HomeApi['checkout'];
     const view = renderCart({
       readCartDetail: jest.fn(async () =>
         detail({
@@ -445,7 +445,7 @@ describe('CartScreen', () => {
       id: 'ord-rx',
       status: 'CONFIRMATION_PENDING',
       payable: '175.00',
-    }));
+    })) as unknown as HomeApi['checkout'];
     const view = renderCart({
       readCartDetail: jest.fn(async () =>
         detail({
@@ -598,7 +598,7 @@ describe('CartScreen', () => {
               deliveryType: 'INSTANT',
             }),
           ),
-        } as HomeApi,
+        } as unknown as HomeApi,
         preloadedState: state,
       },
     );

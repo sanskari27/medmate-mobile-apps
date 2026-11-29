@@ -139,7 +139,7 @@ describe('syncDoseReminders', () => {
         today: '2026-11-30',
         groups: [
           {
-            slot: 'night',
+            slot: 'night' as const,
             taken: 0,
             total: 1,
             doses: [
@@ -150,7 +150,7 @@ describe('syncDoseReminders', () => {
                 detail: '1 tablet',
                 time: '20:00',
                 timeLabel: '8:00 pm',
-                status: 'pending',
+                status: 'pending' as const,
                 due: false,
               },
             ],

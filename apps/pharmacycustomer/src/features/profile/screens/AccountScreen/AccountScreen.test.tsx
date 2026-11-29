@@ -16,6 +16,7 @@ import { rupee } from '../../../home/utils/copy';
 import type { CustomerOrder } from '../../../home/types/order-detail';
 import { createPrescriptionApi } from '../../../prescriptions/api/prescription.api';
 import { initialProfileState } from '../../store/profile.slice';
+import type { CustomerProfile } from '../../types/profile';
 import { AccountFrame } from '../../components/AccountFrame';
 import { AccountRow } from '../../components/AccountRow';
 import {
@@ -117,13 +118,13 @@ describe('AccountScreen', () => {
     const onOpen = jest.fn();
     const onBack = jest.fn();
     const ordersLine = myOrdersDetail(1, 1);
-    const readyProfile = {
+    const readyProfile: CustomerProfile = {
       displayName: 'Asha Rao',
       email: 'asha@medmate.in',
       birthday: '1992-04-02',
-      gender: 'female' as const,
+      gender: 'female',
       bloodGroup: null,
-      allergies: [] as string[],
+      allergies: [],
       allergyNote: null,
       emergencyName: null,
       emergencyPhone: null,
