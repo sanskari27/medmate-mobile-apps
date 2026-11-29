@@ -11,8 +11,7 @@ export type PlannedDoseAlarm = {
   title: string;
   body: string;
   trigger:
-    | { kind: 'weekly'; weekday: number; hour: number; minute: number }
-    | { kind: 'date'; at: Date };
+    { kind: 'weekly'; weekday: number; hour: number; minute: number } | { kind: 'date'; at: Date };
 };
 
 type SchedulerModule = {
@@ -84,10 +83,7 @@ export async function ensureDoseAlarmsReady(): Promise<DoseAlarmReady> {
 
   try {
     let status = await permissions.getPermissionsAsync();
-    if (
-      status?.status !== 'granted' &&
-      typeof permissions.requestPermissionsAsync === 'function'
-    ) {
+    if (status?.status !== 'granted' && typeof permissions.requestPermissionsAsync === 'function') {
       status = await permissions.requestPermissionsAsync(notificationRequest);
     }
     if (status?.status !== 'granted') return 'denied';

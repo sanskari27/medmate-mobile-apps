@@ -12,16 +12,16 @@ Offers load nearby store coupons on focus into a horizontal dashed-ticket rail (
 
 ## Client calls
 
-| Action | Endpoint |
-| --- | --- |
-| Add / change qty | `PUT /api/v1/customer/cart/lines` `{productId, qty}` |
-| Remove line | `DELETE /api/v1/customer/cart/lines/{productId}` |
-| Choose stack | `PUT /api/v1/customer/cart/pharmacies` `{pharmacyIds}` |
-| Delivery speed | `PUT /api/v1/customer/cart/delivery-type` `{type}` (`STANDARD` \| `INSTANT`). UI labels: Instant (`INSTANT`) and Scheduled (`STANDARD`) |
-| Payment | `PUT /api/v1/customer/cart/payment-method` `{type}` (`COD` only for now) |
-| Coupon | `PUT` / `DELETE /api/v1/customer/cart/coupon` |
-| Attach Rx | `PUT /api/v1/customer/cart/prescription` `{prescriptionUploadId}` (one upload for the whole cart) |
-| Place order | `POST /api/v1/customer/cart/checkout` → navigates to **OrderPlaced** with `orderId` |
+| Action           | Endpoint                                                                                                                                |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Add / change qty | `PUT /api/v1/customer/cart/lines` `{productId, qty}`                                                                                    |
+| Remove line      | `DELETE /api/v1/customer/cart/lines/{productId}`                                                                                        |
+| Choose stack     | `PUT /api/v1/customer/cart/pharmacies` `{pharmacyIds}`                                                                                  |
+| Delivery speed   | `PUT /api/v1/customer/cart/delivery-type` `{type}` (`STANDARD` \| `INSTANT`). UI labels: Instant (`INSTANT`) and Scheduled (`STANDARD`) |
+| Payment          | `PUT /api/v1/customer/cart/payment-method` `{type}` (`COD` only for now)                                                                |
+| Coupon           | `PUT` / `DELETE /api/v1/customer/cart/coupon`                                                                                           |
+| Attach Rx        | `PUT /api/v1/customer/cart/prescription` `{prescriptionUploadId}` (one upload for the whole cart)                                       |
+| Place order      | `POST /api/v1/customer/cart/checkout` → navigates to **OrderPlaced** with `orderId`                                                     |
 
 Prescription is cart-level, not per line. Line `requiresPrescription` only marks which medicines need Rx; the Checkout Rx section attaches one upload for the whole cart. Tapping **Add a prescription** opens a dialog: **Upload your own** (navigates to `UploadPrescription` with `purpose: 'cart'`) or **Use a verified prescription** (lists `approved` uploads, then attaches via the cart prescription endpoint). Cart purpose attaches then returns to the Cart tab. Medicine-request opens upload with `purpose: 'request'` and returns the new upload id to the request form. Library/default purpose keeps the existing PrescriptionDetail flow.
 

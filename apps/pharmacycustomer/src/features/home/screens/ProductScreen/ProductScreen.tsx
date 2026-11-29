@@ -420,7 +420,12 @@ export function ProductScreen() {
             ) : null}
           </View>
           {qty > 0 ? (
-            <QuantityStepper value={qty} min={0} max={99} onChange={(next) => void setQty(detail.productId, next)} />
+            <QuantityStepper
+              value={qty}
+              min={0}
+              max={99}
+              onChange={(next) => void setQty(detail.productId, next)}
+            />
           ) : (
             <Button
               label={productAddToCart}

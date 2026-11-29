@@ -23,8 +23,16 @@ describe('device permissions', () => {
       canAskAgain: true,
     } as never);
 
-    await expect(readPermission('location')).resolves.toEqual({ status: 'granted', canAskAgain: true, known: true });
-    await expect(readPermission('camera')).resolves.toEqual({ status: 'denied', canAskAgain: true, known: true });
+    await expect(readPermission('location')).resolves.toEqual({
+      status: 'granted',
+      canAskAgain: true,
+      known: true,
+    });
+    await expect(readPermission('camera')).resolves.toEqual({
+      status: 'denied',
+      canAskAgain: true,
+      known: true,
+    });
     await expect(readPermission('notifications')).resolves.toEqual({
       status: 'undetermined',
       canAskAgain: true,
@@ -60,7 +68,9 @@ describe('device permissions', () => {
       known: true,
     });
     cameraAsk.mockResolvedValueOnce({ status: 'denied', canAskAgain: true } as never);
-    await expect(applyPermissionChoice('camera', { status: 'undetermined', canAskAgain: true, known: true })).resolves.toEqual({
+    await expect(
+      applyPermissionChoice('camera', { status: 'undetermined', canAskAgain: true, known: true }),
+    ).resolves.toEqual({
       status: 'denied',
       canAskAgain: true,
       known: true,
@@ -71,20 +81,28 @@ describe('device permissions', () => {
       canAskAgain: false,
       known: false,
     });
-    jest.mocked(notifications.requestPermissionsAsync).mockResolvedValueOnce({ status: 'denied', canAskAgain: false } as never);
-    await expect(applyPermissionChoice('notifications', { status: 'denied', canAskAgain: true, known: true })).resolves.toEqual({
+    jest
+      .mocked(notifications.requestPermissionsAsync)
+      .mockResolvedValueOnce({ status: 'denied', canAskAgain: false } as never);
+    await expect(
+      applyPermissionChoice('notifications', { status: 'denied', canAskAgain: true, known: true }),
+    ).resolves.toEqual({
       status: 'denied',
       canAskAgain: false,
       known: true,
     });
 
     settings.mockRejectedValueOnce(new Error('no settings'));
-    await expect(applyPermissionChoice('location', { status: 'granted', canAskAgain: true, known: true })).resolves.toEqual({
+    await expect(
+      applyPermissionChoice('location', { status: 'granted', canAskAgain: true, known: true }),
+    ).resolves.toEqual({
       status: 'granted',
       canAskAgain: true,
       known: true,
     });
-    await expect(applyPermissionChoice('camera', { status: 'denied', canAskAgain: false, known: true })).resolves.toEqual({
+    await expect(
+      applyPermissionChoice('camera', { status: 'denied', canAskAgain: false, known: true }),
+    ).resolves.toEqual({
       status: 'denied',
       canAskAgain: false,
       known: true,

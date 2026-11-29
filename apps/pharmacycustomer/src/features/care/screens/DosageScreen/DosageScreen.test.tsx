@@ -60,13 +60,58 @@ function rich(overrides: Partial<DosageBoard> = {}): DosageBoard {
     ],
     progress: { taken: 3, total: 5, percent: 60, next: 'Calcium · 8:00 pm' },
     week: [
-      { date: '2026-11-27', weekday: 'Thu', day: 27, complete: false, today: false, selected: false, percent: 40 },
-      { date: '2026-11-28', weekday: 'Fri', day: 28, complete: true, today: false, selected: false, percent: 100 },
-      { date: '2026-11-29', weekday: 'Sat', day: 29, complete: false, today: false, selected: false, percent: 0 },
-      { date: '2026-11-30', weekday: 'Mon', day: 30, complete: false, today: true, selected: true, percent: 60 },
-      { date: '2026-12-01', weekday: 'Tue', day: 1, complete: false, today: false, selected: false, percent: 0 },
+      {
+        date: '2026-11-27',
+        weekday: 'Thu',
+        day: 27,
+        complete: false,
+        today: false,
+        selected: false,
+        percent: 40,
+      },
+      {
+        date: '2026-11-28',
+        weekday: 'Fri',
+        day: 28,
+        complete: true,
+        today: false,
+        selected: false,
+        percent: 100,
+      },
+      {
+        date: '2026-11-29',
+        weekday: 'Sat',
+        day: 29,
+        complete: false,
+        today: false,
+        selected: false,
+        percent: 0,
+      },
+      {
+        date: '2026-11-30',
+        weekday: 'Mon',
+        day: 30,
+        complete: false,
+        today: true,
+        selected: true,
+        percent: 60,
+      },
+      {
+        date: '2026-12-01',
+        weekday: 'Tue',
+        day: 1,
+        complete: false,
+        today: false,
+        selected: false,
+        percent: 0,
+      },
     ],
-    lowStock: { medicineId: 'telma', productId: 'CARE1', title: 'Telma · 4 left', detail: 'About 4 days of supply' },
+    lowStock: {
+      medicineId: 'telma',
+      productId: 'CARE1',
+      title: 'Telma · 4 left',
+      detail: 'About 4 days of supply',
+    },
     groups: [
       {
         slot: 'morning',
@@ -159,11 +204,20 @@ describe('DosageScreen', () => {
     expect(dosagePhase('loading', rich())).toBe('ready');
     expect(dosagePhase('ready', null)).toBe('loading');
     expect(dosagePhase('idle', null)).toBe('loading');
-    const stock = { medicineId: 'telma', productId: 'CARE1', title: 'Telma · 4 left', detail: 'About 4 days' };
+    const stock = {
+      medicineId: 'telma',
+      productId: 'CARE1',
+      title: 'Telma · 4 left',
+      detail: 'About 4 days',
+    };
     const line = { id: 'telma', name: 'Telma 40', summary: '', stockLine: '', productId: 'CARE1' };
     expect(refillQuery(stock, [line])).toBe('Telma 40');
-    expect(refillQuery({ ...stock, medicineId: 'missing', title: 'Iron · 2 left' }, [])).toBe('Iron');
-    expect(refillQuery({ ...stock, medicineId: 'missing', title: ' · 2 left' }, [])).toBe(' · 2 left');
+    expect(refillQuery({ ...stock, medicineId: 'missing', title: 'Iron · 2 left' }, [])).toBe(
+      'Iron',
+    );
+    expect(refillQuery({ ...stock, medicineId: 'missing', title: ' · 2 left' }, [])).toBe(
+      ' · 2 left',
+    );
     const goBack = jest.fn();
     leaveCare({ canGoBack: () => false, goBack });
     expect(goBack).not.toHaveBeenCalled();

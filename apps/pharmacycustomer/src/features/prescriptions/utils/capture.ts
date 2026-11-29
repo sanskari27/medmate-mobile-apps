@@ -39,7 +39,11 @@ export async function pickPrescriptionDocument(): Promise<PickedFile | null> {
   };
 }
 
-export async function shareSavedFile(name: string, bytes: ArrayBuffer, contentType: string): Promise<void> {
+export async function shareSavedFile(
+  name: string,
+  bytes: ArrayBuffer,
+  contentType: string,
+): Promise<void> {
   const base = FileSystem.cacheDirectory;
   if (base === null) throw new Error('File could not be saved');
   const path = `${base}${name}`;

@@ -3,7 +3,14 @@ import { brand, semantic } from '@medmate/theme';
 
 import { CommonActions } from '@react-navigation/native';
 
-import { controlPlace, openDosage, renderTabIcon, tabIconInk, tabInk, tabTitle } from './HomeTabBar';
+import {
+  controlPlace,
+  openDosage,
+  renderTabIcon,
+  tabIconInk,
+  tabInk,
+  tabTitle,
+} from './HomeTabBar';
 
 describe('HomeTabBar', () => {
   it('uses the route name when a tab has no title', () => {

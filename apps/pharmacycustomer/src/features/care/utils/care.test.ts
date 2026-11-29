@@ -65,9 +65,12 @@ describe('care display', () => {
     expect(nextDose(null)).toBeNull();
     expect(nextDose('')).toBeNull();
     expect(nextDose('Calcium · 8:00 pm')).toBe('Next: Calcium · 8:00 pm');
-    expect(weekCount([{ complete: true, today: false }, { complete: false, today: true }])).toBe(
-      '1 of 1 days complete',
-    );
+    expect(
+      weekCount([
+        { complete: true, today: false },
+        { complete: false, today: true },
+      ]),
+    ).toBe('1 of 1 days complete');
     expect(dayHeading({ weekday: 'Fri', today: true })).toBe('Today');
     expect(dayHeading({ weekday: 'Fri', today: false })).toBe('Fri');
     expect(choiceLabel('diabetes', conditionChoices)).toBe('Diabetes');

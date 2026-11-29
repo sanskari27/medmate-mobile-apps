@@ -4,7 +4,12 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Pressable, Text } from 'react-native';
 
-import { idleCareApi, idleHomeApi, renderWithStore, signedInState } from '../../../../../test/render';
+import {
+  idleCareApi,
+  idleHomeApi,
+  renderWithStore,
+  signedInState,
+} from '../../../../../test/render';
 import type { CareApi } from '../../../care/api/care.api';
 import type { CatalogHit, CatalogPage } from '../../../care/types/care';
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
@@ -74,7 +79,9 @@ function section(name: string, position: number): AppSection {
         id: `${name}-category`,
         category: name,
         position: 0,
-        images: [{ id: `${name}-image`, contentType: 'image/jpeg', url: 'https://cdn.example/item.jpg' }],
+        images: [
+          { id: `${name}-image`, contentType: 'image/jpeg', url: 'https://cdn.example/item.jpg' },
+        ],
       },
     ],
   };
@@ -96,7 +103,11 @@ function Origin() {
 function SearchStub() {
   const navigation = useNavigation<NativeStackNavigationProp<DashboardStackParamList>>();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="close search" onPress={() => navigation.goBack()}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="close search"
+      onPress={() => navigation.goBack()}
+    >
       <Text>search open</Text>
     </Pressable>
   );
@@ -105,7 +116,11 @@ function SearchStub() {
 function ProductStub() {
   const navigation = useNavigation<NativeStackNavigationProp<DashboardStackParamList>>();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="close product" onPress={() => navigation.goBack()}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="close product"
+      onPress={() => navigation.goBack()}
+    >
       <Text>product open</Text>
     </Pressable>
   );
@@ -137,10 +152,7 @@ describe('CategoryListingScreen', () => {
       }),
     });
     const homeApi = idleHomeApi({
-      saveLine: jest
-        .fn()
-        .mockRejectedValueOnce(new Error('cart'))
-        .mockResolvedValue(undefined),
+      saveLine: jest.fn().mockRejectedValueOnce(new Error('cart')).mockResolvedValue(undefined),
     });
     const view = renderListing(
       careApi,
@@ -176,7 +188,9 @@ describe('CategoryListingScreen', () => {
       searchAddLabel(spray.name),
     ]);
     fireEvent.press(view.getByLabelText(categoryRecommended));
-    expect(view.getByLabelText(categoryRecommended).props.accessibilityState).toEqual({ selected: true });
+    expect(view.getByLabelText(categoryRecommended).props.accessibilityState).toEqual({
+      selected: true,
+    });
     await act(async () => {
       fireEvent.press(view.getByLabelText(searchAddLabel(belt.name)));
     });
@@ -193,6 +207,14 @@ describe('CategoryListingScreen', () => {
       fireEvent.press(view.getByLabelText('+'));
     });
     expect(homeApi.saveLine).toHaveBeenCalledWith('access', belt.productId, 2);
+    await act(async () => {
+      fireEvent.press(view.getByLabelText('-'));
+    });
+    await act(async () => {
+      fireEvent.press(view.getByLabelText('-'));
+    });
+    expect(homeApi.removeLine).toHaveBeenCalledWith('access', belt.productId);
+    expect(view.getByLabelText(searchAddLabel(belt.name))).toBeTruthy();
     fireEvent.press(view.getByLabelText('Skin'));
     expect(await view.findByText(categoryCatalogLine(1, 0))).toBeTruthy();
     expect(view.getByText(categoryPrescriptionLine(1, 0))).toBeTruthy();

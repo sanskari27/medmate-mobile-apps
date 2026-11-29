@@ -16,10 +16,7 @@ describe('useLogin', () => {
           }),
       ),
     });
-    const store = createAppStore(
-      testExtra(authApi, createMemorySessionStore()),
-      signedOutState(),
-    );
+    const store = createAppStore(testExtra(authApi, createMemorySessionStore()), signedOutState());
     const { result } = renderHook(() => useLogin(), { wrapper: storeWrapper(store) });
 
     act(() => result.current.changePhone('98765'));

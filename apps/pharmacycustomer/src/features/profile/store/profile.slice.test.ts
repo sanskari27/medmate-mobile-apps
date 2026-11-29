@@ -37,7 +37,14 @@ const input: ProfileInput = {
 
 function harness(profileApi = idleProfileApi(), signedIn = true) {
   const store = createAppStore(
-    testExtra(idleAuthApi(), createMemorySessionStore(), undefined, undefined, undefined, profileApi),
+    testExtra(
+      idleAuthApi(),
+      createMemorySessionStore(),
+      undefined,
+      undefined,
+      undefined,
+      profileApi,
+    ),
     signedIn ? signedInState() : signedOutState(),
   );
   return { store, profileApi };
@@ -80,9 +87,13 @@ describe('profile slice', () => {
     expect(store.getState().profile.referralCode).toBe('ABCD2345');
     await store.dispatch(loadPrivacy());
     expect(store.getState().profile.privacy).toEqual(idlePrivacy);
-    await store.dispatch(savePrivacy({ ...idlePrivacy, consents: { ...idlePrivacy.consents, offers: true } }));
+    await store.dispatch(
+      savePrivacy({ ...idlePrivacy, consents: { ...idlePrivacy.consents, offers: true } }),
+    );
     expect(store.getState().profile.privacy?.consents.offers).toBe(true);
-    await store.dispatch(registerInterest({ pharmacyName: 'Sri Sai', area: 'Jayanagar', phone: '9845012345' }));
+    await store.dispatch(
+      registerInterest({ pharmacyName: 'Sri Sai', area: 'Jayanagar', phone: '9845012345' }),
+    );
     expect(store.getState().profile.interestStatus).toBe('ready');
     await store.dispatch(deleteProfile());
     expect(profileApi.remove).toHaveBeenCalledWith('access');
@@ -118,7 +129,9 @@ describe('profile slice', () => {
     expect(store.getState().profile.saveError).toBe('Something went wrong');
     await store.dispatch(deleteProfile());
     expect(store.getState().profile.saveError).toBe('Something went wrong');
-    await store.dispatch(registerInterest({ pharmacyName: 'Sri Sai', area: 'Jayanagar', phone: '9845012345' }));
+    await store.dispatch(
+      registerInterest({ pharmacyName: 'Sri Sai', area: 'Jayanagar', phone: '9845012345' }),
+    );
     expect(store.getState().profile.interestError).toBe('Pharmacy name is required');
     await store.dispatch(loadPrivacy());
     expect(store.getState().profile.privacyError).toBe('Privacy could not be loaded');
@@ -146,7 +159,9 @@ describe('profile slice', () => {
     expect(store.getState().profile.error).toBe('Something went wrong');
     store.dispatch(saveProfile.rejected(null, 'req', input));
     store.dispatch(deleteProfile.rejected(null, 'req', undefined));
-    store.dispatch(registerInterest.rejected(null, 'req', { pharmacyName: 'A', area: 'B', phone: '9845012345' }));
+    store.dispatch(
+      registerInterest.rejected(null, 'req', { pharmacyName: 'A', area: 'B', phone: '9845012345' }),
+    );
     store.dispatch(verifyOtp.fulfilled(sessionFixture(), 'req', '123456'));
     expect(store.getState().profile.profile).toBeNull();
     store.dispatch(signOut.fulfilled(undefined, 'req', undefined));

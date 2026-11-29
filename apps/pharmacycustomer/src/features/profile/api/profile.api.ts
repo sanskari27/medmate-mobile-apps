@@ -1,7 +1,12 @@
 import { requestJson } from '../../../services/api/client';
 import { createRequestId } from '../../../services/network/request-id';
 import { parseInterest, parsePrivacy, parseProfile } from '../schemas/profile.schema';
-import type { CustomerProfile, PartnerInterest, PrivacySettings, ProfileInput } from '../types/profile';
+import type {
+  CustomerProfile,
+  PartnerInterest,
+  PrivacySettings,
+  ProfileInput,
+} from '../types/profile';
 
 export type ProfileApi = {
   read: (token: string) => Promise<CustomerProfile>;
@@ -27,7 +32,9 @@ export function createProfileApi(baseUrl: string, fetchImpl?: typeof fetch): Pro
       await send('/api/v1/customer/profile/delete', token, 'POST', {});
     },
     async registerInterest(token, interest) {
-      return parseInterest(await send('/api/v1/customer/partner-interest', token, 'POST', interest));
+      return parseInterest(
+        await send('/api/v1/customer/partner-interest', token, 'POST', interest),
+      );
     },
     async readPrivacy(token) {
       return parsePrivacy(await send('/api/v1/customer/privacy', token, 'GET'));

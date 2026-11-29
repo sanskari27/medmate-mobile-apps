@@ -165,7 +165,9 @@ describe('medicine request schema and form', () => {
     expect(sentPhrase('2026-11-29T07:00:00Z', sentAt)).toBe('sent 3 hours ago');
     expect(sentPhrase('2026-11-27T10:00:00Z', sentAt)).toContain('sent ');
     expect(latestOpenRequest([])).toBeNull();
-    expect(latestOpenRequest([{ status: 'completed', createdAt: '2026-11-29T10:00:00Z', id: 'a' }])).toBeNull();
+    expect(
+      latestOpenRequest([{ status: 'completed', createdAt: '2026-11-29T10:00:00Z', id: 'a' }]),
+    ).toBeNull();
     expect(
       latestOpenRequest([
         { status: 'pending', createdAt: '2026-11-28T10:00:00Z', id: 'old' },

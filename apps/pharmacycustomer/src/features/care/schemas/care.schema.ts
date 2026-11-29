@@ -116,7 +116,8 @@ export function parseCatalogPage(payload: unknown): CatalogPage {
 export function parseProduct(payload: unknown): ProductDetail {
   if (!isRecord(payload)) throw new Error(rejected);
   const displayName = readNullableString(payload, 'displayName');
-  const name = displayName !== null && displayName.length > 0 ? displayName : readString(payload, 'name');
+  const name =
+    displayName !== null && displayName.length > 0 ? displayName : readString(payload, 'name');
   return {
     productId: readString(payload, 'productId'),
     name,
@@ -332,7 +333,8 @@ function readLine(value: unknown): PrescriptionLine {
 function readHit(value: unknown): CatalogHit {
   if (!isRecord(value)) throw new Error(rejected);
   const displayName = readNullableString(value, 'displayName');
-  const name = displayName !== null && displayName.length > 0 ? displayName : readString(value, 'name');
+  const name =
+    displayName !== null && displayName.length > 0 ? displayName : readString(value, 'name');
   const image = readNullableString(value, 'image');
   return {
     productId: readString(value, 'productId'),

@@ -35,10 +35,20 @@ describe('accountStats', () => {
   it('counts orders, delivered, in-progress, and prescriptions', () => {
     expect(
       accountStats(
-        [order('CONFIRMATION_PENDING'), order('DELIVERED'), order('CANCELLED'), order('RIDER_ON_THE_WAY')],
+        [
+          order('CONFIRMATION_PENDING'),
+          order('DELIVERED'),
+          order('CANCELLED'),
+          order('RIDER_ON_THE_WAY'),
+        ],
         3,
       ),
     ).toEqual({ orders: 4, delivered: 1, inProgress: 2, prescriptions: 3 });
-    expect(accountStats([], 0)).toEqual({ orders: 0, delivered: 0, inProgress: 0, prescriptions: 0 });
+    expect(accountStats([], 0)).toEqual({
+      orders: 0,
+      delivered: 0,
+      inProgress: 0,
+      prescriptions: 0,
+    });
   });
 });

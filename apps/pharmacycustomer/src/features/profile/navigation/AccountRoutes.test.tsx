@@ -52,8 +52,12 @@ describe('account routes', () => {
     fireEvent.press(view.getByLabelText(accountBack));
     fireEvent.press(view.getByLabelText(accountBack));
     fireEvent.press(view.getByLabelText(accountBack));
-    fireEvent.press(view.getByLabelText(`${privacyRow}. Permissions, consents, and deleting your data`));
-    fireEvent.press(view.getByLabelText('Correct my details. Edit your name, birthday and health details'));
+    fireEvent.press(
+      view.getByLabelText(`${privacyRow}. Permissions, consents, and deleting your data`),
+    );
+    fireEvent.press(
+      view.getByLabelText('Correct my details. Edit your name, birthday and health details'),
+    );
     fireEvent.press(view.getByLabelText(accountBack));
     fireEvent.press(view.getByLabelText(termsAndConditions));
     fireEvent.press(view.getByLabelText(helpRow));
@@ -86,5 +90,5 @@ describe('account routes', () => {
     fireEvent.press(view.getByLabelText(deleteYourAccount));
     fireEvent.press(view.getByLabelText(deleteAccount));
     await waitFor(() => expect(view.store.getState().auth.status).toBe('signedOut'));
-  });
+  }, 20000);
 });

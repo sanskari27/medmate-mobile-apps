@@ -69,8 +69,12 @@ export function dosagePath(memberId: string | null, date: string | null): string
 }
 
 export function createCareApi(baseUrl: string, fetchImpl?: typeof fetch): CareApi {
-  const send = (path: string, token: string, method: 'GET' | 'POST' | 'PATCH' | 'PUT' = 'GET', body?: unknown) =>
-    requestJson(baseUrl, { method, path, token, body, requestId: createRequestId() }, fetchImpl);
+  const send = (
+    path: string,
+    token: string,
+    method: 'GET' | 'POST' | 'PATCH' | 'PUT' = 'GET',
+    body?: unknown,
+  ) => requestJson(baseUrl, { method, path, token, body, requestId: createRequestId() }, fetchImpl);
 
   return {
     async dosage(token, memberId, date) {
@@ -105,7 +109,10 @@ export function createCareApi(baseUrl: string, fetchImpl?: typeof fetch): CareAp
     },
     async schedule(token, id, memberId, lines) {
       return parseScheduled(
-        await send(`/api/v1/customer/prescriptions/${id}/schedules`, token, 'POST', { memberId, lines }),
+        await send(`/api/v1/customer/prescriptions/${id}/schedules`, token, 'POST', {
+          memberId,
+          lines,
+        }),
       );
     },
     async search(token, query) {
@@ -116,7 +123,9 @@ export function createCareApi(baseUrl: string, fetchImpl?: typeof fetch): CareAp
       return parseCatalogPage(await send(catalogPath(category, page, size), token));
     },
     async product(token, productId) {
-      return parseProduct(await send(`/api/v1/customer/catalog/${encodeURIComponent(productId)}`, token));
+      return parseProduct(
+        await send(`/api/v1/customer/catalog/${encodeURIComponent(productId)}`, token),
+      );
     },
     async refill(token, productId) {
       await send('/api/v1/customer/cart/lines', token, 'PUT', { productId, qty: 1 });

@@ -9,7 +9,15 @@ import { brand, gold, mint, semantic } from '@medmate/theme';
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
 import { loadDosage, markDose, type CareStatus } from '../../store/care.slice';
-import type { DosageBoard, Dose, DoseAction, DoseGroup, LowStock, MedicineLine, WeekDay } from '../../types/care';
+import type {
+  DosageBoard,
+  Dose,
+  DoseAction,
+  DoseGroup,
+  LowStock,
+  MedicineLine,
+  WeekDay,
+} from '../../types/care';
 import {
   chipInitial,
   dayHeading,
@@ -52,7 +60,10 @@ export function leaveCare(navigation: { canGoBack: () => boolean; goBack: () => 
   if (navigation.canGoBack()) navigation.goBack();
 }
 
-export function dosagePhase(status: CareStatus, board: DosageBoard | null): 'loading' | 'failed' | 'ready' {
+export function dosagePhase(
+  status: CareStatus,
+  board: DosageBoard | null,
+): 'loading' | 'failed' | 'ready' {
   if (status === 'failed') return 'failed';
   if (board !== null) return 'ready';
   return 'loading';
@@ -66,7 +77,10 @@ export function refillQuery(stock: LowStock, medicines: MedicineLine[]): string 
   return head;
 }
 
-export function dayMark(day: WeekDay, today: string): 'done' | 'today' | 'missed' | 'partial' | 'ahead' {
+export function dayMark(
+  day: WeekDay,
+  today: string,
+): 'done' | 'today' | 'missed' | 'partial' | 'ahead' {
   if (day.complete) return 'done';
   if (day.today) return 'today';
   if (day.date < today && day.percent === 0) return 'missed';
@@ -102,7 +116,10 @@ export function DosageScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      if (selection.current.paramsMember !== paramsMember || selection.current.paramsDate !== paramsDate) {
+      if (
+        selection.current.paramsMember !== paramsMember ||
+        selection.current.paramsDate !== paramsDate
+      ) {
         selection.current = { memberId: paramsMember, date: paramsDate, paramsMember, paramsDate };
       }
       reload(selection.current.memberId, selection.current.date);
@@ -140,13 +157,20 @@ export function DosageScreen() {
             board={ready}
             onDay={(day) => reload(ready.memberId, day)}
             onDose={(dose, action) => {
-              void dispatch(markDose({ id: dose.id, action, memberId: ready.memberId, date: ready.date }));
+              void dispatch(
+                markDose({ id: dose.id, action, memberId: ready.memberId, date: ready.date }),
+              );
             }}
             onRefill={(name) => navigation.navigate('Search', { query: name })}
             onMedicine={(id) =>
-              navigation.navigate('AddMedicine', { scheduleId: id, memberId: ready.memberId ?? undefined })
+              navigation.navigate('AddMedicine', {
+                scheduleId: id,
+                memberId: ready.memberId ?? undefined,
+              })
             }
-            onAddMedicine={() => navigation.navigate('AddMedicine', { memberId: ready.memberId ?? undefined })}
+            onAddMedicine={() =>
+              navigation.navigate('AddMedicine', { memberId: ready.memberId ?? undefined })
+            }
           />
         ) : null}
         {phase === 'loading' ? (
@@ -171,7 +195,11 @@ function ZoneBody({
   const upcoming = nextDose(board.progress.next);
   return (
     <View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.people}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.people}
+      >
         <PersonChip
           label={everyoneLabel}
           initial="E"
@@ -321,7 +349,12 @@ function DosageBody({ board, onDay, onDose, onRefill, onMedicine, onAddMedicine 
           </View>
           <View style={styles.week}>
             {board.week.map((day) => (
-              <DayCell key={day.date} day={day} today={board.today} onPress={() => onDay(day.date)} />
+              <DayCell
+                key={day.date}
+                day={day}
+                today={board.today}
+                onPress={() => onDay(day.date)}
+              />
             ))}
           </View>
           <Text variant="resultSub" color={semantic.textMuted}>
@@ -360,7 +393,11 @@ function DosageBody({ board, onDay, onDose, onRefill, onMedicine, onAddMedicine 
           icon="plus"
           size="large"
           onPress={onAddMedicine}
-          style={{ backgroundColor: semantic.surface, borderColor: semantic.borderStrong, height: 48 }}
+          style={{
+            backgroundColor: semantic.surface,
+            borderColor: semantic.borderStrong,
+            height: 48,
+          }}
         />
         <View style={styles.note}>
           <Icon name="info" size={16} color={brand.green700} />
@@ -468,7 +505,11 @@ function GroupCard({ group, onDose }: { group: DoseGroup; onDose: BodyProps['onD
     <View style={styles.card}>
       <View style={styles.weekHead}>
         <View style={[styles.iconTile, complete ? styles.tileOn : styles.tileOff]}>
-          <Icon name={slotIcon(group.slot)} size={18} color={complete ? semantic.textOnBrand : brand.green} />
+          <Icon
+            name={slotIcon(group.slot)}
+            size={18}
+            color={complete ? semantic.textOnBrand : brand.green}
+          />
         </View>
         <Text variant="resultName" style={{ flex: 1 }}>
           {slotTitle(group.slot)}
@@ -560,7 +601,12 @@ function MedicineRow({
 }) {
   return (
     <View>
-      <Pressable accessibilityRole="button" accessibilityLabel={medicine.name} onPress={onPress} style={styles.medicine}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={medicine.name}
+        onPress={onPress}
+        style={styles.medicine}
+      >
         <View style={[styles.iconTile, styles.tileOff]}>
           <Icon name="pill" size={18} color={brand.green} />
         </View>

@@ -66,6 +66,8 @@ describe('CartDeliverCard', () => {
       />,
     );
     expect(other.getByText('Other')).toBeTruthy();
-    expect(other.getByText('Flat 302, Sri Sai Residency, 7th Cross, Jayanagar 4th Block')).toBeTruthy();
+    expect(
+      other.getByText('Flat 302, Sri Sai Residency, 7th Cross, Jayanagar 4th Block'),
+    ).toBeTruthy();
   });
 });

@@ -9,7 +9,13 @@ import { brand, mint, semantic, spacing } from '@medmate/theme';
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
 import { loadFamily, saveMember } from '../../store/care.slice';
-import { allergyChoices, conditionChoices, consentCopy, relationLabel, relations } from '../../utils/care';
+import {
+  allergyChoices,
+  conditionChoices,
+  consentCopy,
+  relationLabel,
+  relations,
+} from '../../utils/care';
 import type { Relation } from '../../types/care';
 import { BirthdayField } from '../../components/BirthdayField';
 import { ChoiceChip } from '../../components/ChoiceChip';
@@ -66,7 +72,7 @@ export function FamilyMemberScreen() {
   const status = useAppSelector((state) => state.care.familyStatus);
   const [draft, setDraft] = useState<MemberDraft | null>(memberId ? null : emptyMemberDraft());
   const [error, setError] = useState<string | null>(null);
-  const current = memberId ? family.find((member) => member.id === memberId) ?? null : null;
+  const current = memberId ? (family.find((member) => member.id === memberId) ?? null) : null;
   const missing = memberId !== null && status === 'ready' && current === null;
 
   useEffect(() => {
@@ -115,7 +121,10 @@ export function FamilyMemberScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.page, { paddingBottom: draft ? 120 : spacing.lg }]}
       >
-        <CareHeader title={memberId ? editMemberTitle : addFamilyMember} onBack={() => leaveCare(navigation)}>
+        <CareHeader
+          title={memberId ? editMemberTitle : addFamilyMember}
+          onBack={() => leaveCare(navigation)}
+        >
           {draft ? (
             <View style={styles.heroPerson}>
               <View style={[styles.avatar, { backgroundColor: brand.gold }]}>
@@ -171,7 +180,9 @@ export function FamilyMemberScreen() {
                   <SegmentedControl
                     options={ageOptions}
                     value={draft.ageMode === 'age' ? ageMode : birthdayMode}
-                    onChange={(value) => setDraft({ ...draft, ageMode: value === ageMode ? 'age' : 'birthday' })}
+                    onChange={(value) =>
+                      setDraft({ ...draft, ageMode: value === ageMode ? 'age' : 'birthday' })
+                    }
                   />
                   {draft.ageMode === 'birthday' ? (
                     <BirthdayField
@@ -218,7 +229,9 @@ export function FamilyMemberScreen() {
                         key={choice.id}
                         label={choice.label}
                         selected={draft.conditions.includes(choice.id)}
-                        onPress={() => setDraft({ ...draft, conditions: toggleId(draft.conditions, choice.id) })}
+                        onPress={() =>
+                          setDraft({ ...draft, conditions: toggleId(draft.conditions, choice.id) })
+                        }
                       />
                     ))}
                   </View>
@@ -233,7 +246,9 @@ export function FamilyMemberScreen() {
                         key={choice.id}
                         label={choice.label}
                         selected={draft.allergies.includes(choice.id)}
-                        onPress={() => setDraft({ ...draft, allergies: toggleId(draft.allergies, choice.id) })}
+                        onPress={() =>
+                          setDraft({ ...draft, allergies: toggleId(draft.allergies, choice.id) })
+                        }
                       />
                     ))}
                   </View>
@@ -256,7 +271,9 @@ export function FamilyMemberScreen() {
                   style={styles.consent}
                 >
                   <View style={[styles.checkBox, draft.consent ? null : styles.checkOff]}>
-                    {draft.consent ? <Icon name="check" size={14} color={semantic.textOnBrand} /> : null}
+                    {draft.consent ? (
+                      <Icon name="check" size={14} color={semantic.textOnBrand} />
+                    ) : null}
                   </View>
                   <Text variant="caption" style={styles.noteCopy}>
                     {consentCopy(draft.relation)}
@@ -278,7 +295,13 @@ export function FamilyMemberScreen() {
   );
 }
 
-function RelationPicker({ value, onChange }: { value: Relation; onChange: (relation: Relation) => void }) {
+function RelationPicker({
+  value,
+  onChange,
+}: {
+  value: Relation;
+  onChange: (relation: Relation) => void;
+}) {
   const cells = relations.slice(0, 9);
   const wide = relations[9];
   return (
@@ -286,11 +309,20 @@ function RelationPicker({ value, onChange }: { value: Relation; onChange: (relat
       <View style={styles.relationGrid}>
         {cells.map((relation) => (
           <View key={relation} style={styles.relationCell}>
-            <RelationChoice relation={relation} selected={value === relation} onPress={() => onChange(relation)} />
+            <RelationChoice
+              relation={relation}
+              selected={value === relation}
+              onPress={() => onChange(relation)}
+            />
           </View>
         ))}
       </View>
-      <RelationChoice relation={wide} selected={value === wide} wide onPress={() => onChange(wide)} />
+      <RelationChoice
+        relation={wide}
+        selected={value === wide}
+        wide
+        onPress={() => onChange(wide)}
+      />
     </View>
   );
 }
@@ -312,7 +344,11 @@ function RelationChoice({
       accessibilityLabel={relationLabel(relation)}
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={[styles.relationButton, wide ? styles.relationWide : null, selected ? styles.choiceOn : styles.choiceOff]}
+      style={[
+        styles.relationButton,
+        wide ? styles.relationWide : null,
+        selected ? styles.choiceOn : styles.choiceOff,
+      ]}
     >
       <Text
         variant="button"
@@ -329,6 +365,7 @@ function RelationChoice({
 function memberSubtitle(draft: MemberDraft): string {
   if (draft.relation === 'self') return youTag;
   const relation = relationLabel(draft.relation);
-  if (draft.ageMode === 'age' && draft.ageYears.length > 0) return `${relation} · ${draft.ageYears} yrs`;
+  if (draft.ageMode === 'age' && draft.ageYears.length > 0)
+    return `${relation} · ${draft.ageYears} yrs`;
   return relation;
 }

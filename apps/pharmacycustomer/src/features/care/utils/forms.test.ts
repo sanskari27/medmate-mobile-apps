@@ -61,11 +61,22 @@ function member(overrides: Partial<FamilyMember> = {}): FamilyMember {
 }
 
 function draft(overrides: Partial<MedicineDraft> = {}): MedicineDraft {
-  return { ...emptyMedicineDraft('self', '2026-11-30'), name: 'Telma', stockUnits: '4', ...overrides };
+  return {
+    ...emptyMedicineDraft('self', '2026-11-30'),
+    name: 'Telma',
+    stockUnits: '4',
+    ...overrides,
+  };
 }
 
 function person(overrides: Partial<MemberDraft> = {}): MemberDraft {
-  return { ...emptyMemberDraft(), displayName: 'Amma', ageYears: '62', consent: true, ...overrides };
+  return {
+    ...emptyMemberDraft(),
+    displayName: 'Amma',
+    ageYears: '62',
+    consent: true,
+    ...overrides,
+  };
 }
 
 function line(overrides: Partial<LineDraft> = {}): LineDraft {
@@ -128,7 +139,9 @@ describe('care forms', () => {
     });
     expect(memberInput(person({ mobile: '9845012345' }))?.mobile).toBe('9845012345');
     expect(memberInput(person({ ageMode: 'birthday', birthday: 'bad' }))).toBeNull();
-    expect(memberInput(person({ ageMode: 'birthday', birthday: '1964-01-02' }))?.birthday).toBe('1964-01-02');
+    expect(memberInput(person({ ageMode: 'birthday', birthday: '1964-01-02' }))?.birthday).toBe(
+      '1964-01-02',
+    );
     expect(memberInput(person({ ageYears: '1.5' }))).toBeNull();
     expect(memberInput(person({ ageYears: '-1' }))).toBeNull();
     expect(memberInput(person({ ageYears: '121' }))).toBeNull();
@@ -140,7 +153,12 @@ describe('care forms', () => {
     expect(memberDraftFrom(member({ mobile: '+919845012345' })).mobile).toBe('+919845012345');
     expect(defaultMemberId([])).toBeNull();
     expect(defaultMemberId([{ id: 'a', relation: 'mother' }])).toBe('a');
-    expect(defaultMemberId([{ id: 'a', relation: 'mother' }, { id: 's', relation: 'self' }])).toBe('s');
+    expect(
+      defaultMemberId([
+        { id: 'a', relation: 'mother' },
+        { id: 's', relation: 'self' },
+      ]),
+    ).toBe('s');
     expect(toggleId(['diabetes'], 'diabetes')).toEqual([]);
     expect(toggleId([], 'diabetes')).toEqual(['diabetes']);
   });

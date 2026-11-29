@@ -7,7 +7,9 @@ import { FlowHeader } from './FlowHeader';
 describe('FlowHeader', () => {
   it('shows a title, an optional subtitle, and goes back', () => {
     const onBack = jest.fn();
-    const view = renderWithStore(<FlowHeader title="Upload" subtitle="A photo or PDF" onBack={onBack} />);
+    const view = renderWithStore(
+      <FlowHeader title="Upload" subtitle="A photo or PDF" onBack={onBack} />,
+    );
     expect(view.getByText('A photo or PDF')).toBeTruthy();
     fireEvent.press(view.getByLabelText(backLabel));
     expect(onBack).toHaveBeenCalledTimes(1);

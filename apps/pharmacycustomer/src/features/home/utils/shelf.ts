@@ -34,7 +34,8 @@ export function shelfSections(
       name: category.name,
       total: category.total,
       index,
-      items: expanded[category.name] ?? shelf.items.filter((item) => item.category === category.name),
+      items:
+        expanded[category.name] ?? shelf.items.filter((item) => item.category === category.name),
     }))
     .sort((left, right) => right.total - left.total || left.index - right.index)
     .map(({ name, total, items }) => ({ name, total, items }));

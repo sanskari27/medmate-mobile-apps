@@ -26,7 +26,9 @@ export function createRequestApi(baseUrl: string, fetchImpl?: typeof fetch): Req
       return parseRequest(await send('/api/v1/customer/medicine-requests', token, 'POST', body));
     },
     async cancel(token, id) {
-      return parseRequest(await send(`/api/v1/customer/medicine-requests/${id}/cancel`, token, 'POST', {}));
+      return parseRequest(
+        await send(`/api/v1/customer/medicine-requests/${id}/cancel`, token, 'POST', {}),
+      );
     },
     async addToCart(token, id) {
       await send(`/api/v1/customer/medicine-requests/${id}/cart`, token, 'POST');

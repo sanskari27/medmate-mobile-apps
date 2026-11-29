@@ -56,7 +56,9 @@ describe('createCareApi', () => {
     expect(dosagePath(null, null)).toBe('/api/v1/customer/dosage');
     expect(dosagePath('m', null)).toBe('/api/v1/customer/dosage?memberId=m');
     expect(dosagePath(null, '2026-11-30')).toBe('/api/v1/customer/dosage?date=2026-11-30');
-    expect(dosagePath('m', '2026-11-30')).toBe('/api/v1/customer/dosage?memberId=m&date=2026-11-30');
+    expect(dosagePath('m', '2026-11-30')).toBe(
+      '/api/v1/customer/dosage?memberId=m&date=2026-11-30',
+    );
     expect(catalogPath('Fever & pain', 1, 100)).toBe(
       '/api/v1/customer/catalog?category=Fever+%26+pain&page=1&size=100',
     );
@@ -152,9 +154,15 @@ describe('createCareApi', () => {
         },
       ]),
     ).resolves.toBe(1);
-    await expect(api.product('access', 'MOOV 1')).resolves.toMatchObject({ name: 'Moov', productId: 'MOOV1' });
+    await expect(api.product('access', 'MOOV 1')).resolves.toMatchObject({
+      name: 'Moov',
+      productId: 'MOOV1',
+    });
     await api.search('access', 'Te');
-    await expect(api.browse('access', 'Fever & pain', 1, 100)).resolves.toEqual({ items: [], total: 0 });
+    await expect(api.browse('access', 'Fever & pain', 1, 100)).resolves.toEqual({
+      items: [],
+      total: 0,
+    });
     await api.refill('access', 'CARE1');
 
     expect(urls.some((url) => url.endsWith('/api/v1/customer/dosage'))).toBe(true);

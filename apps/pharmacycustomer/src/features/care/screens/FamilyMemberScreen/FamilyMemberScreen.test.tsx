@@ -78,7 +78,9 @@ describe('FamilyMemberScreen', () => {
   });
 
   it('edits the account holder and another person', async () => {
-    const updateMember = jest.fn(async () => person({ relation: 'self', id: 'self', displayName: 'Priya' }));
+    const updateMember = jest.fn(async () =>
+      person({ relation: 'self', id: 'self', displayName: 'Priya' }),
+    );
     const family = jest
       .fn()
       .mockResolvedValueOnce({
@@ -89,13 +91,23 @@ describe('FamilyMemberScreen', () => {
         today: '2026-11-30',
         members: [person({ birthday: '1964-01-02', ageYears: null })],
       });
-    const self = renderMember({ memberId: 'self' }, family, idleCareApi().createMember, updateMember);
+    const self = renderMember(
+      { memberId: 'self' },
+      family,
+      idleCareApi().createMember,
+      updateMember,
+    );
     expect(await self.findByText('You')).toBeTruthy();
     fireEvent.changeText(self.getByLabelText(fullNameLabel), 'Priya Sharma');
     fireEvent.press(self.getByLabelText(saveMember));
     expect(await self.findByText('family home')).toBeTruthy();
 
-    const other = renderMember({ memberId: 'amma' }, family, idleCareApi().createMember, updateMember);
+    const other = renderMember(
+      { memberId: 'amma' },
+      family,
+      idleCareApi().createMember,
+      updateMember,
+    );
     expect(await other.findByDisplayValue('Amma')).toBeTruthy();
     fireEvent.press(other.getByLabelText(saveMember));
     expect(await other.findByText('family home')).toBeTruthy();
@@ -110,11 +122,19 @@ describe('FamilyMemberScreen', () => {
     const updateMember = jest.fn(async () => {
       throw new Error('down');
     });
-    const missing = renderMember({ memberId: 'nope' }, jest.fn(async () => ({ today: '2026-11-30', members: [] })));
+    const missing = renderMember(
+      { memberId: 'nope' },
+      jest.fn(async () => ({ today: '2026-11-30', members: [] })),
+    );
     expect(await missing.findByText(careFailed)).toBeTruthy();
     fireEvent.press(missing.getByLabelText('Back'));
 
-    const failed = renderMember({ memberId: 'amma' }, family, idleCareApi().createMember, updateMember);
+    const failed = renderMember(
+      { memberId: 'amma' },
+      family,
+      idleCareApi().createMember,
+      updateMember,
+    );
     expect(await failed.findByText(careFailed)).toBeTruthy();
     fail = false;
     fireEvent.press(failed.getByLabelText(tryAgain));

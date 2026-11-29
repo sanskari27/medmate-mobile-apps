@@ -21,7 +21,8 @@ describe('prescription api', () => {
   it('lists, reads, uploads, downloads, and adds to the cart', async () => {
     const fetchImpl = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
-      if ((init?.method ?? 'GET') === 'POST' && url.endsWith('/prescription-uploads')) return json(detail);
+      if ((init?.method ?? 'GET') === 'POST' && url.endsWith('/prescription-uploads'))
+        return json(detail);
       if (url.endsWith('/file')) {
         return {
           status: 200,
@@ -41,7 +42,9 @@ describe('prescription api', () => {
     await expect(
       api.upload('access', { uri: 'file://rx', name: 'rx.pdf', type: 'application/pdf', size: 4 }),
     ).resolves.toMatchObject({ id: 'up' });
-    await expect(api.file('access', 'up')).resolves.toMatchObject({ contentType: 'application/pdf' });
+    await expect(api.file('access', 'up')).resolves.toMatchObject({
+      contentType: 'application/pdf',
+    });
     await expect(api.addToCart('access', 'up')).resolves.toBeUndefined();
   });
 });

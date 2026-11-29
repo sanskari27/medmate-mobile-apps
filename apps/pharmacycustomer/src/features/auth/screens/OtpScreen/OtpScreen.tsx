@@ -7,12 +7,7 @@ import { brand, gold, semantic, spacing } from '@medmate/theme';
 
 import { OTP_LENGTH, OTP_RESEND_SECONDS, OTP_TTL_SECONDS } from '../../../../constants/auth';
 import { useVerifyOtp } from '../../hooks/useVerifyOtp';
-import {
-  otpHeadingAccent,
-  otpHeadingLead,
-  otpSafety,
-  otpSubheading,
-} from '../../utils/copy';
+import { otpHeadingAccent, otpHeadingLead, otpSafety, otpSubheading } from '../../utils/copy';
 import { otpScreenStyles as styles } from './OtpScreen.styles';
 
 export type OtpScreenProps = {

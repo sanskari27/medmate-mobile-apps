@@ -51,7 +51,13 @@ function SourceCard({ onRequestPress = () => undefined }: { onRequestPress?: () 
         <Text variant="footnote" color={semantic.textSecondary}>
           {sourceNote}
         </Text>
-        <Button label={sourceAction} tone="forest" chevron style={styles.sourceButton} onPress={onRequestPress} />
+        <Button
+          label={sourceAction}
+          tone="forest"
+          chevron
+          style={styles.sourceButton}
+          onPress={onRequestPress}
+        />
       </View>
       <View pointerEvents="none" style={styles.sourceArt}>
         <View style={styles.searchOrb}>
@@ -169,7 +175,11 @@ export function HomeHero({
                 accessibilityLabel={coupon.title}
                 onPress={onCouponPress}
               >
-                <Image accessible={false} source={{ uri: coupon.banner.url }} style={styles.banner} />
+                <Image
+                  accessible={false}
+                  source={{ uri: coupon.banner.url }}
+                  style={styles.banner}
+                />
               </Pressable>
             </View>
           ))}

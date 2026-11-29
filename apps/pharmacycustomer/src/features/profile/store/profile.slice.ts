@@ -1,8 +1,19 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 
 import { errorDetail } from '../../../services/api/problem';
-import { accountNamed, signOut, verifyOtp, type AppExtra, type AuthState } from '../../auth/store/auth.slice';
-import type { CustomerProfile, PartnerInterest, PrivacySettings, ProfileInput } from '../types/profile';
+import {
+  accountNamed,
+  signOut,
+  verifyOtp,
+  type AppExtra,
+  type AuthState,
+} from '../../auth/store/auth.slice';
+import type {
+  CustomerProfile,
+  PartnerInterest,
+  PrivacySettings,
+  ProfileInput,
+} from '../types/profile';
 
 export type ProfileStatus = 'idle' | 'loading' | 'ready' | 'failed';
 

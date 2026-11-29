@@ -1,5 +1,15 @@
 import { StyleSheet } from 'react-native';
-import { brand, elevation, gold, hairline, mint, radii, semantic, spacing, status } from '@medmate/theme';
+import {
+  brand,
+  elevation,
+  gold,
+  hairline,
+  mint,
+  radii,
+  semantic,
+  spacing,
+  status,
+} from '@medmate/theme';
 
 export const styles = StyleSheet.create({
   page: { flexGrow: 1, paddingBottom: spacing.giant },
@@ -15,7 +25,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
   },
   overlapTall: {
-    marginTop: -(spacing.giant),
+    marginTop: -spacing.giant,
   },
   sheet: {
     gap: 14,

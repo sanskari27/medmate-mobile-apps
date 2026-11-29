@@ -106,7 +106,9 @@ describe('dose reminder planning', () => {
     expect(alarms.length).toBeGreaterThan(0);
     expect(alarms[0]?.body).toContain('Before food');
     expect(planMedicineAlarms({ ...course, endsOn: '2026-11-29' }, now)).toEqual([]);
-    expect(planMedicineAlarms({ ...course, startsOn: '2026-11-3', endsOn: '2026-12-01' }, now)).toEqual([]);
+    expect(
+      planMedicineAlarms({ ...course, startsOn: '2026-11-3', endsOn: '2026-12-01' }, now),
+    ).toEqual([]);
     expect(
       planMedicineAlarms({ ...course, food: 'any', doseAmount: 5, doseUnit: 'ml' }, now)[0]?.body,
     ).toContain('Any time');

@@ -85,7 +85,10 @@ export function chipInitial(name: string): string {
 }
 
 export function avatarInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter((part) => part.length > 0);
+  const parts = name
+    .trim()
+    .split(/\s+/)
+    .filter((part) => part.length > 0);
   const first = parts[0];
   if (first === undefined) return '?';
   const second = parts[1];
@@ -159,7 +162,12 @@ export function consentCopy(relation: string): string {
   return `My ${relationLabel(relation).toLowerCase()} knows I am adding their health details`;
 }
 
-export function supplyDays(stock: number, unitsPerDose: number, weekdays: string, times: number): number {
+export function supplyDays(
+  stock: number,
+  unitsPerDose: number,
+  weekdays: string,
+  times: number,
+): number {
   if (unitsPerDose <= 0 || times <= 0) return 0;
   const dosesLeft = Math.floor(stock / unitsPerDose);
   const daysOn = weekdays.split('').filter((bit) => bit === '1').length;
@@ -198,7 +206,11 @@ export function toggleTime(times: string[], value: string): string[] {
   return [...times, value].sort();
 }
 
-export function doseMatches(amount: number, unit: DoseUnit, preset: { amount: number; unit: DoseUnit }): boolean {
+export function doseMatches(
+  amount: number,
+  unit: DoseUnit,
+  preset: { amount: number; unit: DoseUnit },
+): boolean {
   return preset.amount === amount && preset.unit === unit;
 }
 
@@ -208,9 +220,18 @@ export function foodLabel(food: FoodTiming): string {
   return 'Any time';
 }
 
-export function summarySentence(name: string, amount: number, unit: DoseUnit, times: string[], food: FoodTiming): string {
-  const dose = dosePresets.find((preset) => doseMatches(amount, unit, preset))?.label ?? `${amount} ${unit}`;
-  const when = times.map((time) => timePresets.find((preset) => preset.value === time)?.label ?? time).join(', ');
+export function summarySentence(
+  name: string,
+  amount: number,
+  unit: DoseUnit,
+  times: string[],
+  food: FoodTiming,
+): string {
+  const dose =
+    dosePresets.find((preset) => doseMatches(amount, unit, preset))?.label ?? `${amount} ${unit}`;
+  const when = times
+    .map((time) => timePresets.find((preset) => preset.value === time)?.label ?? time)
+    .join(', ');
   return `${name}: ${dose} · ${when} · ${foodLabel(food)}`;
 }
 

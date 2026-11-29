@@ -29,7 +29,7 @@ const approved = {
   contentType: 'application/pdf',
   status: 'approved' as const,
   createdAt: '2026-11-20T10:00:00Z',
-  reviewedAt: '2026-11-20T12:00:00Z',
+  reviewedAt: null as string | null,
 };
 
 const pending = {

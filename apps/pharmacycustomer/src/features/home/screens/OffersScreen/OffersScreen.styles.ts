@@ -1,4 +1,14 @@
-import { brand, fontFamily, fontWeight, gold, mint, neutral, radii, semantic, spacing } from '@medmate/theme';
+import {
+  brand,
+  fontFamily,
+  fontWeight,
+  gold,
+  mint,
+  neutral,
+  radii,
+  semantic,
+  spacing,
+} from '@medmate/theme';
 import { StyleSheet } from 'react-native';
 
 export const offersScreenStyles = StyleSheet.create({

@@ -59,7 +59,10 @@ export const initialCareState: CareState = {
   prescriptionError: null,
 };
 
-function tokenOf(api: { getState(): ThunkConfig['state']; rejectWithValue(value: string): unknown }): string | null {
+function tokenOf(api: {
+  getState(): ThunkConfig['state'];
+  rejectWithValue(value: string): unknown;
+}): string | null {
   return api.getState().auth.session?.accessToken ?? null;
 }
 
@@ -153,21 +156,22 @@ export const saveMedicine = createAsyncThunk<
   }
 });
 
-export const loadPrescription = createAsyncThunk<Prescription | null, string | undefined, ThunkConfig>(
-  'care/loadPrescription',
-  async (id, api) => {
-    const token = tokenOf(api);
-    if (!token) return api.rejectWithValue('Sign in is required');
-    try {
-      const prescriptionId =
-        id ?? (await api.extra.careApi.prescriptions(token)).find((item) => item.open)?.id;
-      if (prescriptionId === undefined) return null;
-      return await api.extra.careApi.prescription(token, prescriptionId);
-    } catch (error) {
-      return api.rejectWithValue(errorDetail(error));
-    }
-  },
-);
+export const loadPrescription = createAsyncThunk<
+  Prescription | null,
+  string | undefined,
+  ThunkConfig
+>('care/loadPrescription', async (id, api) => {
+  const token = tokenOf(api);
+  if (!token) return api.rejectWithValue('Sign in is required');
+  try {
+    const prescriptionId =
+      id ?? (await api.extra.careApi.prescriptions(token)).find((item) => item.open)?.id;
+    if (prescriptionId === undefined) return null;
+    return await api.extra.careApi.prescription(token, prescriptionId);
+  } catch (error) {
+    return api.rejectWithValue(errorDetail(error));
+  }
+});
 
 export const confirmSchedule = createAsyncThunk<
   number,

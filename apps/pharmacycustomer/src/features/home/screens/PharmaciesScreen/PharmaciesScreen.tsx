@@ -340,7 +340,12 @@ function PharmacyCard({
   const tag = storeHoursTag(pharmacy.closed, pharmacy.closesOn, clock);
 
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onOpen} style={styles.card}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      onPress={onOpen}
+      style={styles.card}
+    >
       <View style={styles.cover}>
         <CardCover pharmacy={pharmacy} title={title} />
         <View style={styles.coverMeta}>
@@ -364,27 +369,27 @@ function PharmacyCard({
         </View>
       </View>
       <View style={styles.cardBody}>
-      <View style={styles.nameRow}>
-        <Text variant="headline" numberOfLines={1} style={styles.name}>
-          {title}
+        <View style={styles.nameRow}>
+          <Text variant="headline" numberOfLines={1} style={styles.name}>
+            {title}
+          </Text>
+          <Icon name="shield" size={16} color={semantic.action} />
+        </View>
+        <Text variant="caption1" color={pharmacy.closed ? semantic.textMuted : brand.green700}>
+          {hours}
         </Text>
-        <Icon name="shield" size={16} color={semantic.action} />
-      </View>
-      <Text variant="caption1" color={pharmacy.closed ? semantic.textMuted : brand.green700}>
-        {hours}
-      </Text>
-      {licence === null ? null : (
-        <Text variant="caption1" color={semantic.textMuted}>
-          {licence}
-        </Text>
-      )}
-      <View style={styles.divider} />
-      <View style={styles.fee}>
-        <Icon name="tag" size={14} color={gold.ink} />
-        <Text variant="caption1" color={gold.ink}>
-          {deliveryFeeLabel(pharmacy.deliveryCharge.amount)}
-        </Text>
-      </View>
+        {licence === null ? null : (
+          <Text variant="caption1" color={semantic.textMuted}>
+            {licence}
+          </Text>
+        )}
+        <View style={styles.divider} />
+        <View style={styles.fee}>
+          <Icon name="tag" size={14} color={gold.ink} />
+          <Text variant="caption1" color={gold.ink}>
+            {deliveryFeeLabel(pharmacy.deliveryCharge.amount)}
+          </Text>
+        </View>
       </View>
     </Pressable>
   );

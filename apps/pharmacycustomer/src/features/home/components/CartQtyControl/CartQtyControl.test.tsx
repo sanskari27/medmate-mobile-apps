@@ -8,7 +8,9 @@ describe('CartQtyControl', () => {
   it('adds from zero and steps quantity inside the add frame', () => {
     const onChange = jest.fn();
     const frame = { height: 32, borderWidth: 1 };
-    const idle = render(<CartQtyControl name="Moov" qty={0} addStyle={frame} onChange={onChange} />);
+    const idle = render(
+      <CartQtyControl name="Moov" qty={0} addStyle={frame} onChange={onChange} />,
+    );
     fireEvent.press(idle.getByLabelText(searchAddLabel('Moov')));
     expect(onChange).toHaveBeenCalledWith(1);
 

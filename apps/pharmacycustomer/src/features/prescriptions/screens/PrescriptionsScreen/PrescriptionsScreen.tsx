@@ -76,6 +76,7 @@ export function PrescriptionsScreen() {
       setError('Sign in to continue');
       return;
     }
+    void attempt; // retry changes this so the focused screen loads again
     let active = true;
     setPhase('loading');
     void api.list(token).then(

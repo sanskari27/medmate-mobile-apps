@@ -63,7 +63,12 @@ export function CartPharmacyCard({ stack, lowest, disabled, onSelect }: CartPhar
           <Text variant="callout" numberOfLines={2}>
             {stackTitle(stack)}
           </Text>
-          <Text variant="caption1" color={semantic.textMuted} numberOfLines={2} style={styles.stackMeta}>
+          <Text
+            variant="caption1"
+            color={semantic.textMuted}
+            numberOfLines={2}
+            style={styles.stackMeta}
+          >
             {meta}
           </Text>
         </View>

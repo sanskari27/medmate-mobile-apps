@@ -7,7 +7,7 @@ const summary = {
   contentType: 'application/pdf',
   status: 'pending',
   createdAt: '2026-11-28T10:00:00Z',
-        reviewedAt: '2026-11-28T12:00:00Z',
+  reviewedAt: '2026-11-28T12:00:00Z',
 };
 
 describe('prescription schema', () => {

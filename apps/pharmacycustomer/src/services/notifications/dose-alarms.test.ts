@@ -3,8 +3,9 @@ import { Platform } from 'react-native';
 jest.mock('expo-modules-core', () => {
   const actual = jest.requireActual('expo-modules-core') as typeof import('expo-modules-core');
   const mockLegacyAddListener = jest.fn(() => ({ remove: jest.fn() }));
-  (globalThis as unknown as { mockLegacyAddListener?: typeof mockLegacyAddListener }).mockLegacyAddListener =
-    mockLegacyAddListener;
+  (
+    globalThis as unknown as { mockLegacyAddListener?: typeof mockLegacyAddListener }
+  ).mockLegacyAddListener = mockLegacyAddListener;
   return {
     ...actual,
     LegacyEventEmitter: jest.fn().mockImplementation(() => ({
@@ -342,7 +343,9 @@ describe('dose alarm service', () => {
         },
       ]);
       expect(
-        scheduleNotificationAsync.mock.calls.some((call) => call[2]?.channelId === 'dose-reminders'),
+        scheduleNotificationAsync.mock.calls.some(
+          (call) => call[2]?.channelId === 'dose-reminders',
+        ),
       ).toBe(true);
 
       install({

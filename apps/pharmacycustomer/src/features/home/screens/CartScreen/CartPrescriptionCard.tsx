@@ -88,7 +88,6 @@ export function CartPrescriptionCard({
   }, [api, token]);
 
   function openDialog() {
-    if (busy) return;
     setStep('method');
     setPhase('idle');
     setError(null);
@@ -184,8 +183,12 @@ export function CartPrescriptionCard({
                 ) : null}
                 {phase === 'failed' ? (
                   <View style={dialog.status}>
-                    <Text variant="footnote" color={semantic.danger} style={{ textAlign: 'center' }}>
-                      {error ?? cartSelectRxFailed}
+                    <Text
+                      variant="footnote"
+                      color={semantic.danger}
+                      style={{ textAlign: 'center' }}
+                    >
+                      {error}
                     </Text>
                     <Pressable
                       accessibilityRole="button"
@@ -199,7 +202,11 @@ export function CartPrescriptionCard({
                   </View>
                 ) : null}
                 {phase === 'ready' && approved.length === 0 ? (
-                  <Text variant="footnote" color={semantic.textMuted} style={{ textAlign: 'center' }}>
+                  <Text
+                    variant="footnote"
+                    color={semantic.textMuted}
+                    style={{ textAlign: 'center' }}
+                  >
                     {cartSelectRxEmpty}
                   </Text>
                 ) : null}
@@ -236,7 +243,11 @@ export function CartPrescriptionCard({
                                 : `${approvedLabel} · ${sentWhen(upload.reviewedAt ?? upload.createdAt)}`}
                             </Text>
                           </View>
-                          <Icon name={on ? 'check' : 'chev-r'} size={16} color={semantic.textMuted} />
+                          <Icon
+                            name={on ? 'check' : 'chev-r'}
+                            size={16}
+                            color={semantic.textMuted}
+                          />
                         </Pressable>
                       );
                     })}

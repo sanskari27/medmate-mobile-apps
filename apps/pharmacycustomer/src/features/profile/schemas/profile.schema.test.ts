@@ -40,14 +40,22 @@ describe('profile schema', () => {
     expect(() => parseProfile({ ...profile, displayName: 1 })).toThrow('Profile could not be read');
     expect(() => parseProfile({ ...profile, email: 1 })).toThrow('Profile could not be read');
     expect(() => parseProfile({ ...profile, gender: 'nope' })).toThrow('Profile could not be read');
-    expect(() => parseProfile({ ...profile, bloodGroup: 'C+' })).toThrow('Profile could not be read');
-    expect(() => parseProfile({ ...profile, allergies: 'penicillin' })).toThrow('Profile could not be read');
-    expect(() => parseProfile({ ...profile, allergies: ['latex'] })).toThrow('Profile could not be read');
+    expect(() => parseProfile({ ...profile, bloodGroup: 'C+' })).toThrow(
+      'Profile could not be read',
+    );
+    expect(() => parseProfile({ ...profile, allergies: 'penicillin' })).toThrow(
+      'Profile could not be read',
+    );
+    expect(() => parseProfile({ ...profile, allergies: ['latex'] })).toThrow(
+      'Profile could not be read',
+    );
     expect(() => parseInterest(null)).toThrow('Profile could not be read');
     expect(() => parseInterest({ id: '' })).toThrow('Profile could not be read');
     expect(() => parseInterest({ id: 1 })).toThrow('Profile could not be read');
     expect(() => parsePrivacy(null)).toThrow('Profile could not be read');
-    expect(() => parsePrivacy({ permissions: null, consents: {} })).toThrow('Profile could not be read');
+    expect(() => parsePrivacy({ permissions: null, consents: {} })).toThrow(
+      'Profile could not be read',
+    );
     expect(() =>
       parsePrivacy({
         permissions: {

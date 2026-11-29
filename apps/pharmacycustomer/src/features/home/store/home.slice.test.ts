@@ -11,7 +11,14 @@ import {
 import { initialAddressState } from '../../address/store/address.slice';
 import { signOut, verifyOtp } from '../../auth/store/auth.slice';
 import type { AppSection, HomeCoupon, NearbyPharmacy } from '../types/home';
-import { initialHomeState, loadHome, loadWallet, savePharmacyLine } from './home.slice';
+import {
+  applyPharmacyCoupon,
+  initialHomeState,
+  loadHome,
+  loadOffers,
+  loadWallet,
+  savePharmacyLine,
+} from './home.slice';
 
 const section: AppSection = {
   id: 'section-1',
@@ -171,6 +178,42 @@ describe('home slice', () => {
     expect(homeApi.saveLine).toHaveBeenCalledWith('access', 'P1', 2);
     await store.dispatch(savePharmacyLine({ productId: 'P1', qty: 0 }));
     expect(homeApi.removeLine).toHaveBeenCalledWith('access', 'P1');
+  });
+
+  it('loads offers for a signed-in shopper and rejects when signed out', async () => {
+    const homeApi = idleHomeApi({
+      readCart: jest.fn(async () => ({ lineCount: 0, couponCode: null, couponProblem: null })),
+      listNearby: jest.fn(async () => [pharmacy]),
+      storeCoupons: jest.fn(async () => [
+        {
+          id: 'c1',
+          code: 'SAVE',
+          title: 'Save',
+          discountType: 'pct' as const,
+          discountValue: '10.00',
+        },
+      ]),
+      applyCoupon: jest.fn(async () => ({ lineCount: 1, couponCode: 'SAVE', couponProblem: null })),
+    });
+    const store = createAppStore(
+      testExtra(idleAuthApi(), createMemorySessionStore(), undefined, homeApi),
+      readyAddress(),
+    );
+    const board = await store.dispatch(loadOffers());
+    expect(loadOffers.fulfilled.match(board)).toBe(true);
+    if (loadOffers.fulfilled.match(board)) {
+      expect(board.payload.coupons).toHaveLength(1);
+      expect(board.payload.addressed).toBe(true);
+    }
+    const applied = await store.dispatch(applyPharmacyCoupon('SAVE'));
+    expect(applyPharmacyCoupon.fulfilled.match(applied)).toBe(true);
+
+    const signedOut = createAppStore(
+      testExtra(idleAuthApi(), createMemorySessionStore()),
+      signedOutState(),
+    );
+    const rejected = await signedOut.dispatch(loadOffers());
+    expect(loadOffers.rejected.match(rejected)).toBe(true);
   });
 
   it('stores the wallet balance and clears it when the read fails', async () => {

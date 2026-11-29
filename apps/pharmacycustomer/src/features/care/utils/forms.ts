@@ -1,4 +1,12 @@
-import type { FamilyMember, FoodTiming, Medicine, MedicineInput, MemberInput, PrescriptionLine, ScheduleLineInput } from '../types/care';
+import type {
+  FamilyMember,
+  FoodTiming,
+  Medicine,
+  MedicineInput,
+  MemberInput,
+  PrescriptionLine,
+  ScheduleLineInput,
+} from '../types/care';
 import { dosePresets, durationChoices, endDate, foodLabel } from './care';
 
 export type MedicineDraft = {

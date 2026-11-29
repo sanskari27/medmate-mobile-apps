@@ -3,12 +3,7 @@ import { Icon, Text } from '@medmate/base-components';
 import { brand, gold, mint } from '@medmate/theme';
 
 import type { BlockerStep } from '../../utils/cart-detail';
-import {
-  cartStepCart,
-  cartStepPay,
-  cartStepPharmacy,
-  cartStepRx,
-} from '../../utils/copy';
+import { cartStepCart, cartStepPay, cartStepPharmacy, cartStepRx } from '../../utils/copy';
 import { cartScreenStyles as styles } from './CartScreen.styles';
 
 export type CartProgressProps = {
@@ -33,7 +28,9 @@ export function CartProgress({ done }: CartProgressProps) {
         return (
           <View key={step.key} style={styles.step}>
             <View style={styles.stepTrack}>
-              {index === 0 ? <View style={{ flex: 1 }} /> : (
+              {index === 0 ? (
+                <View style={{ flex: 1 }} />
+              ) : (
                 <View style={[styles.stepLine, lineDone || allDone ? styles.stepLineDone : null]} />
               )}
               <View
@@ -54,7 +51,9 @@ export function CartProgress({ done }: CartProgressProps) {
                   </Text>
                 )}
               </View>
-              {index === steps.length - 1 ? <View style={{ flex: 1 }} /> : (
+              {index === steps.length - 1 ? (
+                <View style={{ flex: 1 }} />
+              ) : (
                 <View style={[styles.stepLine, step.ok || allDone ? styles.stepLineDone : null]} />
               )}
             </View>

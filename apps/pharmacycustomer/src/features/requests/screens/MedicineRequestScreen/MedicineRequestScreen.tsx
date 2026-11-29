@@ -127,6 +127,7 @@ export function MedicineRequestScreen() {
       setUploadsPhase('signedOut');
       return;
     }
+    void uploadAttempt; // retry changes this so the focused screen loads again
     let active = true;
     setUploadsPhase('loading');
     void prescriptions.list(token).then(
@@ -275,7 +276,11 @@ export function MedicineRequestScreen() {
             </View>
           ) : null}
           {uploadsPhase === 'ready' && uploads.length > 0 ? (
-            <View accessibilityRole="radiogroup" accessibilityLabel={attachLabel} style={styles.stack}>
+            <View
+              accessibilityRole="radiogroup"
+              accessibilityLabel={attachLabel}
+              style={styles.stack}
+            >
               {uploads.map((upload) => (
                 <UploadChoice
                   key={upload.id}

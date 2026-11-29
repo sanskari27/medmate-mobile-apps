@@ -4,7 +4,12 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Image, Pressable, Text } from 'react-native';
 
-import { idleCareApi, idleHomeApi, renderWithStore, signedInState } from '../../../../../test/render';
+import {
+  idleCareApi,
+  idleHomeApi,
+  renderWithStore,
+  signedInState,
+} from '../../../../../test/render';
 import type { CareApi } from '../../../care/api/care.api';
 import type { CatalogHit } from '../../../care/types/care';
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
@@ -79,7 +84,11 @@ function ShownProduct({ route }: { route: { params?: { productId?: string } } })
 function Place({ route }: { route: { name: string } }) {
   const navigation = useNavigation();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`back from ${route.name}`} onPress={() => navigation.goBack()}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`back from ${route.name}`}
+      onPress={() => navigation.goBack()}
+    >
       <Text>{route.name}</Text>
     </Pressable>
   );
@@ -230,6 +239,14 @@ describe('SearchScreen', () => {
         fireEvent.press(view.getByLabelText('+'));
       });
       expect(homeApi.saveLine).toHaveBeenCalledWith('access', 'CARE2', 2);
+      await act(async () => {
+        fireEvent.press(view.getByLabelText('-'));
+      });
+      await act(async () => {
+        fireEvent.press(view.getByLabelText('-'));
+      });
+      expect(homeApi.removeLine).toHaveBeenCalledWith('access', 'CARE2');
+      expect(view.getByLabelText(searchAddLabel('Calcium'))).toBeTruthy();
       fireEvent.press(view.getByLabelText(searchUpload));
       fireEvent.press(view.getByLabelText('back from Prescriptions'));
       fireEvent.press(view.getByText(searchRequest));

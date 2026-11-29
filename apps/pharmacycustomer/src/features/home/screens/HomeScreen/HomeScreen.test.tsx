@@ -187,7 +187,9 @@ describe('HomeScreen', () => {
     openOrders({ getParent: () => undefined });
     openOrders({ getParent: () => ({ dispatch }) });
     expect(dispatch).toHaveBeenCalledTimes(9);
-    const opened = dispatch.mock.calls[2]?.[0] as { payload?: { name?: string; params?: { query?: string } } };
+    const opened = dispatch.mock.calls[2]?.[0] as {
+      payload?: { name?: string; params?: { query?: string } };
+    };
     expect(opened.payload?.name).toBe('Search');
     expect(opened.payload?.params?.query).toBe('Telma');
     const requested = dispatch.mock.calls[3]?.[0] as { payload?: { name?: string } };
@@ -265,9 +267,10 @@ describe('HomeScreen', () => {
         onAddress={onAddress}
       />,
       {
-      homeApi,
-      preloadedState: withAddress(),
-    });
+        homeApi,
+        preloadedState: withAddress(),
+      },
+    );
     expect(view.getByLabelText(deliverTo(labelHome))).toBeTruthy();
     expect(view.getByText(placeSummary(labelHome, 'Flat 302, Sri Sai Residency'))).toBeTruthy();
     expect(view.getByLabelText(homeLoading)).toBeTruthy();
@@ -314,6 +317,26 @@ describe('HomeScreen', () => {
     const view = renderWithStore(<HomeScreen />, { homeApi, preloadedState: withAddress() });
     expect(await view.findByLabelText('Apollo')).toBeTruthy();
     expect(view.queryByText(orderAgainAccent)).toBeNull();
+  });
+
+  it('ignores a late order list after unmount', async () => {
+    let release: (orders: (typeof priorOrder)[]) => void = () => undefined;
+    const listOrders = jest.fn(
+      () =>
+        new Promise<(typeof priorOrder)[]>((resolve) => {
+          release = resolve;
+        }),
+    );
+    const homeApi = idleHomeApi({
+      listSections: jest.fn(async () => [section]),
+      listNearby: jest.fn(async () => [pharmacy]),
+      listOrders,
+    });
+    const view = renderWithStore(<HomeScreen />, { homeApi, preloadedState: withAddress() });
+    expect(await view.findByLabelText('Apollo')).toBeTruthy();
+    view.unmount();
+    release([priorOrder]);
+    await waitFor(() => expect(listOrders).toHaveBeenCalled());
   });
 
   it('ignores a failed add, skips a failed reorder line, and opens cart', async () => {

@@ -69,9 +69,9 @@ describe('createAuthApi', () => {
       detail: 'Code was not accepted',
     });
 
-    const unexpected = jest.fn(async () => json(200, { mode: 'email' })) as unknown as jest.MockedFunction<
-      typeof fetch
-    >;
+    const unexpected = jest.fn(async () =>
+      json(200, { mode: 'email' }),
+    ) as unknown as jest.MockedFunction<typeof fetch>;
     const other = createAuthApi('http://127.0.0.1:8080', unexpected);
     await expect(other.sendOtp('+919876543210')).rejects.toThrow('Code could not be sent');
   });

@@ -168,25 +168,54 @@ describe('AccountScreen', () => {
     fireEvent.press(view.getByLabelText(`${offersAndCoupons}. Coupons you can use today`));
     fireEvent.press(view.getByLabelText(`${referAndEarn}. You both get ₹100 off`));
     fireEvent.press(view.getByLabelText(`${myPrescriptions}. Prescriptions saved on your account`));
-    fireEvent.press(view.getByLabelText(`${myMedicineRequests}. Can’t find a medicine nearby? Ask us to get it`));
+    fireEvent.press(
+      view.getByLabelText(`${myMedicineRequests}. Can’t find a medicine nearby? Ask us to get it`),
+    );
     fireEvent.press(view.getByLabelText(`${dosageReminder}. Reminders and refills for the family`));
     fireEvent.press(view.getByLabelText(`${familyMembers}. Add parents, spouse or children`));
     fireEvent.press(view.getByLabelText(`${consultation}. Talk to a registered doctor`));
     fireEvent.press(view.getByLabelText(`${savedAddresses}. Delivering to Home · 1 saved`));
     fireEvent.press(view.getByLabelText(`${notificationsRow}. ${askMeLabel}`));
-    fireEvent.press(view.getByLabelText(`${privacyRow}. Permissions, consents, and deleting your data`));
+    fireEvent.press(
+      view.getByLabelText(`${privacyRow}. Permissions, consents, and deleting your data`),
+    );
     fireEvent.press(view.getByLabelText(`${helpRow}. FAQs and order help`));
     fireEvent.press(view.getByLabelText(privacyPolicy));
     fireEvent.press(view.getByLabelText(termsAndConditions));
     fireEvent.press(view.getByLabelText(paymentsAndRefunds));
     fireEvent.press(view.getByLabelText(`${partnerRow}. List your pharmacy on MedMate`));
-    expect(actions.every((action) => onOpen.mock.calls.some((call) => call[0] === action))).toBe(true);
+    expect(actions.every((action) => onOpen.mock.calls.some((call) => call[0] === action))).toBe(
+      true,
+    );
     fireEvent.press(view.getByLabelText(`${logOut}. On this device`));
     fireEvent.press(view.getByLabelText(staySignedIn));
     fireEvent.press(view.getByLabelText(`${logOut}. On this device`));
     fireEvent.press(view.getByLabelText(logOut));
     await waitFor(() => expect(view.store.getState().auth.status).toBe('signedOut'));
     expect(onBack).toHaveBeenCalled();
+  });
+
+  it('treats a failed orders load as an empty list', async () => {
+    const view = renderWithStore(<AccountScreen onBack={jest.fn()} onOpen={jest.fn()} />, {
+      homeApi: idleHomeApi({
+        listOrders: jest.fn(async () => {
+          throw new Error('orders down');
+        }),
+      }),
+      preloadedState: signedInState(),
+    });
+    expect(await view.findByLabelText(`0 ${ordersStat}`)).toBeTruthy();
+  });
+
+  it('shows empty order stats when there is no session token', async () => {
+    const signedIn = signedInState();
+    const view = renderWithStore(<AccountScreen onBack={jest.fn()} onOpen={jest.fn()} />, {
+      preloadedState: {
+        ...signedIn,
+        auth: { ...signedIn.auth, session: null },
+      },
+    });
+    expect(await view.findByLabelText(`0 ${ordersStat}`)).toBeTruthy();
   });
 
   it('shows a phone, an empty address label, a failure, and deletes the account', async () => {

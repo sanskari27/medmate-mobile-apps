@@ -2,7 +2,14 @@ import { fireEvent } from '@testing-library/react-native';
 import { Modal } from 'react-native';
 
 import { renderWithStore } from '../../../../../test/render';
-import { chooseDate, closeBirthday, nextMonth, nextYear, previousMonth, previousYear } from '../../utils/copy';
+import {
+  chooseDate,
+  closeBirthday,
+  nextMonth,
+  nextYear,
+  previousMonth,
+  previousYear,
+} from '../../utils/copy';
 import { BirthdayField } from './BirthdayField';
 
 const today = '2026-11-15';
@@ -10,7 +17,9 @@ const today = '2026-11-15';
 describe('BirthdayField', () => {
   it('opens a calendar, moves by month and year, and chooses a day', () => {
     const onChange = jest.fn();
-    const view = renderWithStore(<BirthdayField label="Birthday" value="" onChange={onChange} today={today} />);
+    const view = renderWithStore(
+      <BirthdayField label="Birthday" value="" onChange={onChange} today={today} />,
+    );
     expect(view.getByText(chooseDate)).toBeTruthy();
     fireEvent.press(view.getByLabelText('Birthday'));
     expect(view.getByText('November 2026')).toBeTruthy();
@@ -50,7 +59,9 @@ describe('BirthdayField', () => {
   });
 
   it('uses the current month when no day is fixed', () => {
-    const view = renderWithStore(<BirthdayField label="Birthday" value="" onChange={() => undefined} />);
+    const view = renderWithStore(
+      <BirthdayField label="Birthday" value="" onChange={() => undefined} />,
+    );
     fireEvent.press(view.getByLabelText('Birthday'));
     expect(view.getByText(new RegExp(String(new Date().getFullYear())))).toBeTruthy();
   });

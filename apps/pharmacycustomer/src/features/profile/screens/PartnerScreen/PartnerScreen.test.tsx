@@ -2,7 +2,14 @@ import { fireEvent, waitFor } from '@testing-library/react-native';
 
 import { idleProfileApi, renderWithStore, signedInState } from '../../../../../test/render';
 import { initialProfileState } from '../../store/profile.slice';
-import { areaLabel, interestFailed, interestSaved, ownerMobile, pharmacyName, registerInterest } from '../../utils/copy';
+import {
+  areaLabel,
+  interestFailed,
+  interestSaved,
+  ownerMobile,
+  pharmacyName,
+  registerInterest,
+} from '../../utils/copy';
 import { PartnerScreen } from './PartnerScreen';
 
 describe('PartnerScreen', () => {
@@ -12,7 +19,9 @@ describe('PartnerScreen', () => {
       profileApi,
       preloadedState: signedInState(),
     });
-    expect(view.getByLabelText(registerInterest)).toHaveProp('accessibilityState', { disabled: true });
+    expect(view.getByLabelText(registerInterest)).toHaveProp('accessibilityState', {
+      disabled: true,
+    });
     fireEvent.changeText(view.getByLabelText(pharmacyName), ' Sri Sai ');
     fireEvent.changeText(view.getByLabelText(areaLabel), ' Jayanagar ');
     fireEvent.changeText(view.getByLabelText(ownerMobile), '98450 12345');
@@ -48,6 +57,8 @@ describe('PartnerScreen', () => {
     fireEvent.changeText(busy.getByLabelText(areaLabel), 'Jayanagar');
     fireEvent.changeText(busy.getAllByLabelText(ownerMobile)[0], '9845012345');
     fireEvent.press(busy.getByLabelText(registerInterest));
-    expect(busy.getByLabelText(registerInterest)).toHaveProp('accessibilityState', { disabled: true });
+    expect(busy.getByLabelText(registerInterest)).toHaveProp('accessibilityState', {
+      disabled: true,
+    });
   });
 });

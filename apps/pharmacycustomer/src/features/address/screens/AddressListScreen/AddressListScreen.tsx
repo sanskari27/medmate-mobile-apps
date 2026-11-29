@@ -9,10 +9,7 @@ import identity from '../../../../../identity.json';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
 import { readCurrentPin, type CurrentPin } from '../../../../services/location';
 import { splitMark } from '../../../../shared/components/Wordmark/Wordmark';
-import {
-  selectAddressError,
-  selectAddresses,
-} from '../../../../store/selectors/address.selectors';
+import { selectAddressError, selectAddresses } from '../../../../store/selectors/address.selectors';
 import { formatSignedInPhone } from '../../../../utils/phone';
 import { chooseAddress } from '../../store/address.slice';
 import type { Address, AddressLabel } from '../../types/address';
@@ -222,11 +219,7 @@ function AddressCard({
           </Text>
         </View>
         {chosen ? <Icon name="check" size={18} color={brand.green} /> : null}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Edit ${label}`}
-          onPress={onEdit}
-        >
+        <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${label}`} onPress={onEdit}>
           <Icon name="edit" size={18} color={semantic.textMuted} />
         </Pressable>
       </View>

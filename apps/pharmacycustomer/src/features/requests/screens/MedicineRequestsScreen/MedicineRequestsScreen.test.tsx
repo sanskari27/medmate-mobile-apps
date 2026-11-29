@@ -69,7 +69,10 @@ describe('MedicineRequestsScreen', () => {
   it('lists a request, cancels it, and opens a new one', async () => {
     const cancel = jest.fn(async () => row);
     const view = renderList({
-      list: jest.fn(async () => [row, { ...row, id: 'done', name: 'Metformin', status: 'completed' }]),
+      list: jest.fn(async () => [
+        row,
+        { ...row, id: 'done', name: 'Metformin', status: 'completed' },
+      ]),
       cancel,
     });
     expect(await view.findByText('Metformin × 1')).toBeTruthy();
@@ -110,7 +113,10 @@ describe('MedicineRequestsScreen', () => {
     expired.unmount();
     const failed = renderList({ list: jest.fn(async () => Promise.reject(new Error('down'))) });
     expect(await failed.findByText(requestsFailed)).toBeTruthy();
-    const api = jest.mocked(createRequestApi).mock.results.at(-1)?.value as { list: jest.Mock; cancel: jest.Mock };
+    const api = jest.mocked(createRequestApi).mock.results.at(-1)?.value as {
+      list: jest.Mock;
+      cancel: jest.Mock;
+    };
     api.list.mockResolvedValueOnce([row]);
     fireEvent.press(failed.getByLabelText(tryAgain));
     expect(await failed.findByLabelText(cancelRequest)).toBeTruthy();
@@ -148,7 +154,9 @@ describe('MedicineRequestsScreen', () => {
     });
     fireEvent.press(await cartFailed.findByLabelText(addToCart));
     expect(await cartFailed.findByText(requestCartFailed)).toBeTruthy();
-    const cartApi = jest.mocked(createRequestApi).mock.results.at(-1)?.value as { addToCart: jest.Mock };
+    const cartApi = jest.mocked(createRequestApi).mock.results.at(-1)?.value as {
+      addToCart: jest.Mock;
+    };
     cartApi.addToCart.mockRejectedValueOnce(new ApiError(400, 'Bad request', 'Cart is full'));
     fireEvent.press(cartFailed.getByLabelText(addToCart));
     expect(await cartFailed.findByText('Cart is full')).toBeTruthy();

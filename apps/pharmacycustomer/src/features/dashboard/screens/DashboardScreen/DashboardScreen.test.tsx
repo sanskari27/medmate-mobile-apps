@@ -36,11 +36,16 @@ import {
   searchFieldLabel,
   searchIdleTitle,
   searchLabel,
+  orderAgainMyOrders,
+  orderAgainReorder,
+  orderAgainTitle,
   seeAllPharmacies,
   sourceAction,
   storeBack,
   walletAction,
 } from '../../../home/utils/copy';
+import { addressBack, addressHeadingLead, deliverTo, labelHome } from '../../../address/utils/copy';
+import { ordersTitle } from '../../../home/utils/copy';
 import { accountBack, accountTitle, referTitle } from '../../../profile/utils/copy';
 import { requestsNav } from '../../../requests/utils/copy';
 import { DashboardScreen } from './DashboardScreen';
@@ -128,6 +133,67 @@ describe('DashboardScreen', () => {
     fireEvent.press(view.getByLabelText(storeBack));
     fireEvent.press(await view.findByLabelText(seeAllPharmacies));
     expect(await view.findByLabelText(pharmacySearchLabel)).toBeTruthy();
+  });
+
+  it('opens orders and the address picker from home', async () => {
+    const priorOrder = {
+      id: 'ord-1',
+      status: 'DELIVERED',
+      paymentMethod: 'COD',
+      deliveryType: 'STANDARD',
+      couponCode: null,
+      prescriptionUploadId: null,
+      lines: [
+        {
+          pharmacyId: 'ph-1',
+          productId: 'moov',
+          name: 'Moov',
+          image: null,
+          qty: 1,
+          unitPrice: '38.00',
+          lineTotal: '38.00',
+          requiresPrescription: false,
+        },
+      ],
+      pharmacies: [],
+      address: null,
+      deliveryInstructions: null,
+      eta: { distanceKm: null, minutesLow: null, minutesHigh: null },
+      reward: { earned: 0, walletBalance: 0 },
+      currency: 'INR',
+      merchandise: '38.00',
+      delivery: '0.00',
+      discount: '0.00',
+      taxTotal: '0.00',
+      platformFee: '0.00',
+      handlingFee: '0.00',
+      codFee: '0.00',
+      instantFee: '0.00',
+      payable: '38.00',
+      createdAt: '2026-10-30T10:42:00Z',
+      updatedAt: '2026-10-30T10:42:00Z',
+      events: [],
+    };
+    const view = renderWithStore(
+      <NavigationContainer>
+        <DashboardScreen />
+      </NavigationContainer>,
+      {
+        homeApi: idleHomeApi({
+          listNearby: jest.fn(async () => [pharmacy]),
+          listOrders: jest.fn(async () => [priorOrder]),
+        }),
+        preloadedState: atHome(),
+      },
+    );
+    fireEvent.press(await view.findByLabelText(`${orderAgainMyOrders}. ${orderAgainTitle}`));
+    expect(await view.findByText(ordersTitle)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(accountBack));
+    fireEvent.press(await view.findByLabelText(deliverTo(labelHome)));
+    expect(await view.findByText(addressHeadingLead)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(addressBack));
+    fireEvent.press(await view.findByLabelText(`${orderAgainReorder}. Adds 1 item to your basket`));
+    await waitFor(() => expect(view.getAllByText(cartTitle).length).toBeGreaterThan(0));
   });
 
   it('opens offers from the wallet', async () => {

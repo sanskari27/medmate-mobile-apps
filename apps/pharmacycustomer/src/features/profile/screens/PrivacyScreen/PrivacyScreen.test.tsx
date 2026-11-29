@@ -23,10 +23,12 @@ describe('PrivacyScreen', () => {
     const settings = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
     const listeners: ((state: string) => void)[] = [];
     const remove = jest.fn();
-    const appState = jest.spyOn(AppState, 'addEventListener').mockImplementation((type, listener) => {
-      if (type === 'change') listeners.push(listener as (state: string) => void);
-      return { remove };
-    });
+    const appState = jest
+      .spyOn(AppState, 'addEventListener')
+      .mockImplementation((type, listener) => {
+        if (type === 'change') listeners.push(listener as (state: string) => void);
+        return { remove };
+      });
     jest.mocked(Location.getForegroundPermissionsAsync).mockRejectedValueOnce(new Error('missing'));
     jest.mocked(Location.requestForegroundPermissionsAsync).mockResolvedValueOnce({
       status: 'granted',
@@ -84,7 +86,9 @@ describe('PrivacyScreen', () => {
     fireEvent(view.getByLabelText('Health information consent'), 'valueChange', false);
     fireEvent(view.getByLabelText('Offers and reminders consent'), 'valueChange', true);
     await waitFor(() => expect(profileApi.savePrivacy).toHaveBeenCalled());
-    fireEvent.press(view.getByLabelText(`${correctDetails}. Edit your name, birthday and health details`));
+    fireEvent.press(
+      view.getByLabelText(`${correctDetails}. Edit your name, birthday and health details`),
+    );
     fireEvent.press(view.getByLabelText(privacyPolicy));
     fireEvent.press(view.getByLabelText(termsAndConditions));
     expect(onEdit).toHaveBeenCalled();
@@ -98,7 +102,12 @@ describe('PrivacyScreen', () => {
     view.unmount();
     expect(remove).toHaveBeenCalled();
     const signedOut = renderWithStore(
-      <PrivacyScreen onBack={jest.fn()} onEdit={jest.fn()} onPolicy={jest.fn()} onTerms={jest.fn()} />,
+      <PrivacyScreen
+        onBack={jest.fn()}
+        onEdit={jest.fn()}
+        onPolicy={jest.fn()}
+        onTerms={jest.fn()}
+      />,
     );
     expect(signedOut.getByText('Not loaded')).toBeTruthy();
     expect(signedOut.getByText('0 addresses')).toBeTruthy();
@@ -110,7 +119,12 @@ describe('PrivacyScreen', () => {
         }) as never,
     );
     const pending = renderWithStore(
-      <PrivacyScreen onBack={jest.fn()} onEdit={jest.fn()} onPolicy={jest.fn()} onTerms={jest.fn()} />,
+      <PrivacyScreen
+        onBack={jest.fn()}
+        onEdit={jest.fn()}
+        onPolicy={jest.fn()}
+        onTerms={jest.fn()}
+      />,
     );
     pending.unmount();
     await act(async () => {

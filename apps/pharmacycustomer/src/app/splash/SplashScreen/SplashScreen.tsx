@@ -73,10 +73,7 @@ export function SplashScreen({
   }, [fading, onFaded, opacity]);
 
   return (
-    <Animated.View
-      pointerEvents={fading ? 'none' : 'auto'}
-      style={[styles.overlay, { opacity }]}
-    >
+    <Animated.View pointerEvents={fading ? 'none' : 'auto'} style={[styles.overlay, { opacity }]}>
       <Gradient token="brand" style={styles.root}>
         <StatusBar style="light" translucent />
         <Glow />

@@ -53,7 +53,11 @@ export function CartDeliverCard({ address, onChange, onNote }: CartDeliverCardPr
             </Text>
           </Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={cartChangeAddress} onPress={onChange}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={cartChangeAddress}
+          onPress={onChange}
+        >
           <Text variant="callout" color={brand.green}>
             {cartChangeAddress}
           </Text>
@@ -77,8 +81,7 @@ export function CartDeliverCard({ address, onChange, onNote }: CartDeliverCardPr
           <View style={styles.receiverRow}>
             <Icon name="user" size={14} color={semantic.textMuted} />
             <Text variant="footnote" color={semantic.textMuted} style={{ flex: 1 }}>
-              {cartReceiver}{' '}
-              <Text variant="footnote">{address.receiverName}</Text>
+              {cartReceiver} <Text variant="footnote">{address.receiverName}</Text>
               {' · '}
               {formatSignedInPhone(address.receiverPhone)}
             </Text>

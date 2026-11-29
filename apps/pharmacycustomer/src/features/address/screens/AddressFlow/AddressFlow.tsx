@@ -32,7 +32,7 @@ export type AddressFlowProps = {
   onClose?: () => void;
 };
 
-export function AddressFlow({ onClose }: AddressFlowProps = {}) {
+export function AddressFlow({ onClose }: AddressFlowProps) {
   return (
     <Stack.Navigator
       screenOptions={{
@@ -41,9 +41,7 @@ export function AddressFlow({ onClose }: AddressFlowProps = {}) {
         contentStyle: { backgroundColor: brand.forest },
       }}
     >
-      <Stack.Screen name="Addresses">
-        {() => <AddressListRoute onClose={onClose} />}
-      </Stack.Screen>
+      <Stack.Screen name="Addresses">{() => <AddressListRoute onClose={onClose} />}</Stack.Screen>
       <Stack.Screen name="AddressForm">
         {(props) => <AddressFormRoute {...props} onClose={onClose} />}
       </Stack.Screen>

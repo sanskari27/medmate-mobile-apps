@@ -102,7 +102,12 @@ describe('product page copy', () => {
     expect(showAllPharmacies(6)).toBe('Show all 6 pharmacies');
     expect(hiddenOfferCount(2)).toBe(0);
     expect(hiddenOfferCount(4)).toBe(1);
-    const offers = [offer(), offer({ pharmacyId: 'p2' }), offer({ pharmacyId: 'p3' }), offer({ pharmacyId: 'p4' })];
+    const offers = [
+      offer(),
+      offer({ pharmacyId: 'p2' }),
+      offer({ pharmacyId: 'p3' }),
+      offer({ pharmacyId: 'p4' }),
+    ];
     expect(visibleOffers(offers, false)).toHaveLength(3);
     expect(visibleOffers(offers, true)).toHaveLength(4);
     expect(hoursLabel(offer())).toBe('Open till 21:00');
@@ -146,31 +151,69 @@ describe('product page copy', () => {
       'Mild burning',
       'Storage: Keep cool',
     ]);
-    expect(safetyLines(detail({ safety: [{ topic: null, level: null, detail: 'External' }], sideEffects: [''], storage: null }))).toEqual([
-      'External',
-    ]);
-    expect(safetyLines(detail({ safety: [{ topic: 'Skin', level: null, detail: 'Patch test' }], sideEffects: [], storage: '' }))).toEqual([
-      'Skin: Patch test',
-    ]);
-    expect(safetyLines(detail({ safety: [{ topic: null, level: 'mild', detail: 'Sting' }], sideEffects: [], storage: null }))).toEqual([
-      'mild: Sting',
-    ]);
-    expect(safetyLines(detail({ safety: [{ topic: 'Skin', level: 'mild', detail: '' }], sideEffects: [], storage: null }))).toEqual([]);
+    expect(
+      safetyLines(
+        detail({
+          safety: [{ topic: null, level: null, detail: 'External' }],
+          sideEffects: [''],
+          storage: null,
+        }),
+      ),
+    ).toEqual(['External']);
+    expect(
+      safetyLines(
+        detail({
+          safety: [{ topic: 'Skin', level: null, detail: 'Patch test' }],
+          sideEffects: [],
+          storage: '',
+        }),
+      ),
+    ).toEqual(['Skin: Patch test']);
+    expect(
+      safetyLines(
+        detail({
+          safety: [{ topic: null, level: 'mild', detail: 'Sting' }],
+          sideEffects: [],
+          storage: null,
+        }),
+      ),
+    ).toEqual(['mild: Sting']);
+    expect(
+      safetyLines(
+        detail({
+          safety: [{ topic: 'Skin', level: 'mild', detail: '' }],
+          sideEffects: [],
+          storage: null,
+        }),
+      ),
+    ).toEqual([]);
     expect(tabLines(detail(), 'overview')[0]).toBe('Soothes pain');
     expect(tabLines(detail(), 'how')[0]).toBe('Apply a thin layer');
     expect(tabLines(detail(), 'safety')[0]).toBe('Pregnancy (caution): Ask a doctor');
     expect(tabLines(detail(), 'faqs')).toEqual([]);
     expect(headline(detail({ offers: [] }))).toEqual({ selling: 44, marked: null });
     expect(headline(detail({ offers: [], mrp: null }))).toEqual({ selling: 0, marked: null });
-    expect(headline(detail({ offers: [offer({ onlinePrice: 'nope', onlineMrp: 'nope' })], mrp: '50.00' }))).toEqual({
+    expect(
+      headline(
+        detail({ offers: [offer({ onlinePrice: 'nope', onlineMrp: 'nope' })], mrp: '50.00' }),
+      ),
+    ).toEqual({
       selling: 50,
       marked: null,
     });
-    expect(headline(detail({ offers: [offer({ onlinePrice: '40.00', onlineMrp: '40.00' })], mrp: '50.00' }))).toEqual({
+    expect(
+      headline(
+        detail({ offers: [offer({ onlinePrice: '40.00', onlineMrp: '40.00' })], mrp: '50.00' }),
+      ),
+    ).toEqual({
       selling: 40,
       marked: 50,
     });
-    expect(headline(detail({ offers: [offer({ onlinePrice: 'nope', onlineMrp: 'nope' })], mrp: 'nope' }))).toEqual({
+    expect(
+      headline(
+        detail({ offers: [offer({ onlinePrice: 'nope', onlineMrp: 'nope' })], mrp: 'nope' }),
+      ),
+    ).toEqual({
       selling: 0,
       marked: null,
     });
@@ -178,7 +221,12 @@ describe('product page copy', () => {
     expect(headlineDiscount({ selling: 10, marked: 0 })).toBeNull();
     expect(headlineDiscount({ selling: 10, marked: 10 })).toBeNull();
     const nearer = offer({ pharmacyId: 'near', onlinePrice: '40.00', distanceKm: 0.4 });
-    const cheaperOffer = offer({ pharmacyId: 'low', onlinePrice: '30.00', onlineMrp: '44.00', distanceKm: 3 });
+    const cheaperOffer = offer({
+      pharmacyId: 'low',
+      onlinePrice: '30.00',
+      onlineMrp: '44.00',
+      distanceKm: 3,
+    });
     const samePrice = offer({ pharmacyId: 'far', onlinePrice: '40.00', distanceKm: 2 });
     expect(bestOffer([])).toBeNull();
     expect(bestOffer([nearer, cheaperOffer, samePrice])?.pharmacyId).toBe('low');
@@ -190,6 +238,9 @@ describe('product page copy', () => {
     expect(offerMarked(offer({ onlineMrp: 'nope' }))).toBeNull();
     expect(offerDiscount(offer())).toBe(14);
     expect(offerDiscount(offer({ onlineMrp: '38.00' }))).toBeNull();
-    expect(headline(detail({ offers: [nearer, cheaperOffer] }))).toEqual({ selling: 30, marked: 44 });
+    expect(headline(detail({ offers: [nearer, cheaperOffer] }))).toEqual({
+      selling: 30,
+      marked: 44,
+    });
   });
 });

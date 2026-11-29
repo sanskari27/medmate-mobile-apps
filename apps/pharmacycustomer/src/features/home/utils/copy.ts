@@ -98,10 +98,16 @@ export function categoryCatalogLine(products: number, brands: number): string {
   return `${productCount(products)} · ${brandCount}`;
 }
 
-export function categoryPrescriptionLine(withoutPrescription: number, needsPrescription: number): string {
+export function categoryPrescriptionLine(
+  withoutPrescription: number,
+  needsPrescription: number,
+): string {
   const open =
-    withoutPrescription === 1 ? '1 without prescription' : `${withoutPrescription} without prescription`;
-  const closed = needsPrescription === 1 ? '1 needs a prescription' : `${needsPrescription} need a prescription`;
+    withoutPrescription === 1
+      ? '1 without prescription'
+      : `${withoutPrescription} without prescription`;
+  const closed =
+    needsPrescription === 1 ? '1 needs a prescription' : `${needsPrescription} need a prescription`;
   return `${open} · ${closed}`;
 }
 
@@ -122,8 +128,7 @@ export const offersRailAccent = '& coupons';
 export const offersRailTitle = `${offersRailLead} ${offersRailAccent}`;
 export const seeAllOffers = 'See all';
 export const offersRailEmpty = 'No coupons nearby';
-export const offersRailNote =
-  'One coupon per order. Prescription medicines are never discounted.';
+export const offersRailNote = 'One coupon per order. Prescription medicines are never discounted.';
 
 export const orderAgainLead = 'Order';
 export const orderAgainAccent = 'again';
@@ -351,7 +356,8 @@ export const orderPlacedNextTitle = 'What happens next';
 export const orderPlacedNextRx = 'Your prescription is verified';
 export const orderPlacedNextRxBody = 'By a pharmacist check, or a registered doctor after a call';
 export const orderPlacedNextPacked = 'Packed and checked';
-export const orderPlacedNextPackedBody = 'The pharmacy packs prescription medicines once that is done';
+export const orderPlacedNextPackedBody =
+  'The pharmacy packs prescription medicines once that is done';
 export const orderPlacedNextPackedBodyOtc = 'The pharmacy packs and checks your medicines';
 export const orderPlacedNextWay = 'On its way';
 export const orderPlacedNextWayBody = 'A rider brings it to your door';

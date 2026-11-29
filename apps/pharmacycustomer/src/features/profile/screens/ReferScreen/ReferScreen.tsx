@@ -40,7 +40,13 @@ import {
   yourCode,
 } from '../../utils/copy';
 
-export function ReferScreen({ onBack, onCheckout }: { onBack: () => void; onCheckout: () => void }) {
+export function ReferScreen({
+  onBack,
+  onCheckout,
+}: {
+  onBack: () => void;
+  onCheckout: () => void;
+}) {
   const dispatch = useAppDispatch();
   const code = useAppSelector((state) => state.profile.referralCode) ?? '';
   const balance = useAppSelector(selectHomeBalance);
@@ -73,9 +79,7 @@ export function ReferScreen({ onBack, onCheckout }: { onBack: () => void; onChec
           </Text>
         </View>
       }
-      footer={
-        <Button label={inviteAction} tone="filled" onPress={() => void shareText(message)} />
-      }
+      footer={<Button label={inviteAction} tone="filled" onPress={() => void shareText(message)} />}
     >
       <View style={styles.raised}>
         <Text variant="eyebrow" color={semantic.textMuted}>
@@ -122,7 +126,12 @@ export function ReferScreen({ onBack, onCheckout }: { onBack: () => void; onChec
           {inviteMessageTitle}
         </Text>
         <Text variant="footnote">{message}</Text>
-        <Button label={copyMessage} tone="outline" size="small" onPress={() => void shareText(message)} />
+        <Button
+          label={copyMessage}
+          tone="outline"
+          size="small"
+          onPress={() => void shareText(message)}
+        />
       </View>
       <Button
         label={moneyBalance(balance === null ? rupee(0) : rupee(balance))}

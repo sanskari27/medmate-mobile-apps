@@ -270,13 +270,17 @@ describe('CartScreen', () => {
     fireEvent.press(view.getByLabelText(cartInstant));
     await waitFor(() => expect(setDeliveryType).toHaveBeenCalledWith('access', 'INSTANT'));
     await waitFor(() =>
-      expect(view.getByLabelText(cartCashOnDelivery).props.accessibilityState?.disabled).not.toBe(true),
+      expect(view.getByLabelText(cartCashOnDelivery).props.accessibilityState?.disabled).not.toBe(
+        true,
+      ),
     );
 
     fireEvent.press(view.getByLabelText(cartCashOnDelivery));
     await waitFor(() => expect(setPaymentMethod).toHaveBeenCalledWith('access', 'COD'));
     await waitFor(() =>
-      expect(view.getByLabelText(cartClearCoupon).props.accessibilityState?.disabled).not.toBe(true),
+      expect(view.getByLabelText(cartClearCoupon).props.accessibilityState?.disabled).not.toBe(
+        true,
+      ),
     );
 
     fireEvent.press(view.getByLabelText(cartClearCoupon));
@@ -342,7 +346,9 @@ describe('CartScreen', () => {
 
   it('applies a coupon ticket from the offers rail', async () => {
     const board = detail({ couponCode: null, couponProblem: null });
-    const applyCartCoupon = jest.fn(async () => detail({ couponCode: 'MEDMATE25', couponProblem: null }));
+    const applyCartCoupon = jest.fn(async () =>
+      detail({ couponCode: 'MEDMATE25', couponProblem: null }),
+    );
     const storeCoupons = jest.fn(async () => [
       {
         id: 'c1',
@@ -414,6 +420,34 @@ describe('CartScreen', () => {
     await view.findByText('Moov Cool Therapy Gel');
     fireEvent.press(view.getAllByLabelText('+')[0]!);
     await waitFor(() => expect(updateLine).toHaveBeenCalledWith('access', 'P1', 3));
+  });
+
+  it('ignores overlapping qty changes and disables instant when unavailable', async () => {
+    const board = detail({
+      deliveryType: 'STANDARD',
+      paymentMethod: 'COD',
+      deliveryTypes: [
+        { type: 'STANDARD', enabled: true, fee: '0.00', reason: null },
+        { type: 'INSTANT', enabled: false, fee: '25.00', reason: 'OUT_OF_RANGE' },
+      ],
+    });
+    let release: (value: CartDetail) => void = () => undefined;
+    const updateLine = jest.fn(
+      () =>
+        new Promise<CartDetail>((resolve) => {
+          release = resolve;
+        }),
+    );
+    const view = renderCart({
+      readCartDetail: jest.fn(async () => board),
+      updateLine,
+    });
+    await view.findByText('Moov Cool Therapy Gel');
+    expect(view.getByLabelText(cartInstant).props.accessibilityState?.disabled).toBe(true);
+    fireEvent.press(view.getAllByLabelText('+')[0]!);
+    fireEvent.press(view.getAllByLabelText('+')[0]!);
+    release(board);
+    await waitFor(() => expect(updateLine).toHaveBeenCalledTimes(1));
   });
 
   it('places an order when checkout is allowed', async () => {
@@ -496,7 +530,9 @@ describe('CartScreen', () => {
 
   it('changes address and opens rider note', async () => {
     const view = renderCart({
-      readCartDetail: jest.fn(async () => detail({ prescription: { required: false, statuses: [] } })),
+      readCartDetail: jest.fn(async () =>
+        detail({ prescription: { required: false, statuses: [] } }),
+      ),
     });
     await view.findByText('Moov Cool Therapy Gel');
     expect(view.getByText('Gate 2')).toBeTruthy();

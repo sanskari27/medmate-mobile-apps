@@ -29,10 +29,7 @@ export function onlinePharmacies(pharmacies: NearbyPharmacy[]): NearbyPharmacy[]
 export function matchesQuery(pharmacy: NearbyPharmacy, query: string): boolean {
   const needle = query.trim().toLowerCase();
   if (needle.length === 0) return true;
-  return [pharmacy.name, pharmacy.address, pharmacy.city]
-    .join(' ')
-    .toLowerCase()
-    .includes(needle);
+  return [pharmacy.name, pharmacy.address, pharmacy.city].join(' ').toLowerCase().includes(needle);
 }
 
 export function matchesFilters(pharmacy: NearbyPharmacy, filters: PharmacyFilters): boolean {

@@ -5,7 +5,8 @@ export function requestProblem(draft: MedicineRequestDraft, now: Date): string |
   if (draft.name.trim().length === 0) return 'Enter the medicine name';
   if (draft.name.trim().length > 120) return 'Medicine name is too long';
   if (draft.details.trim().length > 240) return 'Strength or pack details are too long';
-  if (!Number.isInteger(draft.qty) || draft.qty < 1 || draft.qty > 99) return 'Quantity must be from 1 to 99';
+  if (!Number.isInteger(draft.qty) || draft.qty < 1 || draft.qty > 99)
+    return 'Quantity must be from 1 to 99';
   if (draft.timing === 'scheduled') {
     if (draft.neededAt === null) return 'Choose a delivery time';
     if (new Date(draft.neededAt).getTime() <= now.getTime()) return 'Choose a later delivery time';

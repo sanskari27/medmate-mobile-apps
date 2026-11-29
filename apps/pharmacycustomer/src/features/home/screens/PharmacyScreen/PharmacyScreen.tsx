@@ -5,18 +5,23 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Gradient, Icon, Spinner, Text } from '@medmate/base-components';
-import { brand, fontFamily, fontWeight, gold, mint, semantic, spacing, status } from '@medmate/theme';
+import {
+  brand,
+  fontFamily,
+  fontWeight,
+  gold,
+  mint,
+  semantic,
+  spacing,
+  status,
+} from '@medmate/theme';
 
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
 import { selectHomePharmacies } from '../../../../store/selectors/home.selectors';
 import { pharmacyInitials, pharmacyTitle, type NearbyPharmacy } from '../../types/home';
 import type { PharmacyShelf, ShelfItem, ShelfRx } from '../../types/shelf';
-import {
-  applyPharmacyCoupon,
-  readPharmacyShelf,
-  savePharmacyLine,
-} from '../../store/home.slice';
+import { applyPharmacyCoupon, readPharmacyShelf, savePharmacyLine } from '../../store/home.slice';
 import { CartQtyControl } from '../../components/CartQtyControl';
 import {
   cartBarAmount,
@@ -79,8 +84,7 @@ export function PharmacyScreen() {
   const dispatch = useAppDispatch();
   const insets = useSafeAreaInsets();
   const pharmacies = useAppSelector(selectHomePharmacies);
-  const pharmacy =
-    pharmacies.find((item) => item.pharmacyId === route.params.pharmacyId) ?? null;
+  const pharmacy = pharmacies.find((item) => item.pharmacyId === route.params.pharmacyId) ?? null;
   const [query, setQuery] = useState('');
   const [rx, setRx] = useState<ShelfRx>('all');
   const [attempt, setAttempt] = useState(0);
@@ -200,7 +204,10 @@ export function PharmacyScreen() {
   return (
     <View style={styles.root}>
       <StatusBar style="light" />
-      <Gradient token="brand" style={[styles.header, { paddingTop: headerTop(insets.top) + spacing.sm }]}>
+      <Gradient
+        token="brand"
+        style={[styles.header, { paddingTop: headerTop(insets.top) + spacing.sm }]}
+      >
         <View style={styles.bar}>
           <Pressable
             accessibilityRole="button"
@@ -230,11 +237,19 @@ export function PharmacyScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.cardWrap}>
-          <StoreCard pharmacy={pharmacy} title={title} categories={categoryLine(sections.map((section) => section.name))} />
+          <StoreCard
+            pharmacy={pharmacy}
+            title={title}
+            categories={categoryLine(sections.map((section) => section.name))}
+          />
         </View>
         <View style={styles.body}>
           {coupons.length === 0 ? null : (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.coupons}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.coupons}
+            >
               {coupons.map((coupon) => (
                 <Pressable
                   key={coupon.id}
@@ -259,10 +274,26 @@ export function PharmacyScreen() {
             </ScrollView>
           )}
           <SearchField label={storeSearchLabel(title)} onCommit={setQuery} />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
-            <FilterChip label={storeAllItems} selected={rx === 'all'} onPress={() => setRx('all')} />
-            <FilterChip label={searchFilterOtc} selected={rx === 'otc'} onPress={() => setRx('otc')} />
-            <FilterChip label={searchFilterRx} selected={rx === 'required'} onPress={() => setRx('required')} />
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filters}
+          >
+            <FilterChip
+              label={storeAllItems}
+              selected={rx === 'all'}
+              onPress={() => setRx('all')}
+            />
+            <FilterChip
+              label={searchFilterOtc}
+              selected={rx === 'otc'}
+              onPress={() => setRx('otc')}
+            />
+            <FilterChip
+              label={searchFilterRx}
+              selected={rx === 'required'}
+              onPress={() => setRx('required')}
+            />
           </ScrollView>
           {notice === null ? null : (
             <Text variant="caption1" color={semantic.danger}>
@@ -272,7 +303,11 @@ export function PharmacyScreen() {
           {status === 'loading' ? <Spinner label={storeLoading} /> : null}
           {status === 'failed' ? (
             <View style={styles.status}>
-              <Button label={tryAgain} tone="outline" onPress={() => setAttempt((value) => value + 1)} />
+              <Button
+                label={tryAgain}
+                tone="outline"
+                onPress={() => setAttempt((value) => value + 1)}
+              />
             </View>
           ) : null}
           {status === 'ready' && sections.length === 0 ? (
@@ -280,7 +315,10 @@ export function PharmacyScreen() {
               {storeEmpty}
             </Text>
           ) : null}
-          <View accessibilityLabel="Shelves" onLayout={(event) => setShelfTop(event.nativeEvent.layout.y)}>
+          <View
+            accessibilityLabel="Shelves"
+            onLayout={(event) => setShelfTop(event.nativeEvent.layout.y)}
+          >
             {sections.map((section) => (
               <View key={section.name} style={styles.section}>
                 <Text variant="headline">{`${section.name} (${section.total})`}</Text>
@@ -292,7 +330,9 @@ export function PharmacyScreen() {
                         <ProductLine
                           item={item}
                           qty={basket[item.productId] ?? 0}
-                          onOpen={() => navigation.navigate('Product', { productId: item.productId })}
+                          onOpen={() =>
+                            navigation.navigate('Product', { productId: item.productId })
+                          }
                           onQty={(qty) => void setQty(item.productId, qty)}
                         />
                       </View>
@@ -481,7 +521,12 @@ function ProductLine({
   const pack = item.pack?.trim() ?? '';
   return (
     <View style={styles.line}>
-      <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onOpen} style={styles.copy}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={title}
+        onPress={onOpen}
+        style={styles.copy}
+      >
         <Text variant="bodyLargeEmphasized" color={semantic.text}>
           {title}
         </Text>
@@ -549,7 +594,10 @@ function FilterChip({
       onPress={onPress}
       style={[styles.chip, selected ? styles.chipOn : styles.chipOff]}
     >
-      <Text variant="subheadlineEmphasized" color={selected ? semantic.textOnBrand : semantic.textSecondary}>
+      <Text
+        variant="subheadlineEmphasized"
+        color={selected ? semantic.textOnBrand : semantic.textSecondary}
+      >
         {label}
       </Text>
     </Pressable>

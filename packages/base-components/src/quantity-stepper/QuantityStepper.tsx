@@ -34,7 +34,7 @@ export function QuantityStepper({
         'flex-row items-center',
         embedded
           ? 'w-full flex-1 justify-between self-stretch'
-          : 'overflow-hidden rounded-pill border border-mint-200 bg-semantic-surface',
+          : 'rounded-pill border-mint-200 bg-semantic-surface overflow-hidden border',
         disabled ? 'opacity-40' : null,
       )}
     >
@@ -46,7 +46,7 @@ export function QuantityStepper({
         onPress={pressHandler(minusDisabled, () => onChange(stepQuantity(value, -1, min, max)))}
         className={cn(
           'items-center justify-center',
-          embedded ? 'h-full px-md' : 'px-md py-sm',
+          embedded ? 'px-md h-full' : 'px-md py-sm',
           minusDisabled ? 'opacity-40' : null,
         )}
       >
@@ -67,7 +67,7 @@ export function QuantityStepper({
         onPress={pressHandler(plusDisabled, () => onChange(stepQuantity(value, 1, min, max)))}
         className={cn(
           'items-center justify-center',
-          embedded ? 'h-full px-md' : 'px-md py-sm',
+          embedded ? 'px-md h-full' : 'px-md py-sm',
           plusDisabled ? 'opacity-40' : null,
         )}
       >

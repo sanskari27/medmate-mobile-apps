@@ -124,7 +124,14 @@ describe('profile helpers', () => {
     expect(draftsMatch({ ...draft, emergencyName: '' }, draft)).toBe(false);
     expect(draftsMatch({ ...draft, emergencyPhone: '' }, draft)).toBe(false);
     expect(draftsMatch({ ...draft, allergies: [] }, draft)).toBe(false);
-    expect(profileInput({ ...draft, email: ' ', emergencyPhone: ' ', allergies: ['nope' as Allergy, 'sulfa'] })).toEqual({
+    expect(
+      profileInput({
+        ...draft,
+        email: ' ',
+        emergencyPhone: ' ',
+        allergies: ['nope' as Allergy, 'sulfa'],
+      }),
+    ).toEqual({
       displayName: 'Asha Rao',
       email: null,
       birthday: '1992-04-02',

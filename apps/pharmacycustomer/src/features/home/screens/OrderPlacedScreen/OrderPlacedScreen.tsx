@@ -21,7 +21,6 @@ import {
   orderPlacedDeliverTo,
   orderPlacedDelivery,
   orderPlacedDetails,
-  orderPlacedFailed,
   orderPlacedHelpCentre,
   orderPlacedInstructions,
   orderPlacedItemTotal,
@@ -80,7 +79,7 @@ export function OrderPlacedScreen() {
     if (loadOrder.fulfilled.match(result)) {
       setOrder(result.payload);
     } else {
-      setError(result.payload ?? orderPlacedFailed);
+      setError(result.payload as string);
       setOrder(null);
     }
     setLoading(false);
@@ -101,7 +100,7 @@ export function OrderPlacedScreen() {
   if (order === null) {
     return (
       <View style={[styles.root, styles.center]}>
-        <Text variant="body">{error ?? orderPlacedFailed}</Text>
+        <Text variant="body">{error}</Text>
         <Button label={orderPlacedRetry} onPress={() => void load()} />
       </View>
     );

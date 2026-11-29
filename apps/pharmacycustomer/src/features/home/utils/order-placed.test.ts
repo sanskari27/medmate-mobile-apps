@@ -97,9 +97,25 @@ describe('order placed helpers', () => {
     expect(primaryPharmacy(order)?.name).toBe('HealthFirst Chemist');
     expect(pharmacyInitials('HealthFirst Chemist')).toBe('HC');
     expect(pharmacyInitials(null)).toBe('MM');
+    expect(pharmacyInitials('')).toBe('MM');
+    expect(formatOrderAddress(order.address!)).toContain('Home');
     expect(formatOrderAddress(order.address!)).toContain('Flat 302');
+    expect(
+      formatOrderAddress({
+        label: '',
+        line1: 'Line',
+        line2: '',
+        landmark: '  ',
+        city: 'City',
+        pincode: '560001',
+        receiverName: 'A',
+        receiverPhone: '9',
+      }),
+    ).toBe('Line, City, 560001');
     expect(etaLabel(order)).toBe(orderPlacedEtaBanner(20, 35));
-    expect(etaLabel({ ...order, eta: { distanceKm: null, minutesLow: null, minutesHigh: null } })).toBeNull();
+    expect(
+      etaLabel({ ...order, eta: { distanceKm: null, minutesLow: null, minutesHigh: null } }),
+    ).toBeNull();
     expect(etaSubtitle(order)).toBe(orderPlacedEtaSub('STANDARD'));
     expect(etaSubtitle({ ...order, deliveryType: 'INSTANT' })).toBe(orderPlacedEtaSub('INSTANT'));
     expect(orderPlacedEtaSub('EXPRESS')).toBe('EXPRESS delivery');
@@ -149,11 +165,9 @@ describe('order placed helpers', () => {
       orderPlacedNextWay,
     ]);
     expect(timelineSteps(order).map((step) => step.active)).toEqual([true, false, false]);
-    expect(timelineSteps({ ...order, status: 'ORDER_CONFIRMED' }).map((step) => step.done)).toEqual([
-      true,
-      false,
-      false,
-    ]);
+    expect(timelineSteps({ ...order, status: 'ORDER_CONFIRMED' }).map((step) => step.done)).toEqual(
+      [true, false, false],
+    );
     expect(timelineSteps({ ...order, status: 'RIDER_ASSIGNED' })[1]?.done).toBe(true);
     expect(timelineSteps({ ...order, status: 'RIDER_ON_THE_WAY' })[2]?.active).toBe(true);
     expect(timelineSteps({ ...order, status: 'DELIVERED' })[2]?.done).toBe(true);

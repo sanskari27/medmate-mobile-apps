@@ -74,9 +74,7 @@ describe('OrderAgainRail', () => {
     fireEvent.press(view.getByLabelText(searchAddLabel(moov.name)));
     expect(onQty).toHaveBeenCalledWith(moov.productId, 1);
 
-    fireEvent.press(
-      view.getByLabelText(`${orderAgainReorder}. ${orderAgainReorderHint(8)}`),
-    );
+    fireEvent.press(view.getByLabelText(`${orderAgainReorder}. ${orderAgainReorderHint(8)}`));
     expect(onReorder).toHaveBeenCalledTimes(1);
   });
 });

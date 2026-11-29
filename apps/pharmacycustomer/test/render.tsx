@@ -26,10 +26,7 @@ import {
   type AppExtra,
   type AuthState,
 } from '../src/features/auth/store/auth.slice';
-import {
-  createDoseAlarmService,
-  type DoseAlarmService,
-} from '../src/services/notifications';
+import { createDoseAlarmService, type DoseAlarmService } from '../src/services/notifications';
 import { createMemorySessionStore, type SessionStore } from '../src/services/storage/session-store';
 import type { RootState } from '../src/store/root.reducer';
 import { createAppStore, type AppStore } from '../src/store/store';
@@ -223,7 +220,9 @@ export function idleHomeApi(overrides: Partial<HomeApi> = {}): HomeApi {
     applyCartCoupon: jest.fn(async () => emptyCartDetail),
     clearCoupon: jest.fn(async () => emptyCartDetail),
     attachPrescription: jest.fn(async () => emptyCartDetail),
-    checkout: jest.fn(async () => ({ id: 'order-1', status: 'CONFIRMATION_PENDING', payable: '0.00' }) as never),
+    checkout: jest.fn(
+      async () => ({ id: 'order-1', status: 'CONFIRMATION_PENDING', payable: '0.00' }) as never,
+    ),
     listOrders: jest.fn(async () => []),
     getOrder: jest.fn(async () => {
       throw new Error('Order was not found');

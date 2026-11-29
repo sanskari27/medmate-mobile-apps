@@ -9,7 +9,17 @@ import type { DashboardStackParamList } from '../../../dashboard/screens/Dashboa
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
 import { loadFamily, loadMedicine, saveMedicine, searchMedicines } from '../../store/care.slice';
 import type { CatalogHit } from '../../types/care';
-import { dayLetters, dosePresets, durationChoices, supplyDays, supplySentence, summarySentence, timePresets, toggleTime, toggleWeekday } from '../../utils/care';
+import {
+  dayLetters,
+  dosePresets,
+  durationChoices,
+  supplyDays,
+  supplySentence,
+  summarySentence,
+  timePresets,
+  toggleTime,
+  toggleWeekday,
+} from '../../utils/care';
 import { ChoiceChip } from '../../components/ChoiceChip';
 import {
   addMedicine,
@@ -133,7 +143,11 @@ export function AddMedicineScreen() {
         {failed ? (
           <View style={styles.statusBlock}>
             <Text variant="body">{careFailed}</Text>
-            <Button label={careLoading} tone="outline" onPress={() => dispatch(loadMedicine(scheduleId))} />
+            <Button
+              label={careLoading}
+              tone="outline"
+              onPress={() => dispatch(loadMedicine(scheduleId))}
+            />
           </View>
         ) : null}
         {!draft && !failed ? (
@@ -189,7 +203,9 @@ export function AddMedicineScreen() {
                               accessibilityRole="button"
                               accessibilityLabel={hit.name}
                               accessibilityState={{ selected }}
-                              onPress={() => setDraft({ ...draft, name: hit.name, productId: hit.productId })}
+                              onPress={() =>
+                                setDraft({ ...draft, name: hit.name, productId: hit.productId })
+                              }
                               style={[styles.resultRow, selected ? styles.resultOn : null]}
                             >
                               <View style={[styles.iconTile, styles.tileOff]}>
@@ -240,7 +256,9 @@ export function AddMedicineScreen() {
                       <ChoiceChip
                         key={preset.label}
                         label={preset.label}
-                        selected={draft.doseAmount === preset.amount && draft.doseUnit === preset.unit}
+                        selected={
+                          draft.doseAmount === preset.amount && draft.doseUnit === preset.unit
+                        }
                         onPress={() => {
                           const dose = doseFromLabel(preset.label);
                           setDraft({ ...draft, doseAmount: dose.amount, doseUnit: dose.unit });
@@ -262,13 +280,20 @@ export function AddMedicineScreen() {
                             accessibilityRole="button"
                             accessibilityLabel={preset.label}
                             accessibilityState={{ selected }}
-                            onPress={() => setDraft({ ...draft, times: toggleTime(draft.times, preset.value) })}
+                            onPress={() =>
+                              setDraft({ ...draft, times: toggleTime(draft.times, preset.value) })
+                            }
                             style={[styles.optionRow, selected ? styles.optionOn : null]}
                           >
-                            <Text variant="filterLabel" color={selected ? brand.green700 : semantic.text}>
+                            <Text
+                              variant="filterLabel"
+                              color={selected ? brand.green700 : semantic.text}
+                            >
                               {preset.label}
                             </Text>
-                            {selected ? <Icon name="check" size={16} color={brand.green700} /> : null}
+                            {selected ? (
+                              <Icon name="check" size={16} color={brand.green700} />
+                            ) : null}
                           </Pressable>
                           {index < timePresets.length - 1 ? <View style={styles.divider} /> : null}
                         </View>
@@ -299,10 +324,18 @@ export function AddMedicineScreen() {
                           accessibilityRole="button"
                           accessibilityLabel={letter}
                           accessibilityState={{ selected }}
-                          onPress={() => setDraft({ ...draft, weekdays: toggleWeekday(draft.weekdays, index) })}
-                          style={[styles.dayDot, { backgroundColor: selected ? brand.forest : semantic.surface }]}
+                          onPress={() =>
+                            setDraft({ ...draft, weekdays: toggleWeekday(draft.weekdays, index) })
+                          }
+                          style={[
+                            styles.dayDot,
+                            { backgroundColor: selected ? brand.forest : semantic.surface },
+                          ]}
                         >
-                          <Text variant="button" color={selected ? semantic.textOnBrand : semantic.textSecondary}>
+                          <Text
+                            variant="button"
+                            color={selected ? semantic.textOnBrand : semantic.textSecondary}
+                          >
                             {letter}
                           </Text>
                         </Pressable>
@@ -341,7 +374,9 @@ export function AddMedicineScreen() {
                 <TextField
                   label={endsLabel}
                   value={draft.endsOn ?? ''}
-                  onChangeText={(endsOn) => setDraft({ ...draft, endsOn: endsOn.length === 0 ? null : endsOn })}
+                  onChangeText={(endsOn) =>
+                    setDraft({ ...draft, endsOn: endsOn.length === 0 ? null : endsOn })
+                  }
                 />
                 <TextField
                   label={unitsInStock}
@@ -351,7 +386,12 @@ export function AddMedicineScreen() {
                 <View style={styles.stockBox}>
                   <Text variant="filterLabel" color={brand.green700}>
                     {supplySentence(
-                      supplyDays(Number(draft.stockUnits), draft.doseAmount, draft.weekdays, draft.times.length),
+                      supplyDays(
+                        Number(draft.stockUnits),
+                        draft.doseAmount,
+                        draft.weekdays,
+                        draft.times.length,
+                      ),
                     )}
                   </Text>
                   <Text variant="resultSub" color={semantic.textMuted}>
@@ -385,7 +425,13 @@ export function AddMedicineScreen() {
                   <View style={styles.summaryRow}>
                     <Icon name="bell" size={16} color={brand.gold} />
                     <Text variant="resultSub" color={semantic.textOnBrand} style={styles.noteCopy}>
-                      {summarySentence(draft.name, draft.doseAmount, draft.doseUnit, draft.times, draft.food)}
+                      {summarySentence(
+                        draft.name,
+                        draft.doseAmount,
+                        draft.doseUnit,
+                        draft.times,
+                        draft.food,
+                      )}
                     </Text>
                   </View>
                   <Text variant="caption" color={mint[200]}>

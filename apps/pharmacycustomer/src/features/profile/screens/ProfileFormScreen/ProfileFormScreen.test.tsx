@@ -4,13 +4,7 @@ jest.mock('../../../care/components/BirthdayField/BirthdayField', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const ReactNative = require('react-native') as typeof import('react-native');
   return {
-    BirthdayField: ({
-      label,
-      onChange,
-    }: {
-      label: string;
-      onChange: (value: string) => void;
-    }) => (
+    BirthdayField: ({ label, onChange }: { label: string; onChange: (value: string) => void }) => (
       <ReactNative.Pressable accessibilityLabel={label} onPress={() => onChange('1990-01-02')}>
         <ReactNative.Text>{label}</ReactNative.Text>
       </ReactNative.Pressable>
@@ -57,7 +51,12 @@ describe('ProfileFormScreen', () => {
       profileApi,
       preloadedState: {
         ...signedInState(),
-        profile: { ...initialProfileState, status: 'ready', profile: saved, saveError: 'Could not save' },
+        profile: {
+          ...initialProfileState,
+          status: 'ready',
+          profile: saved,
+          saveError: 'Could not save',
+        },
       },
     });
     expect(view.getByText(editProfileTitle)).toBeTruthy();

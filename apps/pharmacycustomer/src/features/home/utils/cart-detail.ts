@@ -70,7 +70,9 @@ export function itemCount(lines: { qty: number }[]): number {
   return lines.reduce((sum, line) => sum + line.qty, 0);
 }
 
-export function savings(lines: { qty: number; onlineMrp: string | null; onlinePrice: string | null }[]): number {
+export function savings(
+  lines: { qty: number; onlineMrp: string | null; onlinePrice: string | null }[],
+): number {
   return lines.reduce((sum, line) => {
     if (line.onlineMrp === null || line.onlinePrice === null) return sum;
     const gap = Number(line.onlineMrp) - Number(line.onlinePrice);

@@ -94,6 +94,37 @@ describe('parseCustomerOrder', () => {
     expect(() => parseCustomerOrder({})).toThrow('Order could not be read');
     expect(() => parseCustomerOrder(null)).toThrow('Order could not be read');
     expect(() => parseCustomerOrder({ id: 1 })).toThrow('Order could not be read');
+    expect(() =>
+      parseCustomerOrder({
+        ...orderBody,
+        lines: [{ ...orderBody.lines[0], requiresPrescription: 'yes' }],
+      }),
+    ).toThrow('Order could not be read');
+    expect(() =>
+      parseCustomerOrder({ ...orderBody, lines: [{ ...orderBody.lines[0], qty: Number.NaN }] }),
+    ).toThrow('Order could not be read');
+    expect(() =>
+      parseCustomerOrder({
+        ...orderBody,
+        pharmacies: [{ ...orderBody.pharmacies[0], distanceKm: Number.POSITIVE_INFINITY }],
+      }),
+    ).toThrow('Order could not be read');
+    expect(() => parseCustomerOrder({ ...orderBody, lines: [null] })).toThrow(
+      'Order could not be read',
+    );
+    expect(() =>
+      parseCustomerOrder({
+        ...orderBody,
+        events: [{ status: 'CONFIRMATION_PENDING', occurredAt: 1 }],
+      }),
+    ).toThrow('Order could not be read');
+    expect(() => parseCustomerOrder({ ...orderBody, address: [] })).toThrow(
+      'Order could not be read',
+    );
+    expect(() => parseCustomerOrder({ ...orderBody, eta: [] })).toThrow('Order could not be read');
+    expect(() => parseCustomerOrder({ ...orderBody, reward: [] })).toThrow(
+      'Order could not be read',
+    );
   });
 
   it('reads an order list payload', () => {

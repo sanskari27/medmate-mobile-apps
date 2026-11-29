@@ -41,7 +41,7 @@ export function pharmacyInitials(name: string | null): string {
   return name
     .split(/\s+/)
     .filter(Boolean)
-    .map((part) => part[0] ?? '')
+    .map((part) => part[0]!)
     .join('')
     .slice(0, 2)
     .toUpperCase();

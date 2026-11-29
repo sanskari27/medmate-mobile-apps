@@ -27,7 +27,9 @@ jest.mock('expo-image-picker', () => ({
 jest.mock('expo-notifications', () => ({
   getPermissionsAsync: jest.fn(async () => ({ status: 'undetermined', canAskAgain: true })),
   requestPermissionsAsync: jest.fn(async () => ({ status: 'granted', canAskAgain: true })),
-  scheduleNotificationAsync: jest.fn(async (request: { identifier?: string }) => request.identifier ?? 'id'),
+  scheduleNotificationAsync: jest.fn(
+    async (request: { identifier?: string }) => request.identifier ?? 'id',
+  ),
   cancelScheduledNotificationAsync: jest.fn(async () => undefined),
   getAllScheduledNotificationsAsync: jest.fn(async () => []),
   setNotificationChannelAsync: jest.fn(async () => undefined),

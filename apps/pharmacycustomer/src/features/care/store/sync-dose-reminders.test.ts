@@ -67,12 +67,22 @@ describe('syncDoseReminders', () => {
     const careApi = idleCareApi({
       dosage: jest.fn(async (_token, _member, date) => {
         if (date === '2026-12-01') throw new Error('skip day');
-        return date === null || date === '2026-11-30' ? board : { ...board, date: date ?? board.date };
+        return date === null || date === '2026-11-30'
+          ? board
+          : { ...board, date: date ?? board.date };
       }),
       medicine: jest.fn(async () => medicine),
     });
     const store = createAppStore(
-      testExtra(idleAuthApi(), createMemorySessionStore(), undefined, undefined, careApi, undefined, doseAlarms),
+      testExtra(
+        idleAuthApi(),
+        createMemorySessionStore(),
+        undefined,
+        undefined,
+        careApi,
+        undefined,
+        doseAlarms,
+      ),
       signedInState(),
     );
 
@@ -87,7 +97,15 @@ describe('syncDoseReminders', () => {
   it('cancels when signed out, denied, or reminders are off, and falls back when a medicine read fails', async () => {
     const doseAlarms = idleDoseAlarms({ ensureReady: jest.fn(async () => 'ready' as const) });
     const signedOut = createAppStore(
-      testExtra(idleAuthApi(), createMemorySessionStore(), undefined, undefined, idleCareApi(), undefined, doseAlarms),
+      testExtra(
+        idleAuthApi(),
+        createMemorySessionStore(),
+        undefined,
+        undefined,
+        idleCareApi(),
+        undefined,
+        doseAlarms,
+      ),
       signedOutState(),
     );
     await signedOut.dispatch(syncDoseReminders());
@@ -95,14 +113,24 @@ describe('syncDoseReminders', () => {
 
     const denied = idleDoseAlarms({ ensureReady: jest.fn(async () => 'denied' as const) });
     const deniedStore = createAppStore(
-      testExtra(idleAuthApi(), createMemorySessionStore(), undefined, undefined, idleCareApi(), undefined, denied),
+      testExtra(
+        idleAuthApi(),
+        createMemorySessionStore(),
+        undefined,
+        undefined,
+        idleCareApi(),
+        undefined,
+        denied,
+      ),
       signedInState(),
     );
     await deniedStore.dispatch(syncDoseReminders());
     expect(denied.cancelAll).toHaveBeenCalled();
     expect(denied.replace).not.toHaveBeenCalled();
 
-    const unavailable = idleDoseAlarms({ ensureReady: jest.fn(async () => 'unavailable' as const) });
+    const unavailable = idleDoseAlarms({
+      ensureReady: jest.fn(async () => 'unavailable' as const),
+    });
     const unavailableStore = createAppStore(
       testExtra(
         idleAuthApi(),
@@ -125,7 +153,15 @@ describe('syncDoseReminders', () => {
       medicine: jest.fn(async () => ({ ...medicine, reminders: false })),
     });
     const offStore = createAppStore(
-      testExtra(idleAuthApi(), createMemorySessionStore(), undefined, undefined, offApi, undefined, off),
+      testExtra(
+        idleAuthApi(),
+        createMemorySessionStore(),
+        undefined,
+        undefined,
+        offApi,
+        undefined,
+        off,
+      ),
       signedInState(),
     );
     await offStore.dispatch(syncDoseReminders());
@@ -186,7 +222,15 @@ describe('syncDoseReminders', () => {
       }),
     });
     const failedStore = createAppStore(
-      testExtra(idleAuthApi(), createMemorySessionStore(), undefined, undefined, failedApi, undefined, failed),
+      testExtra(
+        idleAuthApi(),
+        createMemorySessionStore(),
+        undefined,
+        undefined,
+        failedApi,
+        undefined,
+        failed,
+      ),
       signedInState(),
     );
     await failedStore.dispatch(syncDoseReminders());

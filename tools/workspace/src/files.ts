@@ -23,7 +23,8 @@ export function appFiles(identity: AppIdentity): Record<string, string> {
     'babel.config.js': babelConfig(),
     'tailwind.config.ts': tailwindConfig(),
     'global.css': '@tailwind base;\n@tailwind components;\n@tailwind utilities;\n',
-    'nativewind-env.d.ts': '/// <reference types="nativewind/types" />\n\ndeclare module \'*.css\';\n',
+    'nativewind-env.d.ts':
+      '/// <reference types="nativewind/types" />\n\ndeclare module \'*.css\';\n',
     'tsconfig.json': tsconfig(),
     'jest.config.cjs': jestConfig(),
     'project.json': projectJson(appName),

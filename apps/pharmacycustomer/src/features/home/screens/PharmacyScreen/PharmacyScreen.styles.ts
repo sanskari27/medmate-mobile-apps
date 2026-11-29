@@ -1,4 +1,15 @@
-import { brand, elevation, gold, hairline, mint, neutral, radii, semantic, spacing, status } from '@medmate/theme';
+import {
+  brand,
+  elevation,
+  gold,
+  hairline,
+  mint,
+  neutral,
+  radii,
+  semantic,
+  spacing,
+  status,
+} from '@medmate/theme';
 import { StyleSheet } from 'react-native';
 
 const avatar = spacing.giant + spacing.sm;
@@ -53,9 +64,19 @@ export const pharmacyScreenStyles = StyleSheet.create({
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   name: { flexShrink: 1 },
   open: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  delivery: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  delivery: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
   dashed: { borderTopWidth: hairline, borderStyle: 'dashed', borderColor: semantic.borderStrong },
-  licenceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  licenceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
   body: { paddingHorizontal: spacing.lg, gap: spacing.md },
   section: { gap: spacing.md, marginBottom: spacing.md },
   coupons: { gap: spacing.md, paddingRight: spacing.lg },
@@ -166,7 +187,11 @@ export const pharmacyScreenStyles = StyleSheet.create({
   },
   status: { padding: spacing.lg, gap: spacing.md },
   chrome: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  categoriesWrap: { alignItems: 'flex-end', paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
+  categoriesWrap: {
+    alignItems: 'flex-end',
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.sm,
+  },
   categories: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -50,16 +50,52 @@ import {
 import { completion, devicePermissionOn } from '../../utils/profile';
 
 const permissions: { id: DevicePermission; title: string; detail: string; icon: IconName }[] = [
-  { id: 'location', title: 'Location', detail: 'Finds pharmacies near you. Only while the app is open.', icon: 'pin' },
-  { id: 'notifications', title: 'Notifications', detail: 'Dose reminders at the set time, even when MedMate is closed', icon: 'bell' },
-  { id: 'camera', title: 'Camera', detail: 'Only when you photograph a prescription', icon: 'camera' },
+  {
+    id: 'location',
+    title: 'Location',
+    detail: 'Finds pharmacies near you. Only while the app is open.',
+    icon: 'pin',
+  },
+  {
+    id: 'notifications',
+    title: 'Notifications',
+    detail: 'Dose reminders at the set time, even when MedMate is closed',
+    icon: 'bell',
+  },
+  {
+    id: 'camera',
+    title: 'Camera',
+    detail: 'Only when you photograph a prescription',
+    icon: 'camera',
+  },
 ];
 
 const consents = [
-  { id: 'health', title: 'Health information', detail: 'Prescriptions, medicines, schedule and family health details. Used to fill orders, never for ads.', icon: 'image' as const },
-  { id: 'usage', title: 'Usage and activity', detail: 'Screens opened, searches and crash reports. Helps us fix and improve the app.', icon: 'star' as const },
-  { id: 'offers', title: 'Offers and reminders', detail: 'Deals and refill nudges. Order updates come either way.', icon: 'bell' as const },
-  { id: 'payments', title: 'Payments', detail: 'Cash on Delivery for now. MedMate never stores card numbers, CVV or UPI PIN.', icon: 'card' as const },
+  {
+    id: 'health',
+    title: 'Health information',
+    detail:
+      'Prescriptions, medicines, schedule and family health details. Used to fill orders, never for ads.',
+    icon: 'image' as const,
+  },
+  {
+    id: 'usage',
+    title: 'Usage and activity',
+    detail: 'Screens opened, searches and crash reports. Helps us fix and improve the app.',
+    icon: 'star' as const,
+  },
+  {
+    id: 'offers',
+    title: 'Offers and reminders',
+    detail: 'Deals and refill nudges. Order updates come either way.',
+    icon: 'bell' as const,
+  },
+  {
+    id: 'payments',
+    title: 'Payments',
+    detail: 'Cash on Delivery for now. MedMate never stores card numbers, CVV or UPI PIN.',
+    icon: 'card' as const,
+  },
 ];
 
 export function PrivacyScreen({
@@ -82,7 +118,9 @@ export function PrivacyScreen({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const settings = privacy ?? blankPrivacy;
   const filled = profile ? completion(profile) : null;
-  const profileLine = filled ? `${Math.round((filled.percent / 100) * 6)} of 6 filled` : 'Not loaded';
+  const profileLine = filled
+    ? `${Math.round((filled.percent / 100) * 6)} of 6 filled`
+    : 'Not loaded';
 
   useEffect(() => {
     let active = true;
@@ -131,7 +169,10 @@ export function PrivacyScreen({
                   void dispatch(
                     savePrivacy({
                       ...settings,
-                      permissions: { ...settings.permissions, [item.id]: next.status === 'granted' },
+                      permissions: {
+                        ...settings.permissions,
+                        [item.id]: next.status === 'granted',
+                      },
                     }),
                   );
                 });
@@ -147,8 +188,17 @@ export function PrivacyScreen({
                   {item.detail}
                 </Text>
               </View>
-              <Text variant="tag" color={devicePermissionOn(device[item.id], settings.permissions[item.id]) ? brand.green : semantic.text}>
-                {devicePermissionOn(device[item.id], settings.permissions[item.id]) ? allowedLabel : askMeLabel}
+              <Text
+                variant="tag"
+                color={
+                  devicePermissionOn(device[item.id], settings.permissions[item.id])
+                    ? brand.green
+                    : semantic.text
+                }
+              >
+                {devicePermissionOn(device[item.id], settings.permissions[item.id])
+                  ? allowedLabel
+                  : askMeLabel}
               </Text>
             </Pressable>
           </View>
@@ -193,11 +243,19 @@ export function PrivacyScreen({
         {consentNote}
       </Text>
       <AccountGroup title={whatAccountHolds}>
-        <Held title={heldMobile} value={formatSignedInPhone(session?.account.phone ?? '')} icon="phone" />
+        <Held
+          title={heldMobile}
+          value={formatSignedInPhone(session?.account.phone ?? '')}
+          icon="phone"
+        />
         <RowDivider />
         <Held title={heldProfile} value={profileLine} icon="user" />
         <RowDivider />
-        <Held title={heldAddresses} value={countLabel(addresses.length, 'address', 'addresses')} icon="pin" />
+        <Held
+          title={heldAddresses}
+          value={countLabel(addresses.length, 'address', 'addresses')}
+          icon="pin"
+        />
         <RowDivider />
         <Held title={heldPrescription} value="On your account" icon="image" />
         <RowDivider />
@@ -215,7 +273,13 @@ export function PrivacyScreen({
         <RowDivider />
         <AccountRow title={termsAndConditions} icon="info" onPress={onTerms} />
         <RowDivider />
-        <AccountRow title={deleteAccountRow} subtitle={deleteDetail} icon="trash" danger onPress={() => setConfirmDelete(true)} />
+        <AccountRow
+          title={deleteAccountRow}
+          subtitle={deleteDetail}
+          icon="trash"
+          danger
+          onPress={() => setConfirmDelete(true)}
+        />
       </AccountGroup>
       <Dialog
         visible={confirmDelete}

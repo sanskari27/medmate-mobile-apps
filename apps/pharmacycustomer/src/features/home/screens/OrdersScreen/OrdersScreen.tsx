@@ -16,7 +16,6 @@ import {
   orderPlacedShortId,
   orderPlacedStatusLabel,
   ordersEmpty,
-  ordersFailed,
   ordersLoading,
   ordersRetry,
   ordersTitle,
@@ -41,7 +40,7 @@ export function OrdersScreen() {
         return;
       }
       setOrders([]);
-      setError(typeof result.payload === 'string' && result.payload.length > 0 ? result.payload : ordersFailed);
+      setError(result.payload as string);
       setPhase('failed');
     });
     return () => {
@@ -60,7 +59,7 @@ export function OrdersScreen() {
       {phase === 'loading' ? <Spinner label={ordersLoading} /> : null}
       {phase === 'failed' ? (
         <View style={styles.card}>
-          <Text variant="footnote">{error ?? ordersFailed}</Text>
+          <Text variant="footnote">{error}</Text>
           <Button label={ordersRetry} tone="gold" onPress={load} />
         </View>
       ) : null}

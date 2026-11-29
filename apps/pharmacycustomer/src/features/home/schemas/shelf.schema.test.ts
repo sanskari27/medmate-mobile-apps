@@ -17,7 +17,17 @@ describe('pharmacy shelf schema', () => {
     expect(
       parsePharmacyShelf({
         categories: [{ name: 'Fever & Pain', total: 0 }],
-        items: [item, { ...item, productId: 'E1', name: null, displayName: ' Soap ', image: 'https://cdn.example/s.png', pack: ' 75 g ' }],
+        items: [
+          item,
+          {
+            ...item,
+            productId: 'E1',
+            name: null,
+            displayName: ' Soap ',
+            image: 'https://cdn.example/s.png',
+            pack: ' 75 g ',
+          },
+        ],
         page: 2,
         size: 0,
         total: 0,
@@ -41,50 +51,100 @@ describe('pharmacy shelf schema', () => {
     });
     expect(
       parseStoreCoupons({
-        coupons: [{ id: 'c1', code: 'SAVE', title: '25% off', discountType: 'pct', discountValue: '25.00', extra: true }],
+        coupons: [
+          {
+            id: 'c1',
+            code: 'SAVE',
+            title: '25% off',
+            discountType: 'pct',
+            discountValue: '25.00',
+            extra: true,
+          },
+        ],
       }),
-    ).toEqual([{ id: 'c1', code: 'SAVE', title: '25% off', discountType: 'pct', discountValue: '25.00' }]);
+    ).toEqual([
+      { id: 'c1', code: 'SAVE', title: '25% off', discountType: 'pct', discountValue: '25.00' },
+    ]);
   });
 
   it('rejects a shelf or coupon the app cannot read', () => {
     expect(() => parsePharmacyShelf(null)).toThrow('Pharmacy could not be read');
-    expect(() => parsePharmacyShelf({ categories: [], items: 'nope' })).toThrow('Pharmacy could not be read');
-    expect(() => parsePharmacyShelf({ categories: [null], items: [] })).toThrow('Pharmacy could not be read');
+    expect(() => parsePharmacyShelf({ categories: [], items: 'nope' })).toThrow(
+      'Pharmacy could not be read',
+    );
+    expect(() => parsePharmacyShelf({ categories: [null], items: [] })).toThrow(
+      'Pharmacy could not be read',
+    );
     expect(() => parsePharmacyShelf({ categories: [{ name: ' ', total: 1 }], items: [] })).toThrow(
       'Pharmacy could not be read',
     );
-    expect(() => parsePharmacyShelf({ categories: [{ name: 'Pain', total: -1 }], items: [] })).toThrow(
-      'Pharmacy could not be read',
-    );
-    expect(() => parsePharmacyShelf({ categories: [], items: [null], page: 1, size: 0, total: 0 })).toThrow(
-      'Pharmacy could not be read',
-    );
     expect(() =>
-      parsePharmacyShelf({ categories: [], items: [{ ...item, productId: ' ' }], page: 1, size: 0, total: 0 }),
+      parsePharmacyShelf({ categories: [{ name: 'Pain', total: -1 }], items: [] }),
     ).toThrow('Pharmacy could not be read');
     expect(() =>
-      parsePharmacyShelf({ categories: [], items: [{ ...item, category: '' }], page: 1, size: 0, total: 0 }),
+      parsePharmacyShelf({ categories: [], items: [null], page: 1, size: 0, total: 0 }),
     ).toThrow('Pharmacy could not be read');
     expect(() =>
-      parsePharmacyShelf({ categories: [], items: [{ ...item, rxRequired: 'no' }], page: 1, size: 0, total: 0 }),
+      parsePharmacyShelf({
+        categories: [],
+        items: [{ ...item, productId: ' ' }],
+        page: 1,
+        size: 0,
+        total: 0,
+      }),
     ).toThrow('Pharmacy could not be read');
     expect(() =>
-      parsePharmacyShelf({ categories: [], items: [{ ...item, name: 1 }], page: 1, size: 0, total: 0 }),
+      parsePharmacyShelf({
+        categories: [],
+        items: [{ ...item, category: '' }],
+        page: 1,
+        size: 0,
+        total: 0,
+      }),
     ).toThrow('Pharmacy could not be read');
     expect(() =>
-      parsePharmacyShelf({ categories: [], items: [{ ...item, onlinePrice: '80' }], page: 1, size: 0, total: 0 }),
+      parsePharmacyShelf({
+        categories: [],
+        items: [{ ...item, rxRequired: 'no' }],
+        page: 1,
+        size: 0,
+        total: 0,
+      }),
     ).toThrow('Pharmacy could not be read');
-    expect(() => parsePharmacyShelf({ categories: [], items: [], page: 0, size: 1, total: 0 })).toThrow(
-      'Pharmacy could not be read',
-    );
-    expect(() => parsePharmacyShelf({ categories: [], items: [], page: 1.5, size: 1, total: 0 })).toThrow(
-      'Pharmacy could not be read',
-    );
+    expect(() =>
+      parsePharmacyShelf({
+        categories: [],
+        items: [{ ...item, name: 1 }],
+        page: 1,
+        size: 0,
+        total: 0,
+      }),
+    ).toThrow('Pharmacy could not be read');
+    expect(() =>
+      parsePharmacyShelf({
+        categories: [],
+        items: [{ ...item, onlinePrice: '80' }],
+        page: 1,
+        size: 0,
+        total: 0,
+      }),
+    ).toThrow('Pharmacy could not be read');
+    expect(() =>
+      parsePharmacyShelf({ categories: [], items: [], page: 0, size: 1, total: 0 }),
+    ).toThrow('Pharmacy could not be read');
+    expect(() =>
+      parsePharmacyShelf({ categories: [], items: [], page: 1.5, size: 1, total: 0 }),
+    ).toThrow('Pharmacy could not be read');
     expect(() => parseStoreCoupons(null)).toThrow('Pharmacy could not be read');
     expect(() => parseStoreCoupons({ coupons: [null] })).toThrow('Pharmacy could not be read');
     expect(() => parseStoreCoupons({ coupons: [{ id: '', code: 'A', title: 'B' }] })).toThrow(
       'Pharmacy could not be read',
     );
+    expect(() =>
+      parseStoreCoupons({
+        coupons: [{ id: 'c', code: 'A', title: '   ', discountType: 'pct', discountValue: '1.00' }],
+      }),
+    ).toThrow('Pharmacy could not be read');
     expect(() => parseStoreCoupons({ coupons: [{ id: 'c', code: ' ', title: 'B' }] })).toThrow(
       'Pharmacy could not be read',
     );
@@ -92,10 +152,14 @@ describe('pharmacy shelf schema', () => {
       'Pharmacy could not be read',
     );
     expect(() =>
-      parseStoreCoupons({ coupons: [{ id: 'c', code: 'A', title: 'B', discountType: 'free', discountValue: '1.00' }] }),
+      parseStoreCoupons({
+        coupons: [{ id: 'c', code: 'A', title: 'B', discountType: 'free', discountValue: '1.00' }],
+      }),
     ).toThrow('Pharmacy could not be read');
     expect(() =>
-      parseStoreCoupons({ coupons: [{ id: 'c', code: 'A', title: 'B', discountType: 'flat', discountValue: '1' }] }),
+      parseStoreCoupons({
+        coupons: [{ id: 'c', code: 'A', title: 'B', discountType: 'flat', discountValue: '1' }],
+      }),
     ).toThrow('Pharmacy could not be read');
   });
 });

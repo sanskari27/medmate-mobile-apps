@@ -9,7 +9,9 @@ function response(body: unknown, ok = true): Response {
 
 describe('place lookup', () => {
   it('reads a city and a 6-digit pincode from the map', async () => {
-    const fetchImpl = jest.fn(async () => response({ address: { city: ' Bengaluru ', postcode: '560 011' } }));
+    const fetchImpl = jest.fn(async () =>
+      response({ address: { city: ' Bengaluru ', postcode: '560 011' } }),
+    );
     await expect(readPlace(12.97, 77.59, fetchImpl)).resolves.toEqual({
       city: 'Bengaluru',
       pincode: '560011',
@@ -48,24 +50,68 @@ describe('place lookup', () => {
 
   it('returns nothing when the spot cannot be read', async () => {
     await expect(
-      readPlace(1, 2, jest.fn(async () => response({ address: { postcode: '400001' } }))),
+      readPlace(
+        1,
+        2,
+        jest.fn(async () => response({ address: { postcode: '400001' } })),
+      ),
     ).resolves.toBeNull();
     await expect(
-      readPlace(1, 2, jest.fn(async () => response({ address: { city: 'Pune', postcode: '4110011' } }))),
+      readPlace(
+        1,
+        2,
+        jest.fn(async () => response({ address: { city: 'Pune', postcode: '4110011' } })),
+      ),
     ).resolves.toBeNull();
     await expect(
-      readPlace(1, 2, jest.fn(async () => response({ address: { city: 'Pune', postcode: 411001 } }))),
-    ).resolves.toBeNull();
-    await expect(readPlace(1, 2, jest.fn(async () => response(null)))).resolves.toBeNull();
-    await expect(readPlace(1, 2, jest.fn(async () => response([])))).resolves.toBeNull();
-    await expect(readPlace(1, 2, jest.fn(async () => response(1)))).resolves.toBeNull();
-    await expect(
-      readPlace(1, 2, jest.fn(async () => response({ address: null }))),
+      readPlace(
+        1,
+        2,
+        jest.fn(async () => response({ address: { city: 'Pune', postcode: 411001 } })),
+      ),
     ).resolves.toBeNull();
     await expect(
-      readPlace(1, 2, jest.fn(async () => response({ address: [] }))),
+      readPlace(
+        1,
+        2,
+        jest.fn(async () => response(null)),
+      ),
     ).resolves.toBeNull();
-    await expect(readPlace(1, 2, jest.fn(async () => response({}, false)))).resolves.toBeNull();
+    await expect(
+      readPlace(
+        1,
+        2,
+        jest.fn(async () => response([])),
+      ),
+    ).resolves.toBeNull();
+    await expect(
+      readPlace(
+        1,
+        2,
+        jest.fn(async () => response(1)),
+      ),
+    ).resolves.toBeNull();
+    await expect(
+      readPlace(
+        1,
+        2,
+        jest.fn(async () => response({ address: null })),
+      ),
+    ).resolves.toBeNull();
+    await expect(
+      readPlace(
+        1,
+        2,
+        jest.fn(async () => response({ address: [] })),
+      ),
+    ).resolves.toBeNull();
+    await expect(
+      readPlace(
+        1,
+        2,
+        jest.fn(async () => response({}, false)),
+      ),
+    ).resolves.toBeNull();
     await expect(
       readPlace(
         1,

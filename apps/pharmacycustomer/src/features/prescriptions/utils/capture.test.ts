@@ -3,7 +3,12 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
 import * as Sharing from 'expo-sharing';
 
-import { bufferToBase64, pickPrescriptionDocument, shareSavedFile, takePrescriptionPhoto } from './capture';
+import {
+  bufferToBase64,
+  pickPrescriptionDocument,
+  shareSavedFile,
+  takePrescriptionPhoto,
+} from './capture';
 
 describe('prescription capture', () => {
   it('encodes bytes', () => {
@@ -12,9 +17,13 @@ describe('prescription capture', () => {
   });
 
   it('returns a jpeg from the camera and nothing when cancelled or denied', async () => {
-    jest.mocked(ImagePicker.requestCameraPermissionsAsync).mockResolvedValueOnce({ status: 'denied' } as never);
+    jest
+      .mocked(ImagePicker.requestCameraPermissionsAsync)
+      .mockResolvedValueOnce({ status: 'denied' } as never);
     await expect(takePrescriptionPhoto()).resolves.toBeNull();
-    jest.mocked(ImagePicker.launchCameraAsync).mockResolvedValueOnce({ canceled: true, assets: [] } as never);
+    jest
+      .mocked(ImagePicker.launchCameraAsync)
+      .mockResolvedValueOnce({ canceled: true, assets: [] } as never);
     await expect(takePrescriptionPhoto()).resolves.toBeNull();
     jest.mocked(ImagePicker.launchCameraAsync).mockResolvedValueOnce({
       canceled: false,
@@ -29,7 +38,9 @@ describe('prescription capture', () => {
   });
 
   it('returns a document and nothing when the picker is cancelled', async () => {
-    jest.mocked(DocumentPicker.getDocumentAsync).mockResolvedValueOnce({ canceled: true, assets: [] } as never);
+    jest
+      .mocked(DocumentPicker.getDocumentAsync)
+      .mockResolvedValueOnce({ canceled: true, assets: [] } as never);
     await expect(pickPrescriptionDocument()).resolves.toBeNull();
     jest.mocked(DocumentPicker.getDocumentAsync).mockResolvedValueOnce({
       canceled: false,

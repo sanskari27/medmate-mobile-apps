@@ -37,32 +37,32 @@ Controls use NativeWind classes for layout, colour, spacing, radius, and type. G
 
 ## Controls taken from the current screens
 
-| Component                                   | Role                                                                              |
-| ------------------------------------------- | --------------------------------------------------------------------------------- |
-| `Icon`                                      | Stroked glyph set shared with the current app. `name`, `color` (a token), `size`. |
-| `Gradient`                                  | `token` or an explicit `colors` list. Vertical.                                   |
-| `ArtTile`                                   | Mint art tile. `initials` when `photo` is absent.                                 |
-| `AddButton`                                 | Filled button, plus icon, default label `ADD`.                                    |
-| `IconTile`                                  | Icon plus label on a mint tile.                                                   |
-| `Eyebrow`                                   | Uppercase eyebrow text.                                                           |
-| `SectionHeader`                             | Title plus an optional action.                                                    |
-| `EmptyState`                                | Title, message, optional action button.                                           |
-| `ServiceChip`, `FilterChip`, `CategoryChip` | `label`, `selected`, `onPress`.                                                   |
-| `OutlinePillButton`                         | Outline button.                                                                   |
-| `SortButton`                                | Outline button labelled Sort.                                                     |
-| `InfoNote`                                  | Mint note.                                                                        |
-| `CheckLine`                                 | Label with a check or minus icon.                                                 |
-| `FactTile`                                  | Label and value.                                                                  |
-| `ChoiceTile`                                | Selectable tile. Optional `description`.                                          |
-| `FoldRow`                                   | Disclosure row. `expanded`, `onToggle`.                                           |
+| Component                                   | Role                                                                                   |
+| ------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `Icon`                                      | Stroked glyph set shared with the current app. `name`, `color` (a token), `size`.      |
+| `Gradient`                                  | `token` or an explicit `colors` list. Vertical.                                        |
+| `ArtTile`                                   | Mint art tile. `initials` when `photo` is absent.                                      |
+| `AddButton`                                 | Filled button, plus icon, default label `ADD`.                                         |
+| `IconTile`                                  | Icon plus label on a mint tile.                                                        |
+| `Eyebrow`                                   | Uppercase eyebrow text.                                                                |
+| `SectionHeader`                             | Title plus an optional action.                                                         |
+| `EmptyState`                                | Title, message, optional action button.                                                |
+| `ServiceChip`, `FilterChip`, `CategoryChip` | `label`, `selected`, `onPress`.                                                        |
+| `OutlinePillButton`                         | Outline button.                                                                        |
+| `SortButton`                                | Outline button labelled Sort.                                                          |
+| `InfoNote`                                  | Mint note.                                                                             |
+| `CheckLine`                                 | Label with a check or minus icon.                                                      |
+| `FactTile`                                  | Label and value.                                                                       |
+| `ChoiceTile`                                | Selectable tile. Optional `description`.                                               |
+| `FoldRow`                                   | Disclosure row. `expanded`, `onToggle`.                                                |
 | `QuantityStepper`                           | `value`, `min`, `max`, `onChange`, `tone` (`pill` default, `embedded` for ADD frames). |
-| `Stepper`                                   | Steps with `complete`, `current`, or `upcoming`.                                  |
-| `SegmentedControl`                          | `options`, `value`, `onChange`.                                                   |
-| `ProgressRing`                              | `progress` clamped to 0–1.                                                        |
-| `SearchField`                               | Query field. Clear button when the value is non-empty.                            |
-| `OtpInput`                                  | Digits only, default length 6.                                                    |
-| `Sheet`                                     | Bottom sheet. `visible`, `title`, `onClose`.                                      |
-| `Dialog`                                    | Centered confirm card. Optional `tone` (`default`, `danger`) and `icon`.         |
+| `Stepper`                                   | Steps with `complete`, `current`, or `upcoming`.                                       |
+| `SegmentedControl`                          | `options`, `value`, `onChange`.                                                        |
+| `ProgressRing`                              | `progress` clamped to 0–1.                                                             |
+| `SearchField`                               | Query field. Clear button when the value is non-empty.                                 |
+| `OtpInput`                                  | Digits only, default length 6.                                                         |
+| `Sheet`                                     | Bottom sheet. `visible`, `title`, `onClose`.                                           |
+| `Dialog`                                    | Centered confirm card. Optional `tone` (`default`, `danger`) and `icon`.               |
 
 ## Left in each app
 

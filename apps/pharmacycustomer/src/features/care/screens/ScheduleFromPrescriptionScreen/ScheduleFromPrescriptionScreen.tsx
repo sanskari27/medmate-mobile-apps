@@ -108,7 +108,9 @@ export function ScheduleFromPrescriptionScreen() {
           title={remindersBar}
           headline={scheduleLead}
           accent={scheduleAccent}
-          subtitle={prescription ? issuedLabel(prescription.source, prescription.issuedOn) : undefined}
+          subtitle={
+            prescription ? issuedLabel(prescription.source, prescription.issuedOn) : undefined
+          }
           onBack={() => leaveCare(navigation)}
         >
           {prescription ? (
@@ -120,7 +122,11 @@ export function ScheduleFromPrescriptionScreen() {
         {status === 'failed' ? (
           <View style={styles.statusBlock}>
             <Text variant="body">{careFailed}</Text>
-            <Button label={tryAgain} tone="outline" onPress={() => dispatch(loadPrescription(prescriptionId))} />
+            <Button
+              label={tryAgain}
+              tone="outline"
+              onPress={() => dispatch(loadPrescription(prescriptionId))}
+            />
           </View>
         ) : null}
         {status === 'loading' || status === 'idle' ? (
@@ -152,7 +158,12 @@ export function ScheduleFromPrescriptionScreen() {
             </View>
             <View style={styles.sheet}>
               {pairs.map(({ line, draft }) => (
-                <LineCard key={line.id} line={line} draft={draft} onChange={(change) => update(line.id, change)} />
+                <LineCard
+                  key={line.id}
+                  line={line}
+                  draft={draft}
+                  onChange={(change) => update(line.id, change)}
+                />
               ))}
               <View style={styles.infoLine}>
                 <Icon name="shield" size={16} color={semantic.textSecondary} />
@@ -246,13 +257,20 @@ function LineCard({
             key={preset.value}
             label={preset.label}
             selected={draft.times.includes(preset.value)}
-            onPress={() => onChange((current) => ({ ...current, times: toggleTime(current.times, preset.value) }))}
+            onPress={() =>
+              onChange((current) => ({
+                ...current,
+                times: toggleTime(current.times, preset.value),
+              }))
+            }
           />
         ))}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={addTime}
-          onPress={() => onChange((current) => ({ ...current, times: toggleTime(current.times, '13:00') }))}
+          onPress={() =>
+            onChange((current) => ({ ...current, times: toggleTime(current.times, '13:00') }))
+          }
           style={styles.addTime}
         >
           <Icon name="plus" size={14} color={brand.green} />

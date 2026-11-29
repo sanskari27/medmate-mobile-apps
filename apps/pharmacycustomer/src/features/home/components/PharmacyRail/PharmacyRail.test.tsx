@@ -51,7 +51,9 @@ const unnamed: NearbyPharmacy = {
 describe('PharmacyRail', () => {
   it('shows an empty line when no pharmacy accepts online orders', () => {
     const onSeeAll = jest.fn();
-    const view = renderWithStore(<PharmacyRail pharmacies={[]} onSeeAll={onSeeAll} onOpen={() => undefined} />);
+    const view = renderWithStore(
+      <PharmacyRail pharmacies={[]} onSeeAll={onSeeAll} onOpen={() => undefined} />,
+    );
     expect(view.getByText(pharmaciesTitle)).toBeTruthy();
     expect(view.getByText(pharmaciesAccent)).toBeTruthy();
     expect(view.getByText(pharmaciesEmpty)).toBeTruthy();

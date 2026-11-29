@@ -107,9 +107,9 @@ describe('createHomeApi', () => {
     await expect(api.listNearby('token', 1, 2)).rejects.toThrow('Home could not be read');
     await expect(api.listCoupons('token')).rejects.toThrow('Home could not be read');
     await expect(api.readWallet('token')).rejects.toThrow('Home could not be read');
-    await expect(api.shelf('token', { pharmacyId: 'p', query: '', rx: 'all', category: null, page: 1 })).rejects.toThrow(
-      'Pharmacy could not be read',
-    );
+    await expect(
+      api.shelf('token', { pharmacyId: 'p', query: '', rx: 'all', category: null, page: 1 }),
+    ).rejects.toThrow('Pharmacy could not be read');
     await expect(api.storeCoupons('token', 'p')).rejects.toThrow('Pharmacy could not be read');
     await expect(api.readCart('token')).rejects.toThrow('Cart could not be read');
     await expect(api.applyCoupon('token', 'SAVE')).rejects.toThrow('Cart could not be read');
@@ -129,7 +129,9 @@ describe('createHomeApi', () => {
       }
       if (url.includes('/coupons')) {
         return json(200, {
-          coupons: [{ id: 'c1', code: 'SAVE', title: 'Save', discountType: 'flat', discountValue: '50.00' }],
+          coupons: [
+            { id: 'c1', code: 'SAVE', title: 'Save', discountType: 'flat', discountValue: '50.00' },
+          ],
         });
       }
       if (url.endsWith('/api/v1/customer/cart/coupon')) {
@@ -143,19 +145,31 @@ describe('createHomeApi', () => {
     }) as jest.MockedFunction<typeof fetch>;
     const api = createHomeApi('http://127.0.0.1:8080', fetchImpl);
     await expect(
-      api.shelf('token', { pharmacyId: 'pharmacy 1', query: 'dolo', rx: 'otc', category: null, page: 1 }),
+      api.shelf('token', {
+        pharmacyId: 'pharmacy 1',
+        query: 'dolo',
+        rx: 'otc',
+        category: null,
+        page: 1,
+      }),
     ).resolves.toMatchObject({ total: 1 });
     await expect(api.storeCoupons('token', 'pharmacy 1')).resolves.toEqual([
       { id: 'c1', code: 'SAVE', title: 'Save', discountType: 'flat', discountValue: '50.00' },
     ]);
-    await expect(api.readCart('token')).resolves.toEqual({ lineCount: 0, couponCode: null, couponProblem: null });
+    await expect(api.readCart('token')).resolves.toEqual({
+      lineCount: 0,
+      couponCode: null,
+      couponProblem: null,
+    });
     await expect(api.saveLine('token', 'F1', 2)).resolves.toBeUndefined();
     await expect(api.applyCoupon('token', 'SAVE')).resolves.toEqual({
       lineCount: 2,
       couponCode: 'SAVE',
       couponProblem: 'Order total is below the minimum',
     });
-    expect(String(fetchImpl.mock.calls[0]?.[0])).toContain('/api/v1/customer/pharmacies/pharmacy%201/catalog?');
+    expect(String(fetchImpl.mock.calls[0]?.[0])).toContain(
+      '/api/v1/customer/pharmacies/pharmacy%201/catalog?',
+    );
     expect(fetchImpl.mock.calls[3]?.[1]).toMatchObject({ method: 'PUT' });
   });
 
@@ -253,7 +267,8 @@ describe('createHomeApi', () => {
           updatedAt: '2026-10-30T10:42:00Z',
           events: [],
         };
-        if (url.endsWith('/orders') && !url.includes('/orders/')) return json(200, { orders: [order] });
+        if (url.endsWith('/orders') && !url.includes('/orders/'))
+          return json(200, { orders: [order] });
         return json(200, order);
       }
       if (url.includes('/cart')) return json(200, detail);
@@ -261,17 +276,27 @@ describe('createHomeApi', () => {
     }) as jest.MockedFunction<typeof fetch>;
     const api = createHomeApi('http://127.0.0.1:8080', fetchImpl);
 
-    await expect(api.readCartDetail('token')).resolves.toMatchObject({ totals: { payable: '95.00' } });
-    await expect(api.updateLine('token', 'P1', 2)).resolves.toMatchObject({ lines: [{ productId: 'P1' }] });
+    await expect(api.readCartDetail('token')).resolves.toMatchObject({
+      totals: { payable: '95.00' },
+    });
+    await expect(api.updateLine('token', 'P1', 2)).resolves.toMatchObject({
+      lines: [{ productId: 'P1' }],
+    });
     await expect(api.removeLine('token', 'P1')).resolves.toMatchObject({ checkoutAllowed: true });
     await expect(api.choosePharmacies('token', ['ph-1'])).resolves.toMatchObject({
       stacks: [{ selected: true }],
     });
-    await expect(api.setDeliveryType('token', 'STANDARD')).resolves.toMatchObject({ deliveryType: 'STANDARD' });
-    await expect(api.setPaymentMethod('token', 'COD')).resolves.toMatchObject({ paymentMethod: 'COD' });
+    await expect(api.setDeliveryType('token', 'STANDARD')).resolves.toMatchObject({
+      deliveryType: 'STANDARD',
+    });
+    await expect(api.setPaymentMethod('token', 'COD')).resolves.toMatchObject({
+      paymentMethod: 'COD',
+    });
     await expect(api.applyCartCoupon('token', 'SAVE')).resolves.toMatchObject({ couponCode: null });
     await expect(api.clearCoupon('token')).resolves.toMatchObject({ couponCode: null });
-    await expect(api.attachPrescription('token', 'rx-1')).resolves.toMatchObject({ prescriptionUploadId: null });
+    await expect(api.attachPrescription('token', 'rx-1')).resolves.toMatchObject({
+      prescriptionUploadId: null,
+    });
     await expect(api.checkout('token')).resolves.toMatchObject({
       id: 'ord-1',
       status: 'CONFIRMATION_PENDING',

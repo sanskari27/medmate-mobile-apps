@@ -8,7 +8,9 @@ describe('HelpScreen', () => {
   it('filters questions and opens policies', () => {
     const onPolicy = jest.fn();
     const onTerms = jest.fn();
-    const view = renderWithStore(<HelpScreen onBack={jest.fn()} onPolicy={onPolicy} onTerms={onTerms} />);
+    const view = renderWithStore(
+      <HelpScreen onBack={jest.fn()} onPolicy={onPolicy} onTerms={onTerms} />,
+    );
     fireEvent.press(view.getByLabelText('Delivery'));
     fireEvent.press(view.getByLabelText('How fast is delivery?'));
     expect(view.queryByText(/12–30 minutes/)).toBeNull();

@@ -185,7 +185,9 @@ describe('home schema', () => {
     expect(() => parseAppSections({ sections: [section({ image: null })] })).toThrow(rejected);
     expect(() => parseAppSections({ sections: [section({ banner: null })] })).toThrow(rejected);
     expect(() => parseAppSections({ sections: [section({ categories: null })] })).toThrow(rejected);
-    expect(() => parseAppSections({ sections: [section({ categories: [null] })] })).toThrow(rejected);
+    expect(() => parseAppSections({ sections: [section({ categories: [null] })] })).toThrow(
+      rejected,
+    );
     expect(() =>
       parseAppSections({ sections: [section({ categories: [category({ id: '' })] })] }),
     ).toThrow(rejected);
@@ -257,9 +259,9 @@ describe('home schema', () => {
     expect(() => parseNearbyPharmacies({ pharmacies: [pharmacy({ licenceNumber: 1 })] })).toThrow(
       rejected,
     );
-    expect(() =>
-      parseNearbyPharmacies({ pharmacies: [pharmacy({ pharmacistName: 1 })] }),
-    ).toThrow(rejected);
+    expect(() => parseNearbyPharmacies({ pharmacies: [pharmacy({ pharmacistName: 1 })] })).toThrow(
+      rejected,
+    );
     expect(() => parseNearbyPharmacies({ pharmacies: [pharmacy({ openingHours: null })] })).toThrow(
       rejected,
     );
@@ -311,9 +313,9 @@ describe('home schema', () => {
     expect(() => parseNearbyPharmacies({ pharmacies: [pharmacy({ closesOn: 21 })] })).toThrow(
       rejected,
     );
-    expect(() => parseNearbyPharmacies({ pharmacies: [pharmacy({ deliveryCharge: null })] })).toThrow(
-      rejected,
-    );
+    expect(() =>
+      parseNearbyPharmacies({ pharmacies: [pharmacy({ deliveryCharge: null })] }),
+    ).toThrow(rejected);
     expect(() =>
       parseNearbyPharmacies({
         pharmacies: [pharmacy({ deliveryCharge: { amount: '', distanceKm: 1 } })],
@@ -330,12 +332,12 @@ describe('home schema', () => {
     expect(() => parseNearbyPharmacies({ pharmacies: [pharmacy({ banner: 'wide' })] })).toThrow(
       rejected,
     );
-    expect(() =>
-      parseNearbyPharmacies({ pharmacies: [pharmacy({ image: { url: '' } })] }),
-    ).toThrow(rejected);
-    expect(() => parseNearbyPharmacies({ pharmacies: [pharmacy({ openAllHours: 'yes' })] })).toThrow(
+    expect(() => parseNearbyPharmacies({ pharmacies: [pharmacy({ image: { url: '' } })] })).toThrow(
       rejected,
     );
+    expect(() =>
+      parseNearbyPharmacies({ pharmacies: [pharmacy({ openAllHours: 'yes' })] }),
+    ).toThrow(rejected);
 
     expect(
       parseCoupons({

@@ -31,9 +31,7 @@ export function Gradient({
   const stops = gradientStops(token, colors);
 
   return (
-    <View
-      style={[{ overflow: 'hidden', borderRadius: radius, backgroundColor: stops[0] }, style]}
-    >
+    <View style={[{ overflow: 'hidden', borderRadius: radius, backgroundColor: stops[0] }, style]}>
       <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none">
         <Defs>
           <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">

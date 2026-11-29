@@ -158,4 +158,3 @@ export function parseCartDetail(payload: unknown): CartDetail {
     prescriptionUploadId: textOrNull(payload.prescriptionUploadId),
   };
 }
-

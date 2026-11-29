@@ -59,9 +59,15 @@ describe('pharmacy shelf helpers', () => {
     expect(shelfPath(request({ query: ' dolo ', rx: 'otc' }))).toBe(
       '/api/v1/customer/pharmacies/pharmacy%201/catalog?q=dolo&rx=otc',
     );
-    expect(shelfPath(request({ rx: 'required', category: 'Fever & Pain', page: 2 }))).toContain('category=Fever');
-    expect(shelfPath(request({ rx: 'required', category: 'Fever & Pain', page: 2 }))).toContain('page=2');
-    expect(shelfPath(request({ rx: 'required', category: 'Fever & Pain', page: 2 }))).toContain('size=100');
+    expect(shelfPath(request({ rx: 'required', category: 'Fever & Pain', page: 2 }))).toContain(
+      'category=Fever',
+    );
+    expect(shelfPath(request({ rx: 'required', category: 'Fever & Pain', page: 2 }))).toContain(
+      'page=2',
+    );
+    expect(shelfPath(request({ rx: 'required', category: 'Fever & Pain', page: 2 }))).toContain(
+      'size=100',
+    );
     expect(categoryLine([])).toBeNull();
     expect(categoryLine(['Other'])).toBeNull();
     expect(categoryLine(['Everyday essentials', ' Other '])).toBe('Everyday essentials');
@@ -114,10 +120,14 @@ describe('pharmacy shelf helpers', () => {
     ).resolves.toEqual([fever]);
     await expect(
       collectShelfCategory(async (page) =>
-        page === 1 ? { ...shelf, items: [fever], total: 2 } : { ...shelf, items: [{ ...fever, productId: 'F2' }], total: 2 },
+        page === 1
+          ? { ...shelf, items: [fever], total: 2 }
+          : { ...shelf, items: [{ ...fever, productId: 'F2' }], total: 2 },
       ),
     ).resolves.toEqual([fever, { ...fever, productId: 'F2' }]);
     await expect(collectShelfCategory(async () => null)).resolves.toBeNull();
-    await expect(collectShelfCategory(async () => ({ ...shelf, items: [], total: 0 }))).resolves.toEqual([]);
+    await expect(
+      collectShelfCategory(async () => ({ ...shelf, items: [], total: 0 })),
+    ).resolves.toEqual([]);
   });
 });

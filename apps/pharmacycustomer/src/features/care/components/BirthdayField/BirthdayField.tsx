@@ -34,7 +34,12 @@ export type BirthdayFieldProps = {
   today?: string;
 };
 
-export function BirthdayField({ label, value, onChange, today = localToday() }: BirthdayFieldProps) {
+export function BirthdayField({
+  label,
+  value,
+  onChange,
+  today = localToday(),
+}: BirthdayFieldProps) {
   const [open, setOpen] = useState(false);
   const shown = formatBirthday(value);
   const selected = parseIso(value);
@@ -42,11 +47,21 @@ export function BirthdayField({ label, value, onChange, today = localToday() }: 
   return (
     <View style={styles.field}>
       <Text variant="caption">{label}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => setOpen(true)} style={styles.control}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        onPress={() => setOpen(true)}
+        style={styles.control}
+      >
         <View style={styles.mark}>
           <Icon name="clock" size={16} color={brand.green700} />
         </View>
-        <Text variant="filterLabel" color={shown ? semantic.text : semantic.textFaint} style={styles.value} numberOfLines={1}>
+        <Text
+          variant="filterLabel"
+          color={shown ? semantic.text : semantic.textFaint}
+          style={styles.value}
+          numberOfLines={1}
+        >
           {shown ?? chooseDate}
         </Text>
         <Icon name="chev-d" size={16} color={semantic.textMuted} />
@@ -100,17 +115,54 @@ function BirthdayCalendar({
   return (
     <View style={styles.card}>
       <View style={styles.heading}>
-        <Step label={previousYear} enabled={canShowMonth(shiftMonth(cursor.year, cursor.month, -12).year, shiftMonth(cursor.year, cursor.month, -12).month, today)} onPress={() => move(-12)} />
-        <Step label={previousMonth} enabled={canShowMonth(shiftMonth(cursor.year, cursor.month, -1).year, shiftMonth(cursor.year, cursor.month, -1).month, today)} onPress={() => move(-1)} />
+        <Step
+          label={previousYear}
+          enabled={canShowMonth(
+            shiftMonth(cursor.year, cursor.month, -12).year,
+            shiftMonth(cursor.year, cursor.month, -12).month,
+            today,
+          )}
+          onPress={() => move(-12)}
+        />
+        <Step
+          label={previousMonth}
+          enabled={canShowMonth(
+            shiftMonth(cursor.year, cursor.month, -1).year,
+            shiftMonth(cursor.year, cursor.month, -1).month,
+            today,
+          )}
+          onPress={() => move(-1)}
+        />
         <Text variant="resultName" style={styles.month}>
           {`${monthNames[cursor.month - 1]} ${cursor.year}`}
         </Text>
-        <Step label={nextMonth} enabled={canShowMonth(shiftMonth(cursor.year, cursor.month, 1).year, shiftMonth(cursor.year, cursor.month, 1).month, today)} onPress={() => move(1)} />
-        <Step label={nextYear} enabled={canShowMonth(shiftMonth(cursor.year, cursor.month, 12).year, shiftMonth(cursor.year, cursor.month, 12).month, today)} onPress={() => move(12)} />
+        <Step
+          label={nextMonth}
+          enabled={canShowMonth(
+            shiftMonth(cursor.year, cursor.month, 1).year,
+            shiftMonth(cursor.year, cursor.month, 1).month,
+            today,
+          )}
+          onPress={() => move(1)}
+        />
+        <Step
+          label={nextYear}
+          enabled={canShowMonth(
+            shiftMonth(cursor.year, cursor.month, 12).year,
+            shiftMonth(cursor.year, cursor.month, 12).month,
+            today,
+          )}
+          onPress={() => move(12)}
+        />
       </View>
       <View style={styles.week}>
         {weekLetters.map((letter, index) => (
-          <Text key={`${letter}${index}`} variant="caption" color={semantic.textMuted} style={styles.weekName}>
+          <Text
+            key={`${letter}${index}`}
+            variant="caption"
+            color={semantic.textMuted}
+            style={styles.weekName}
+          >
             {letter}
           </Text>
         ))}
@@ -119,7 +171,8 @@ function BirthdayCalendar({
         {rows.map((row, rowIndex) => (
           <View key={rowIndex} style={styles.row}>
             {row.map((day, index) => {
-              if (day === null) return <View key={`blank-${rowIndex}-${index}`} style={styles.day} />;
+              if (day === null)
+                return <View key={`blank-${rowIndex}-${index}`} style={styles.day} />;
               const date = { year: cursor.year, month: cursor.month, day };
               const future = isFutureDay(date, today);
               const on = selected !== null && toIso(selected) === toIso(date);
@@ -132,9 +185,16 @@ function BirthdayCalendar({
                   accessibilityState={{ disabled: future, selected: on }}
                   disabled={future}
                   onPress={() => onSelect(date)}
-                  style={[styles.day, on ? styles.dayOn : null, current && !on ? styles.dayToday : null]}
+                  style={[
+                    styles.day,
+                    on ? styles.dayOn : null,
+                    current && !on ? styles.dayToday : null,
+                  ]}
                 >
-                  <Text variant="button" color={on ? semantic.textOnBrand : future ? semantic.textFaint : semantic.text}>
+                  <Text
+                    variant="button"
+                    color={on ? semantic.textOnBrand : future ? semantic.textFaint : semantic.text}
+                  >
                     {day}
                   </Text>
                 </Pressable>
@@ -147,7 +207,15 @@ function BirthdayCalendar({
   );
 }
 
-function Step({ label, enabled, onPress }: { label: string; enabled: boolean; onPress: () => void }) {
+function Step({
+  label,
+  enabled,
+  onPress,
+}: {
+  label: string;
+  enabled: boolean;
+  onPress: () => void;
+}) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -156,13 +224,18 @@ function Step({ label, enabled, onPress }: { label: string; enabled: boolean; on
       onPress={onPress}
       style={[styles.step, enabled ? null : styles.stepOff]}
     >
-      <Icon name={label.startsWith('Previous') ? 'chev-l' : 'chev-r'} size={16} color={brand.green700} />
+      <Icon
+        name={label.startsWith('Previous') ? 'chev-l' : 'chev-r'}
+        size={16}
+        color={brand.green700}
+      />
     </Pressable>
   );
 }
 
 function chunk<T>(items: T[], size: number): T[][] {
   const rows: T[][] = [];
-  for (let index = 0; index < items.length; index += size) rows.push(items.slice(index, index + size));
+  for (let index = 0; index < items.length; index += size)
+    rows.push(items.slice(index, index + size));
   return rows;
 }

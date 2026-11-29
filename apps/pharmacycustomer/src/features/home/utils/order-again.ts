@@ -12,9 +12,7 @@ const previewLimit = 3;
 
 export function latestOrder(orders: CustomerOrder[]): CustomerOrder | null {
   if (orders.length === 0) return null;
-  return orders
-    .slice()
-    .sort((left, right) => right.createdAt.localeCompare(left.createdAt))[0] ?? null;
+  return [...orders].sort((left, right) => right.createdAt.localeCompare(left.createdAt))[0]!;
 }
 
 export function orderAgainItems(order: CustomerOrder): OrderAgainItem[] {

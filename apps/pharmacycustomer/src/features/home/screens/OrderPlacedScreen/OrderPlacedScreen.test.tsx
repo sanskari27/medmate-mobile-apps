@@ -103,7 +103,11 @@ function renderOrder(homeApi = idleHomeApi({ getOrder: jest.fn(async () => order
   return renderWithStore(
     <NavigationContainer>
       <Stack.Navigator initialRouteName="OrderPlaced">
-        <Stack.Screen name="OrderPlaced" component={OrderPlacedScreen} initialParams={{ orderId: 'ord-42' }} />
+        <Stack.Screen
+          name="OrderPlaced"
+          component={OrderPlacedScreen}
+          initialParams={{ orderId: 'ord-42' }}
+        />
         <Stack.Screen name="OrderTracking" component={OrderTrackingScreen} />
         <Stack.Screen name="Help">{() => <Stub label="help-screen" />}</Stack.Screen>
         <Stack.Screen name="Legal">{() => <Stub label="legal-screen" />}</Stack.Screen>
@@ -129,7 +133,7 @@ describe('OrderPlacedScreen', () => {
     expect(view.queryByText(/One more step: verify your prescription/i)).toBeNull();
     expect(view.queryByText(/Or upload a prescription instead/i)).toBeNull();
 
-    fireEvent.press(view.getByLabelText(orderPlacedTrack));
+    fireEvent.press(view.getByLabelText(`${orderPlacedTrack} banner`));
     expect(await view.findByText(orderTrackingStub)).toBeTruthy();
     fireEvent.press(view.getByLabelText(accountBack));
     expect(await view.findByText(orderPlacedBadge)).toBeTruthy();
@@ -167,5 +171,29 @@ describe('OrderPlacedScreen', () => {
     expect(view.getByText(orderPlacedNextPacked)).toBeTruthy();
     expect(view.getByText(orderPlacedNextWay)).toBeTruthy();
     expect(view.queryByText(orderPlacedNextRx)).toBeNull();
+  });
+
+  it('covers sparse order details without eta, fees, or rewards', async () => {
+    const sparse: CustomerOrder = {
+      ...order,
+      status: 'DELIVERED',
+      paymentMethod: 'UPI',
+      address: null,
+      deliveryInstructions: null,
+      handlingFee: '0.00',
+      platformFee: '0.00',
+      reward: { earned: 0, walletBalance: 0 },
+      eta: { distanceKm: null, minutesLow: null, minutesHigh: null },
+      pharmacies: [
+        { ...order.pharmacies[0]!, name: null, drugLicenceNo: null, pharmacistName: null },
+      ],
+      lines: [{ ...order.lines[0]!, image: null, requiresPrescription: false }],
+    };
+    const view = renderOrder(idleHomeApi({ getOrder: jest.fn(async () => sparse) }));
+    expect(await view.findByText(orderPlacedBadge)).toBeTruthy();
+    expect(view.queryByLabelText(`${orderPlacedTrack} banner`)).toBeNull();
+    expect(view.queryByText(/You earned/)).toBeNull();
+    fireEvent.press(view.getByLabelText(orderPlacedTrack));
+    expect(await view.findByText(orderTrackingStub)).toBeTruthy();
   });
 });

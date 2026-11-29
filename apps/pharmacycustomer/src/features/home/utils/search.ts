@@ -67,18 +67,28 @@ export function sortHits(hits: CatalogHit[], sort: SearchSort): CatalogHit[] {
   if (sort === 'relevance') return hits;
   const next = [...hits];
   if (sort === 'name') {
-    next.sort((left, right) => left.name.localeCompare(right.name) || left.productId.localeCompare(right.productId));
+    next.sort(
+      (left, right) =>
+        left.name.localeCompare(right.name) || left.productId.localeCompare(right.productId),
+    );
   }
   if (sort === 'priceAsc') {
-    next.sort((left, right) => sellingPrice(left) - sellingPrice(right) || left.name.localeCompare(right.name));
+    next.sort(
+      (left, right) =>
+        sellingPrice(left) - sellingPrice(right) || left.name.localeCompare(right.name),
+    );
   }
   if (sort === 'priceDesc') {
-    next.sort((left, right) => sellingPrice(right) - sellingPrice(left) || left.name.localeCompare(right.name));
+    next.sort(
+      (left, right) =>
+        sellingPrice(right) - sellingPrice(left) || left.name.localeCompare(right.name),
+    );
   }
   if (sort === 'discount') {
     next.sort(
       (left, right) =>
-        (discountPercent(right) ?? -1) - (discountPercent(left) ?? -1) || left.name.localeCompare(right.name),
+        (discountPercent(right) ?? -1) - (discountPercent(left) ?? -1) ||
+        left.name.localeCompare(right.name),
     );
   }
   return next;

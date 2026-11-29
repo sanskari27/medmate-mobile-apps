@@ -33,13 +33,23 @@ export function AccountFrame({
         <View style={[styles.zone, { paddingTop: insets.top }]}>
           <View style={styles.bar}>
             {onBack ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={accountBack} onPress={onBack} style={styles.back}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={accountBack}
+                onPress={onBack}
+                style={styles.back}
+              >
                 <Icon name="chev-l" size={18} color={semantic.textOnBrand} />
               </Pressable>
             ) : (
               <View style={styles.titleSpacer} />
             )}
-            <Text variant="headline" color={semantic.textOnBrand} numberOfLines={1} style={styles.title}>
+            <Text
+              variant="headline"
+              color={semantic.textOnBrand}
+              numberOfLines={1}
+              style={styles.title}
+            >
               {title}
             </Text>
             <View style={styles.titleSpacer} />
@@ -48,7 +58,9 @@ export function AccountFrame({
         </View>
         <View style={styles.body}>{children}</View>
       </ScrollView>
-      {footer ? <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>{footer}</View> : null}
+      {footer ? (
+        <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>{footer}</View>
+      ) : null}
       <View pointerEvents="none" style={[styles.statusFill, { height: insets.top }]} />
     </KeyboardAvoidingView>
   );

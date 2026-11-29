@@ -122,7 +122,9 @@ export function planDoseAlarms(medicines: Medicine[], now: Date): PlannedDoseAla
 }
 
 export function capDoseAlarms(alarms: PlannedDoseAlarm[]): PlannedDoseAlarm[] {
-  return [...alarms].sort((left, right) => left.nextAt - right.nextAt).slice(0, maxPendingDoseAlarms);
+  return [...alarms]
+    .sort((left, right) => left.nextAt - right.nextAt)
+    .slice(0, maxPendingDoseAlarms);
 }
 
 function planWeeklyAlarms(medicine: Medicine, now: Date): PlannedDoseAlarm[] {

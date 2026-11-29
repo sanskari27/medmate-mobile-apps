@@ -82,6 +82,7 @@ export function MedicineRequestsScreen() {
       setError('Sign in to continue');
       return;
     }
+    void attempt; // retry changes this so the focused screen loads again
     let active = true;
     setPhase('loading');
     void api.list(token).then(
@@ -301,7 +302,13 @@ function RequestCard({
         </Pressable>
       ) : null}
       {row.status === 'completed' ? (
-        <Button label={addToCart} tone="forest" disabled={busy} onPress={onAdd} style={styles.cart} />
+        <Button
+          label={addToCart}
+          tone="forest"
+          disabled={busy}
+          onPress={onAdd}
+          style={styles.cart}
+        />
       ) : null}
     </View>
   );

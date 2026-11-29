@@ -17,7 +17,12 @@ export function createPrescriptionApi(baseUrl: string, fetchImpl?: typeof fetch)
       return parseUploads(
         await requestJson(
           baseUrl,
-          { method: 'GET', path: '/api/v1/customer/prescription-uploads', token, requestId: createRequestId() },
+          {
+            method: 'GET',
+            path: '/api/v1/customer/prescription-uploads',
+            token,
+            requestId: createRequestId(),
+          },
           fetchImpl,
         ),
       );
@@ -40,13 +45,26 @@ export function createPrescriptionApi(baseUrl: string, fetchImpl?: typeof fetch)
       const body = new FormData();
       body.append('file', { uri: file.uri, name: file.name, type: file.type } as unknown as Blob);
       return parseUpload(
-        await requestForm(baseUrl, { path: '/api/v1/customer/prescription-uploads', body, token, requestId: createRequestId() }, fetchImpl),
+        await requestForm(
+          baseUrl,
+          {
+            path: '/api/v1/customer/prescription-uploads',
+            body,
+            token,
+            requestId: createRequestId(),
+          },
+          fetchImpl,
+        ),
       );
     },
     async file(token, id) {
       return requestBytes(
         baseUrl,
-        { path: `/api/v1/customer/prescription-uploads/${id}/file`, token, requestId: createRequestId() },
+        {
+          path: `/api/v1/customer/prescription-uploads/${id}/file`,
+          token,
+          requestId: createRequestId(),
+        },
         fetchImpl,
       );
     },

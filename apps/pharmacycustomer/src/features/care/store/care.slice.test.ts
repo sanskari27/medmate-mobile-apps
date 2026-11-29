@@ -1,6 +1,12 @@
 import { createMemorySessionStore } from '../../../services/storage/session-store';
 import { createAppStore } from '../../../store/store';
-import { idleAuthApi, idleCareApi, signedInState, signedOutState, testExtra } from '../../../../test/render';
+import {
+  idleAuthApi,
+  idleCareApi,
+  signedInState,
+  signedOutState,
+  testExtra,
+} from '../../../../test/render';
 import { signOut, verifyOtp } from '../../auth/store/auth.slice';
 import type { DosageBoard, FamilyMember, Medicine, Prescription } from '../types/care';
 import {
@@ -113,7 +119,9 @@ describe('care slice', () => {
       dosage: jest.fn(async () => board),
       family: jest.fn(async () => ({ today: '2026-11-30', members: [person] })),
       medicine: jest.fn(async () => medicine),
-      prescriptions: jest.fn(async () => [{ id: 'rx', source: 'Doctor', issuedOn: '2026-11-30', open: true }]),
+      prescriptions: jest.fn(async () => [
+        { id: 'rx', source: 'Doctor', issuedOn: '2026-11-30', open: true },
+      ]),
       prescription: jest.fn(async () => prescription),
       createMember: jest.fn(async () => person),
       updateMember: jest.fn(async () => person),
@@ -183,7 +191,9 @@ describe('care slice', () => {
       medicine: jest.fn(async () => {
         throw new Error('offline');
       }),
-      prescriptions: jest.fn(async () => [{ id: 'closed', source: 'Doctor', issuedOn: '2026-11-30', open: false }]),
+      prescriptions: jest.fn(async () => [
+        { id: 'closed', source: 'Doctor', issuedOn: '2026-11-30', open: false },
+      ]),
       prescription: jest.fn(async () => {
         throw new Error('offline');
       }),
@@ -236,7 +246,12 @@ describe('care slice', () => {
     store.dispatch(loadDosage.rejected(new Error('x'), 'req', { memberId: null, date: null }));
     expect(store.getState().care.boardError).toBe('Something went wrong');
     store.dispatch(
-      markDose.rejected(new Error('x'), 'req', { id: 'd', action: 'pending', memberId: null, date: null }),
+      markDose.rejected(new Error('x'), 'req', {
+        id: 'd',
+        action: 'pending',
+        memberId: null,
+        date: null,
+      }),
     );
     store.dispatch(loadFamily.rejected(new Error('x'), 'req', undefined));
     expect(store.getState().care.familyError).toBe('Something went wrong');
@@ -245,7 +260,10 @@ describe('care slice', () => {
     store.dispatch(loadPrescription.rejected(new Error('x'), 'req', undefined));
     expect(store.getState().care.prescriptionError).toBe('Something went wrong');
 
-    const signedOut = createAppStore(testExtra(idleAuthApi(), createMemorySessionStore()), signedOutState());
+    const signedOut = createAppStore(
+      testExtra(idleAuthApi(), createMemorySessionStore()),
+      signedOutState(),
+    );
     await signedOut.dispatch(loadDosage({ memberId: null, date: null }));
     expect(signedOut.getState().care.boardError).toBe('Sign in is required');
     await signedOut.dispatch(markDose({ id: 'd', action: 'taken', memberId: null, date: null }));

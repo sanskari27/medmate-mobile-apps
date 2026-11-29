@@ -75,7 +75,9 @@ describe('cart-detail helpers', () => {
       rx: false,
       pay: false,
     });
-    expect(stepsDone(['NO_STACK', 'PRESCRIPTION_REQUIRED', 'SELECT_PAYMENT_METHOD'], false)).toEqual({
+    expect(
+      stepsDone(['NO_STACK', 'PRESCRIPTION_REQUIRED', 'SELECT_PAYMENT_METHOD'], false),
+    ).toEqual({
       cart: true,
       pharmacy: false,
       rx: false,

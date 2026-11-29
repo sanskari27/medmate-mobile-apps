@@ -282,7 +282,11 @@ describe('AddressFormScreen', () => {
   it('asks the shopper to move the map when the pin cannot be read', async () => {
     fetchMock.mockRejectedValue(new Error('offline'));
     const view = renderWithStore(
-      <AddressFormScreen address={null} pin={{ latitude: 12.97, longitude: 77.59 }} onBack={jest.fn()} />,
+      <AddressFormScreen
+        address={null}
+        pin={{ latitude: 12.97, longitude: 77.59 }}
+        onBack={jest.fn()}
+      />,
       { preloadedState: sheet() },
     );
     expect(await view.findByText(placeUnread)).toBeTruthy();

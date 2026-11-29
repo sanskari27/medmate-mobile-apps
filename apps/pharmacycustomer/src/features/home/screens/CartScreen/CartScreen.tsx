@@ -77,7 +77,10 @@ export function failureMessage(payload: string | undefined): string {
   return payload ?? cartFailed;
 }
 
-function optimisticCart(current: CartDetail, action: Parameters<typeof runCartAction>[0]): CartDetail {
+function optimisticCart(
+  current: CartDetail,
+  action: Parameters<typeof runCartAction>[0],
+): CartDetail {
   if (action.kind === 'qty') {
     return {
       ...current,
@@ -96,14 +99,18 @@ function optimisticCart(current: CartDetail, action: Parameters<typeof runCartAc
     return {
       ...current,
       paymentMethod: action.type,
-      checkoutBlockers: current.checkoutBlockers.filter((blocker) => blocker !== 'SELECT_PAYMENT_METHOD'),
+      checkoutBlockers: current.checkoutBlockers.filter(
+        (blocker) => blocker !== 'SELECT_PAYMENT_METHOD',
+      ),
     };
   }
   if (action.kind === 'delivery') {
     return {
       ...current,
       deliveryType: action.type,
-      checkoutBlockers: current.checkoutBlockers.filter((blocker) => blocker !== 'SELECT_DELIVERY_TYPE'),
+      checkoutBlockers: current.checkoutBlockers.filter(
+        (blocker) => blocker !== 'SELECT_DELIVERY_TYPE',
+      ),
     };
   }
   if (action.kind === 'prescription') {
@@ -114,7 +121,9 @@ function optimisticCart(current: CartDetail, action: Parameters<typeof runCartAc
         ...current.prescription,
         statuses: current.prescription.statuses.map(() => 'VERIFIED'),
       },
-      checkoutBlockers: current.checkoutBlockers.filter((blocker) => blocker !== 'PRESCRIPTION_REQUIRED'),
+      checkoutBlockers: current.checkoutBlockers.filter(
+        (blocker) => blocker !== 'PRESCRIPTION_REQUIRED',
+      ),
     };
   }
   return current;
@@ -341,7 +350,9 @@ export function CartScreen() {
                     stack={stack}
                     lowest={stack.rank <= 2}
                     disabled={busy}
-                    onSelect={() => void mutate({ kind: 'pharmacies', pharmacyIds: stackIds(stack) })}
+                    onSelect={() =>
+                      void mutate({ kind: 'pharmacies', pharmacyIds: stackIds(stack) })
+                    }
                   />
                 ))}
               </ScrollView>
@@ -367,49 +378,51 @@ export function CartScreen() {
               </Text>
             </Text>
             <View style={styles.speedRow}>
-              {([...cart.deliveryTypes]
+              {[...cart.deliveryTypes]
                 .filter((option) => option.type === 'INSTANT' || option.type === 'STANDARD')
-                .sort((a, b) => (a.type === 'INSTANT' ? -1 : b.type === 'INSTANT' ? 1 : 0))
-              ).map((option) => {
-                const instant = option.type === 'INSTANT';
-                const on = cart.deliveryType === option.type;
-                const label = instant ? cartInstant : cartScheduled;
-                const eta = instant ? cartInstantEta : cartScheduledEta;
-                const fee = money(option.fee);
-                return (
-                  <Pressable
-                    key={option.type}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: on, disabled: !option.enabled || busy }}
-                    accessibilityLabel={label}
-                    disabled={!option.enabled || busy}
-                    onPress={() => void mutate({ kind: 'delivery', type: option.type as DeliveryKind })}
-                    style={[
-                      styles.speed,
-                      on ? styles.speedOn : null,
-                      option.enabled ? null : styles.speedOff,
-                    ]}
-                  >
-                    <Icon
-                      name={instant ? 'bolt' : 'clock'}
-                      size={22}
-                      color={on ? gold[300] : brand.green}
-                    />
-                    <Text variant="callout" color={on ? semantic.textOnBrand : semantic.text}>
-                      {label}
-                    </Text>
-                    <Text variant="footnote" color={on ? mint[200] : semantic.textMuted}>
-                      {eta}
-                    </Text>
-                    <Text
-                      variant="callout"
-                      color={on ? gold[300] : isZero(option.fee) ? brand.green : semantic.text}
+                .sort((a, b) => a.type.localeCompare(b.type))
+                .map((option) => {
+                  const instant = option.type === 'INSTANT';
+                  const on = cart.deliveryType === option.type;
+                  const label = instant ? cartInstant : cartScheduled;
+                  const eta = instant ? cartInstantEta : cartScheduledEta;
+                  const fee = money(option.fee);
+                  return (
+                    <Pressable
+                      key={option.type}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: on, disabled: !option.enabled || busy }}
+                      accessibilityLabel={label}
+                      disabled={!option.enabled || busy}
+                      onPress={() =>
+                        void mutate({ kind: 'delivery', type: option.type as DeliveryKind })
+                      }
+                      style={[
+                        styles.speed,
+                        on ? styles.speedOn : null,
+                        option.enabled ? null : styles.speedOff,
+                      ]}
                     >
-                      {fee}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+                      <Icon
+                        name={instant ? 'bolt' : 'clock'}
+                        size={22}
+                        color={on ? gold[300] : brand.green}
+                      />
+                      <Text variant="callout" color={on ? semantic.textOnBrand : semantic.text}>
+                        {label}
+                      </Text>
+                      <Text variant="footnote" color={on ? mint[200] : semantic.textMuted}>
+                        {eta}
+                      </Text>
+                      <Text
+                        variant="callout"
+                        color={on ? gold[300] : isZero(option.fee) ? brand.green : semantic.text}
+                      >
+                        {fee}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
             </View>
             <Text variant="footnote" color={semantic.textMuted} style={styles.speedHint}>
               {cartSpeedHint}
@@ -445,7 +458,8 @@ export function CartScreen() {
                     : method.type === 'UPI'
                       ? cartUpi
                       : cartCard;
-                const icon = method.type === 'COD' ? 'cash' : method.type === 'UPI' ? 'upi' : 'card';
+                const icon =
+                  method.type === 'COD' ? 'cash' : method.type === 'UPI' ? 'upi' : 'card';
                 return (
                   <Pressable
                     key={method.type}
@@ -453,8 +467,14 @@ export function CartScreen() {
                     accessibilityState={{ selected: on, disabled: !method.enabled || busy }}
                     accessibilityLabel={label}
                     disabled={!method.enabled || busy}
-                    onPress={() => void mutate({ kind: 'payment', type: method.type as PaymentType })}
-                    style={[styles.pay, on ? styles.payOn : null, method.enabled ? null : styles.payOff]}
+                    onPress={() =>
+                      void mutate({ kind: 'payment', type: method.type as PaymentType })
+                    }
+                    style={[
+                      styles.pay,
+                      on ? styles.payOn : null,
+                      method.enabled ? null : styles.payOff,
+                    ]}
                   >
                     {!method.enabled ? (
                       <View style={styles.soon}>

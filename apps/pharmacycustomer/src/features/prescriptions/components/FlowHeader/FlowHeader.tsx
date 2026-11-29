@@ -17,7 +17,12 @@ export function FlowHeader({
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={backLabel} onPress={onBack} style={styles.back}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={backLabel}
+        onPress={onBack}
+        style={styles.back}
+      >
         <Icon name="arrow-left" size={24} color={semantic.textOnBrand} />
       </Pressable>
       <Text variant="title2" color={semantic.textOnBrand}>

@@ -35,7 +35,9 @@ function category(name: string, position: number): SectionCategory {
     id: name,
     category: name,
     position,
-    images: [{ id: `${name}-image`, contentType: 'image/jpeg', url: 'https://cdn.example/item.jpg' }],
+    images: [
+      { id: `${name}-image`, contentType: 'image/jpeg', url: 'https://cdn.example/item.jpg' },
+    ],
   };
 }
 
@@ -80,7 +82,11 @@ describe('category listing helpers', () => {
       [
         section('later', 'Care', 1, [category('Zinc', 0), category('Pain', 0)]),
         section('same-b', 'Care', 0, [category('Pain', 1)]),
-        section('same-a', 'Care', 0, [category('Baby', 1), category('Heart', 0), category('Baby', 2)]),
+        section('same-a', 'Care', 0, [
+          category('Baby', 1),
+          category('Heart', 0),
+          category('Baby', 2),
+        ]),
       ],
       'Pain',
     );
@@ -103,8 +109,12 @@ describe('category listing helpers', () => {
     });
     const bare = category('Pain', 0);
     bare.images = [];
-    expect(categoryArt([section('care', 'Care', 0, [bare])], 'Pain', [pictured])).toBe(pictured.image);
-    expect(categoryArt([section('care', 'Care', 0, [category('Skin', 0)])], 'Pain', [blank])).toBeNull();
+    expect(categoryArt([section('care', 'Care', 0, [bare])], 'Pain', [pictured])).toBe(
+      pictured.image,
+    );
+    expect(
+      categoryArt([section('care', 'Care', 0, [category('Skin', 0)])], 'Pain', [blank]),
+    ).toBeNull();
     expect(categoryArt([section('care', 'Care', 0, [category('Pain', 0)])], 'Pain', [])).toBe(
       'https://cdn.example/item.jpg',
     );
@@ -120,15 +130,16 @@ describe('category listing helpers', () => {
   it('collects every catalog page and stops when a page is empty or refused', async () => {
     const first: CatalogPage = { items: [hit('Belt', 30)], total: 2 };
     const second: CatalogPage = { items: [hit('Spray', 10)], total: 2 };
+    await expect(collectCatalog(async (page) => (page === 1 ? first : second))).resolves.toEqual({
+      items: [first.items[0], second.items[0]],
+      total: 2,
+    });
     await expect(
-      collectCatalog(async (page) => (page === 1 ? first : second)),
-    ).resolves.toEqual({ items: [first.items[0], second.items[0]], total: 2 });
-    await expect(
-      collectCatalog(async (page) => (page === 1 ? { items: [hit('Belt', 30)], total: 5 } : { items: [], total: 5 })),
+      collectCatalog(async (page) =>
+        page === 1 ? { items: [hit('Belt', 30)], total: 5 } : { items: [], total: 5 },
+      ),
     ).resolves.toEqual({ items: [hit('Belt', 30)], total: 5 });
     await expect(collectCatalog(async () => null)).resolves.toBeNull();
-    await expect(
-      collectCatalog(async (page) => (page === 1 ? first : null)),
-    ).resolves.toBeNull();
+    await expect(collectCatalog(async (page) => (page === 1 ? first : null))).resolves.toBeNull();
   });
 });

@@ -33,19 +33,27 @@ const prescription: Prescription = {
   source: 'MedMate doctor',
   issuedOn: '2026-11-30',
   lines: [
-    { id: 'line', productId: 'CARE1', name: 'Telma', doseLabel: '1 tablet', scheduled: false, rx: true },
+    {
+      id: 'line',
+      productId: 'CARE1',
+      name: 'Telma',
+      doseLabel: '1 tablet',
+      scheduled: false,
+      rx: true,
+    },
     { id: 'done', productId: null, name: 'Iron', doseLabel: '5 ml', scheduled: true, rx: false },
   ],
 };
 
-function renderRx(
-  params: { prescriptionId?: string } | undefined,
-  careApi = idleCareApi(),
-) {
+function renderRx(params: { prescriptionId?: string } | undefined, careApi = idleCareApi()) {
   return renderWithStore(
     <NavigationContainer>
       <Stack.Navigator>
-        <Stack.Screen name="ScheduleFromPrescription" component={ScheduleFromPrescriptionScreen} initialParams={params} />
+        <Stack.Screen
+          name="ScheduleFromPrescription"
+          component={ScheduleFromPrescriptionScreen}
+          initialParams={params}
+        />
         <Stack.Screen name="Dosage" component={() => <Text>dosage home</Text>} />
       </Stack.Navigator>
     </NavigationContainer>,
@@ -78,7 +86,10 @@ describe('ScheduleFromPrescriptionScreen', () => {
     expect(view.getByText(careFailed)).toBeTruthy();
     fireEvent.press(view.getAllByLabelText('Telma')[0]);
     fireEvent.changeText(view.getAllByLabelText('For how many days')[0], '5');
-    fireEvent.changeText(view.getAllByLabelText('Tablets or doses you have for this course')[0], '5');
+    fireEvent.changeText(
+      view.getAllByLabelText('Tablets or doses you have for this course')[0],
+      '5',
+    );
     fireEvent.press(view.getAllByLabelText('Afternoon 1:00 pm')[0]);
     fireEvent.press(view.getAllByLabelText(addTime)[0]);
     fireEvent.press(view.getAllByLabelText('Before food')[0]);

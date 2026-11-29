@@ -124,19 +124,20 @@ export const readPharmacyShelf = createAsyncThunk<
   }
 });
 
-export const savePharmacyLine = createAsyncThunk<void, { productId: string; qty: number }, ThunkConfig>(
-  'home/savePharmacyLine',
-  async ({ productId, qty }, api) => {
-    const token = api.getState().auth.session?.accessToken;
-    if (!token) return api.rejectWithValue('Sign in is required');
-    try {
-      if (qty <= 0) await api.extra.homeApi.removeLine(token, productId);
-      else await api.extra.homeApi.saveLine(token, productId, qty);
-    } catch (error) {
-      return api.rejectWithValue(errorDetail(error));
-    }
-  },
-);
+export const savePharmacyLine = createAsyncThunk<
+  void,
+  { productId: string; qty: number },
+  ThunkConfig
+>('home/savePharmacyLine', async ({ productId, qty }, api) => {
+  const token = api.getState().auth.session?.accessToken;
+  if (!token) return api.rejectWithValue('Sign in is required');
+  try {
+    if (qty <= 0) await api.extra.homeApi.removeLine(token, productId);
+    else await api.extra.homeApi.saveLine(token, productId, qty);
+  } catch (error) {
+    return api.rejectWithValue(errorDetail(error));
+  }
+});
 
 export const applyPharmacyCoupon = createAsyncThunk<CartSnapshot, string, ThunkConfig>(
   'home/applyPharmacyCoupon',
@@ -166,7 +167,11 @@ export const loadOffers = createAsyncThunk<OfferBoard, void, ThunkConfig>(
     try {
       const cart = await api.extra.homeApi.readCart(token);
       if (!address) return { coupons: [], cart, addressed: false };
-      const pharmacies = await api.extra.homeApi.listNearby(token, address.latitude, address.longitude);
+      const pharmacies = await api.extra.homeApi.listNearby(
+        token,
+        address.latitude,
+        address.longitude,
+      );
       const coupons = await collectOffers(pharmacies, (pharmacyId) =>
         api.extra.homeApi.storeCoupons(token, pharmacyId),
       );

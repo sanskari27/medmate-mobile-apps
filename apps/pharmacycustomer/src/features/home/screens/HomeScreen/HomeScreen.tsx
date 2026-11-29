@@ -27,11 +27,7 @@ import { listOrders } from '../../store/cart.thunks';
 import type { HomeStatus } from '../../store/home.slice';
 import { loadHome, loadWallet, savePharmacyLine } from '../../store/home.slice';
 import type { OrderAgainItem } from '../../utils/order-again';
-import {
-  latestOrder,
-  orderAgainItems,
-  orderAgainPreview,
-} from '../../utils/order-again';
+import { latestOrder, orderAgainItems, orderAgainPreview } from '../../utils/order-again';
 import { chooseAddress, homeFailed, homeLoading, tryAgain } from '../../utils/copy';
 import { homeScreenStyles as styles } from './HomeScreen.styles';
 
@@ -138,17 +134,21 @@ export type HomeScreenProps = {
   onAddress?: () => void;
 };
 
+function noop() {
+  return undefined;
+}
+
 export function HomeScreen({
-  onSeeAll = () => undefined,
-  onPharmacy = () => undefined,
-  onSearch = () => undefined,
-  onRequest = () => undefined,
-  onCategory = () => undefined,
-  onProfile = () => undefined,
-  onOffers = () => undefined,
-  onOrders = () => undefined,
-  onCart = () => undefined,
-  onAddress = () => undefined,
+  onSeeAll = noop,
+  onPharmacy = noop,
+  onSearch = noop,
+  onRequest = noop,
+  onCategory = noop,
+  onProfile = noop,
+  onOffers = noop,
+  onOrders = noop,
+  onCart = noop,
+  onAddress = noop,
 }: HomeScreenProps) {
   const dispatch = useAppDispatch();
   const session = useAppSelector((state) => state.auth.session);

@@ -13,7 +13,10 @@ import { allergyChoices, bloodGroups, genders } from '../types/profile';
 
 const completionSlots = 6;
 
-export function devicePermissionOn(reading: PermissionSnapshot | undefined, saved: boolean): boolean {
+export function devicePermissionOn(
+  reading: PermissionSnapshot | undefined,
+  saved: boolean,
+): boolean {
   if (reading === undefined || !reading.known) return saved;
   return reading.status === 'granted';
 }

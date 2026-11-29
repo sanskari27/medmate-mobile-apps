@@ -46,20 +46,28 @@ describe('createProfileApi', () => {
     await expect(api.readPrivacy('token')).resolves.toEqual(privacy);
     await expect(api.savePrivacy('token', privacy)).resolves.toEqual(privacy);
     await expect(
-      api.registerInterest('token', { pharmacyName: 'Sri Sai', area: 'Jayanagar', phone: '9845012345' }),
+      api.registerInterest('token', {
+        pharmacyName: 'Sri Sai',
+        area: 'Jayanagar',
+        phone: '9845012345',
+      }),
     ).resolves.toBe('interest-1');
     const remove = fetchImpl.mock.calls.find((call) => String(call[0]).endsWith('/delete'));
     expect(remove?.[1]?.body).toBe('{}');
   });
 
   it('rejects a profile the server did not return', async () => {
-    const fetchImpl = jest.fn(async (_input: RequestInfo | URL) => json(200, { id: '' })) as jest.MockedFunction<
-      typeof fetch
-    >;
+    const fetchImpl = jest.fn(async (_input: RequestInfo | URL) =>
+      json(200, { id: '' }),
+    ) as jest.MockedFunction<typeof fetch>;
     const api = createProfileApi('http://127.0.0.1:8080', fetchImpl);
     await expect(api.read('token')).rejects.toThrow('Profile could not be read');
     await expect(
-      api.registerInterest('token', { pharmacyName: 'Sri Sai', area: 'Jayanagar', phone: '9845012345' }),
+      api.registerInterest('token', {
+        pharmacyName: 'Sri Sai',
+        area: 'Jayanagar',
+        phone: '9845012345',
+      }),
     ).rejects.toThrow('Profile could not be read');
   });
 });

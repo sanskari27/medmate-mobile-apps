@@ -123,7 +123,10 @@ export function CategoryListingScreen() {
       <Gradient
         token="brand"
         radius={radii.huge}
-        style={[styles.header, { paddingTop: headerTop(insets.top), backgroundColor: brand.green700 }]}
+        style={[
+          styles.header,
+          { paddingTop: headerTop(insets.top), backgroundColor: brand.green700 },
+        ]}
       >
         <View style={styles.nav}>
           <Pressable
@@ -173,7 +176,12 @@ export function CategoryListingScreen() {
           </View>
           {art !== null ? (
             <View style={styles.preview}>
-              <Image accessible={false} resizeMode="contain" source={{ uri: art }} style={styles.previewPhoto} />
+              <Image
+                accessible={false}
+                resizeMode="contain"
+                source={{ uri: art }}
+                style={styles.previewPhoto}
+              />
             </View>
           ) : null}
         </View>
@@ -192,7 +200,11 @@ export function CategoryListingScreen() {
         {status === 'failed' ? (
           <View style={styles.status}>
             <Text variant="body">{searchFailed}</Text>
-            <Button label={tryAgain} tone="outline" onPress={() => setAttempt((value) => value + 1)} />
+            <Button
+              label={tryAgain}
+              tone="outline"
+              onPress={() => setAttempt((value) => value + 1)}
+            />
           </View>
         ) : null}
         {status === 'ready' && ordered.length === 0 ? (
@@ -201,7 +213,11 @@ export function CategoryListingScreen() {
           </Text>
         ) : null}
         {status === 'ready' && ordered.length > 0 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filters}
+          >
             <SortChip
               label={categoryRecommended}
               selected={sort === 'recommended'}
@@ -322,7 +338,12 @@ function ProductCard({
       >
         <View style={[styles.art, { height: width }]}>
           {hit.image !== null ? (
-            <Image accessible={false} resizeMode="cover" source={{ uri: hit.image }} style={styles.photo} />
+            <Image
+              accessible={false}
+              resizeMode="cover"
+              source={{ uri: hit.image }}
+              style={styles.photo}
+            />
           ) : (
             <Icon name="pill" size={28} color={brand.green} />
           )}

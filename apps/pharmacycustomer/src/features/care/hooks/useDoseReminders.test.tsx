@@ -37,7 +37,15 @@ describe('useDoseReminders', () => {
     const doseAlarms = idleDoseAlarms({ ensureReady: jest.fn(async () => 'ready' as const) });
     const careApi = idleCareApi();
     const store = createAppStore(
-      testExtra(idleAuthApi(), createMemorySessionStore(), undefined, undefined, careApi, undefined, doseAlarms),
+      testExtra(
+        idleAuthApi(),
+        createMemorySessionStore(),
+        undefined,
+        undefined,
+        careApi,
+        undefined,
+        doseAlarms,
+      ),
       signedInState(),
     );
     const hook = renderHook(() => useDoseReminders(), { wrapper: storeWrapper(store) });
@@ -61,7 +69,15 @@ describe('useDoseReminders', () => {
   it('does nothing while signed out', async () => {
     const doseAlarms = idleDoseAlarms();
     const store = createAppStore(
-      testExtra(idleAuthApi(), createMemorySessionStore(), undefined, undefined, idleCareApi(), undefined, doseAlarms),
+      testExtra(
+        idleAuthApi(),
+        createMemorySessionStore(),
+        undefined,
+        undefined,
+        idleCareApi(),
+        undefined,
+        doseAlarms,
+      ),
       signedOutState(),
     );
     renderHook(() => useDoseReminders(), { wrapper: storeWrapper(store) });

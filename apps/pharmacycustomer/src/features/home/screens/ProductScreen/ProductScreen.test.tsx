@@ -4,7 +4,12 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Pressable, Share } from 'react-native';
 
-import { idleCareApi, idleHomeApi, renderWithStore, signedInState } from '../../../../../test/render';
+import {
+  idleCareApi,
+  idleHomeApi,
+  renderWithStore,
+  signedInState,
+} from '../../../../../test/render';
 import type { CareApi } from '../../../care/api/care.api';
 import type { CatalogHit, ProductDetail, ProductOffer } from '../../../care/types/care';
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
@@ -276,6 +281,13 @@ describe('ProductScreen', () => {
     });
     expect(homeApi.saveLine).toHaveBeenCalledWith('access', 'MOOV1', 2);
     await act(async () => {
+      fireEvent.press(view.getByLabelText('-'));
+    });
+    await act(async () => {
+      fireEvent.press(view.getByLabelText('-'));
+    });
+    expect(homeApi.removeLine).toHaveBeenCalledWith('access', 'MOOV1');
+    await act(async () => {
       fireEvent.press(view.getByLabelText(searchAddLabel('Volini')));
     });
     expect(homeApi.saveLine).toHaveBeenCalledWith('access', 'VOL1', 1);
@@ -292,7 +304,9 @@ describe('ProductScreen', () => {
 
   it('shows a product with no nearby pharmacy and one with a single listing', async () => {
     const careApi = idleCareApi({
-      product: jest.fn(async (_token: string, id: string) => (id === 'SHORT' ? shortProduct() : bareProduct())),
+      product: jest.fn(async (_token: string, id: string) =>
+        id === 'SHORT' ? shortProduct() : bareProduct(),
+      ),
     });
     const homeApi = idleHomeApi();
     const view = renderProduct(careApi, 'BARE', homeApi);

@@ -7,7 +7,10 @@ import { StatusBar } from 'expo-status-bar';
 
 import { configuredApiBaseUrl } from '../../../../config/env';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
-import { selectAddresses, selectSelectedAddress } from '../../../../store/selectors/address.selectors';
+import {
+  selectAddresses,
+  selectSelectedAddress,
+} from '../../../../store/selectors/address.selectors';
 import { selectHomeBalance } from '../../../../store/selectors/home.selectors';
 import { signOut } from '../../../auth/store/auth.slice';
 import { listOrders } from '../../../home/store/cart.thunks';
@@ -80,7 +83,13 @@ import {
   useAtCheckout,
   verifiedLabel,
 } from '../../utils/copy';
-import { completion, completionHint, devicePermissionOn, profileInitials, shownError } from '../../utils/profile';
+import {
+  completion,
+  completionHint,
+  devicePermissionOn,
+  profileInitials,
+  shownError,
+} from '../../utils/profile';
 
 const emptyStats: AccountStats = { orders: 0, delivered: 0, inProgress: 0, prescriptions: 0 };
 
@@ -125,7 +134,10 @@ export function AccountScreen({
   const [notifications, setNotifications] = useState<PermissionSnapshot | undefined>(undefined);
   const [confirm, setConfirm] = useState<'logout' | 'delete' | null>(null);
   const [stats, setStats] = useState<AccountStats>(emptyStats);
-  const notificationLine = devicePermissionOn(notifications, privacy?.permissions.notifications === true)
+  const notificationLine = devicePermissionOn(
+    notifications,
+    privacy?.permissions.notifications === true,
+  )
     ? allowedLabel
     : askMeLabel;
   const ordersLine = myOrdersDetail(stats.orders, stats.inProgress);
@@ -139,7 +151,7 @@ export function AccountScreen({
     async function refreshStats() {
       const token = session?.accessToken;
       if (!token) {
-        if (active) setStats(emptyStats);
+        setStats(emptyStats);
         return;
       }
       const [ordersResult, uploads] = await Promise.all([
@@ -172,153 +184,257 @@ export function AccountScreen({
   return (
     <View style={styles.screen}>
       <StatusBar style="light" backgroundColor={brand.forest} />
-      <ScrollView style={styles.scroll} contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
-      <View style={[styles.zone, { paddingTop: insets.top }]}>
-        <View style={styles.bar}>
-          <Pressable accessibilityRole="button" accessibilityLabel={accountBack} onPress={onBack} style={styles.back}>
-            <Icon name="chev-l" size={18} color={semantic.textOnBrand} />
-          </Pressable>
-          <Text variant="headline" color={semantic.textOnBrand} style={styles.title}>
-            {accountTitle}
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={notificationsRow}
-            onPress={() => onOpen('notifications')}
-            style={styles.notify}
-          >
-            <View style={styles.notifyOrb}>
-              <Icon name="bell" size={16} color={semantic.textOnBrand} />
-            </View>
-          </Pressable>
-        </View>
-        <View style={styles.headerCopy}>
-          <View style={styles.identity}>
-            <View style={styles.avatar}>
-              <Text variant="title2" color={brand.forest}>
-                {profileInitials(name) || 'P'}
-              </Text>
-            </View>
-            <View style={styles.identityCopy}>
-              <Text variant="title2" color={semantic.textOnBrand}>
-                {name || formatSignedInPhone(phone)}
-              </Text>
-              <View style={styles.phoneRow}>
-                <Text variant="footnote" color={mint[200]}>
-                  {formatSignedInPhone(phone)}
-                </Text>
-                <Icon name="check" size={14} color={brand.gold} />
-                <Text variant="caption1" color={brand.gold}>
-                  {verifiedLabel}
-                </Text>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+      >
+        <View style={[styles.zone, { paddingTop: insets.top }]}>
+          <View style={styles.bar}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={accountBack}
+              onPress={onBack}
+              style={styles.back}
+            >
+              <Icon name="chev-l" size={18} color={semantic.textOnBrand} />
+            </Pressable>
+            <Text variant="headline" color={semantic.textOnBrand} style={styles.title}>
+              {accountTitle}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={notificationsRow}
+              onPress={() => onOpen('notifications')}
+              style={styles.notify}
+            >
+              <View style={styles.notifyOrb}>
+                <Icon name="bell" size={16} color={semantic.textOnBrand} />
               </View>
-            </View>
-            <Pressable accessibilityRole="button" accessibilityLabel={editProfile} onPress={() => onOpen('edit')} style={styles.edit}>
-              <Text variant="footnoteEmphasized" color={semantic.textOnBrand}>
-                {editProfile}
-              </Text>
             </Pressable>
           </View>
-        </View>
-        <View style={styles.statsCard}>
-          <Stat value={stats.orders} label={ordersStat} onPress={() => onOpen('orders')} />
-          <View style={styles.rule} />
-          <Stat value={stats.delivered} label={deliveredStat} />
-          <View style={styles.rule} />
-          <Stat
-            value={stats.prescriptions}
-            label={prescriptionsStat}
-            onPress={() => onOpen('prescriptions')}
-          />
-        </View>
-      </View>
-      <View style={styles.body}>
-        {status === 'failed' ? (
-          <View style={styles.card}>
-            <Text variant="footnote">{shownError(error, profileLoadFailed)}</Text>
-            <Button label={tryProfileAgain} tone="gold" onPress={() => void dispatch(loadProfile())} />
-          </View>
-        ) : null}
-        {status === 'loading' && profile === null ? <Spinner label={accountTitle} /> : null}
-        <Pressable accessibilityRole="button" accessibilityLabel={profileComplete(shown.percent)} onPress={() => onOpen('edit')} style={styles.card}>
-          <View style={styles.row}>
-            <View style={styles.tile}>
-              <Icon name="user" size={18} color={brand.green} />
+          <View style={styles.headerCopy}>
+            <View style={styles.identity}>
+              <View style={styles.avatar}>
+                <Text variant="title2" color={brand.forest}>
+                  {profileInitials(name) || 'P'}
+                </Text>
+              </View>
+              <View style={styles.identityCopy}>
+                <Text variant="title2" color={semantic.textOnBrand}>
+                  {name || formatSignedInPhone(phone)}
+                </Text>
+                <View style={styles.phoneRow}>
+                  <Text variant="footnote" color={mint[200]}>
+                    {formatSignedInPhone(phone)}
+                  </Text>
+                  <Icon name="check" size={14} color={brand.gold} />
+                  <Text variant="caption1" color={brand.gold}>
+                    {verifiedLabel}
+                  </Text>
+                </View>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={editProfile}
+                onPress={() => onOpen('edit')}
+                style={styles.edit}
+              >
+                <Text variant="footnoteEmphasized" color={semantic.textOnBrand}>
+                  {editProfile}
+                </Text>
+              </Pressable>
             </View>
-            <View style={styles.rowCopy}>
-              <Text variant="subheadlineEmphasized">{profileComplete(shown.percent)}</Text>
-              <Text variant="caption1" color={semantic.textMuted}>
-                {completionHint(shown.missing)}
+          </View>
+          <View style={styles.statsCard}>
+            <Stat value={stats.orders} label={ordersStat} onPress={() => onOpen('orders')} />
+            <View style={styles.rule} />
+            <Stat value={stats.delivered} label={deliveredStat} />
+            <View style={styles.rule} />
+            <Stat
+              value={stats.prescriptions}
+              label={prescriptionsStat}
+              onPress={() => onOpen('prescriptions')}
+            />
+          </View>
+        </View>
+        <View style={styles.body}>
+          {status === 'failed' ? (
+            <View style={styles.card}>
+              <Text variant="footnote">{shownError(error, profileLoadFailed)}</Text>
+              <Button
+                label={tryProfileAgain}
+                tone="gold"
+                onPress={() => void dispatch(loadProfile())}
+              />
+            </View>
+          ) : null}
+          {status === 'loading' && profile === null ? <Spinner label={accountTitle} /> : null}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={profileComplete(shown.percent)}
+            onPress={() => onOpen('edit')}
+            style={styles.card}
+          >
+            <View style={styles.row}>
+              <View style={styles.tile}>
+                <Icon name="user" size={18} color={brand.green} />
+              </View>
+              <View style={styles.rowCopy}>
+                <Text variant="subheadlineEmphasized">{profileComplete(shown.percent)}</Text>
+                <Text variant="caption1" color={semantic.textMuted}>
+                  {completionHint(shown.missing)}
+                </Text>
+              </View>
+              <Text variant="footnoteEmphasized" color={brand.green}>
+                {editProfile}
               </Text>
             </View>
-            <Text variant="footnoteEmphasized" color={brand.green}>
-              {editProfile}
+            <View style={styles.progressTrack}>
+              <View style={[styles.progressFill, { width: `${shown.percent}%` }]} />
+            </View>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={useAtCheckout}
+            onPress={() => onOpen('checkout')}
+            style={styles.money}
+          >
+            <View style={styles.moneyIcon}>
+              <Icon name="wallet" size={20} color={brand.gold} />
+            </View>
+            <View style={styles.rowCopy}>
+              <Text variant="eyebrow" color={brand.forest}>
+                {medmateMoney}
+              </Text>
+              <Text variant="title1" color={brand.forest}>
+                {balance === null ? rupee(0) : rupee(balance)}
+              </Text>
+            </View>
+            <Text variant="footnoteEmphasized" color={brand.forest}>
+              {useAtCheckout}
             </Text>
-          </View>
-          <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: `${shown.percent}%` }]} />
-          </View>
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={useAtCheckout} onPress={() => onOpen('checkout')} style={styles.money}>
-          <View style={styles.moneyIcon}>
-            <Icon name="wallet" size={20} color={brand.gold} />
-          </View>
-          <View style={styles.rowCopy}>
-            <Text variant="eyebrow" color={brand.forest}>
-              {medmateMoney}
-            </Text>
-            <Text variant="title1" color={brand.forest}>
-              {balance === null ? rupee(0) : rupee(balance)}
-            </Text>
-          </View>
-          <Text variant="footnoteEmphasized" color={brand.forest}>
-            {useAtCheckout}
-          </Text>
-          <Icon name="chev-r" size={14} color={brand.forest} />
-        </Pressable>
-        <AccountGroup title={ordersAndSavings}>
-          <AccountRow title={myOrders} subtitle={ordersLine} icon="bag" onPress={() => onOpen('orders')} />
-          <RowDivider />
-          <AccountRow title={offersAndCoupons} subtitle={offersDetail} icon="percent" onPress={() => onOpen('offers')} />
-          <RowDivider />
-          <AccountRow title={referAndEarn} subtitle={referDetail} icon="gift" onPress={() => onOpen('refer')} />
-        </AccountGroup>
-        <AccountGroup title={healthGroup}>
-          <AccountRow title={myPrescriptions} subtitle={prescriptionsDetail} icon="image" onPress={() => onOpen('prescriptions')} />
-          <RowDivider />
-          <AccountRow title={myMedicineRequests} subtitle={requestsDetail} icon="search" onPress={() => onOpen('requests')} />
-          <RowDivider />
-          <AccountRow title={dosageReminder} subtitle={dosageDetail} icon="pill" onPress={() => onOpen('dosage')} />
-          <RowDivider />
-          <AccountRow title={familyMembers} subtitle={familyDetail} icon="heart" onPress={() => onOpen('family')} />
-          <RowDivider />
-          <AccountRow title={consultation} subtitle={consultationDetail} icon="steth" onPress={() => onOpen('consultation')} />
-        </AccountGroup>
-        <AccountGroup title={addressesGroup}>
-          <AccountRow title={savedAddresses} subtitle={addressLine} icon="pin" onPress={() => onOpen('addresses')} />
-        </AccountGroup>
-        <AccountGroup title={settingsGroup}>
-          <AccountRow title={notificationsRow} subtitle={notificationLine} icon="bell" onPress={() => onOpen('notifications')} />
-          <RowDivider />
-          <AccountRow title={privacyRow} subtitle={privacyDetail} icon="shield" onPress={() => onOpen('privacy')} />
-        </AccountGroup>
-        <AccountGroup title={helpGroup}>
-          <AccountRow title={helpRow} subtitle={helpDetail} icon="help" onPress={() => onOpen('help')} />
-          <RowDivider />
-          <AccountRow title={privacyPolicy} icon="shield" onPress={() => onOpen('policy')} />
-          <RowDivider />
-          <AccountRow title={termsAndConditions} icon="info" onPress={() => onOpen('terms')} />
-          <RowDivider />
-          <AccountRow title={paymentsAndRefunds} icon="card" onPress={() => onOpen('payments')} />
-          <RowDivider />
-          <AccountRow title={partnerRow} subtitle={partnerDetail} icon="store" onPress={() => onOpen('partner')} />
-        </AccountGroup>
-        <AccountGroup title={accountGroup}>
-          <AccountRow title={logOut} subtitle={logOutDetail} icon="logout" danger onPress={() => setConfirm('logout')} />
-          <RowDivider />
-          <AccountRow title={deleteAccount} subtitle={deleteDetail} icon="trash" danger onPress={() => setConfirm('delete')} />
-        </AccountGroup>
-      </View>
+            <Icon name="chev-r" size={14} color={brand.forest} />
+          </Pressable>
+          <AccountGroup title={ordersAndSavings}>
+            <AccountRow
+              title={myOrders}
+              subtitle={ordersLine}
+              icon="bag"
+              onPress={() => onOpen('orders')}
+            />
+            <RowDivider />
+            <AccountRow
+              title={offersAndCoupons}
+              subtitle={offersDetail}
+              icon="percent"
+              onPress={() => onOpen('offers')}
+            />
+            <RowDivider />
+            <AccountRow
+              title={referAndEarn}
+              subtitle={referDetail}
+              icon="gift"
+              onPress={() => onOpen('refer')}
+            />
+          </AccountGroup>
+          <AccountGroup title={healthGroup}>
+            <AccountRow
+              title={myPrescriptions}
+              subtitle={prescriptionsDetail}
+              icon="image"
+              onPress={() => onOpen('prescriptions')}
+            />
+            <RowDivider />
+            <AccountRow
+              title={myMedicineRequests}
+              subtitle={requestsDetail}
+              icon="search"
+              onPress={() => onOpen('requests')}
+            />
+            <RowDivider />
+            <AccountRow
+              title={dosageReminder}
+              subtitle={dosageDetail}
+              icon="pill"
+              onPress={() => onOpen('dosage')}
+            />
+            <RowDivider />
+            <AccountRow
+              title={familyMembers}
+              subtitle={familyDetail}
+              icon="heart"
+              onPress={() => onOpen('family')}
+            />
+            <RowDivider />
+            <AccountRow
+              title={consultation}
+              subtitle={consultationDetail}
+              icon="steth"
+              onPress={() => onOpen('consultation')}
+            />
+          </AccountGroup>
+          <AccountGroup title={addressesGroup}>
+            <AccountRow
+              title={savedAddresses}
+              subtitle={addressLine}
+              icon="pin"
+              onPress={() => onOpen('addresses')}
+            />
+          </AccountGroup>
+          <AccountGroup title={settingsGroup}>
+            <AccountRow
+              title={notificationsRow}
+              subtitle={notificationLine}
+              icon="bell"
+              onPress={() => onOpen('notifications')}
+            />
+            <RowDivider />
+            <AccountRow
+              title={privacyRow}
+              subtitle={privacyDetail}
+              icon="shield"
+              onPress={() => onOpen('privacy')}
+            />
+          </AccountGroup>
+          <AccountGroup title={helpGroup}>
+            <AccountRow
+              title={helpRow}
+              subtitle={helpDetail}
+              icon="help"
+              onPress={() => onOpen('help')}
+            />
+            <RowDivider />
+            <AccountRow title={privacyPolicy} icon="shield" onPress={() => onOpen('policy')} />
+            <RowDivider />
+            <AccountRow title={termsAndConditions} icon="info" onPress={() => onOpen('terms')} />
+            <RowDivider />
+            <AccountRow title={paymentsAndRefunds} icon="card" onPress={() => onOpen('payments')} />
+            <RowDivider />
+            <AccountRow
+              title={partnerRow}
+              subtitle={partnerDetail}
+              icon="store"
+              onPress={() => onOpen('partner')}
+            />
+          </AccountGroup>
+          <AccountGroup title={accountGroup}>
+            <AccountRow
+              title={logOut}
+              subtitle={logOutDetail}
+              icon="logout"
+              danger
+              onPress={() => setConfirm('logout')}
+            />
+            <RowDivider />
+            <AccountRow
+              title={deleteAccount}
+              subtitle={deleteDetail}
+              icon="trash"
+              danger
+              onPress={() => setConfirm('delete')}
+            />
+          </AccountGroup>
+        </View>
       </ScrollView>
       <Dialog
         visible={confirm === 'logout'}
@@ -353,15 +469,7 @@ export function AccountScreen({
   );
 }
 
-function Stat({
-  value,
-  label,
-  onPress,
-}: {
-  value: number;
-  label: string;
-  onPress?: () => void;
-}) {
+function Stat({ value, label, onPress }: { value: number; label: string; onPress?: () => void }) {
   const accessibilityLabel = `${value} ${label}`;
   const content = (
     <>

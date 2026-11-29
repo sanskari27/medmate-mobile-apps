@@ -99,20 +99,35 @@ const medicine = {
 describe('care schema', () => {
   it('reads a dosage board, family, medicine, and prescription', () => {
     expect(parseDosage(board).lowStock?.title).toBe('Telma');
-    expect(parseDosage({ ...board, memberId: null, lowStock: null, prescriptionId: 'rx' }).lowStock).toBeNull();
+    expect(
+      parseDosage({ ...board, memberId: null, lowStock: null, prescriptionId: 'rx' }).lowStock,
+    ).toBeNull();
     expect(parseFamily({ today: '2026-11-30', members: [familyMember] }).members).toHaveLength(1);
-    expect(parseMember({ member: { ...familyMember, ageYears: null, birthday: '1964-01-02' } }).birthday).toBe(
-      '1964-01-02',
-    );
+    expect(
+      parseMember({ member: { ...familyMember, ageYears: null, birthday: '1964-01-02' } }).birthday,
+    ).toBe('1964-01-02');
     expect(parseMedicine({ medicine }).doseAmount).toBe(0.5);
-    expect(parsePrescriptions({ prescriptions: [{ id: 'rx', source: 'Doctor', issuedOn: '2026-11-30', open: true }] })).toHaveLength(1);
+    expect(
+      parsePrescriptions({
+        prescriptions: [{ id: 'rx', source: 'Doctor', issuedOn: '2026-11-30', open: true }],
+      }),
+    ).toHaveLength(1);
     expect(
       parsePrescription({
         prescription: {
           id: 'rx',
           source: 'Doctor',
           issuedOn: '2026-11-30',
-          lines: [{ id: 'line', productId: null, name: 'Telma', doseLabel: '1 tablet', scheduled: false, rx: true }],
+          lines: [
+            {
+              id: 'line',
+              productId: null,
+              name: 'Telma',
+              doseLabel: '1 tablet',
+              scheduled: false,
+              rx: true,
+            },
+          ],
         },
       }).lines[0]?.rx,
     ).toBe(true);
@@ -226,44 +241,46 @@ describe('care schema', () => {
     expect(() => parseDosage(null)).toThrow('Care could not be read');
     expect(() => parseDosage({ ...board, people: null })).toThrow('Care could not be read');
     expect(() => parseDosage({ ...board, people: [null] })).toThrow('Care could not be read');
-    expect(() => parseDosage({ ...board, people: [{ id: '', name: 'Priya', relation: 'self' }] })).toThrow(
-      'Care could not be read',
-    );
-    expect(() => parseDosage({ ...board, people: [{ id: 'p', name: 'Priya', relation: 'cousin' }] })).toThrow(
-      'Care could not be read',
-    );
-    expect(() => parseDosage({ ...board, people: [{ id: 'p', name: 'Priya', relation: 1 }] })).toThrow(
-      'Care could not be read',
-    );
+    expect(() =>
+      parseDosage({ ...board, people: [{ id: '', name: 'Priya', relation: 'self' }] }),
+    ).toThrow('Care could not be read');
+    expect(() =>
+      parseDosage({ ...board, people: [{ id: 'p', name: 'Priya', relation: 'cousin' }] }),
+    ).toThrow('Care could not be read');
+    expect(() =>
+      parseDosage({ ...board, people: [{ id: 'p', name: 'Priya', relation: 1 }] }),
+    ).toThrow('Care could not be read');
     expect(() => parseDosage({ ...board, progress: null })).toThrow('Care could not be read');
-    expect(() => parseDosage({ ...board, progress: { taken: 1.5, total: 2, percent: 50, next: null } })).toThrow(
-      'Care could not be read',
-    );
-    expect(() => parseDosage({ ...board, progress: { taken: '1', total: 2, percent: 50, next: null } })).toThrow(
-      'Care could not be read',
-    );
-    expect(() => parseDosage({ ...board, progress: { taken: Number.NaN, total: 2, percent: 50, next: null } })).toThrow(
-      'Care could not be read',
-    );
-    expect(() => parseDosage({ ...board, progress: { taken: 1, total: 2, percent: 50, next: 1 } })).toThrow(
-      'Care could not be read',
-    );
+    expect(() =>
+      parseDosage({ ...board, progress: { taken: 1.5, total: 2, percent: 50, next: null } }),
+    ).toThrow('Care could not be read');
+    expect(() =>
+      parseDosage({ ...board, progress: { taken: '1', total: 2, percent: 50, next: null } }),
+    ).toThrow('Care could not be read');
+    expect(() =>
+      parseDosage({ ...board, progress: { taken: Number.NaN, total: 2, percent: 50, next: null } }),
+    ).toThrow('Care could not be read');
+    expect(() =>
+      parseDosage({ ...board, progress: { taken: 1, total: 2, percent: 50, next: 1 } }),
+    ).toThrow('Care could not be read');
     expect(() => parseDosage({ ...board, week: [null] })).toThrow('Care could not be read');
     expect(() => parseDosage({ ...board, week: [{ ...board.week[0], complete: 'yes' }] })).toThrow(
       'Care could not be read',
     );
     expect(() => parseDosage({ ...board, lowStock: 1 })).toThrow('Care could not be read');
-    expect(() => parseDosage({ ...board, lowStock: { medicineId: 1 } })).toThrow('Care could not be read');
-    expect(() => parseDosage({ ...board, groups: [{ slot: 'noon', taken: 0, total: 1, doses: [] }] })).toThrow(
+    expect(() => parseDosage({ ...board, lowStock: { medicineId: 1 } })).toThrow(
       'Care could not be read',
     );
-    expect(() => parseDosage({ ...board, groups: [{ slot: 1, taken: 0, total: 1, doses: [] }] })).toThrow(
-      'Care could not be read',
-    );
+    expect(() =>
+      parseDosage({ ...board, groups: [{ slot: 'noon', taken: 0, total: 1, doses: [] }] }),
+    ).toThrow('Care could not be read');
+    expect(() =>
+      parseDosage({ ...board, groups: [{ slot: 1, taken: 0, total: 1, doses: [] }] }),
+    ).toThrow('Care could not be read');
     expect(() => parseDosage({ ...board, groups: [null] })).toThrow('Care could not be read');
-    expect(() => parseDosage({ ...board, groups: [{ slot: 'morning', taken: 0, total: 1, doses: [null] }] })).toThrow(
-      'Care could not be read',
-    );
+    expect(() =>
+      parseDosage({ ...board, groups: [{ slot: 'morning', taken: 0, total: 1, doses: [null] }] }),
+    ).toThrow('Care could not be read');
     expect(() =>
       parseDosage({
         ...board,
@@ -278,21 +295,23 @@ describe('care schema', () => {
     ).toThrow('Care could not be read');
     expect(() => parseDosage({ ...board, medicines: [null] })).toThrow('Care could not be read');
     expect(() => parseFamily(null)).toThrow('Care could not be read');
-    expect(() => parseFamily({ today: '2026-11-30', members: [null] })).toThrow('Care could not be read');
-    expect(() => parseFamily({ today: '2026-11-30', members: [{ ...familyMember, conditions: [1] }] })).toThrow(
+    expect(() => parseFamily({ today: '2026-11-30', members: [null] })).toThrow(
       'Care could not be read',
     );
-    expect(() => parseFamily({ today: '2026-11-30', members: [{ ...familyMember, ageYears: 1.5 }] })).toThrow(
-      'Care could not be read',
-    );
+    expect(() =>
+      parseFamily({ today: '2026-11-30', members: [{ ...familyMember, conditions: [1] }] }),
+    ).toThrow('Care could not be read');
+    expect(() =>
+      parseFamily({ today: '2026-11-30', members: [{ ...familyMember, ageYears: 1.5 }] }),
+    ).toThrow('Care could not be read');
     expect(() => parseMember(null)).toThrow('Care could not be read');
     expect(() => parseMember({ member: null })).toThrow('Care could not be read');
-    expect(() => parseMedicine({ medicine: { ...medicine, doseUnit: 'drop', food: 'after' } })).toThrow(
-      'Care could not be read',
-    );
-    expect(() => parseMedicine({ medicine: { ...medicine, doseUnit: 'tablet', food: 'with' } })).toThrow(
-      'Care could not be read',
-    );
+    expect(() =>
+      parseMedicine({ medicine: { ...medicine, doseUnit: 'drop', food: 'after' } }),
+    ).toThrow('Care could not be read');
+    expect(() =>
+      parseMedicine({ medicine: { ...medicine, doseUnit: 'tablet', food: 'with' } }),
+    ).toThrow('Care could not be read');
     expect(() => parseMedicine({ medicine: { ...medicine, doseUnit: 1, food: 'after' } })).toThrow(
       'Care could not be read',
     );
@@ -301,9 +320,11 @@ describe('care schema', () => {
     expect(() => parsePrescriptions({ prescriptions: [null] })).toThrow('Care could not be read');
     expect(() => parsePrescription(null)).toThrow('Care could not be read');
     expect(() => parsePrescription({ prescription: null })).toThrow('Care could not be read');
-    expect(() => parsePrescription({ prescription: { id: 'rx', source: 'Doctor', issuedOn: '2026-11-30', lines: [null] } })).toThrow(
-      'Care could not be read',
-    );
+    expect(() =>
+      parsePrescription({
+        prescription: { id: 'rx', source: 'Doctor', issuedOn: '2026-11-30', lines: [null] },
+      }),
+    ).toThrow('Care could not be read');
     expect(() => parseScheduled(null)).toThrow('Care could not be read');
     expect(() => parseScheduled({ scheduled: 1.5 })).toThrow('Care could not be read');
     expect(() => parseCatalogHits(null)).toThrow('Care could not be read');
@@ -396,9 +417,15 @@ describe('care schema', () => {
       }).name,
     ).toBe('Savlon Soap');
     expect(() => parseProduct(null)).toThrow('Care could not be read');
-    expect(() => parseProduct({ ...productBody(), safety: [null] })).toThrow('Care could not be read');
-    expect(() => parseProduct({ ...productBody(), questions: [null] })).toThrow('Care could not be read');
-    expect(() => parseProduct({ ...productBody(), offers: [null] })).toThrow('Care could not be read');
+    expect(() => parseProduct({ ...productBody(), safety: [null] })).toThrow(
+      'Care could not be read',
+    );
+    expect(() => parseProduct({ ...productBody(), questions: [null] })).toThrow(
+      'Care could not be read',
+    );
+    expect(() => parseProduct({ ...productBody(), offers: [null] })).toThrow(
+      'Care could not be read',
+    );
     expect(() =>
       parseProduct({
         ...productBody(),
@@ -419,7 +446,9 @@ describe('care schema', () => {
         ],
       }),
     ).toThrow('Care could not be read');
-    expect(() => parseProduct({ ...productBody(), similar: [null] })).toThrow('Care could not be read');
+    expect(() => parseProduct({ ...productBody(), similar: [null] })).toThrow(
+      'Care could not be read',
+    );
     expect(() => parseCatalogPage(null)).toThrow('Care could not be read');
     expect(() => parseCatalogPage({ items: [], total: 1.5 })).toThrow('Care could not be read');
   });

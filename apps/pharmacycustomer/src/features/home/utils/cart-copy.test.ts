@@ -43,7 +43,9 @@ describe('cart copy helpers', () => {
     expect(cartBlockerHint(['SELECT_ADDRESS'])).toBe(cartNoAddress);
     expect(cartBlockerHint(['NO_STACK'])).toBe(cartNoStacks);
     expect(cartBlockerHint(['PRESCRIPTION_REQUIRED'])).toBe(cartRxRequired);
-    expect(cartBlockerHint(['PRESCRIPTION_REQUIRED'], ['PENDING_VERIFICATION'])).toBe(cartRxRequired);
+    expect(cartBlockerHint(['PRESCRIPTION_REQUIRED'], ['PENDING_VERIFICATION'])).toBe(
+      cartRxRequired,
+    );
     expect(cartBlockerHint(['PRESCRIPTION_REQUIRED'], ['REJECTED'])).toBe(cartRxRejected);
     expect(cartBlockerHint(['SELECT_DELIVERY_TYPE'])).toContain('delivery speed');
     expect(cartBlockerHint(['SELECT_PAYMENT_METHOD'])).toContain('payment method');

@@ -24,7 +24,12 @@ export function CartLineCard({ line, disabled, onQty }: CartLineCardProps) {
     <View style={styles.line}>
       <View style={styles.thumb}>
         {line.image !== null ? (
-          <Image accessible={false} resizeMode="contain" source={{ uri: line.image }} style={styles.thumbPhoto} />
+          <Image
+            accessible={false}
+            resizeMode="contain"
+            source={{ uri: line.image }}
+            style={styles.thumbPhoto}
+          />
         ) : (
           <Icon name="pill" size={16} color={brand.forest} />
         )}

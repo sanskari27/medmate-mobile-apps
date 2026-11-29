@@ -20,7 +20,6 @@ import {
   addHint,
   addPrescription,
   addTypes,
-  attachFailed,
   attachToCart,
   chooseFile,
   consultLink,
@@ -79,7 +78,7 @@ export function UploadPrescriptionScreen() {
       if (purpose === 'cart') {
         const result = await dispatch(runCartAction({ kind: 'prescription', uploadId: saved.id }));
         if (!runCartAction.fulfilled.match(result)) {
-          setError(result.payload ?? attachFailed);
+          setError(result.payload as string);
           return;
         }
         navigation.navigate('Tabs', { screen: 'Cart' });
@@ -102,7 +101,11 @@ export function UploadPrescriptionScreen() {
   return (
     <View style={styles.root}>
       <StatusBar style="light" />
-      <FlowHeader title={uploadTitle} subtitle={uploadSubtitle} onBack={() => navigation.goBack()} />
+      <FlowHeader
+        title={uploadTitle}
+        subtitle={uploadSubtitle}
+        onBack={() => navigation.goBack()}
+      />
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.drop}>
           <Icon name="rx-up" size={32} color={brand.green} />
@@ -149,7 +152,11 @@ export function UploadPrescriptionScreen() {
         <Text variant="footnote" color={semantic.textMuted}>
           {storedNote}
         </Text>
-        <Pressable accessibilityRole="button" accessibilityLabel={consultLink} onPress={() => undefined}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={consultLink}
+          onPress={() => undefined}
+        >
           <Text variant="footnote" color={brand.green}>
             {consultLink}
           </Text>
@@ -161,7 +168,13 @@ export function UploadPrescriptionScreen() {
         ) : null}
       </ScrollView>
       <View style={styles.bar}>
-        <Button label={submitLabel} tone="filled" size="large" disabled={sending} onPress={() => void send()} />
+        <Button
+          label={submitLabel}
+          tone="filled"
+          size="large"
+          disabled={sending}
+          onPress={() => void send()}
+        />
       </View>
     </View>
   );
@@ -178,6 +191,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   row: { flexDirection: 'row', gap: spacing.sm },
-  card: { backgroundColor: semantic.surface, borderRadius: 16, padding: spacing.lg, gap: spacing.sm },
+  card: {
+    backgroundColor: semantic.surface,
+    borderRadius: 16,
+    padding: spacing.lg,
+    gap: spacing.sm,
+  },
   bar: { padding: spacing.lg, backgroundColor: semantic.surface },
 });

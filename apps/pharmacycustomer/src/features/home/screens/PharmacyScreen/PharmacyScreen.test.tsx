@@ -1,4 +1,4 @@
-import { act, fireEvent } from '@testing-library/react-native';
+import { act, fireEvent, waitFor } from '@testing-library/react-native';
 import { NavigationContainer, useNavigation } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -10,11 +10,7 @@ import type { RootState } from '../../../../store/root.reducer';
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import type { NearbyPharmacy } from '../../types/home';
 import type { PharmacyShelf, ShelfItem } from '../../types/shelf';
-import {
-  applyPharmacyCoupon,
-  readPharmacyShelf,
-  savePharmacyLine,
-} from '../../store/home.slice';
+import { applyPharmacyCoupon, readPharmacyShelf, savePharmacyLine } from '../../store/home.slice';
 import {
   cartBarAmount,
   cartBarStore,
@@ -169,7 +165,11 @@ function Marker({
   return (
     <>
       <Text>{route.params?.productId ?? route.params?.screen ?? 'Cart'}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="Back to product" onPress={() => navigation.goBack()} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Back to product"
+        onPress={() => navigation.goBack()}
+      />
     </>
   );
 }
@@ -204,16 +204,33 @@ function renderStore(state: RootState, homeApi = idleHomeApi(), pharmacyId = 'ph
 
 describe('PharmacyScreen', () => {
   it('shows the store, its shelf, and adds a product', async () => {
-    const more: ShelfItem = { ...dolo, productId: 'F2', displayName: 'Crocin', rxRequired: false, image: null };
+    const more: ShelfItem = {
+      ...dolo,
+      productId: 'F2',
+      displayName: 'Crocin',
+      rxRequired: false,
+      image: null,
+    };
     const homeApi = idleHomeApi({
       shelf: jest.fn(async (_token, request) => {
         if (request.category === 'Fever & Pain') {
-          return { ...preview, items: request.page === 1 ? [dolo] : [more], total: 2, page: request.page };
+          return {
+            ...preview,
+            items: request.page === 1 ? [dolo] : [more],
+            total: 2,
+            page: request.page,
+          };
         }
         return preview;
       }),
       storeCoupons: jest.fn(async () => [
-        { id: 'c1', code: 'MEDMATE25', title: '25% off health products', discountType: 'pct' as const, discountValue: '25.00' },
+        {
+          id: 'c1',
+          code: 'MEDMATE25',
+          title: '25% off health products',
+          discountType: 'pct' as const,
+          discountValue: '25.00',
+        },
       ]),
     });
     const view = renderStore(ready([pharmacy()]), homeApi);
@@ -237,7 +254,9 @@ describe('PharmacyScreen', () => {
     expect(view.getByText(storeDrugLicence)).toBeTruthy();
     expect(view.getByText('Meena Rao')).toBeTruthy();
     expect(view.getByText(storePharmacist)).toBeTruthy();
-    expect(view.getByText(storeAddressLine('BTM Layout', 'Bengaluru', distanceLabel(0.8)))).toBeTruthy();
+    expect(
+      view.getByText(storeAddressLine('BTM Layout', 'Bengaluru', distanceLabel(0.8))),
+    ).toBeTruthy();
     expect(view.getByText(storePrescription)).toBeTruthy();
     expect(view.getByText(cartBarAmount(rupeeAmount(0), zeroDelivery))).toBeTruthy();
     expect(view.getByText(cartBarStore('HealthFirst Chemist'))).toBeTruthy();
@@ -281,7 +300,10 @@ describe('PharmacyScreen', () => {
     await act(async () => {
       await jest.advanceTimersByTimeAsync(shelfPauseMs);
     });
-    expect(homeApi.shelf).toHaveBeenCalledWith('access', expect.objectContaining({ query: 'dolo' }));
+    expect(homeApi.shelf).toHaveBeenCalledWith(
+      'access',
+      expect.objectContaining({ query: 'dolo' }),
+    );
     jest.useRealTimers();
 
     fireEvent.press(view.getByLabelText(cartTitle));
@@ -342,6 +364,21 @@ describe('PharmacyScreen', () => {
     expect(await view.findByText('page')).toBeTruthy();
   });
 
+  it('removes a line when quantity reaches zero', async () => {
+    const homeApi = idleHomeApi({
+      shelf: jest.fn(async () => preview),
+      storeCoupons: jest.fn(async () => []),
+    });
+    const view = renderStore(ready([pharmacy()]), homeApi);
+    fireEvent.press(view.getByLabelText('Open store'));
+    expect(await view.findByText('Everyday essentials (3)')).toBeTruthy();
+    fireEvent.press(view.getByLabelText(searchAddLabel('Medicine')));
+    expect(await view.findByText(cartBarAmount(rupeeAmount(45), zeroDelivery))).toBeTruthy();
+    fireEvent.press(view.getByLabelText('-'));
+    expect(await view.findByLabelText(searchAddLabel('Medicine'))).toBeTruthy();
+    await waitFor(() => expect(homeApi.removeLine).toHaveBeenCalledWith('access', 'E1'));
+  });
+
   it('shows an empty shelf and drops a search that is still pausing', async () => {
     const homeApi = idleHomeApi({
       shelf: jest.fn(async () => ({ categories: [], items: [], page: 1, size: 0, total: 0 })),
@@ -369,9 +406,12 @@ describe('PharmacyScreen', () => {
 
     let release: (shelf: PharmacyShelf) => void = () => undefined;
     const homeApi = idleHomeApi({
-      shelf: jest.fn(() => new Promise<PharmacyShelf>((done) => {
-        release = done;
-      })),
+      shelf: jest.fn(
+        () =>
+          new Promise<PharmacyShelf>((done) => {
+            release = done;
+          }),
+      ),
     });
     const view = renderStore(ready([pharmacy()], false), homeApi);
     fireEvent.press(view.getByLabelText('Open store'));

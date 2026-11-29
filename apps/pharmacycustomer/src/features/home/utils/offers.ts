@@ -5,7 +5,10 @@ import { moneyAmount } from './search';
 
 export type OfferRead = (pharmacyId: string) => Promise<StoreCoupon[]>;
 
-export async function collectOffers(pharmacies: NearbyPharmacy[], read: OfferRead): Promise<StoreCoupon[]> {
+export async function collectOffers(
+  pharmacies: NearbyPharmacy[],
+  read: OfferRead,
+): Promise<StoreCoupon[]> {
   const online = pharmacies.filter((pharmacy) => pharmacy.acceptOnlineOrders);
   if (online.length === 0) return [];
   const lists = await Promise.all(

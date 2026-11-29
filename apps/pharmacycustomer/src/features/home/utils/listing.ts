@@ -36,7 +36,11 @@ export function categoryHeaderFacts(hits: CatalogHit[]): CategoryHeaderFacts {
   return { brands: brands.size, withoutPrescription, needsPrescription };
 }
 
-export function categoryArt(sections: AppSection[], category: string, hits: CatalogHit[]): string | null {
+export function categoryArt(
+  sections: AppSection[],
+  category: string,
+  hits: CatalogHit[],
+): string | null {
   for (const section of sections) {
     for (const item of section.categories) {
       if (item.category !== category) continue;
@@ -79,12 +83,17 @@ export function otherStoreNames(sections: AppSection[], current: string): string
     .slice()
     .sort(
       (left, right) =>
-        left.position - right.position || left.title.localeCompare(right.title) || left.id.localeCompare(right.id),
+        left.position - right.position ||
+        left.title.localeCompare(right.title) ||
+        left.id.localeCompare(right.id),
     );
   for (const section of blocks) {
     const categories = section.categories
       .slice()
-      .sort((left, right) => left.position - right.position || left.category.localeCompare(right.category));
+      .sort(
+        (left, right) =>
+          left.position - right.position || left.category.localeCompare(right.category),
+      );
     for (const category of categories) {
       if (category.category === current || seen.has(category.category)) continue;
       seen.add(category.category);
@@ -106,7 +115,7 @@ export async function collectCatalog(
   const items: CatalogHit[] = [];
   let page = 1;
   let total = 0;
-  for (; ;) {
+  for (;;) {
     const result = await load(page);
     if (result === null) return null;
     total = result.total;

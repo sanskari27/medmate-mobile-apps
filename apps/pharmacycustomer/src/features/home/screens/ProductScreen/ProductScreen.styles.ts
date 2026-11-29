@@ -1,4 +1,14 @@
-import { brand, elevation, gold, hairline, mint, neutral, radii, semantic, spacing } from '@medmate/theme';
+import {
+  brand,
+  elevation,
+  gold,
+  hairline,
+  mint,
+  neutral,
+  radii,
+  semantic,
+  spacing,
+} from '@medmate/theme';
 import { StyleSheet } from 'react-native';
 
 const heroHeight = spacing.giant * 7;
@@ -70,7 +80,12 @@ export const productScreenStyles = StyleSheet.create({
   },
   badgeMint: { backgroundColor: mint[100] },
   badgeDanger: { backgroundColor: semantic.danger },
-  badgeSunken: { backgroundColor: semantic.surfaceSunken, flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  badgeSunken: {
+    backgroundColor: semantic.surfaceSunken,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
   badgeGold: { backgroundColor: gold[50] },
   price: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
   struck: { textDecorationLine: 'line-through' },

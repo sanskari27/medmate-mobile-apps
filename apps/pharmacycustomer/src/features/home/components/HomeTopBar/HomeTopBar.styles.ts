@@ -22,7 +22,7 @@ export const homeTopBarStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    marginTop: -6
+    marginTop: -6,
   },
   addressCopy: { flex: 0 },
   actions: {

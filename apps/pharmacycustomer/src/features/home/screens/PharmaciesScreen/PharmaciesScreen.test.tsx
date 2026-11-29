@@ -172,7 +172,11 @@ function Shown({
   navigation: { goBack(): void };
 }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Back to list" onPress={() => navigation.goBack()}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Back to list"
+      onPress={() => navigation.goBack()}
+    >
       <Text>{route.params?.pharmacyId}</Text>
     </Pressable>
   );
@@ -186,7 +190,10 @@ function renderList(state: RootState, clock?: Date) {
     <NavigationContainer>
       <Stack.Navigator>
         <Stack.Screen name="Open" component={Open} />
-        <Stack.Screen name="Pharmacies" component={clock === undefined ? PharmaciesScreen : Screen} />
+        <Stack.Screen
+          name="Pharmacies"
+          component={clock === undefined ? PharmaciesScreen : Screen}
+        />
         <Stack.Screen name="Pharmacy" component={Shown} />
       </Stack.Navigator>
     </NavigationContainer>,

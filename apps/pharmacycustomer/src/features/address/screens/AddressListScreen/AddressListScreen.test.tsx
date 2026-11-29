@@ -46,12 +46,7 @@ describe('AddressListScreen', () => {
     const onDone = jest.fn();
     const addressApi = idleAddressApi();
     const view = renderWithStore(
-      <AddressListScreen
-        onCreate={jest.fn()}
-        onEdit={jest.fn()}
-        onBack={onBack}
-        onDone={onDone}
-      />,
+      <AddressListScreen onCreate={jest.fn()} onEdit={jest.fn()} onBack={onBack} onDone={onDone} />,
       { addressApi, preloadedState: ready([home]) },
     );
     fireEvent.press(view.getByLabelText(addressBack));
@@ -99,5 +94,22 @@ describe('AddressListScreen', () => {
     });
     expect(onCreate).toHaveBeenCalledWith({ latitude: 12.93, longitude: 77.58 });
     expect(view.getByText(labelHome)).toBeTruthy();
+  });
+
+  it('keeps the screen open when choosing an address fails', async () => {
+    const onDone = jest.fn();
+    const home = addressFixture({ selected: true });
+    const addressApi = idleAddressApi({
+      select: jest.fn(async () => {
+        throw new Error('offline');
+      }),
+    });
+    const view = renderWithStore(
+      <AddressListScreen onCreate={jest.fn()} onEdit={jest.fn()} onDone={onDone} />,
+      { addressApi, preloadedState: ready([home]) },
+    );
+    fireEvent.press(view.getByLabelText(deliverTo(labelHome)));
+    await waitFor(() => expect(addressApi.select).toHaveBeenCalled());
+    expect(onDone).not.toHaveBeenCalled();
   });
 });

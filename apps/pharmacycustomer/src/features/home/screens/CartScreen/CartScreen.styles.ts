@@ -1,4 +1,15 @@
-import { brand, elevation, gold, hairline, mint, neutral, radii, semantic, spacing, status } from '@medmate/theme';
+import {
+  brand,
+  elevation,
+  gold,
+  hairline,
+  mint,
+  neutral,
+  radii,
+  semantic,
+  spacing,
+  status,
+} from '@medmate/theme';
 import { StyleSheet } from 'react-native';
 
 const stackCard = spacing.giant * 5 + spacing.xxl;
@@ -90,8 +101,19 @@ export const cartScreenStyles = StyleSheet.create({
     height: '100%',
   },
   lineBody: { flex: 1, gap: spacing.xs },
-  lineTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing.sm },
-  lineNameBlock: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },
+  lineTop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  lineNameBlock: {
+    flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
   linePrice: { alignItems: 'flex-end', gap: spacing.xxs },
   mrp: { textDecorationLine: 'line-through' },
   lineActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

@@ -46,8 +46,12 @@ describe('cart.thunks', () => {
     await expect(store.dispatch(placeOrder())).resolves.toMatchObject({
       payload: { id: 'ord-1' },
     });
-    await expect(store.dispatch(listOrders())).resolves.toMatchObject({ payload: [{ id: 'ord-1' }] });
-    await expect(store.dispatch(loadOrder('ord-1'))).resolves.toMatchObject({ payload: { id: 'ord-1' } });
+    await expect(store.dispatch(listOrders())).resolves.toMatchObject({
+      payload: [{ id: 'ord-1' }],
+    });
+    await expect(store.dispatch(loadOrder('ord-1'))).resolves.toMatchObject({
+      payload: { id: 'ord-1' },
+    });
   });
 
   it('rejects when signed out', async () => {
@@ -87,4 +91,3 @@ describe('cart.thunks', () => {
     expect((await store.dispatch(loadOrder('ord-1'))).payload).toBe('order down');
   });
 });
-

@@ -43,24 +43,67 @@ import {
 } from '../../utils/copy';
 
 const reasons = [
-  { title: 'Customers nearby', detail: 'People searching for medicines in your area see your shop and your stock.', icon: 'pin' as const, filled: true },
-  { title: 'Delivery coordinated', detail: 'MedMate arranges the rider to pick up from your counter. No fleet of your own.', icon: 'scooter' as const, filled: false },
-  { title: 'Your prices', detail: 'You set your own prices, within MRP.', icon: 'tag' as const, filled: false },
-  { title: 'Your customers', detail: 'Your customers stay yours. Orders carry your pharmacy’s name.', icon: 'user' as const, filled: false },
+  {
+    title: 'Customers nearby',
+    detail: 'People searching for medicines in your area see your shop and your stock.',
+    icon: 'pin' as const,
+    filled: true,
+  },
+  {
+    title: 'Delivery coordinated',
+    detail: 'MedMate arranges the rider to pick up from your counter. No fleet of your own.',
+    icon: 'scooter' as const,
+    filled: false,
+  },
+  {
+    title: 'Your prices',
+    detail: 'You set your own prices, within MRP.',
+    icon: 'tag' as const,
+    filled: false,
+  },
+  {
+    title: 'Your customers',
+    detail: 'Your customers stay yours. Orders carry your pharmacy’s name.',
+    icon: 'user' as const,
+    filled: false,
+  },
 ];
 
 const steps = [
-  { title: 'Tell us about your shop', detail: 'Leave your details below. Our team calls you to explain how online orders work.', icon: 'chat' as const },
-  { title: 'Share your documents', detail: 'Drug licence, GST and your registered pharmacist’s details, checked before you go live.', icon: 'image' as const },
-  { title: 'Set up your stock', detail: 'Add what you keep, with your prices, so customers see what is available.', icon: 'box' as const },
-  { title: 'Start getting orders', detail: 'Accept orders, pack them, and hand them to the rider.', icon: 'bag' as const },
+  {
+    title: 'Tell us about your shop',
+    detail: 'Leave your details below. Our team calls you to explain how online orders work.',
+    icon: 'chat' as const,
+  },
+  {
+    title: 'Share your documents',
+    detail:
+      'Drug licence, GST and your registered pharmacist’s details, checked before you go live.',
+    icon: 'image' as const,
+  },
+  {
+    title: 'Set up your stock',
+    detail: 'Add what you keep, with your prices, so customers see what is available.',
+    icon: 'box' as const,
+  },
+  {
+    title: 'Start getting orders',
+    detail: 'Accept orders, pack them, and hand them to the rider.',
+    icon: 'bag' as const,
+  },
 ];
 
 const needs = [
   { title: 'Drug licence', detail: 'Form 20/21 or 20B/21B, valid and in the shop’s name' },
   { title: 'GST registration', detail: 'GSTIN for the business' },
-  { title: 'Registered pharmacist', detail: 'Name and State Pharmacy Council registration of the pharmacist on duty' },
-  { title: 'Shop in Bengaluru', detail: 'A physical store with a counter the rider can collect from' },
+  {
+    title: 'Registered pharmacist',
+    detail: 'Name and State Pharmacy Council registration of the pharmacist on duty',
+  },
+  {
+    title: 'Shop in Bengaluru',
+    detail: 'A physical store with a counter the rider can collect from',
+  },
   { title: 'Bank account', detail: 'In the business or owner’s name, for payments' },
 ];
 
@@ -71,7 +114,8 @@ export function PartnerScreen({ onBack }: { onBack: () => void }) {
   const [name, setName] = useState('');
   const [area, setArea] = useState('');
   const [phone, setPhone] = useState('');
-  const ready = name.trim().length > 0 && area.trim().length > 0 && nationalDigits(phone).length === 10;
+  const ready =
+    name.trim().length > 0 && area.trim().length > 0 && nationalDigits(phone).length === 10;
 
   return (
     <AccountFrame
@@ -99,7 +143,13 @@ export function PartnerScreen({ onBack }: { onBack: () => void }) {
           tone="filled"
           disabled={!ready || status === 'loading'}
           onPress={() =>
-            void dispatch(registerInterest({ pharmacyName: name.trim(), area: area.trim(), phone: nationalDigits(phone) }))
+            void dispatch(
+              registerInterest({
+                pharmacyName: name.trim(),
+                area: area.trim(),
+                phone: nationalDigits(phone),
+              }),
+            )
           }
         />
       }
@@ -138,8 +188,14 @@ export function PartnerScreen({ onBack }: { onBack: () => void }) {
         </Text>
         {steps.map((item, index) => (
           <View key={item.title} style={styles.row}>
-            <View style={[styles.step, { backgroundColor: index === 3 ? mint[100] : brand.forest }]}>
-              <Icon name={item.icon} size={20} color={index === 3 ? brand.green : semantic.textOnBrand} />
+            <View
+              style={[styles.step, { backgroundColor: index === 3 ? mint[100] : brand.forest }]}
+            >
+              <Icon
+                name={item.icon}
+                size={20}
+                color={index === 3 ? brand.green : semantic.textOnBrand}
+              />
             </View>
             <View style={styles.rowCopy}>
               <Text variant="subheadlineEmphasized">{item.title}</Text>
@@ -181,8 +237,18 @@ export function PartnerScreen({ onBack }: { onBack: () => void }) {
             {registerAccent}
           </Text>
         </Text>
-        <TextField label={pharmacyName} value={name} placeholder={pharmacyNamePlaceholder} onChangeText={setName} />
-        <TextField label={areaLabel} value={area} placeholder={areaPlaceholder} onChangeText={setArea} />
+        <TextField
+          label={pharmacyName}
+          value={name}
+          placeholder={pharmacyNamePlaceholder}
+          onChangeText={setName}
+        />
+        <TextField
+          label={areaLabel}
+          value={area}
+          placeholder={areaPlaceholder}
+          onChangeText={setArea}
+        />
         <Text variant="footnoteEmphasized">{ownerMobile}</Text>
         <View style={styles.row}>
           <Text variant="body">{countryCode}</Text>

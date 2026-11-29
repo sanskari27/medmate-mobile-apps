@@ -121,9 +121,9 @@ describe('address form', () => {
       receiverPhone: phoneInvalid,
       pin: pinRequired,
     });
-    expect(validateAddress(draft({ pincode: '', pin: { latitude: 1, longitude: 2 } })).pincode).toBe(
-      placeUnread,
-    );
+    expect(
+      validateAddress(draft({ pincode: '', pin: { latitude: 1, longitude: 2 } })).pincode,
+    ).toBe(placeUnread);
     expect(validateAddress(draft({ pin: { latitude: 1, longitude: 2 } }))).toEqual({});
   });
 

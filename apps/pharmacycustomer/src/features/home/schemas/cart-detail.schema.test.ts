@@ -93,12 +93,19 @@ describe('parseCartDetail', () => {
     expect(() => parseCartDetail(null)).toThrow('Cart could not be read');
     expect(() => parseCartDetail({ ...cartBody, lines: [{}] })).toThrow('Cart could not be read');
     expect(() => parseCartDetail({ ...cartBody, coupon: 'x' })).toThrow('Cart could not be read');
-    expect(() => parseCartDetail({ ...cartBody, prescription: null })).toThrow('Cart could not be read');
+    expect(() => parseCartDetail({ ...cartBody, prescription: null })).toThrow(
+      'Cart could not be read',
+    );
     expect(() => parseCartDetail({ ...cartBody, totals: null })).toThrow('Cart could not be read');
     expect(() =>
       parseCartDetail({
         ...cartBody,
-        stacks: [{ ...cartBody.stacks[0], pharmacies: [{ ...cartBody.stacks[0]!.pharmacies[0], distanceKm: 'x' }] }],
+        stacks: [
+          {
+            ...cartBody.stacks[0],
+            pharmacies: [{ ...cartBody.stacks[0]!.pharmacies[0], distanceKm: 'x' }],
+          },
+        ],
       }),
     ).toThrow('Cart could not be read');
   });
@@ -111,11 +118,16 @@ describe('parseCartDetail', () => {
         stacks: [
           {
             ...cartBody.stacks[0],
-            pharmacies: [{ ...cartBody.stacks[0]!.pharmacies[0], deliveryCharge: null, distanceKm: null }],
+            pharmacies: [
+              { ...cartBody.stacks[0]!.pharmacies[0], deliveryCharge: null, distanceKm: null },
+            ],
           },
         ],
       }),
-    ).toMatchObject({ couponCode: null, stacks: [{ pharmacies: [{ deliveryAmount: '0.00', distanceKm: null }] }] });
+    ).toMatchObject({
+      couponCode: null,
+      stacks: [{ pharmacies: [{ deliveryAmount: '0.00', distanceKm: null }] }],
+    });
   });
 
   it('rejects a bad prescription item status', () => {

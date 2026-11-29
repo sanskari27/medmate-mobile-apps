@@ -38,7 +38,13 @@ describe('CartLineCard', () => {
   it('falls back to the pill icon when the image is missing', () => {
     const view = wrap(
       <CartLineCard
-        line={line({ image: null, onlineMrp: null, onlinePrice: null, lineTotal: null, requiresPrescription: true })}
+        line={line({
+          image: null,
+          onlineMrp: null,
+          onlinePrice: null,
+          lineTotal: null,
+          requiresPrescription: true,
+        })}
         disabled={false}
         onQty={() => undefined}
       />,

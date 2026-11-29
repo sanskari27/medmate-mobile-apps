@@ -1,5 +1,11 @@
 import { isRecord } from '../../../utils/record';
-import type { Allergy, BloodGroup, ConsentId, CustomerProfile, DevicePermissionId, Gender, PrivacySettings } from '../types/profile';
+import type {
+  Allergy,
+  BloodGroup,
+  CustomerProfile,
+  Gender,
+  PrivacySettings,
+} from '../types/profile';
 import { consentIds, devicePermissionIds } from '../types/profile';
 import { isAllergy, isBlood, isGender } from '../utils/profile';
 

@@ -54,7 +54,11 @@ function renderDetail(api: Record<string, jest.Mock>, signedIn = true) {
   return renderWithStore(
     <NavigationContainer>
       <Stack.Navigator>
-        <Stack.Screen name="PrescriptionDetail" component={PrescriptionDetailScreen} initialParams={{ uploadId: 'up' }} />
+        <Stack.Screen
+          name="PrescriptionDetail"
+          component={PrescriptionDetailScreen}
+          initialParams={{ uploadId: 'up' }}
+        />
         <Stack.Screen name="Tabs" component={Tabs} />
       </Stack.Navigator>
     </NavigationContainer>,
@@ -73,7 +77,10 @@ describe('PrescriptionDetailScreen', () => {
         { productId: 'IN2', name: 'Telma-R 5 Tablet', qty: 1 },
       ],
     };
-    const file = jest.fn(async () => ({ body: new ArrayBuffer(0), contentType: 'application/pdf' }));
+    const file = jest.fn(async () => ({
+      body: new ArrayBuffer(0),
+      contentType: 'application/pdf',
+    }));
     const add = jest.fn(async () => undefined);
     const view = renderDetail({ read: jest.fn(async () => approved), file, addToCart: add });
     expect(await view.findByText('Crocin · 2')).toBeTruthy();
@@ -113,7 +120,11 @@ describe('PrescriptionDetailScreen', () => {
     fireEvent.press(pendingView.getByLabelText('Back'));
     pendingView.unmount();
 
-    const opened = renderDetail({ read: jest.fn(async () => rejected), file, addToCart: jest.fn() });
+    const opened = renderDetail({
+      read: jest.fn(async () => rejected),
+      file,
+      addToCart: jest.fn(),
+    });
     fireEvent.press(await opened.findByLabelText(openFile));
     expect(await opened.findByText('Missing')).toBeTruthy();
     file.mockRejectedValueOnce(new Error('down'));
@@ -159,7 +170,9 @@ describe('PrescriptionDetailScreen', () => {
       addToCart: jest.fn(),
     });
     expect(await failed.findByText('Prescriptions could not be loaded')).toBeTruthy();
-    const api = jest.mocked(createPrescriptionApi).mock.results.at(-1)?.value as { read: jest.Mock };
+    const api = jest.mocked(createPrescriptionApi).mock.results.at(-1)?.value as {
+      read: jest.Mock;
+    };
     api.read.mockRejectedValueOnce(new ApiError(500, 'Error', 'Offline'));
     fireEvent.press(failed.getByLabelText(tryAgain));
     expect(await failed.findByText('Offline')).toBeTruthy();
@@ -171,12 +184,17 @@ describe('PrescriptionDetailScreen', () => {
     });
     fireEvent.press(await cart.findByLabelText(addToCart));
     expect(await cart.findByText('Medicines could not be added')).toBeTruthy();
-    const cartApi = jest.mocked(createPrescriptionApi).mock.results.at(-1)?.value as { addToCart: jest.Mock };
+    const cartApi = jest.mocked(createPrescriptionApi).mock.results.at(-1)?.value as {
+      addToCart: jest.Mock;
+    };
     cartApi.addToCart.mockRejectedValueOnce(new ApiError(400, 'Bad request', 'Not approved'));
     fireEvent.press(cart.getByLabelText(addToCart));
     expect(await cart.findByText('Not approved')).toBeTruthy();
 
-    const signedOut = renderDetail({ read: jest.fn(), file: jest.fn(), addToCart: jest.fn() }, false);
+    const signedOut = renderDetail(
+      { read: jest.fn(), file: jest.fn(), addToCart: jest.fn() },
+      false,
+    );
     expect(signedOut.getByText('Sign in to continue')).toBeTruthy();
   });
 });

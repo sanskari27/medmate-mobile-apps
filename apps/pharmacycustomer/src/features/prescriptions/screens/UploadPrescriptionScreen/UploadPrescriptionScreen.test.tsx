@@ -144,5 +144,4 @@ describe('UploadPrescriptionScreen', () => {
     fireEvent.press(view.getByLabelText(sendPrescription));
     expect(await view.findByText('request-form')).toBeTruthy();
   });
-
 });

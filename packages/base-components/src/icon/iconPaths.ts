@@ -73,10 +73,7 @@ export const iconGlyphs = {
     circles: [{ cx: 12.0, cy: 13.0, r: 4.0 }],
   },
   card: {
-    paths: [
-      'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z',
-      'M2 10h20',
-    ],
+    paths: ['M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z', 'M2 10h20'],
     circles: [],
   },
   cash: {

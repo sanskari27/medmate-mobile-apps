@@ -53,7 +53,9 @@ describe('search catalogue helpers', () => {
     expect(discountPercent(zinc)).toBe(20);
     expect(markedPrice(zinc)).toBe(50);
     expect(discountPercent(calcium)).toBe(7);
-    expect(discountPercent(hit('Free', { price: 0, onlineMrp: '0.00', onlinePrice: '0.00' }))).toBeNull();
+    expect(
+      discountPercent(hit('Free', { price: 0, onlineMrp: '0.00', onlinePrice: '0.00' })),
+    ).toBeNull();
     expect(discountPercent(hit('Up', { onlineMrp: '10.00', onlinePrice: '12.00' }))).toBeNull();
     expect(discountPercent(hit('Bad', { onlineMrp: '10.00', onlinePrice: 'abc' }))).toBeNull();
     const listed = hit('Listed', { price: 30, onlinePrice: '20.00' });
@@ -87,10 +89,25 @@ describe('search catalogue helpers', () => {
   it('sorts by relevance, name, price, and discount', () => {
     expect(sortHits(hits, 'relevance')).toBe(hits);
     expect(sortHits(hits, 'name').map((item) => item.name)).toEqual(['Aspirin', 'Calcium', 'Zinc']);
-    expect(sortHits(hits, 'priceAsc').map((item) => item.name)).toEqual(['Aspirin', 'Calcium', 'Zinc']);
-    expect(sortHits(hits, 'priceDesc').map((item) => item.name)).toEqual(['Zinc', 'Calcium', 'Aspirin']);
-    expect(sortHits(hits, 'discount').map((item) => item.name)).toEqual(['Zinc', 'Calcium', 'Aspirin']);
-    const tied = [hit('Beta', { productId: 'B', price: 5 }), hit('Alpha', { productId: 'A', price: 5 })];
+    expect(sortHits(hits, 'priceAsc').map((item) => item.name)).toEqual([
+      'Aspirin',
+      'Calcium',
+      'Zinc',
+    ]);
+    expect(sortHits(hits, 'priceDesc').map((item) => item.name)).toEqual([
+      'Zinc',
+      'Calcium',
+      'Aspirin',
+    ]);
+    expect(sortHits(hits, 'discount').map((item) => item.name)).toEqual([
+      'Zinc',
+      'Calcium',
+      'Aspirin',
+    ]);
+    const tied = [
+      hit('Beta', { productId: 'B', price: 5 }),
+      hit('Alpha', { productId: 'A', price: 5 }),
+    ];
     const sameName = [hit('Same', { productId: 'B' }), hit('Same', { productId: 'A' })];
     expect(sortHits(tied, 'name').map((item) => item.productId)).toEqual(['A', 'B']);
     expect(sortHits(sameName, 'name').map((item) => item.productId)).toEqual(['A', 'B']);

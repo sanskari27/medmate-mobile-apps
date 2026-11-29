@@ -18,7 +18,13 @@ describe('LegalScreen', () => {
     const onHelp = jest.fn();
     const onDelete = jest.fn();
     const view = renderWithStore(
-      <LegalScreen document="terms" onBack={jest.fn()} onOpen={onOpen} onHelp={onHelp} onDelete={onDelete} />,
+      <LegalScreen
+        document="terms"
+        onBack={jest.fn()}
+        onOpen={onOpen}
+        onHelp={onHelp}
+        onDelete={onDelete}
+      />,
     );
     fireEvent.press(view.getByLabelText(onThisPage));
     expect(view.getByText('01 What MedMate is')).toBeTruthy();
@@ -38,12 +44,24 @@ describe('LegalScreen', () => {
 
   it('shows privacy and payments', () => {
     const privacy = renderWithStore(
-      <LegalScreen document="privacy" onBack={jest.fn()} onOpen={jest.fn()} onHelp={jest.fn()} onDelete={jest.fn()} />,
+      <LegalScreen
+        document="privacy"
+        onBack={jest.fn()}
+        onOpen={jest.fn()}
+        onHelp={jest.fn()}
+        onDelete={jest.fn()}
+      />,
     );
     expect(privacy.getByText('What we keep')).toBeTruthy();
     fireEvent.press(privacy.getByLabelText('Terms and Conditions'));
     const payments = renderWithStore(
-      <LegalScreen document="payments" onBack={jest.fn()} onOpen={jest.fn()} onHelp={jest.fn()} onDelete={jest.fn()} />,
+      <LegalScreen
+        document="payments"
+        onBack={jest.fn()}
+        onOpen={jest.fn()}
+        onHelp={jest.fn()}
+        onDelete={jest.fn()}
+      />,
     );
     expect(payments.getByText('How you pay')).toBeTruthy();
     fireEvent.press(payments.getByLabelText(privacyPolicy));

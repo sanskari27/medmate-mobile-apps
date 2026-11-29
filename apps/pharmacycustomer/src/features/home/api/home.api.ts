@@ -8,7 +8,11 @@ import {
 } from '../schemas/home.schema';
 import { parseCart } from '../schemas/cart.schema';
 import { parseCartDetail } from '../schemas/cart-detail.schema';
-import { parseCustomerOrder, parseOrderList, parsePlacedOrder } from '../schemas/order-detail.schema';
+import {
+  parseCustomerOrder,
+  parseOrderList,
+  parsePlacedOrder,
+} from '../schemas/order-detail.schema';
 import type { CartDetail, DeliveryKind, PaymentType, PlacedOrder } from '../types/cart-detail';
 import type { CustomerOrder } from '../types/order-detail';
 import { parsePharmacyShelf, parseStoreCoupons } from '../schemas/shelf.schema';
@@ -87,7 +91,9 @@ export function createHomeApi(baseUrl: string, fetchImpl?: typeof fetch): HomeAp
       return parseCartDetail(await send('/api/v1/customer/cart', token));
     },
     async updateLine(token, productId, qty) {
-      return parseCartDetail(await send('/api/v1/customer/cart/lines', token, 'PUT', { productId, qty }));
+      return parseCartDetail(
+        await send('/api/v1/customer/cart/lines', token, 'PUT', { productId, qty }),
+      );
     },
     async removeLine(token, productId) {
       return parseCartDetail(
@@ -100,10 +106,14 @@ export function createHomeApi(baseUrl: string, fetchImpl?: typeof fetch): HomeAp
       );
     },
     async setDeliveryType(token, type) {
-      return parseCartDetail(await send('/api/v1/customer/cart/delivery-type', token, 'PUT', { type }));
+      return parseCartDetail(
+        await send('/api/v1/customer/cart/delivery-type', token, 'PUT', { type }),
+      );
     },
     async setPaymentMethod(token, type) {
-      return parseCartDetail(await send('/api/v1/customer/cart/payment-method', token, 'PUT', { type }));
+      return parseCartDetail(
+        await send('/api/v1/customer/cart/payment-method', token, 'PUT', { type }),
+      );
     },
     async applyCartCoupon(token, code) {
       return parseCartDetail(await send('/api/v1/customer/cart/coupon', token, 'PUT', { code }));

@@ -143,7 +143,13 @@ function MemberCard({
   return (
     <View style={raised ? styles.raised : styles.card}>
       <View style={styles.memberRow}>
-        <View style={[styles.avatar, styles.avatarSm, { backgroundColor: self ? brand.gold : brand.forest }]}>
+        <View
+          style={[
+            styles.avatar,
+            styles.avatarSm,
+            { backgroundColor: self ? brand.gold : brand.forest },
+          ]}
+        >
           <Text variant="button" color={self ? brand.forest : brand.gold}>
             {avatarInitials(member.displayName)}
           </Text>
@@ -158,7 +164,11 @@ function MemberCard({
                 </Text>
               </View>
             ) : (
-              <Pressable accessibilityRole="button" accessibilityLabel={editName(member.displayName)} onPress={onEdit}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={editName(member.displayName)}
+                onPress={onEdit}
+              >
                 <Icon name="edit" size={14} color={semantic.textMuted} />
               </Pressable>
             )}

@@ -64,7 +64,9 @@ export function containsPack(pack: string | null): string | null {
 
 export function eyebrow(detail: ProductDetail): string | null {
   const category = detail.categories[0] ?? null;
-  const parts = [detail.marketerName, category].filter((part): part is string => part !== null && part.length > 0);
+  const parts = [detail.marketerName, category].filter(
+    (part): part is string => part !== null && part.length > 0,
+  );
   return parts.length === 0 ? null : parts.join(' · ');
 }
 
@@ -197,7 +199,8 @@ export function detailRows(detail: ProductDetail): DetailRow[] {
   pushRow(rows, 'Form', detail.productForm);
   rows.push({ label: 'Prescription', value: detail.rxRequired ? 'Required' : 'Not required' });
   pushRow(rows, 'Marketed by', detail.marketerName);
-  if (marked !== null) rows.push({ label: 'MRP', value: `${rupeeAmount(marked)} (inclusive of all taxes)` });
+  if (marked !== null)
+    rows.push({ label: 'MRP', value: `${rupeeAmount(marked)} (inclusive of all taxes)` });
   return rows;
 }
 
@@ -211,7 +214,8 @@ export function howToUseLines(detail: ProductDetail): string[] {
 
 export function safetyLines(detail: ProductDetail): string[] {
   const notes = detail.safety.map(safetyLine).filter((line): line is string => line !== null);
-  const storage = detail.storage === null || detail.storage.length === 0 ? [] : [`Storage: ${detail.storage}`];
+  const storage =
+    detail.storage === null || detail.storage.length === 0 ? [] : [`Storage: ${detail.storage}`];
   return [...notes, ...detail.sideEffects.filter((line) => line.length > 0), ...storage];
 }
 
