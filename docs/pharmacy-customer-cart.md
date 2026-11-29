@@ -8,7 +8,7 @@ Offers load nearby store coupons on focus into a horizontal dashed-ticket rail (
 
 ## Add from catalogue
 
-`ADD` / Add to cart on Search, Category listing, Product detail (including similar products), and Pharmacy shelf all call `PUT /api/v1/customer/cart/lines` through `savePharmacyLine`. After the first add, the control becomes a `QuantityStepper` so the on-card counter updates with + / −. Qty `0` removes the line (`DELETE`). Each screen keeps a session basket for that visit.
+`ADD` / Add to cart on Search, Category listing, Product detail (including similar products), Pharmacy shelf, and Home Order again all call `PUT /api/v1/customer/cart/lines` through `savePharmacyLine`. After the first add, the control becomes a `QuantityStepper` so the on-card counter updates with + / −. Qty `0` removes the line (`DELETE`). Each screen keeps a session basket for that visit. Order again Reorder writes every line from the newest order at its ordered qty, then opens the Cart tab.
 
 ## Client calls
 

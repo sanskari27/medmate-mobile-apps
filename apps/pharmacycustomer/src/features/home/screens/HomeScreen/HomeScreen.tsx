@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { CommonActions } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
@@ -21,9 +21,17 @@ import { CategoryGrid } from '../../components/CategoryGrid/CategoryGrid';
 import { HomeHero } from '../../components/HomeHero/HomeHero';
 import { HomeTopBar } from '../../components/HomeTopBar/HomeTopBar';
 import { OffersRail } from '../../components/OffersRail/OffersRail';
+import { OrderAgainRail } from '../../components/OrderAgainRail/OrderAgainRail';
 import { PharmacyRail } from '../../components/PharmacyRail/PharmacyRail';
+import { listOrders } from '../../store/cart.thunks';
 import type { HomeStatus } from '../../store/home.slice';
-import { loadHome, loadWallet } from '../../store/home.slice';
+import { loadHome, loadWallet, savePharmacyLine } from '../../store/home.slice';
+import type { OrderAgainItem } from '../../utils/order-again';
+import {
+  latestOrder,
+  orderAgainItems,
+  orderAgainPreview,
+} from '../../utils/order-again';
 import { chooseAddress, homeFailed, homeLoading, tryAgain } from '../../utils/copy';
 import { homeScreenStyles as styles } from './HomeScreen.styles';
 
@@ -87,6 +95,14 @@ export function openOffers(navigation: {
   parent.dispatch(CommonActions.navigate('Offers'));
 }
 
+export function openOrders(navigation: {
+  getParent(): { dispatch(action: unknown): void } | undefined;
+}): void {
+  const parent = navigation.getParent();
+  if (parent === undefined) return;
+  parent.dispatch(CommonActions.navigate('Orders'));
+}
+
 export function openSearch(
   navigation: {
     getParent(): { dispatch(action: unknown): void } | undefined;
@@ -117,6 +133,8 @@ export type HomeScreenProps = {
   onCategory?: (category: string) => void;
   onProfile?: () => void;
   onOffers?: () => void;
+  onOrders?: () => void;
+  onCart?: () => void;
   onAddress?: () => void;
 };
 
@@ -128,6 +146,8 @@ export function HomeScreen({
   onCategory = () => undefined,
   onProfile = () => undefined,
   onOffers = () => undefined,
+  onOrders = () => undefined,
+  onCart = () => undefined,
   onAddress = () => undefined,
 }: HomeScreenProps) {
   const dispatch = useAppDispatch();
@@ -142,6 +162,8 @@ export function HomeScreen({
   const error = useAppSelector(selectHomeError);
   const phase = homeBody(selected !== null, status);
   const label = selected ? addressLabel(selected.label) : chooseAddress;
+  const [againItems, setAgainItems] = useState<OrderAgainItem[]>([]);
+  const [basket, setBasket] = useState<Record<string, number>>({});
 
   useEffect(() => {
     void dispatch(loadWallet());
@@ -151,6 +173,45 @@ export function HomeScreen({
     if (!selected) return;
     void dispatch(loadHome());
   }, [dispatch, selected]);
+
+  useEffect(() => {
+    if (phase !== 'ready') return;
+    let active = true;
+    void dispatch(listOrders()).then((result) => {
+      if (!active) return;
+      if (!listOrders.fulfilled.match(result)) {
+        setAgainItems([]);
+        return;
+      }
+      const order = latestOrder(result.payload);
+      setAgainItems(order === null ? [] : orderAgainItems(order));
+    });
+    return () => {
+      active = false;
+    };
+  }, [dispatch, phase]);
+
+  async function setQty(productId: string, qty: number) {
+    const result = await dispatch(savePharmacyLine({ productId, qty }));
+    if (!savePharmacyLine.fulfilled.match(result)) return;
+    setBasket((current) => {
+      if (qty <= 0) {
+        const next = { ...current };
+        delete next[productId];
+        return next;
+      }
+      return { ...current, [productId]: qty };
+    });
+  }
+
+  async function reorderAll(items: OrderAgainItem[]) {
+    for (const item of items) {
+      const result = await dispatch(savePharmacyLine({ productId: item.productId, qty: item.qty }));
+      if (!savePharmacyLine.fulfilled.match(result)) continue;
+      setBasket((current) => ({ ...current, [item.productId]: item.qty }));
+    }
+    onCart();
+  }
 
   return (
     <View style={styles.root}>
@@ -196,6 +257,14 @@ export function HomeScreen({
           {phase === 'ready' ? (
             <View>
               <CategoryGrid sections={sections} onCategoryPress={onCategory} />
+              <OrderAgainRail
+                items={againItems}
+                preview={orderAgainPreview(againItems)}
+                basket={basket}
+                onMyOrders={onOrders}
+                onReorder={() => void reorderAll(againItems)}
+                onQty={(productId, qty) => void setQty(productId, qty)}
+              />
               <OffersRail coupons={storeCoupons} onSeeAll={onOffers} />
               <PharmacyRail pharmacies={pharmacies} onSeeAll={onSeeAll} onOpen={onPharmacy} />
             </View>

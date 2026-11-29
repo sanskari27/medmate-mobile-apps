@@ -1,4 +1,4 @@
-import { fireEvent } from '@testing-library/react-native';
+import { fireEvent, waitFor } from '@testing-library/react-native';
 
 import { addressFixture } from '../../../../../test/address-fixture';
 import { idleHomeApi, renderWithStore, signedInState } from '../../../../../test/render';
@@ -8,6 +8,8 @@ import { deliverTo, labelHome } from '../../../address/utils/copy';
 import type { RootState } from '../../../../store/root.reducer';
 import type { AppSection, HomeCoupon, NearbyPharmacy } from '../../types/home';
 import type { HomeStatus } from '../../store/home.slice';
+import type { CustomerOrder } from '../../types/order-detail';
+import { emptyCartDetail } from '../../utils/cart-detail';
 import {
   chooseAddress,
   deliveryWindow,
@@ -15,6 +17,10 @@ import {
   homeLoading,
   offersRailEmpty,
   offersRailTitle,
+  orderAgainAccent,
+  orderAgainMyOrders,
+  orderAgainReorder,
+  orderAgainTitle,
   pharmaciesAccent,
   pharmaciesEmpty,
   pharmaciesTitle,
@@ -24,6 +30,7 @@ import {
   placeSummary,
   profileMark,
   rupee,
+  searchAddLabel,
   searchLabel,
   walletAction,
   sourceAction,
@@ -39,6 +46,7 @@ import {
   openAccount,
   openCategory,
   openOffers,
+  openOrders,
   openPharmacy,
   openPharmacies,
   openRequests,
@@ -90,6 +98,45 @@ const pharmacy: NearbyPharmacy = {
   openAllHours: false,
 };
 
+const priorOrder: CustomerOrder = {
+  id: 'ord-1',
+  status: 'DELIVERED',
+  paymentMethod: 'COD',
+  deliveryType: 'STANDARD',
+  couponCode: null,
+  prescriptionUploadId: null,
+  lines: [
+    {
+      pharmacyId: 'pharmacy-1',
+      productId: 'moov',
+      name: 'Moov Cool Therapy Gel',
+      image: 'https://cdn.example/moov.png',
+      qty: 1,
+      unitPrice: '38.00',
+      lineTotal: '38.00',
+      requiresPrescription: false,
+    },
+  ],
+  pharmacies: [],
+  address: null,
+  deliveryInstructions: null,
+  eta: { distanceKm: null, minutesLow: null, minutesHigh: null },
+  reward: { earned: 0, walletBalance: 0 },
+  currency: 'INR',
+  merchandise: '38.00',
+  delivery: '0.00',
+  discount: '0.00',
+  taxTotal: '0.00',
+  platformFee: '0.00',
+  handlingFee: '0.00',
+  codFee: '0.00',
+  instantFee: '0.00',
+  payable: '38.00',
+  createdAt: '2026-10-30T10:42:00Z',
+  updatedAt: '2026-10-30T10:42:00Z',
+  events: [],
+};
+
 function withAddress(selected = true): RootState {
   return {
     ...signedInState(),
@@ -137,7 +184,9 @@ describe('HomeScreen', () => {
     openAccount({ getParent: () => ({ dispatch }) });
     openOffers({ getParent: () => undefined });
     openOffers({ getParent: () => ({ dispatch }) });
-    expect(dispatch).toHaveBeenCalledTimes(8);
+    openOrders({ getParent: () => undefined });
+    openOrders({ getParent: () => ({ dispatch }) });
+    expect(dispatch).toHaveBeenCalledTimes(9);
     const opened = dispatch.mock.calls[2]?.[0] as { payload?: { name?: string; params?: { query?: string } } };
     expect(opened.payload?.name).toBe('Search');
     expect(opened.payload?.params?.query).toBe('Telma');
@@ -197,16 +246,22 @@ describe('HomeScreen', () => {
       listNearby: jest.fn(() => pharmacies),
       listCoupons: jest.fn(async () => [coupon]),
       storeCoupons: jest.fn(async () => [storeCoupon]),
+      listOrders: jest.fn(async () => [priorOrder]),
+      saveLine: jest.fn(async () => undefined),
     });
     const onCategory = jest.fn();
     const onPharmacy = jest.fn();
     const onOffers = jest.fn();
+    const onOrders = jest.fn();
+    const onCart = jest.fn();
     const onAddress = jest.fn();
     const view = renderWithStore(
       <HomeScreen
         onCategory={onCategory}
         onPharmacy={onPharmacy}
         onOffers={onOffers}
+        onOrders={onOrders}
+        onCart={onCart}
         onAddress={onAddress}
       />,
       {
@@ -223,6 +278,14 @@ describe('HomeScreen', () => {
     expect(view.getByLabelText(coupon.title)).toBeTruthy();
     fireEvent.press(view.getByLabelText(coupon.title));
     expect(onOffers).toHaveBeenCalledTimes(1);
+    expect(await view.findByText(orderAgainAccent)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(`${orderAgainMyOrders}. ${orderAgainTitle}`));
+    expect(onOrders).toHaveBeenCalledTimes(1);
+    fireEvent.press(view.getByLabelText(searchAddLabel('Moov Cool Therapy Gel')));
+    await waitFor(() => expect(homeApi.saveLine).toHaveBeenCalledWith('access', 'moov', 1));
+    fireEvent.press(view.getByLabelText(`${orderAgainReorder}. Adds 1 item to your basket`));
+    await waitFor(() => expect(onCart).toHaveBeenCalledTimes(1));
+    expect(homeApi.saveLine).toHaveBeenCalledWith('access', 'moov', 1);
     expect(view.getByText(offersRailTitle)).toBeTruthy();
     expect(
       view.getByLabelText(
@@ -238,6 +301,83 @@ describe('HomeScreen', () => {
     expect(onPharmacy).toHaveBeenCalledWith(pharmacy.pharmacyId);
     fireEvent.press(view.getByLabelText(deliverTo(labelHome)));
     expect(onAddress).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides order again when the order list fails', async () => {
+    const homeApi = idleHomeApi({
+      listSections: jest.fn(async () => [section]),
+      listNearby: jest.fn(async () => [pharmacy]),
+      listOrders: jest.fn(async () => {
+        throw new Error('offline');
+      }),
+    });
+    const view = renderWithStore(<HomeScreen />, { homeApi, preloadedState: withAddress() });
+    expect(await view.findByLabelText('Apollo')).toBeTruthy();
+    expect(view.queryByText(orderAgainAccent)).toBeNull();
+  });
+
+  it('ignores a failed add, skips a failed reorder line, and opens cart', async () => {
+    const onCart = jest.fn();
+    const homeApi = idleHomeApi({
+      listSections: jest.fn(async () => []),
+      listNearby: jest.fn(async () => []),
+      listOrders: jest.fn(async () => [
+        {
+          ...priorOrder,
+          lines: [
+            ...priorOrder.lines,
+            {
+              pharmacyId: 'pharmacy-1',
+              productId: 'dolo',
+              name: 'Dolo 650',
+              image: null,
+              qty: 2,
+              unitPrice: '30.00',
+              lineTotal: '60.00',
+              requiresPrescription: false,
+            },
+          ],
+        },
+      ]),
+      saveLine: jest
+        .fn()
+        .mockRejectedValueOnce(new Error('add failed'))
+        .mockResolvedValueOnce(undefined)
+        .mockRejectedValueOnce(new Error('skip'))
+        .mockResolvedValueOnce(undefined),
+    });
+    const view = renderWithStore(<HomeScreen onCart={onCart} />, {
+      homeApi,
+      preloadedState: withAddress(),
+    });
+    expect(await view.findByText(orderAgainAccent)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(searchAddLabel('Moov Cool Therapy Gel')));
+    await waitFor(() => expect(homeApi.saveLine).toHaveBeenCalledTimes(1));
+    expect(view.queryByLabelText('-')).toBeNull();
+    fireEvent.press(view.getByLabelText(searchAddLabel('Moov Cool Therapy Gel')));
+    await waitFor(() => expect(view.getByLabelText('-')).toBeTruthy());
+    fireEvent.press(view.getByLabelText(`${orderAgainReorder}. Adds 3 items to your basket`));
+    await waitFor(() => expect(onCart).toHaveBeenCalledTimes(1));
+    expect(homeApi.saveLine).toHaveBeenCalledWith('access', 'dolo', 2);
+  });
+
+  it('clears an order again line when qty reaches zero', async () => {
+    const homeApi = idleHomeApi({
+      listSections: jest.fn(async () => []),
+      listNearby: jest.fn(async () => []),
+      listOrders: jest.fn(async () => [priorOrder]),
+      saveLine: jest.fn(async () => undefined),
+      removeLine: jest.fn(async () => emptyCartDetail),
+    });
+    const view = renderWithStore(<HomeScreen />, { homeApi, preloadedState: withAddress() });
+    expect(await view.findByText(orderAgainAccent)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(searchAddLabel('Moov Cool Therapy Gel')));
+    await waitFor(() => expect(view.getByLabelText('-')).toBeTruthy());
+    fireEvent.press(view.getByLabelText('-'));
+    await waitFor(() => expect(homeApi.removeLine).toHaveBeenCalledWith('access', 'moov'));
+    await waitFor(() =>
+      expect(view.getByLabelText(searchAddLabel('Moov Cool Therapy Gel'))).toBeTruthy(),
+    );
   });
 
   it('retries a failed load and shows an empty pharmacy line', async () => {

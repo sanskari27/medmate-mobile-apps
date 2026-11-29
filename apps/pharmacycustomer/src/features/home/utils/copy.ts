@@ -124,6 +124,21 @@ export const seeAllOffers = 'See all';
 export const offersRailEmpty = 'No coupons nearby';
 export const offersRailNote =
   'One coupon per order. Prescription medicines are never discounted.';
+
+export const orderAgainLead = 'Order';
+export const orderAgainAccent = 'again';
+export const orderAgainTitle = `${orderAgainLead} ${orderAgainAccent}`;
+export const orderAgainMyOrders = 'My orders';
+export const orderAgainReorder = 'Reorder your last order';
+
+export function orderAgainQtyLabel(qty: number): string {
+  return qty === 1 ? 'Qty 1' : `Qty ${qty}`;
+}
+
+export function orderAgainReorderHint(count: number): string {
+  const items = count === 1 ? '1 item' : `${count} items`;
+  return `Adds ${items} to your basket`;
+}
 export const offersSaveTitle = 'Save on health products';
 export const offersNeedAddress = 'Choose a delivery address to see coupons nearby';
 export const offersNoneLead = 'No coupons at pharmacies near you';

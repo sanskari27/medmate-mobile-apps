@@ -10,7 +10,7 @@ Privacy reads `GET /api/v1/customer/privacy` and saves with `PUT /api/v1/custome
 
 ## Orders
 
-Checkout places an order through `POST /api/v1/customer/cart/checkout` and opens the OrderPlaced screen (see [pharmacy-customer-cart.md](pharmacy-customer-cart.md)). Account loads `GET /api/v1/customer/orders` and `GET /api/v1/customer/prescription-uploads` for the stats strip under the name (Orders, Delivered, Prescriptions). Delivered is orders with status `DELIVERED`. My orders subtitle uses the same order list (total and in-progress). Tapping Orders opens the Orders screen, which lists those orders and opens OrderPlaced for one. Tapping Prescriptions on the strip opens My prescriptions.
+Checkout places an order through `POST /api/v1/customer/cart/checkout` and opens the OrderPlaced screen (see [pharmacy-customer-cart.md](pharmacy-customer-cart.md)). Account loads `GET /api/v1/customer/orders` and `GET /api/v1/customer/prescription-uploads` for the stats strip under the name (Orders, Delivered, Prescriptions). Delivered is orders with status `DELIVERED`. My orders subtitle uses the same order list (total and in-progress). Tapping Orders opens the Orders screen, which lists those orders and opens OrderPlaced for one. Home Order again uses the same order list for the newest order and opens Orders from My orders. Tapping Prescriptions on the strip opens My prescriptions.
 
 Still to add:
 

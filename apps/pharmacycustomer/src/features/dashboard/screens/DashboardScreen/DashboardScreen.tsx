@@ -27,6 +27,7 @@ import {
   openAccount,
   openCategory,
   openOffers,
+  openOrders,
   openPharmacies,
   openPharmacy,
   openRequests,
@@ -153,6 +154,8 @@ function HomeRoute() {
       onCategory={(category) => openCategory(navigation, category)}
       onProfile={() => openAccount(navigation)}
       onOffers={() => openOffers(navigation)}
+      onOrders={() => openOrders(navigation)}
+      onCart={() => navigation.navigate('Tabs', { screen: 'Cart' })}
       onAddress={() => navigation.navigate('AddressPicker')}
     />
   );
