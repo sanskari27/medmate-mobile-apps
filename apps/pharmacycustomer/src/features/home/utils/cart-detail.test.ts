@@ -1,9 +1,12 @@
 import type { CartStack } from '../types/cart-detail';
 import {
+  effectiveCheckoutBlockers,
   emptyCartDetail,
   isZero,
   itemCount,
   money,
+  placeOrderAllowed,
+  rxAttachedForCheckout,
   savings,
   stackDelivery,
   stackDistance,
@@ -84,5 +87,63 @@ describe('cart-detail helpers', () => {
       rx: true,
       pay: true,
     });
+  });
+
+  it('allows place order when Rx is attached pending pharmacy verification', () => {
+    const line = {
+      productId: 'p1',
+      name: 'Dolo',
+      image: null,
+      qty: 1,
+      assignedPharmacyId: null,
+      onlineMrp: null,
+      onlinePrice: null,
+      lineTotal: null,
+      available: true,
+      requiresPrescription: true,
+    };
+    const pending = {
+      ...emptyCartDetail,
+      lines: [line],
+      checkoutAllowed: false,
+      checkoutBlockers: ['PRESCRIPTION_REQUIRED'],
+      prescriptionUploadId: 'rx-1',
+      prescription: { required: true, statuses: ['PENDING_VERIFICATION'] },
+    };
+    expect(rxAttachedForCheckout(pending)).toBe(true);
+    expect(effectiveCheckoutBlockers(pending)).toEqual([]);
+    expect(placeOrderAllowed(pending)).toBe(true);
+
+    const missing = {
+      ...emptyCartDetail,
+      lines: [line],
+      checkoutBlockers: ['PRESCRIPTION_REQUIRED'],
+      prescription: { required: true, statuses: ['NOT_UPLOADED'] },
+    };
+    expect(rxAttachedForCheckout(missing)).toBe(false);
+    expect(placeOrderAllowed(missing)).toBe(false);
+
+    const rejected = {
+      ...pending,
+      prescription: { required: true, statuses: ['REJECTED'] },
+    };
+    expect(rxAttachedForCheckout(rejected)).toBe(false);
+    expect(placeOrderAllowed(rejected)).toBe(false);
+
+    expect(
+      placeOrderAllowed({
+        ...emptyCartDetail,
+        lines: [line],
+        checkoutAllowed: true,
+        checkoutBlockers: [],
+      }),
+    ).toBe(true);
+    expect(placeOrderAllowed(emptyCartDetail)).toBe(false);
+    expect(
+      rxAttachedForCheckout({
+        ...pending,
+        prescription: { required: true, statuses: ['VERIFIED'] },
+      }),
+    ).toBe(true);
   });
 });

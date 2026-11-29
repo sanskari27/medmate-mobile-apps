@@ -270,16 +270,22 @@ export const cartBrowse = 'Browse pharmacies';
 export const cartLoading = 'Loading cart';
 export const cartFailed = 'Cart could not be loaded';
 export const cartRxRequired = 'Prescription required';
+export const cartRxRejected = 'Prescription was rejected';
 export const cartUploadRxPrompt = 'Add a prescription';
-export const cartUploadRxPromptBody = 'Upload or select an approved prescription';
+export const cartUploadRxPromptBody = 'Upload a new one or pick one on file';
 export const cartUploadRx = 'Upload your own';
-export const cartUploadRxBody = 'Photo or PDF · a pharmacist will check it';
+export const cartUploadRxBody = 'Photo or PDF · pharmacy verifies it when confirming your order';
 export const cartRxMethodTitle = 'Add or select prescription?';
 export const cartSelectRx = 'Use a verified prescription';
 export const cartSelectRxBody = 'Choose one already approved on file';
 export const cartSelectRxEmpty = 'No verified prescriptions on file yet';
 export const cartSelectRxFailed = 'Verified prescriptions could not be loaded';
-export const cartRxAttached = 'Prescription attached';
+export const cartRxAttached = 'Verified prescription attached';
+export const cartRxPendingBody =
+  'Attached · pharmacy verifies it when confirming your order · you can place the order now';
+export const cartRxRejectedBody = 'Upload a new one or pick a verified prescription on file';
+export const cartRxPendingPlaceHint =
+  'Order stays under confirmation until the pharmacy verifies your prescription and accepts the order';
 export const cartRiderNote = 'Add instructions for the rider';
 export const cartRiderNoteSet = 'Instructions for the rider';
 export const cartNoAddress = 'Choose a delivery address';
@@ -344,11 +350,21 @@ export function cartUnfulfillable(names: string[]): string {
   return `${names.length} items are not available nearby`;
 }
 
-export function cartBlockerHint(blockers: string[]): string {
+export function cartRxAttachmentBody(statuses: string[]): string {
+  if (statuses.includes('REJECTED')) return cartRxRejectedBody;
+  if (statuses.includes('PENDING_VERIFICATION')) return cartRxPendingBody;
+  if (statuses.includes('VERIFIED')) return cartRxAttached;
+  return cartUploadRxPromptBody;
+}
+
+export function cartBlockerHint(blockers: string[], rxStatuses: string[] = []): string {
   if (blockers.includes('EMPTY_CART')) return cartEmptyTitle;
   if (blockers.includes('SELECT_ADDRESS')) return cartNoAddress;
   if (blockers.includes('NO_STACK')) return cartNoStacks;
-  if (blockers.includes('PRESCRIPTION_REQUIRED')) return cartRxRequired;
+  if (blockers.includes('PRESCRIPTION_REQUIRED')) {
+    if (rxStatuses.includes('REJECTED')) return cartRxRejected;
+    return cartRxRequired;
+  }
   if (blockers.includes('SELECT_DELIVERY_TYPE')) return 'Choose a delivery speed';
   if (blockers.includes('SELECT_PAYMENT_METHOD')) return 'Choose a payment method';
   return cartPlaceBlocked;

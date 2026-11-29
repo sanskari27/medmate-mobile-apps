@@ -22,6 +22,7 @@ import {
   cartLoading,
   cartNoAddress,
   cartPlaceOrder,
+  cartRxPendingPlaceHint,
   cartScheduled,
   cartSpeedHint,
   cartSelectRx,
@@ -435,6 +436,34 @@ describe('CartScreen', () => {
       checkout,
     });
     fireEvent.press(await view.findByLabelText(cartPlaceOrder));
+    await waitFor(() => expect(checkout).toHaveBeenCalled());
+    expect(await view.findByText('order-screen')).toBeTruthy();
+  });
+
+  it('places an order while prescription is under review', async () => {
+    const checkout = jest.fn(async () => ({
+      id: 'ord-rx',
+      status: 'CONFIRMATION_PENDING',
+      payable: '175.00',
+    }));
+    const view = renderCart({
+      readCartDetail: jest.fn(async () =>
+        detail({
+          checkoutAllowed: false,
+          checkoutBlockers: ['PRESCRIPTION_REQUIRED'],
+          paymentMethod: 'COD',
+          deliveryType: 'STANDARD',
+          prescriptionUploadId: 'rx-wait',
+          prescription: { required: true, statuses: ['PENDING_VERIFICATION'] },
+          unfulfillableItems: [],
+        }),
+      ),
+      checkout,
+    });
+    await view.findByText('Moov Cool Therapy Gel');
+    expect(view.getByText(cartRxPendingPlaceHint)).toBeTruthy();
+    expect(view.getByLabelText(cartPlaceOrder).props.accessibilityState?.disabled).toBe(false);
+    fireEvent.press(view.getByLabelText(cartPlaceOrder));
     await waitFor(() => expect(checkout).toHaveBeenCalled());
     expect(await view.findByText('order-screen')).toBeTruthy();
   });

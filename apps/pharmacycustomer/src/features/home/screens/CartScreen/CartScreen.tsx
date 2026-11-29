@@ -14,10 +14,12 @@ import { placeOrder, runCartAction } from '../../store/cart.thunks';
 import type { CartDetail, DeliveryKind, PaymentType } from '../../types/cart-detail';
 import type { StoreCoupon } from '../../types/shelf';
 import {
+  effectiveCheckoutBlockers,
   emptyCartDetail,
   isZero,
   itemCount,
   money,
+  placeOrderAllowed,
   savings,
   stackIds,
   stackTitle,
@@ -41,6 +43,7 @@ import {
   cartPayment,
   cartPlaceOrder,
   cartPlacing,
+  cartRxPendingPlaceHint,
   cartScheduled,
   cartScheduledEta,
   cartSoon,
@@ -107,6 +110,10 @@ function optimisticCart(current: CartDetail, action: Parameters<typeof runCartAc
     return {
       ...current,
       prescriptionUploadId: action.uploadId,
+      prescription: {
+        ...current.prescription,
+        statuses: current.prescription.statuses.map(() => 'VERIFIED'),
+      },
       checkoutBlockers: current.checkoutBlockers.filter((blocker) => blocker !== 'PRESCRIPTION_REQUIRED'),
     };
   }
@@ -192,7 +199,14 @@ export function CartScreen() {
   }
 
   const empty = cart.lines.length === 0;
-  const done = stepsDone(cart.checkoutBlockers, empty);
+  const blockers = effectiveCheckoutBlockers(cart);
+  const canPlace = placeOrderAllowed(cart);
+  const pendingRxPlace =
+    canPlace &&
+    cart.prescription.required &&
+    cart.prescriptionUploadId !== null &&
+    cart.prescription.statuses.includes('PENDING_VERIFICATION');
+  const done = stepsDone(blockers, empty);
   const selected = cart.stacks.find((stack) => stack.selected) ?? null;
   const pharmacyName = selected ? stackTitle(selected) : null;
   const count = itemCount(cart.lines);
@@ -338,6 +352,7 @@ export function CartScreen() {
             <CartPrescriptionCard
               rxCount={rxCount}
               attachedUploadId={cart.prescriptionUploadId}
+              statuses={cart.prescription.statuses}
               busy={busy}
               onUpload={openRx}
               onSelect={(uploadId) => void mutate({ kind: 'prescription', uploadId })}
@@ -468,9 +483,14 @@ export function CartScreen() {
 
       {status === 'ready' && !empty ? (
         <View style={[styles.footerWrap, { paddingBottom: insets.bottom }]}>
-          {!cart.checkoutAllowed ? (
+          {!canPlace ? (
             <Text variant="caption1" color={semantic.textMuted} style={styles.hint}>
-              {cartBlockerHint(cart.checkoutBlockers)}
+              {cartBlockerHint(blockers, cart.prescription.statuses)}
+            </Text>
+          ) : null}
+          {pendingRxPlace ? (
+            <Text variant="caption1" color={semantic.textMuted} style={styles.hint}>
+              {cartRxPendingPlaceHint}
             </Text>
           ) : null}
           <View style={styles.footer}>
@@ -485,10 +505,10 @@ export function CartScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={placing ? cartPlacing : cartPlaceOrder}
-              accessibilityState={{ disabled: !cart.checkoutAllowed || placing }}
-              disabled={!cart.checkoutAllowed || placing}
+              accessibilityState={{ disabled: !canPlace || placing }}
+              disabled={!canPlace || placing}
               onPress={() => void onPlace()}
-              style={[styles.place, cart.checkoutAllowed ? null : styles.placeOff]}
+              style={[styles.place, canPlace ? null : styles.placeOff]}
             >
               <Text variant="callout" color={brand.forest}>
                 {placing ? cartPlacing : cartPlaceOrder}

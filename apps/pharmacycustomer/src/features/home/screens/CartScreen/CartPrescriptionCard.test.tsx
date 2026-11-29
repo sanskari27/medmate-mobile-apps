@@ -8,6 +8,7 @@ import { ApiError } from '../../../../services/api/problem';
 import {
   cartRxAttached,
   cartRxMethodTitle,
+  cartRxPendingBody,
   cartSelectRx,
   cartSelectRxEmpty,
   cartSelectRxFailed,
@@ -57,6 +58,7 @@ function renderCard(
         <CartPrescriptionCard
           rxCount={2}
           attachedUploadId={props.attachedUploadId ?? null}
+          statuses={props.statuses ?? ['NOT_UPLOADED']}
           busy={props.busy ?? false}
           onUpload={onUpload}
           onSelect={onSelect}
@@ -92,7 +94,10 @@ describe('CartPrescriptionCard', () => {
 
   it('marks an attached verified prescription and supports back and dismiss', async () => {
     const list = jest.fn(async () => [approved]);
-    const view = renderCard(list, { attachedUploadId: 'rx-ok' });
+    const view = renderCard(list, {
+      attachedUploadId: 'rx-ok',
+      statuses: ['VERIFIED'],
+    });
     expect(view.getByText(cartRxAttached)).toBeTruthy();
     fireEvent.press(view.getByLabelText(cartUploadRxPrompt));
     fireEvent.press(view.getByLabelText(cartSelectRx));
@@ -104,6 +109,15 @@ describe('CartPrescriptionCard', () => {
     fireEvent.press(view.getByLabelText(cartUploadRxPrompt));
     fireEvent(view.UNSAFE_getByType(Modal), 'requestClose');
     expect(view.queryByText(cartRxMethodTitle)).toBeNull();
+  });
+
+  it('shows under-review copy when the attached upload is pending', () => {
+    const list = jest.fn(async () => [approved]);
+    const view = renderCard(list, {
+      attachedUploadId: 'rx-wait',
+      statuses: ['PENDING_VERIFICATION'],
+    });
+    expect(view.getByText(cartRxPendingBody)).toBeTruthy();
   });
 
   it('shows empty copy when nothing is verified', async () => {

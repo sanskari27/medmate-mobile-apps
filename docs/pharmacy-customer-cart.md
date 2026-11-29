@@ -25,6 +25,8 @@ Offers load nearby store coupons on focus into a horizontal dashed-ticket rail (
 
 Prescription is cart-level, not per line. Line `requiresPrescription` only marks which medicines need Rx; the Checkout Rx section attaches one upload for the whole cart. Tapping **Add a prescription** opens a dialog: **Upload your own** (navigates to `UploadPrescription` with `purpose: 'cart'`) or **Use a verified prescription** (lists `approved` uploads, then attaches via the cart prescription endpoint). Cart purpose attaches then returns to the Cart tab. Medicine-request opens upload with `purpose: 'request'` and returns the new upload id to the request form. Library/default purpose keeps the existing PrescriptionDetail flow.
 
+Attaching any prescription clears the Rx step for place order. A freshly uploaded file stays `pending` / `PENDING_VERIFICATION`; the customer can still place the order. The pharmacy verifies the Rx and accepts the order — no platform staff review. The order stays under confirmation (`CONFIRMATION_PENDING`) until then, then its status updates. Choosing an already verified prescription attaches as `VERIFIED`. Missing or rejected Rx still blocks place order (`PRESCRIPTION_REQUIRED`).
+
 Quantity and remove updates apply optimistically and soft-refresh on tab focus so the checkout UI does not flash a full loading state.
 
 Prices and fees always come from the cart `totals` payload. Pharmacy suggestions are **stacks** shown as a horizontal scroll; each card maps to one stack.

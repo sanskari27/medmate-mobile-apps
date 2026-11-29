@@ -80,6 +80,27 @@ export function savings(lines: { qty: number; onlineMrp: string | null; onlinePr
 
 export type BlockerStep = 'cart' | 'pharmacy' | 'rx' | 'pay';
 
+/** Pending Rx is enough to place: the pharmacy verifies it when confirming the order. */
+export function rxAttachedForCheckout(cart: CartDetail): boolean {
+  if (cart.prescriptionUploadId === null) return false;
+  if (cart.prescription.statuses.includes('REJECTED')) return false;
+  return (
+    cart.prescription.statuses.includes('PENDING_VERIFICATION') ||
+    cart.prescription.statuses.includes('VERIFIED')
+  );
+}
+
+export function effectiveCheckoutBlockers(cart: CartDetail): string[] {
+  if (!rxAttachedForCheckout(cart)) return cart.checkoutBlockers;
+  return cart.checkoutBlockers.filter((blocker) => blocker !== 'PRESCRIPTION_REQUIRED');
+}
+
+export function placeOrderAllowed(cart: CartDetail): boolean {
+  if (cart.lines.length === 0) return false;
+  if (cart.checkoutAllowed) return true;
+  return effectiveCheckoutBlockers(cart).length === 0;
+}
+
 export function stepsDone(blockers: string[], empty: boolean): Record<BlockerStep, boolean> {
   const has = (key: string) => blockers.includes(key);
   return {

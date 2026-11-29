@@ -12,6 +12,7 @@ import { approvedLabel, sentWhen } from '../../../prescriptions/utils/copy';
 import {
   cartPrescription,
   cartRxAttached,
+  cartRxAttachmentBody,
   cartRxMethodTitle,
   cartRxNeed,
   cartSelectRx,
@@ -21,7 +22,6 @@ import {
   cartUploadRx,
   cartUploadRxBody,
   cartUploadRxPrompt,
-  cartUploadRxPromptBody,
   tryAgain,
 } from '../../utils/copy';
 import { CartSection } from './CartSection';
@@ -33,6 +33,7 @@ const backLabel = 'Back';
 export type CartPrescriptionCardProps = {
   rxCount: number;
   attachedUploadId: string | null;
+  statuses: string[];
   busy: boolean;
   onUpload: () => void;
   onSelect: (uploadId: string) => void;
@@ -44,6 +45,7 @@ type ListPhase = 'idle' | 'loading' | 'ready' | 'failed';
 export function CartPrescriptionCard({
   rxCount,
   attachedUploadId,
+  statuses,
   busy,
   onUpload,
   onSelect,
@@ -56,6 +58,7 @@ export function CartPrescriptionCard({
   const [phase, setPhase] = useState<ListPhase>('idle');
   const [error, setError] = useState<string | null>(null);
   const attached = attachedUploadId !== null;
+  const attachmentBody = cartRxAttachmentBody(statuses);
 
   const close = useCallback(() => {
     setOpen(false);
@@ -121,7 +124,7 @@ export function CartPrescriptionCard({
         <View style={{ flex: 1, gap: 2 }}>
           <Text variant="callout">{cartUploadRxPrompt}</Text>
           <Text variant="footnote" color={semantic.textMuted}>
-            {attached ? cartRxAttached : cartUploadRxPromptBody}
+            {attachmentBody}
           </Text>
         </View>
         <Icon name="chev-r" size={16} color={semantic.textMuted} />

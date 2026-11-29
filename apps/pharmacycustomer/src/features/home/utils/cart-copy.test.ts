@@ -9,10 +9,17 @@ import {
   cartOfferTap,
   cartPaymentLabel,
   cartPlaceBlocked,
+  cartRxAttached,
+  cartRxAttachmentBody,
   cartRxNeed,
+  cartRxPendingBody,
+  cartRxPendingPlaceHint,
+  cartRxRejected,
+  cartRxRejectedBody,
   cartRxRequired,
   cartToPayLine,
   cartUnfulfillable,
+  cartUploadRxPromptBody,
 } from './copy';
 
 describe('cart copy helpers', () => {
@@ -36,9 +43,20 @@ describe('cart copy helpers', () => {
     expect(cartBlockerHint(['SELECT_ADDRESS'])).toBe(cartNoAddress);
     expect(cartBlockerHint(['NO_STACK'])).toBe(cartNoStacks);
     expect(cartBlockerHint(['PRESCRIPTION_REQUIRED'])).toBe(cartRxRequired);
+    expect(cartBlockerHint(['PRESCRIPTION_REQUIRED'], ['PENDING_VERIFICATION'])).toBe(cartRxRequired);
+    expect(cartBlockerHint(['PRESCRIPTION_REQUIRED'], ['REJECTED'])).toBe(cartRxRejected);
     expect(cartBlockerHint(['SELECT_DELIVERY_TYPE'])).toContain('delivery speed');
     expect(cartBlockerHint(['SELECT_PAYMENT_METHOD'])).toContain('payment method');
     expect(cartBlockerHint(['OTHER'])).toBe(cartPlaceBlocked);
+  });
+
+  it('formats prescription attachment body from cart statuses', () => {
+    expect(cartRxAttachmentBody([])).toBe(cartUploadRxPromptBody);
+    expect(cartRxAttachmentBody(['NOT_UPLOADED'])).toBe(cartUploadRxPromptBody);
+    expect(cartRxAttachmentBody(['PENDING_VERIFICATION'])).toBe(cartRxPendingBody);
+    expect(cartRxAttachmentBody(['REJECTED'])).toBe(cartRxRejectedBody);
+    expect(cartRxAttachmentBody(['VERIFIED'])).toBe(cartRxAttached);
+    expect(cartRxPendingPlaceHint).toContain('under confirmation');
   });
 
   it('formats payment labels', () => {
