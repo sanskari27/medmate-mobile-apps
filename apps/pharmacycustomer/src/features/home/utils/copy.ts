@@ -377,6 +377,8 @@ export function orderPlacedStatusLabel(status: string): string {
   switch (status) {
     case 'CONFIRMATION_PENDING':
       return 'Placed';
+    case 'PRESCRIPTION_PENDING':
+      return 'Rx pending';
     case 'ORDER_CONFIRMED':
       return 'Confirmed';
     case 'RIDER_ASSIGNED':

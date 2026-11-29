@@ -63,8 +63,16 @@ export const orderPlacedStyles = StyleSheet.create({
     marginRight: spacing.sm,
   },
   grow: { flex: 1, gap: spacing.xxs },
-  orderIdRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  headerMain: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    minWidth: 0,
+  },
+  headerCopy: { flex: 1, gap: spacing.xxs, minWidth: 0 },
   badge: {
+    flexShrink: 0,
+    alignSelf: 'center',
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xxs,
     borderRadius: radii.pill,

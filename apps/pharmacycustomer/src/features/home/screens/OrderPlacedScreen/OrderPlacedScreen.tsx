@@ -147,24 +147,23 @@ export function OrderPlacedScreen() {
         <View style={styles.body}>
           <View style={styles.card}>
             <View style={styles.between}>
-              <View style={[styles.row, styles.grow]}>
+              <View style={styles.headerMain}>
                 <View style={styles.avatar}>
                   <Text variant="headline" color={semantic.textOnBrand}>
                     {pharmacyInitials(pharmacy?.name ?? null)}
                   </Text>
                 </View>
-                <View style={styles.grow}>
-                  <View style={styles.orderIdRow}>
-                    <Text variant="headline">{`Order ${orderPlacedShortId(order.id)}`}</Text>
-                    <Icon name="rx-doc" size={14} color={semantic.textMuted} />
-                  </View>
-                  <Text variant="footnote" color={semantic.textMuted}>
+                <View style={styles.headerCopy}>
+                  <Text variant="headline" numberOfLines={1}>
+                    {`Order ${orderPlacedShortId(order.id)}`}
+                  </Text>
+                  <Text variant="footnote" color={semantic.textMuted} numberOfLines={1}>
                     {orderPlacedItemsLine(itemCount, pharmacyName)}
                   </Text>
                 </View>
               </View>
               <View style={styles.badge}>
-                <Text variant="caption1" color={brand.green}>
+                <Text variant="caption1" color={brand.green} numberOfLines={1}>
                   {statusBadge(order)}
                 </Text>
               </View>

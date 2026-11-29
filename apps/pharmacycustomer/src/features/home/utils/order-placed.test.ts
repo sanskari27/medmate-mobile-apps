@@ -131,6 +131,7 @@ describe('order placed helpers', () => {
     );
     expect(orderPlacedStatusLabel('RIDER_ON_THE_WAY')).toBe('On the way');
     expect(orderPlacedStatusLabel('ORDER_CONFIRMED')).toBe('Confirmed');
+    expect(orderPlacedStatusLabel('PRESCRIPTION_PENDING')).toBe('Rx pending');
     expect(orderPlacedStatusLabel('RIDER_ASSIGNED')).toBe('Assigned');
     expect(orderPlacedStatusLabel('DELIVERED')).toBe('Delivered');
     expect(orderPlacedStatusLabel('CANCELLED')).toBe('Cancelled');
