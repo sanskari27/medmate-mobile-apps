@@ -29,6 +29,7 @@ describe('openAccount', () => {
     for (const action of actions) openAccount(navigation, onAddresses, action);
     expect(navigation.navigate).toHaveBeenCalledWith('Profile');
     expect(navigation.navigate).toHaveBeenCalledWith('Tabs', { screen: 'Cart' });
+    expect(navigation.navigate).toHaveBeenCalledWith('Orders');
     expect(navigation.navigate).toHaveBeenCalledWith('Prescriptions');
     expect(navigation.navigate).toHaveBeenCalledWith('MedicineRequests');
     expect(navigation.navigate).toHaveBeenCalledWith('Dosage');
@@ -42,6 +43,6 @@ describe('openAccount', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('Legal', { document: 'payments' });
     expect(navigation.navigate).toHaveBeenCalledWith('Partner');
     expect(onAddresses).toHaveBeenCalledTimes(1);
-    expect(navigation.navigate).toHaveBeenCalledTimes(15);
+    expect(navigation.navigate).toHaveBeenCalledTimes(16);
   });
 });

@@ -3,7 +3,7 @@ import { idleHomeApi, signedInState, testExtra } from '../../../../test/render';
 import { idleAuthApi } from '../../../../test/render';
 import { createMemorySessionStore } from '../../../services/storage/session-store';
 import { emptyCartDetail } from '../utils/cart-detail';
-import { placeOrder, runCartAction } from './cart.thunks';
+import { listOrders, loadOrder, placeOrder, runCartAction } from './cart.thunks';
 
 describe('cart.thunks', () => {
   it('runs cart actions and places an order', async () => {
@@ -19,6 +19,8 @@ describe('cart.thunks', () => {
       clearCoupon: jest.fn(async () => detail),
       attachPrescription: jest.fn(async () => detail),
       checkout: jest.fn(async () => ({ id: 'ord-1', status: 'CONFIRMATION_PENDING', payable: '10.00' })),
+      listOrders: jest.fn(async () => [{ id: 'ord-1' }]),
+      getOrder: jest.fn(async () => ({ id: 'ord-1' })),
     });
     const store = createAppStore(
       testExtra(idleAuthApi(), createMemorySessionStore(), undefined, homeApi),
@@ -39,6 +41,8 @@ describe('cart.thunks', () => {
     await expect(store.dispatch(placeOrder())).resolves.toMatchObject({
       payload: { id: 'ord-1' },
     });
+    await expect(store.dispatch(listOrders())).resolves.toMatchObject({ payload: [{ id: 'ord-1' }] });
+    await expect(store.dispatch(loadOrder('ord-1'))).resolves.toMatchObject({ payload: { id: 'ord-1' } });
   });
 
   it('rejects when signed out', async () => {
@@ -47,6 +51,8 @@ describe('cart.thunks', () => {
     expect(runCartAction.rejected.match(result)).toBe(true);
     const placed = await store.dispatch(placeOrder());
     expect(placeOrder.rejected.match(placed)).toBe(true);
+    expect(listOrders.rejected.match(await store.dispatch(listOrders()))).toBe(true);
+    expect(loadOrder.rejected.match(await store.dispatch(loadOrder('ord-1')))).toBe(true);
   });
 
   it('rejects API failures', async () => {
@@ -57,6 +63,12 @@ describe('cart.thunks', () => {
       checkout: jest.fn(async () => {
         throw new Error('checkout down');
       }),
+      listOrders: jest.fn(async () => {
+        throw new Error('orders down');
+      }),
+      getOrder: jest.fn(async () => {
+        throw new Error('order down');
+      }),
     });
     const store = createAppStore(
       testExtra(idleAuthApi(), createMemorySessionStore(), undefined, homeApi),
@@ -66,5 +78,8 @@ describe('cart.thunks', () => {
     expect(result.payload).toBe('cart down');
     const placed = await store.dispatch(placeOrder());
     expect(placed.payload).toBe('checkout down');
+    expect((await store.dispatch(listOrders())).payload).toBe('orders down');
+    expect((await store.dispatch(loadOrder('ord-1'))).payload).toBe('order down');
   });
 });
+

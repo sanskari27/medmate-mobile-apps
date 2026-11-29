@@ -1,16 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AppState, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Dialog, Icon, Spinner, Text } from '@medmate/base-components';
 import { brand, mint, semantic } from '@medmate/theme';
 import { StatusBar } from 'expo-status-bar';
 
+import { configuredApiBaseUrl } from '../../../../config/env';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
 import { selectAddresses, selectSelectedAddress } from '../../../../store/selectors/address.selectors';
 import { selectHomeBalance } from '../../../../store/selectors/home.selectors';
 import { signOut } from '../../../auth/store/auth.slice';
+import { listOrders } from '../../../home/store/cart.thunks';
 import { loadWallet } from '../../../home/store/home.slice';
+import { accountStats, type AccountStats } from '../../../home/utils/account-stats';
 import { rupee } from '../../../home/utils/copy';
+import { createPrescriptionApi } from '../../../prescriptions/api/prescription.api';
 import { readPermission, type PermissionSnapshot } from '../../../../services/permissions';
 import { formatSignedInPhone } from '../../../../utils/phone';
 import { deleteProfile, loadPrivacy, loadProfile } from '../../store/profile.slice';
@@ -28,6 +32,7 @@ import {
   deleteDetail,
   deleteMessage,
   deleteTitle,
+  deliveredStat,
   dosageDetail,
   dosageReminder,
   editProfile,
@@ -53,10 +58,12 @@ import {
   offersAndCoupons,
   offersDetail,
   ordersAndSavings,
+  ordersStat,
   partnerDetail,
   partnerRow,
   paymentsAndRefunds,
   prescriptionsDetail,
+  prescriptionsStat,
   privacyDetail,
   privacyPolicy,
   privacyRow,
@@ -74,6 +81,8 @@ import {
   verifiedLabel,
 } from '../../utils/copy';
 import { completion, completionHint, devicePermissionOn, profileInitials, shownError } from '../../utils/profile';
+
+const emptyStats: AccountStats = { orders: 0, delivered: 0, inProgress: 0, prescriptions: 0 };
 
 export type AccountAction =
   | 'edit'
@@ -112,11 +121,14 @@ export function AccountScreen({
   const addresses = useAppSelector(selectAddresses);
   const selected = useAppSelector(selectSelectedAddress);
   const privacy = useAppSelector((state) => state.profile.privacy);
+  const prescriptionApi = useMemo(() => createPrescriptionApi(configuredApiBaseUrl()), []);
   const [notifications, setNotifications] = useState<PermissionSnapshot | undefined>(undefined);
   const [confirm, setConfirm] = useState<'logout' | 'delete' | null>(null);
+  const [stats, setStats] = useState<AccountStats>(emptyStats);
   const notificationLine = devicePermissionOn(notifications, privacy?.permissions.notifications === true)
     ? allowedLabel
     : askMeLabel;
+  const ordersLine = myOrdersDetail(stats.orders, stats.inProgress);
 
   useEffect(() => {
     let active = true;
@@ -124,10 +136,25 @@ export function AccountScreen({
       const next = await readPermission('notifications');
       if (active) setNotifications(next);
     }
+    async function refreshStats() {
+      const token = session?.accessToken;
+      if (!token) {
+        if (active) setStats(emptyStats);
+        return;
+      }
+      const [ordersResult, uploads] = await Promise.all([
+        dispatch(listOrders()),
+        prescriptionApi.list(token).catch(() => []),
+      ]);
+      if (!active) return;
+      const orders = listOrders.fulfilled.match(ordersResult) ? ordersResult.payload : [];
+      setStats(accountStats(orders, uploads.length));
+    }
     void dispatch(loadProfile());
     void dispatch(loadWallet());
     void dispatch(loadPrivacy());
     void refreshNotifications();
+    void refreshStats();
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') void refreshNotifications();
     });
@@ -135,7 +162,7 @@ export function AccountScreen({
       active = false;
       subscription.remove();
     };
-  }, [dispatch]);
+  }, [dispatch, prescriptionApi, session?.accessToken]);
 
   const name = profile?.displayName || session?.account.displayName || '';
   const phone = session?.account.phone ?? '';
@@ -154,7 +181,16 @@ export function AccountScreen({
           <Text variant="headline" color={semantic.textOnBrand} style={styles.title}>
             {accountTitle}
           </Text>
-          <View style={styles.titleSpacer} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={notificationsRow}
+            onPress={() => onOpen('notifications')}
+            style={styles.notify}
+          >
+            <View style={styles.notifyOrb}>
+              <Icon name="bell" size={16} color={semantic.textOnBrand} />
+            </View>
+          </Pressable>
         </View>
         <View style={styles.headerCopy}>
           <View style={styles.identity}>
@@ -183,6 +219,17 @@ export function AccountScreen({
               </Text>
             </Pressable>
           </View>
+        </View>
+        <View style={styles.statsCard}>
+          <Stat value={stats.orders} label={ordersStat} onPress={() => onOpen('orders')} />
+          <View style={styles.rule} />
+          <Stat value={stats.delivered} label={deliveredStat} />
+          <View style={styles.rule} />
+          <Stat
+            value={stats.prescriptions}
+            label={prescriptionsStat}
+            onPress={() => onOpen('prescriptions')}
+          />
         </View>
       </View>
       <View style={styles.body}>
@@ -230,7 +277,7 @@ export function AccountScreen({
           <Icon name="chev-r" size={14} color={brand.forest} />
         </Pressable>
         <AccountGroup title={ordersAndSavings}>
-          <AccountRow title={myOrders} subtitle={myOrdersDetail} icon="bag" onPress={() => onOpen('orders')} />
+          <AccountRow title={myOrders} subtitle={ordersLine} icon="bag" onPress={() => onOpen('orders')} />
           <RowDivider />
           <AccountRow title={offersAndCoupons} subtitle={offersDetail} icon="percent" onPress={() => onOpen('offers')} />
           <RowDivider />
@@ -302,6 +349,43 @@ export function AccountScreen({
         }}
       />
       <View pointerEvents="none" style={[styles.statusFill, { height: insets.top }]} />
+    </View>
+  );
+}
+
+function Stat({
+  value,
+  label,
+  onPress,
+}: {
+  value: number;
+  label: string;
+  onPress?: () => void;
+}) {
+  const accessibilityLabel = `${value} ${label}`;
+  const content = (
+    <>
+      <Text variant="title2">{String(value)}</Text>
+      <Text variant="caption1" color={semantic.textMuted}>
+        {label}
+      </Text>
+    </>
+  );
+  if (onPress) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        onPress={onPress}
+        style={styles.stat}
+      >
+        {content}
+      </Pressable>
+    );
+  }
+  return (
+    <View accessibilityLabel={accessibilityLabel} style={styles.stat}>
+      {content}
     </View>
   );
 }

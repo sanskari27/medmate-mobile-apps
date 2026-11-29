@@ -225,8 +225,8 @@ describe('createHomeApi', () => {
     };
     const fetchImpl = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
-      if (url.endsWith('/checkout') || url.includes('/orders/ord-1')) {
-        return json(200, {
+      if (url.endsWith('/checkout') || url.includes('/orders/ord-1') || url.endsWith('/orders')) {
+        const order = {
           id: 'ord-1',
           status: 'CONFIRMATION_PENDING',
           paymentMethod: 'COD',
@@ -252,7 +252,9 @@ describe('createHomeApi', () => {
           createdAt: '2026-10-30T10:42:00Z',
           updatedAt: '2026-10-30T10:42:00Z',
           events: [],
-        });
+        };
+        if (url.endsWith('/orders') && !url.includes('/orders/')) return json(200, { orders: [order] });
+        return json(200, order);
       }
       if (url.includes('/cart')) return json(200, detail);
       return json(200, { method: init?.method });
@@ -276,6 +278,7 @@ describe('createHomeApi', () => {
       payable: '95.00',
       reward: { earned: 15 },
     });
+    await expect(api.listOrders('token')).resolves.toMatchObject([{ id: 'ord-1' }]);
     await expect(api.getOrder('token', 'ord-1')).resolves.toMatchObject({ id: 'ord-1' });
     expect(fetchImpl.mock.calls.some((call) => String(call[0]).endsWith('/checkout'))).toBe(true);
   });

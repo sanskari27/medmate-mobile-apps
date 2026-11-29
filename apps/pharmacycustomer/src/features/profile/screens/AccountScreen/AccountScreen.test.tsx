@@ -3,6 +3,7 @@ import { AppState } from 'react-native';
 
 import { addressFixture } from '../../../../../test/address-fixture';
 import {
+  idleHomeApi,
   idleProfileApi,
   renderWithStore,
   signedInState,
@@ -12,6 +13,8 @@ import { initialAddressState } from '../../../address/store/address.slice';
 import type { AddressLabel } from '../../../address/types/address';
 import { initialHomeState } from '../../../home/store/home.slice';
 import { rupee } from '../../../home/utils/copy';
+import type { CustomerOrder } from '../../../home/types/order-detail';
+import { createPrescriptionApi } from '../../../prescriptions/api/prescription.api';
 import { initialProfileState } from '../../store/profile.slice';
 import { AccountFrame } from '../../components/AccountFrame';
 import { AccountRow } from '../../components/AccountRow';
@@ -22,6 +25,7 @@ import {
   askMeLabel,
   consultation,
   deleteAccount,
+  deliveredStat,
   dosageReminder,
   editProfile,
   familyMembers,
@@ -34,8 +38,10 @@ import {
   myPrescriptions,
   notificationsRow,
   offersAndCoupons,
+  ordersStat,
   partnerRow,
   paymentsAndRefunds,
+  prescriptionsStat,
   privacyPolicy,
   privacyRow,
   profileComplete,
@@ -46,6 +52,44 @@ import {
   useAtCheckout,
 } from '../../utils/copy';
 import { AccountScreen, type AccountAction } from './AccountScreen';
+
+jest.mock('../../../prescriptions/api/prescription.api', () => ({
+  createPrescriptionApi: jest.fn(),
+}));
+
+const sampleOrder: CustomerOrder = {
+  id: 'ord-1',
+  status: 'CONFIRMATION_PENDING',
+  paymentMethod: 'COD',
+  deliveryType: 'STANDARD',
+  couponCode: null,
+  prescriptionUploadId: null,
+  lines: [],
+  pharmacies: [],
+  address: null,
+  deliveryInstructions: null,
+  eta: { distanceKm: null, minutesLow: null, minutesHigh: null },
+  reward: { earned: 0, walletBalance: 0 },
+  currency: 'INR',
+  merchandise: '0.00',
+  delivery: '0.00',
+  discount: '0.00',
+  taxTotal: '0.00',
+  platformFee: '0.00',
+  handlingFee: '0.00',
+  codFee: '0.00',
+  instantFee: '0.00',
+  payable: '0.00',
+  createdAt: '2026-10-30T10:42:00Z',
+  updatedAt: '2026-10-30T10:42:00Z',
+  events: [],
+};
+
+beforeEach(() => {
+  jest.mocked(createPrescriptionApi).mockReturnValue({
+    list: jest.fn(async () => [{ id: 'rx-1' }]),
+  } as never);
+});
 
 const actions: AccountAction[] = [
   'edit',
@@ -72,7 +116,21 @@ describe('AccountScreen', () => {
   it('opens every row and signs out', async () => {
     const onOpen = jest.fn();
     const onBack = jest.fn();
+    const ordersLine = myOrdersDetail(1, 1);
+    const readyProfile = {
+      displayName: 'Asha Rao',
+      email: 'asha@medmate.in',
+      birthday: '1992-04-02',
+      gender: 'female' as const,
+      bloodGroup: null,
+      allergies: [] as string[],
+      allergyNote: null,
+      emergencyName: null,
+      emergencyPhone: null,
+    };
     const view = renderWithStore(<AccountScreen onBack={onBack} onOpen={onOpen} />, {
+      homeApi: idleHomeApi({ listOrders: jest.fn(async () => [sampleOrder]) }),
+      profileApi: idleProfileApi({ read: jest.fn(async () => readyProfile) }),
       preloadedState: {
         ...signedInState(),
         address: {
@@ -84,17 +142,7 @@ describe('AccountScreen', () => {
         profile: {
           ...initialProfileState,
           status: 'ready',
-          profile: {
-            displayName: 'Asha Rao',
-            email: 'asha@medmate.in',
-            birthday: '1992-04-02',
-            gender: 'female',
-            bloodGroup: null,
-            allergies: [],
-            allergyNote: null,
-            emergencyName: null,
-            emergencyPhone: null,
-          },
+          profile: readyProfile,
         },
       },
     });
@@ -102,11 +150,20 @@ describe('AccountScreen', () => {
     expect(view.getByText('Asha Rao')).toBeTruthy();
     expect(view.getByText(rupee(15))).toBeTruthy();
     expect(view.getByText('Delivering to Home · 1 saved')).toBeTruthy();
+    expect(await view.findByText(ordersStat)).toBeTruthy();
+    expect(view.getByText(deliveredStat)).toBeTruthy();
+    expect(view.getByText(prescriptionsStat)).toBeTruthy();
+    expect(await view.findByLabelText(`1 ${ordersStat}`)).toBeTruthy();
+    expect(await view.findByLabelText(`0 ${deliveredStat}`)).toBeTruthy();
+    expect(await view.findByLabelText(`1 ${prescriptionsStat}`)).toBeTruthy();
     fireEvent.press(view.getByLabelText(accountBack));
+    fireEvent.press(view.getByLabelText(notificationsRow));
+    fireEvent.press(view.getByLabelText(`1 ${ordersStat}`));
+    fireEvent.press(view.getByLabelText(`1 ${prescriptionsStat}`));
     fireEvent.press(view.getByLabelText(profileComplete(67)));
     fireEvent.press(view.getByLabelText(editProfile));
     fireEvent.press(view.getByLabelText(useAtCheckout));
-    fireEvent.press(view.getByLabelText(`${myOrders}. ${myOrdersDetail}`));
+    fireEvent.press(await view.findByLabelText(`${myOrders}. ${ordersLine}`));
     fireEvent.press(view.getByLabelText(`${offersAndCoupons}. Coupons you can use today`));
     fireEvent.press(view.getByLabelText(`${referAndEarn}. You both get ₹100 off`));
     fireEvent.press(view.getByLabelText(`${myPrescriptions}. Prescriptions saved on your account`));

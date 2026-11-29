@@ -11,6 +11,7 @@ export const spacing = {
   xxxl: 32,
   huge: 40,
   giant: 48,
+  xxgiant: 56,
 } as const;
 
 export const vHuge = 600;

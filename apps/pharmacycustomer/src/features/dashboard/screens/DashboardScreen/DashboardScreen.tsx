@@ -20,6 +20,7 @@ import { ChatScreen } from '../../../home/screens/ChatScreen/ChatScreen';
 import { CategoryListingScreen } from '../../../home/screens/CategoryListingScreen/CategoryListingScreen';
 import { OrderDetailsScreen } from '../../../home/screens/OrderDetailsScreen';
 import { OrderPlacedScreen } from '../../../home/screens/OrderPlacedScreen';
+import { OrdersScreen } from '../../../home/screens/OrdersScreen';
 import { OrderTrackingScreen } from '../../../home/screens/OrderTrackingScreen';
 import {
   HomeScreen,
@@ -76,6 +77,7 @@ export type DashboardStackParamList = {
   PrescriptionDetail: { uploadId: string; purpose?: 'cart' | 'request' | 'library' };
   OrderPlaced: { orderId: string };
   OrderTracking: { orderId: string };
+  Orders: undefined;
   MedicineRequests: undefined;
   MedicineRequest: { prescriptionUploadId?: string } | undefined;
   Account: undefined;
@@ -129,6 +131,7 @@ export function DashboardScreen() {
       <Stack.Screen name="OrderDetails" component={OrderDetailsScreen} />
       <Stack.Screen name="OrderPlaced" component={OrderPlacedScreen} />
       <Stack.Screen name="OrderTracking" component={OrderTrackingScreen} />
+      <Stack.Screen name="Orders" component={OrdersScreen} />
       <Stack.Screen name="AddressPicker" component={AddressPickerRoute} />
     </Stack.Navigator>
   );

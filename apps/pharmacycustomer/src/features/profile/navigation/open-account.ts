@@ -12,6 +12,7 @@ export function openAccount(
 ): void {
   if (action === 'edit') navigation.navigate('Profile');
   else if (action === 'checkout') navigation.navigate('Tabs', { screen: 'Cart' });
+  else if (action === 'orders') navigation.navigate('Orders');
   else if (action === 'prescriptions') navigation.navigate('Prescriptions');
   else if (action === 'requests') navigation.navigate('MedicineRequests');
   else if (action === 'dosage') navigation.navigate('Dosage');

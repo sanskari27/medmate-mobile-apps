@@ -158,6 +158,11 @@ export function parseCustomerOrder(payload: unknown): CustomerOrder {
   }
 }
 
+export function parseOrderList(payload: unknown): CustomerOrder[] {
+  if (!isRecord(payload)) return fail();
+  return records(payload.orders).map(parseCustomerOrder);
+}
+
 export function parsePlacedOrder(payload: unknown): CustomerOrder {
   return parseCustomerOrder(payload);
 }

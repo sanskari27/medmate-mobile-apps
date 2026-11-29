@@ -80,3 +80,16 @@ export const loadOrder = createAsyncThunk<CustomerOrder, string, ThunkConfig>(
     }
   },
 );
+
+export const listOrders = createAsyncThunk<CustomerOrder[], void, ThunkConfig>(
+  'home/listOrders',
+  async (_argument, api) => {
+    const token = api.getState().auth.session?.accessToken;
+    if (!token) return api.rejectWithValue('Sign in is required');
+    try {
+      return await api.extra.homeApi.listOrders(token);
+    } catch (error) {
+      return api.rejectWithValue(errorDetail(error));
+    }
+  },
+);

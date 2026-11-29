@@ -8,7 +8,7 @@ import {
 } from '../schemas/home.schema';
 import { parseCart } from '../schemas/cart.schema';
 import { parseCartDetail } from '../schemas/cart-detail.schema';
-import { parseCustomerOrder, parsePlacedOrder } from '../schemas/order-detail.schema';
+import { parseCustomerOrder, parseOrderList, parsePlacedOrder } from '../schemas/order-detail.schema';
 import type { CartDetail, DeliveryKind, PaymentType, PlacedOrder } from '../types/cart-detail';
 import type { CustomerOrder } from '../types/order-detail';
 import { parsePharmacyShelf, parseStoreCoupons } from '../schemas/shelf.schema';
@@ -37,6 +37,7 @@ export type HomeApi = {
   clearCoupon: (token: string) => Promise<CartDetail>;
   attachPrescription: (token: string, prescriptionUploadId: string) => Promise<CartDetail>;
   checkout: (token: string) => Promise<PlacedOrder>;
+  listOrders: (token: string) => Promise<CustomerOrder[]>;
   getOrder: (token: string, orderId: string) => Promise<CustomerOrder>;
 };
 
@@ -117,6 +118,9 @@ export function createHomeApi(baseUrl: string, fetchImpl?: typeof fetch): HomeAp
     },
     async checkout(token) {
       return parsePlacedOrder(await send('/api/v1/customer/cart/checkout', token, 'POST', {}));
+    },
+    async listOrders(token) {
+      return parseOrderList(await send('/api/v1/customer/orders', token));
     },
     async getOrder(token, orderId) {
       return parseCustomerOrder(

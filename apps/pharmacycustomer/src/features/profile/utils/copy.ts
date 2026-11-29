@@ -9,7 +9,16 @@ export const medmateMoney = 'MedMate Money';
 export const useAtCheckout = 'Use at checkout';
 export const ordersAndSavings = 'Orders and savings';
 export const myOrders = 'My orders';
-export const myOrdersDetail = '1 order · 1 in progress';
+export const ordersStat = 'Orders';
+export const deliveredStat = 'Delivered';
+export const prescriptionsStat = 'Prescriptions';
+export function myOrdersDetail(orderCount: number, inProgress: number): string {
+  if (orderCount === 0) return 'No orders yet';
+  const orders = orderCount === 1 ? '1 order' : `${orderCount} orders`;
+  if (inProgress === 0) return orders;
+  const progress = inProgress === 1 ? '1 in progress' : `${inProgress} in progress`;
+  return `${orders} · ${progress}`;
+}
 export const offersAndCoupons = 'Offers and coupons';
 export const offersDetail = 'Coupons you can use today';
 export const referAndEarn = 'Refer and earn';

@@ -1,4 +1,4 @@
-import { parseCustomerOrder, parsePlacedOrder } from './order-detail.schema';
+import { parseCustomerOrder, parseOrderList, parsePlacedOrder } from './order-detail.schema';
 
 const orderBody = {
   id: 'ord-1',
@@ -94,5 +94,12 @@ describe('parseCustomerOrder', () => {
     expect(() => parseCustomerOrder({})).toThrow('Order could not be read');
     expect(() => parseCustomerOrder(null)).toThrow('Order could not be read');
     expect(() => parseCustomerOrder({ id: 1 })).toThrow('Order could not be read');
+  });
+
+  it('reads an order list payload', () => {
+    expect(parseOrderList({ orders: [orderBody] })).toHaveLength(1);
+    expect(parseOrderList({ orders: [] })).toEqual([]);
+    expect(() => parseOrderList({})).toThrow('Order could not be read');
+    expect(() => parseOrderList(null)).toThrow('Order could not be read');
   });
 });

@@ -8,12 +8,13 @@ My prescriptions, medicine requests, the dosage reminder, family, and saved addr
 
 Privacy reads `GET /api/v1/customer/privacy` and saves with `PUT /api/v1/customer/privacy`. Device rows also ask the phone for location, camera, and notification. A row shows Allowed when the phone has granted it. When the phone cannot report a status, the row uses the saved privacy setting. Ask me means it is off. Tapping a row asks the phone, then saves that result. Turning an allowed permission off, or one the phone will not ask about again, opens the phone’s settings. Consent switches update on screen immediately and save on the same privacy API. A privacy load that started before that save does not replace the switch. A failed save puts the switch back. Notifications can report a phone status after a dev build that includes that system module. Until then that row uses the saved setting and opens Settings.
 
-## Orders, still to add
+## Orders
 
-Checkout places an order through `POST /api/v1/customer/cart/checkout` and opens the OrderPlaced screen (see [pharmacy-customer-cart.md](pharmacy-customer-cart.md)). My orders on Account still shows the static line “1 order · 1 in progress” and does not list server orders yet. When the list exists, add these from the account design as well:
+Checkout places an order through `POST /api/v1/customer/cart/checkout` and opens the OrderPlaced screen (see [pharmacy-customer-cart.md](pharmacy-customer-cart.md)). Account loads `GET /api/v1/customer/orders` and `GET /api/v1/customer/prescription-uploads` for the stats strip under the name (Orders, Delivered, Prescriptions). Delivered is orders with status `DELIVERED`. My orders subtitle uses the same order list (total and in-progress). Tapping Orders opens the Orders screen, which lists those orders and opens OrderPlaced for one. Tapping Prescriptions on the strip opens My prescriptions.
 
-- The stats strip under the name: order count, delivered count, and prescription count.
-- The live-order card, including the sample “Order waiting for a prescription”, reference, and Track.
+Still to add:
+
+- The live-order card on Account, including the sample “Order waiting for a prescription”, reference, and Track.
 - On Help, the live-order card and All orders.
 - On Privacy, the Orders row under “What your account holds”.
 
