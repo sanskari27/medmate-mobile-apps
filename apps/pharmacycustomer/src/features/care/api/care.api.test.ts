@@ -138,6 +138,7 @@ describe('createCareApi', () => {
     await api.medicine('access', 'med');
     await api.createMedicine('access', input);
     await api.updateMedicine('access', 'med', input);
+    await api.completeMedicine('access', 'med');
     await api.prescriptions('access');
     await api.prescription('access', 'rx');
     await expect(
@@ -167,6 +168,7 @@ describe('createCareApi', () => {
 
     expect(urls.some((url) => url.endsWith('/api/v1/customer/dosage'))).toBe(true);
     expect(urls.some((url) => url.includes('doses/d/taken'))).toBe(true);
+    expect(urls.some((url) => url.includes('/medicines/med/complete'))).toBe(true);
     expect(urls.some((url) => url.endsWith('/cart/lines'))).toBe(true);
     expect(urls.some((url) => url.includes('/catalog/MOOV%201'))).toBe(true);
     expect(urls.some((url) => url.includes('q=Te'))).toBe(true);

@@ -156,6 +156,7 @@ export function idleCareApi(overrides: Partial<CareApi> = {}): CareApi {
     medicine: jest.fn(async () => careMedicine),
     createMedicine: jest.fn(async () => careMedicine),
     updateMedicine: jest.fn(async () => careMedicine),
+    completeMedicine: jest.fn(async () => careMedicine),
     prescriptions: jest.fn(async () => []),
     prescription: jest.fn(async () => carePrescription),
     schedule: jest.fn(async () => 1),

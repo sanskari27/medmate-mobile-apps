@@ -156,6 +156,23 @@ export const saveMedicine = createAsyncThunk<
   }
 });
 
+export const completeMedicine = createAsyncThunk<
+  DosageBoard,
+  { id: string; memberId: string | null; date: string | null },
+  ThunkConfig
+>('care/completeMedicine', async (query, api) => {
+  const token = tokenOf(api);
+  if (!token) return api.rejectWithValue('Sign in is required');
+  try {
+    await api.extra.careApi.completeMedicine(token, query.id);
+    const board = await api.extra.careApi.dosage(token, query.memberId, query.date);
+    void api.dispatch(syncDoseReminders());
+    return board;
+  } catch (error) {
+    return api.rejectWithValue(errorDetail(error));
+  }
+});
+
 export const loadPrescription = createAsyncThunk<
   Prescription | null,
   string | undefined,
@@ -276,6 +293,19 @@ const careSlice = createSlice({
         state.boardError = null;
       })
       .addCase(markDose.rejected, (state, action) => {
+        state.boardStatus = 'failed';
+        state.boardError = action.payload ?? 'Something went wrong';
+      })
+      .addCase(completeMedicine.pending, (state) => {
+        state.boardStatus = 'loading';
+        state.boardError = null;
+      })
+      .addCase(completeMedicine.fulfilled, (state, action) => {
+        state.boardStatus = 'ready';
+        state.board = action.payload;
+        state.boardError = null;
+      })
+      .addCase(completeMedicine.rejected, (state, action) => {
         state.boardStatus = 'failed';
         state.boardError = action.payload ?? 'Something went wrong';
       })

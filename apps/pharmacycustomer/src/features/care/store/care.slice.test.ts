@@ -11,6 +11,7 @@ import { signOut, verifyOtp } from '../../auth/store/auth.slice';
 import type { DosageBoard, FamilyMember, Medicine, Prescription } from '../types/care';
 import {
   browseCatalog,
+  completeMedicine,
   confirmSchedule,
   initialCareState,
   loadDosage,
@@ -152,6 +153,8 @@ describe('care slice', () => {
     expect(store.getState().care.boardStatus).toBe('ready');
     await store.dispatch(markDose({ id: 'd', action: 'taken', memberId: null, date: null }));
     expect(careApi.markDose).toHaveBeenCalledWith('access', 'd', 'taken');
+    await store.dispatch(completeMedicine({ id: 'med', memberId: null, date: null }));
+    expect(careApi.completeMedicine).toHaveBeenCalledWith('access', 'med');
     await store.dispatch(loadFamily());
     expect(store.getState().care.familyToday).toBe('2026-11-30');
     await store.dispatch(saveMember({ id: null, input: memberInput }));
@@ -221,11 +224,16 @@ describe('care slice', () => {
       markDose: jest.fn(async () => {
         throw new Error('offline');
       }),
+      completeMedicine: jest.fn(async () => {
+        throw new Error('offline');
+      }),
     });
     const store = storeFor(careApi);
     await store.dispatch(loadDosage({ memberId: null, date: null }));
     expect(store.getState().care.boardError).toBe('offline');
     await store.dispatch(markDose({ id: 'd', action: 'skipped', memberId: null, date: null }));
+    await store.dispatch(completeMedicine({ id: 'med', memberId: null, date: null }));
+    expect(store.getState().care.boardError).toBe('offline');
     await store.dispatch(loadFamily());
     expect(store.getState().care.familyError).toBe('offline');
     await store.dispatch(saveMember({ id: null, input: memberInput }));
@@ -253,6 +261,14 @@ describe('care slice', () => {
         date: null,
       }),
     );
+    store.dispatch(
+      completeMedicine.rejected(new Error('x'), 'req', {
+        id: 'med',
+        memberId: null,
+        date: null,
+      }),
+    );
+    expect(store.getState().care.boardError).toBe('Something went wrong');
     store.dispatch(loadFamily.rejected(new Error('x'), 'req', undefined));
     expect(store.getState().care.familyError).toBe('Something went wrong');
     store.dispatch(loadMedicine.rejected(new Error('x'), 'req', 'med'));
@@ -267,6 +283,7 @@ describe('care slice', () => {
     await signedOut.dispatch(loadDosage({ memberId: null, date: null }));
     expect(signedOut.getState().care.boardError).toBe('Sign in is required');
     await signedOut.dispatch(markDose({ id: 'd', action: 'taken', memberId: null, date: null }));
+    await signedOut.dispatch(completeMedicine({ id: 'med', memberId: null, date: null }));
     await signedOut.dispatch(loadFamily());
     await signedOut.dispatch(saveMember({ id: 'm', input: memberInput }));
     await signedOut.dispatch(loadMedicine('med'));

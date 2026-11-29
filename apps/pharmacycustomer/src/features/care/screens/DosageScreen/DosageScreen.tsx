@@ -1,14 +1,14 @@
-import { useCallback, useId, useRef } from 'react';
+import { useCallback, useId, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { Button, Icon, Text } from '@medmate/base-components';
+import { Button, Dialog, Icon, Text } from '@medmate/base-components';
 import { brand, gold, mint, semantic } from '@medmate/theme';
 
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
-import { loadDosage, markDose, type CareStatus } from '../../store/care.slice';
+import { completeMedicine, loadDosage, markDose, type CareStatus } from '../../store/care.slice';
 import type {
   DosageBoard,
   Dose,
@@ -34,12 +34,18 @@ import {
   allMedicines,
   careFailed,
   careLoading,
+  completeCourseConfirm,
+  completeCourseMessage,
+  completeCourseTitle,
   dosageDisclaimer,
   dosageNote,
   dosageScreenTitle,
   dueNow,
   everyoneLabel,
   familyTitle,
+  keepMedicineLabel,
+  markCompleteLabel,
+  markCompleteName,
   refillLabel,
   skipLabel,
   skipName,
@@ -127,6 +133,7 @@ export function DosageScreen() {
   );
 
   const ready = phase === 'ready' ? board : null;
+  const [completing, setCompleting] = useState<MedicineLine | null>(null);
 
   return (
     <CareScreen>
@@ -168,6 +175,7 @@ export function DosageScreen() {
                 memberId: ready.memberId ?? undefined,
               })
             }
+            onComplete={(medicine) => setCompleting(medicine)}
             onAddMedicine={() =>
               navigation.navigate('AddMedicine', { memberId: ready.memberId ?? undefined })
             }
@@ -179,6 +187,22 @@ export function DosageScreen() {
           </Text>
         ) : null}
       </ScrollView>
+      <Dialog
+        visible={completing !== null}
+        icon="badge-check"
+        title={completeCourseTitle}
+        message={completing ? completeCourseMessage(completing.name) : ''}
+        confirmLabel={completeCourseConfirm}
+        cancelLabel={keepMedicineLabel}
+        onCancel={() => setCompleting(null)}
+        onConfirm={() => {
+          const medicineId = completing!.id;
+          const memberId = ready!.memberId;
+          const date = ready!.date;
+          setCompleting(null);
+          void dispatch(completeMedicine({ id: medicineId, memberId, date }));
+        }}
+      />
     </CareScreen>
   );
 }
@@ -329,10 +353,19 @@ type BodyProps = {
   onDose: (dose: Dose, action: DoseAction) => void;
   onRefill: (name: string) => void;
   onMedicine: (id: string) => void;
+  onComplete: (medicine: MedicineLine) => void;
   onAddMedicine: () => void;
 };
 
-function DosageBody({ board, onDay, onDose, onRefill, onMedicine, onAddMedicine }: BodyProps) {
+function DosageBody({
+  board,
+  onDay,
+  onDose,
+  onRefill,
+  onMedicine,
+  onComplete,
+  onAddMedicine,
+}: BodyProps) {
   return (
     <View>
       <View style={[styles.overlap, styles.overlapTall]}>
@@ -383,6 +416,7 @@ function DosageBody({ board, onDay, onDose, onRefill, onMedicine, onAddMedicine 
                 urgent={board.lowStock?.medicineId === medicine.id}
                 divided={index < board.medicines.length - 1}
                 onPress={() => onMedicine(medicine.id)}
+                onComplete={() => onComplete(medicine)}
               />
             ))}
           </View>
@@ -593,36 +627,50 @@ function MedicineRow({
   urgent,
   divided,
   onPress,
+  onComplete,
 }: {
   medicine: MedicineLine;
   urgent: boolean;
   divided: boolean;
   onPress: () => void;
+  onComplete: () => void;
 }) {
   return (
     <View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={medicine.name}
-        onPress={onPress}
-        style={styles.medicine}
-      >
-        <View style={[styles.iconTile, styles.tileOff]}>
-          <Icon name="pill" size={18} color={brand.green} />
-        </View>
-        <View style={styles.doseCopy}>
-          <Text variant="filterLabel" numberOfLines={1}>
-            {medicine.name}
+      <View style={styles.medicine}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={medicine.name}
+          onPress={onPress}
+          style={styles.medicineMain}
+        >
+          <View style={[styles.iconTile, styles.tileOff]}>
+            <Icon name="pill" size={18} color={brand.green} />
+          </View>
+          <View style={styles.doseCopy}>
+            <Text variant="filterLabel" numberOfLines={1}>
+              {medicine.name}
+            </Text>
+            <Text variant="resultSub" color={semantic.textMuted}>
+              {medicine.summary}
+            </Text>
+            <Text variant="captionStrong" color={urgent ? semantic.danger : brand.green700}>
+              {medicine.stockLine}
+            </Text>
+          </View>
+          <Icon name="chev-r" size={16} color={semantic.textMuted} />
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={markCompleteName(medicine.name)}
+          onPress={onComplete}
+          style={styles.medicineDone}
+        >
+          <Text variant="button" color={brand.green}>
+            {markCompleteLabel}
           </Text>
-          <Text variant="resultSub" color={semantic.textMuted}>
-            {medicine.summary}
-          </Text>
-          <Text variant="captionStrong" color={urgent ? semantic.danger : brand.green700}>
-            {medicine.stockLine}
-          </Text>
-        </View>
-        <Icon name="chev-r" size={16} color={semantic.textMuted} />
-      </Pressable>
+        </Pressable>
+      </View>
       {divided ? <View style={styles.divider} /> : null}
     </View>
   );

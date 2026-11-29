@@ -218,8 +218,23 @@ export const styles = StyleSheet.create({
   medicine: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: spacing.sm,
     paddingVertical: 10,
+  },
+  medicineMain: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  medicineDone: {
+    height: 28,
+    borderRadius: radii.sm,
+    borderWidth: hairline,
+    borderColor: brand.green,
+    paddingHorizontal: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   divider: { height: hairline, backgroundColor: semantic.border },
   note: {

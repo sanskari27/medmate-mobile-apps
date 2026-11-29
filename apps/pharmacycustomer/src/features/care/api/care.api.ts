@@ -37,6 +37,7 @@ export type CareApi = {
   medicine: (token: string, id: string) => Promise<Medicine>;
   createMedicine: (token: string, input: MedicineInput) => Promise<Medicine>;
   updateMedicine: (token: string, id: string, input: MedicineInput) => Promise<Medicine>;
+  completeMedicine: (token: string, id: string) => Promise<Medicine>;
   prescriptions: (token: string) => Promise<PrescriptionSummary[]>;
   prescription: (token: string, id: string) => Promise<Prescription>;
   schedule: (
@@ -100,6 +101,9 @@ export function createCareApi(baseUrl: string, fetchImpl?: typeof fetch): CareAp
     },
     async updateMedicine(token, id, input) {
       return parseMedicine(await send(`/api/v1/customer/medicines/${id}`, token, 'PATCH', input));
+    },
+    async completeMedicine(token, id) {
+      return parseMedicine(await send(`/api/v1/customer/medicines/${id}/complete`, token, 'POST', {}));
     },
     async prescriptions(token) {
       return parsePrescriptions(await send('/api/v1/customer/prescriptions', token));

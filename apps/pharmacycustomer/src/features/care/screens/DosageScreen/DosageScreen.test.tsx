@@ -16,6 +16,9 @@ import {
   dueNow,
   everyoneLabel,
   familyTitle,
+  completeCourseConfirm,
+  keepMedicineLabel,
+  markCompleteName,
   refillLabel,
   skipName,
   takeLabel,
@@ -258,6 +261,15 @@ describe('DosageScreen', () => {
     fireEvent.press(view.getByLabelText('leave stub'));
     expect(await view.findByText(dosageDisclaimer)).toBeTruthy();
     expect(careApi.markDose).toHaveBeenCalledWith('access', 'due', 'taken');
+
+    fireEvent.press(view.getByLabelText(markCompleteName('Telma')));
+    expect(view.getByText(completeCourseConfirm)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(keepMedicineLabel));
+    expect(view.queryByText(completeCourseConfirm)).toBeNull();
+    fireEvent.press(view.getByLabelText(markCompleteName('Telma')));
+    fireEvent.press(view.getByLabelText(completeCourseConfirm));
+    expect(careApi.completeMedicine).toHaveBeenCalledWith('access', 'telma');
+    expect(await view.findByText(dosageDisclaimer)).toBeTruthy();
 
     fireEvent.press(view.getByLabelText('Telma'));
     expect(view.getByText('AddMedicine')).toBeTruthy();

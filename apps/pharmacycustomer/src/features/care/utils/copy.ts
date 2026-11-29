@@ -15,6 +15,10 @@ export const undoLabel = 'Undo';
 export const skipLabel = 'Skip';
 export const dueNow = 'Due now';
 export const takeDose = 'Take';
+export const markCompleteLabel = 'Done';
+export const keepMedicineLabel = 'Keep taking';
+export const completeCourseTitle = 'Mark this course complete?';
+export const completeCourseConfirm = 'Mark complete';
 export const dosageScreenTitle = 'Medicine dosage reminder';
 export const dosageNote =
   'Tap the circle when you take a dose. When notifications are allowed, your phone alerts you at each set time even if MedMate is closed. Your schedule is saved to your account, so it is on every device you sign in on.';
@@ -118,6 +122,14 @@ export function undoName(name: string): string {
 
 export function skipName(name: string): string {
   return `${skipLabel} ${name}`;
+}
+
+export function markCompleteName(name: string): string {
+  return `${markCompleteLabel} ${name}`;
+}
+
+export function completeCourseMessage(name: string): string {
+  return `${name} will leave your dosage list and its reminders will stop. You can add it again later if you need to.`;
 }
 
 export function editName(name: string): string {
