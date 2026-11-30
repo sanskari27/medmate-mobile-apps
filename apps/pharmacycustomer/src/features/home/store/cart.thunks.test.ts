@@ -24,7 +24,10 @@ describe('cart.thunks', () => {
         status: 'CONFIRMATION_PENDING',
         payable: '10.00',
       })) as unknown as HomeApi['checkout'],
-      listOrders: jest.fn(async () => [{ id: 'ord-1' }]) as unknown as HomeApi['listOrders'],
+      listOrders: jest.fn(async () => ({
+        orders: [{ id: 'ord-1' }],
+        stats: { orders: 1, active: 1, spentOnDelivered: '0.00' },
+      })) as unknown as HomeApi['listOrders'],
       getOrder: jest.fn(async () => ({ id: 'ord-1' })) as unknown as HomeApi['getOrder'],
     });
     const store = createAppStore(
@@ -47,7 +50,7 @@ describe('cart.thunks', () => {
       payload: { id: 'ord-1' },
     });
     await expect(store.dispatch(listOrders())).resolves.toMatchObject({
-      payload: [{ id: 'ord-1' }],
+      payload: { orders: [{ id: 'ord-1' }], stats: { orders: 1, active: 1 } },
     });
     await expect(store.dispatch(loadOrder('ord-1'))).resolves.toMatchObject({
       payload: { id: 'ord-1' },

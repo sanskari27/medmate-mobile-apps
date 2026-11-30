@@ -48,9 +48,21 @@ export type OrderReward = {
   walletBalance: number;
 };
 
+export type OrderListStats = {
+  orders: number;
+  active: number;
+  spentOnDelivered: string;
+};
+
+export type CustomerOrderList = {
+  orders: CustomerOrder[];
+  stats: OrderListStats;
+};
+
 export type CustomerOrder = {
   id: string;
   status: string;
+  statusNote: string | null;
   paymentMethod: string;
   deliveryType: string;
   couponCode: string | null;

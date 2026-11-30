@@ -375,14 +375,16 @@ export const orderTrackingTitle = 'Track order';
 export const orderTrackingStub = 'Live tracking will show here.';
 export function orderPlacedStatusLabel(status: string): string {
   switch (status) {
-    case 'CONFIRMATION_PENDING':
-      return 'Placed';
     case 'PRESCRIPTION_PENDING':
-      return 'Rx pending';
-    case 'ORDER_CONFIRMED':
-      return 'Confirmed';
+      return 'Prescription pending';
+    case 'PHARMACIST_RX_PENDING':
+      return 'Prescription under review';
+    case 'CONFIRMATION_PENDING':
+      return 'Confirmation pending';
+    case 'ASSIGNING_RIDER':
+      return 'Finding a rider';
     case 'RIDER_ASSIGNED':
-      return 'Assigned';
+      return 'Rider assigned';
     case 'RIDER_ON_THE_WAY':
       return 'On the way';
     case 'DELIVERED':
@@ -391,6 +393,62 @@ export function orderPlacedStatusLabel(status: string): string {
       return 'Cancelled';
     default:
       return status;
+  }
+}
+
+export const ordersAccountBack = 'Account';
+export const ordersHelp = 'Help';
+export const ordersStatOrders = 'Orders';
+export const ordersStatActive = 'Active';
+export const ordersStatSpent = 'Spent on delivered';
+export const ordersTabActive = 'Active';
+export const ordersTabDelivered = 'Delivered';
+export const ordersTabCancelled = 'Cancelled';
+export const ordersTabAll = 'All';
+export const ordersTrack = 'Track';
+export const ordersTrackOrder = 'Track Order';
+export const ordersViewOrder = 'View order';
+export const ordersBill = 'Bill';
+export const ordersRxNeeded = 'Rx needed';
+export const ordersTrust =
+  'Every order is packed by a licensed pharmacy and checked by its registered pharmacist. Orders can be cancelled at no charge until packing starts.';
+export const ordersEmptyActive = 'No active orders';
+export const ordersEmptyDelivered = 'No delivered orders';
+export const ordersEmptyCancelled = 'No cancelled orders';
+
+export function ordersTabLabel(tab: string, count: number): string {
+  return `${tab} ${count}`;
+}
+
+export function ordersSpentLabel(amount: string): string {
+  const value = Number(amount);
+  const shown = Number.isFinite(value) ? String(Math.round(value)) : amount;
+  return `₹${shown}`;
+}
+
+export function orderStatusDetail(status: string, needsRx: boolean, statusNote: string | null): string {
+  if (status === 'CANCELLED') {
+    return statusNote?.trim() || 'This order was cancelled';
+  }
+  switch (status) {
+    case 'PRESCRIPTION_PENDING':
+      return 'Upload a prescription or wait for doctor verification';
+    case 'PHARMACIST_RX_PENDING':
+      return 'A pharmacist is checking your prescription';
+    case 'CONFIRMATION_PENDING':
+      return needsRx
+        ? 'Verify by a doctor call or upload a prescription'
+        : 'The pharmacy is confirming your order';
+    case 'ASSIGNING_RIDER':
+      return 'Pharmacy accepted — assigning a rider';
+    case 'RIDER_ASSIGNED':
+      return 'Your rider is heading to the pharmacy';
+    case 'RIDER_ON_THE_WAY':
+      return 'Rider is bringing your order';
+    case 'DELIVERED':
+      return 'Order delivered';
+    default:
+      return '';
   }
 }
 export function orderPlacedPaymentLine(method: string, placedAt: string): string {

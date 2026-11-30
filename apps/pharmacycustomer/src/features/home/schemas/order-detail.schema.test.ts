@@ -3,6 +3,7 @@ import { parseCustomerOrder, parseOrderList, parsePlacedOrder } from './order-de
 const orderBody = {
   id: 'ord-1',
   status: 'CONFIRMATION_PENDING',
+  statusNote: null,
   paymentMethod: 'COD',
   deliveryType: 'STANDARD',
   couponCode: null,
@@ -128,9 +129,26 @@ describe('parseCustomerOrder', () => {
   });
 
   it('reads an order list payload', () => {
-    expect(parseOrderList({ orders: [orderBody] })).toHaveLength(1);
-    expect(parseOrderList({ orders: [] })).toEqual([]);
+    expect(
+      parseOrderList({
+        orders: [orderBody],
+        stats: { orders: 1, active: 1, spentOnDelivered: '0.00' },
+      }),
+    ).toEqual({
+      orders: [expect.objectContaining({ id: 'ord-1', statusNote: null })],
+      stats: { orders: 1, active: 1, spentOnDelivered: '0.00' },
+    });
+    expect(
+      parseOrderList({
+        orders: [],
+        stats: { orders: 0, active: 0, spentOnDelivered: '0.00' },
+      }),
+    ).toEqual({
+      orders: [],
+      stats: { orders: 0, active: 0, spentOnDelivered: '0.00' },
+    });
     expect(() => parseOrderList({})).toThrow('Order could not be read');
     expect(() => parseOrderList(null)).toThrow('Order could not be read');
+    expect(() => parseOrderList({ orders: [] })).toThrow('Order could not be read');
   });
 });

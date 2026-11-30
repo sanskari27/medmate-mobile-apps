@@ -183,7 +183,7 @@ export function HomeScreen({
         setAgainItems([]);
         return;
       }
-      const order = latestOrder(result.payload);
+      const order = latestOrder(result.payload.orders);
       setAgainItems(order === null ? [] : orderAgainItems(order));
     });
     return () => {

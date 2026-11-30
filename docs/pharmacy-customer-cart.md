@@ -51,4 +51,4 @@ Checkout credits ₹15 MedMate Money via the wallet (`ORDER_CREDITS`) and return
 
 ## Out of this pass
 
-Doctor consultation, upsell rail, and live rider tracking are not built. My orders on Account lists `GET /api/v1/customer/orders` and opens OrderPlaced for a row. `OrderDetails` remains a stub.
+Doctor consultation, upsell rail, and live rider tracking are not built. My orders on Account lists `GET /api/v1/customer/orders` (with `stats`) and opens Track / OrderPlaced from each card. `OrderDetails` remains a stub.

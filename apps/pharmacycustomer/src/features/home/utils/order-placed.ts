@@ -24,13 +24,17 @@ export type OrderTimelineStep = {
   active: boolean;
 };
 
-const FLOW = [
+export const ORDER_FLOW = [
+  'PRESCRIPTION_PENDING',
+  'PHARMACIST_RX_PENDING',
   'CONFIRMATION_PENDING',
-  'ORDER_CONFIRMED',
+  'ASSIGNING_RIDER',
   'RIDER_ASSIGNED',
   'RIDER_ON_THE_WAY',
   'DELIVERED',
 ] as const;
+
+export type OrderFlowStatus = (typeof ORDER_FLOW)[number];
 
 export function primaryPharmacy(order: CustomerOrder) {
   return order.pharmacies[0] ?? null;
@@ -103,13 +107,16 @@ export function needsPrescriptionStep(order: CustomerOrder): boolean {
   return order.lines.some((line) => line.requiresPrescription);
 }
 
+export function orderFlowRank(status: string): number {
+  return ORDER_FLOW.indexOf(status as OrderFlowStatus);
+}
+
 export function timelineSteps(order: CustomerOrder): OrderTimelineStep[] {
-  const index = FLOW.indexOf(order.status as (typeof FLOW)[number]);
-  const rank = index < 0 ? 0 : index;
+  const rank = orderFlowRank(order.status);
   const includeRx = needsPrescriptionStep(order);
-  const packedDone = rank >= 2;
-  const wayDone = rank >= 4;
-  const wayActive = !wayDone && rank >= 2;
+  const packedDone = rank >= 3;
+  const wayDone = rank >= 6;
+  const wayActive = !wayDone && rank >= 3;
 
   const packed: OrderTimelineStep = {
     key: 'packed',
@@ -117,7 +124,7 @@ export function timelineSteps(order: CustomerOrder): OrderTimelineStep[] {
     title: orderPlacedNextPacked,
     body: includeRx ? orderPlacedNextPackedBody : orderPlacedNextPackedBodyOtc,
     done: packedDone,
-    active: !packedDone && (includeRx ? rank === 1 : rank <= 1),
+    active: !packedDone && (includeRx ? rank === 2 : rank >= 0 && rank <= 2),
   };
   const way: OrderTimelineStep = {
     key: 'way',
@@ -132,7 +139,7 @@ export function timelineSteps(order: CustomerOrder): OrderTimelineStep[] {
     return [packed, way];
   }
 
-  const rxDone = rank >= 1 || order.status === 'CANCELLED';
+  const rxDone = rank >= 2 || order.status === 'CANCELLED';
   return [
     {
       key: 'rx',
@@ -140,7 +147,7 @@ export function timelineSteps(order: CustomerOrder): OrderTimelineStep[] {
       title: orderPlacedNextRx,
       body: orderPlacedNextRxBody,
       done: rxDone,
-      active: !rxDone && rank === 0,
+      active: !rxDone && rank >= 0 && rank < 2,
     },
     packed,
     way,

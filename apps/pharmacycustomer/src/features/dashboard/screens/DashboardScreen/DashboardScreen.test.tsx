@@ -2,7 +2,12 @@ import { NavigationContainer } from '@react-navigation/native';
 import { fireEvent, waitFor } from '@testing-library/react-native';
 
 import { addressFixture } from '../../../../../test/address-fixture';
-import { idleHomeApi, renderWithStore, signedInState } from '../../../../../test/render';
+import {
+  idleHomeApi,
+  orderListPayload,
+  renderWithStore,
+  signedInState,
+} from '../../../../../test/render';
 import type { RootState } from '../../../../store/root.reducer';
 import { initialAddressState } from '../../../address/store/address.slice';
 import { careBack, everyoneLabel } from '../../../care/utils/copy';
@@ -139,6 +144,7 @@ describe('DashboardScreen', () => {
     const priorOrder = {
       id: 'ord-1',
       status: 'DELIVERED',
+      statusNote: null,
       paymentMethod: 'COD',
       deliveryType: 'STANDARD',
       couponCode: null,
@@ -181,7 +187,7 @@ describe('DashboardScreen', () => {
       {
         homeApi: idleHomeApi({
           listNearby: jest.fn(async () => [pharmacy]),
-          listOrders: jest.fn(async () => [priorOrder]),
+          listOrders: jest.fn(async () => orderListPayload([priorOrder as never])),
         }),
         preloadedState: atHome(),
       },

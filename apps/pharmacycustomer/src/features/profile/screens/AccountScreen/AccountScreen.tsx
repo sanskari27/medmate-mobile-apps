@@ -159,7 +159,7 @@ export function AccountScreen({
         prescriptionApi.list(token).catch(() => []),
       ]);
       if (!active) return;
-      const orders = listOrders.fulfilled.match(ordersResult) ? ordersResult.payload : [];
+      const orders = listOrders.fulfilled.match(ordersResult) ? ordersResult.payload.orders : [];
       setStats(accountStats(orders, uploads.length));
     }
     void dispatch(loadProfile());

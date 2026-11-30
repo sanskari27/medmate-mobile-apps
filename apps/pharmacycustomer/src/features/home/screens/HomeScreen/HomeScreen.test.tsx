@@ -1,14 +1,19 @@
 import { fireEvent, waitFor } from '@testing-library/react-native';
 
 import { addressFixture } from '../../../../../test/address-fixture';
-import { idleHomeApi, renderWithStore, signedInState } from '../../../../../test/render';
+import {
+  idleHomeApi,
+  orderListPayload,
+  renderWithStore,
+  signedInState,
+} from '../../../../../test/render';
 import { sessionFixture } from '../../../../../test/session-fixture';
 import { initialAddressState } from '../../../address/store/address.slice';
 import { deliverTo, labelHome } from '../../../address/utils/copy';
 import type { RootState } from '../../../../store/root.reducer';
 import type { AppSection, HomeCoupon, NearbyPharmacy } from '../../types/home';
 import type { HomeStatus } from '../../store/home.slice';
-import type { CustomerOrder } from '../../types/order-detail';
+import type { CustomerOrder, CustomerOrderList } from '../../types/order-detail';
 import { emptyCartDetail } from '../../utils/cart-detail';
 import {
   chooseAddress,
@@ -101,6 +106,7 @@ const pharmacy: NearbyPharmacy = {
 const priorOrder: CustomerOrder = {
   id: 'ord-1',
   status: 'DELIVERED',
+  statusNote: null,
   paymentMethod: 'COD',
   deliveryType: 'STANDARD',
   couponCode: null,
@@ -248,7 +254,7 @@ describe('HomeScreen', () => {
       listNearby: jest.fn(() => pharmacies),
       listCoupons: jest.fn(async () => [coupon]),
       storeCoupons: jest.fn(async () => [storeCoupon]),
-      listOrders: jest.fn(async () => [priorOrder]),
+      listOrders: jest.fn(async () => orderListPayload([priorOrder])),
       saveLine: jest.fn(async () => undefined),
     });
     const onCategory = jest.fn();
@@ -320,10 +326,10 @@ describe('HomeScreen', () => {
   });
 
   it('ignores a late order list after unmount', async () => {
-    let release: (orders: (typeof priorOrder)[]) => void = () => undefined;
+    let release: (list: CustomerOrderList) => void = () => undefined;
     const listOrders = jest.fn(
       () =>
-        new Promise<(typeof priorOrder)[]>((resolve) => {
+        new Promise<CustomerOrderList>((resolve) => {
           release = resolve;
         }),
     );
@@ -335,7 +341,7 @@ describe('HomeScreen', () => {
     const view = renderWithStore(<HomeScreen />, { homeApi, preloadedState: withAddress() });
     expect(await view.findByLabelText('Apollo')).toBeTruthy();
     view.unmount();
-    release([priorOrder]);
+    release(orderListPayload([priorOrder]));
     await waitFor(() => expect(listOrders).toHaveBeenCalled());
   });
 
@@ -344,24 +350,26 @@ describe('HomeScreen', () => {
     const homeApi = idleHomeApi({
       listSections: jest.fn(async () => []),
       listNearby: jest.fn(async () => []),
-      listOrders: jest.fn(async () => [
-        {
-          ...priorOrder,
-          lines: [
-            ...priorOrder.lines,
-            {
-              pharmacyId: 'pharmacy-1',
-              productId: 'dolo',
-              name: 'Dolo 650',
-              image: null,
-              qty: 2,
-              unitPrice: '30.00',
-              lineTotal: '60.00',
-              requiresPrescription: false,
-            },
-          ],
-        },
-      ]),
+      listOrders: jest.fn(async () =>
+        orderListPayload([
+          {
+            ...priorOrder,
+            lines: [
+              ...priorOrder.lines,
+              {
+                pharmacyId: 'pharmacy-1',
+                productId: 'dolo',
+                name: 'Dolo 650',
+                image: null,
+                qty: 2,
+                unitPrice: '30.00',
+                lineTotal: '60.00',
+                requiresPrescription: false,
+              },
+            ],
+          },
+        ]),
+      ),
       saveLine: jest
         .fn()
         .mockRejectedValueOnce(new Error('add failed'))
@@ -388,7 +396,7 @@ describe('HomeScreen', () => {
     const homeApi = idleHomeApi({
       listSections: jest.fn(async () => []),
       listNearby: jest.fn(async () => []),
-      listOrders: jest.fn(async () => [priorOrder]),
+      listOrders: jest.fn(async () => orderListPayload([priorOrder])),
       saveLine: jest.fn(async () => undefined),
       removeLine: jest.fn(async () => emptyCartDetail),
     });

@@ -4,16 +4,31 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Text } from '@medmate/base-components';
 import { Pressable } from 'react-native';
 
-import { idleHomeApi, renderWithStore, signedInState } from '../../../../../test/render';
-import type { CustomerOrder } from '../../types/order-detail';
-import { accountBack } from '../../../profile/utils/copy';
+import {
+  idleHomeApi,
+  orderListPayload,
+  renderWithStore,
+  signedInState,
+} from '../../../../../test/render';
+import type { CustomerOrder, CustomerOrderList } from '../../types/order-detail';
 import {
   orderPlacedShortId,
   orderPlacedStatusLabel,
-  ordersEmpty,
+  ordersAccountBack,
+  ordersBill,
+  ordersEmptyActive,
+  ordersEmptyCancelled,
+  ordersEmptyDelivered,
+  ordersHelp,
   ordersLoading,
   ordersRetry,
+  ordersTabLabel,
   ordersTitle,
+  ordersTrack,
+  ordersTrackOrder,
+  ordersTrust,
+  ordersViewOrder,
+  ordersRxNeeded,
 } from '../../utils/copy';
 import { OrdersScreen } from './OrdersScreen';
 
@@ -22,18 +37,42 @@ const Stack = createNativeStackNavigator();
 const order: CustomerOrder = {
   id: 'ord-42',
   status: 'CONFIRMATION_PENDING',
+  statusNote: null,
   paymentMethod: 'COD',
   deliveryType: 'STANDARD',
   couponCode: null,
   prescriptionUploadId: null,
-  lines: [],
-  pharmacies: [],
+  lines: [
+    {
+      pharmacyId: 'ph-1',
+      productId: 'moov',
+      name: 'Moov Cool Therapy Gel',
+      image: 'https://cdn.example/moov.png',
+      qty: 1,
+      unitPrice: '38.00',
+      lineTotal: '38.00',
+      requiresPrescription: true,
+    },
+  ],
+  pharmacies: [
+    {
+      pharmacyId: 'ph-1',
+      name: 'HealthFirst Chemist',
+      distanceKm: 1.2,
+      drugLicenceNo: null,
+      pharmacistName: null,
+      merchandise: '38.00',
+      delivery: '0.00',
+      discount: '0.00',
+      payable: '95.00',
+    },
+  ],
   address: null,
   deliveryInstructions: null,
   eta: { distanceKm: null, minutesLow: null, minutesHigh: null },
   reward: { earned: 0, walletBalance: 0 },
   currency: 'INR',
-  merchandise: '0.00',
+  merchandise: '38.00',
   delivery: '0.00',
   discount: '0.00',
   taxTotal: '0.00',
@@ -47,8 +86,23 @@ const order: CustomerOrder = {
   events: [],
 };
 
+const delivered: CustomerOrder = {
+  ...order,
+  id: 'ord-43',
+  status: 'DELIVERED',
+  lines: [{ ...order.lines[0]!, requiresPrescription: false, image: null }],
+};
+
+const sparse: CustomerOrder = {
+  ...order,
+  id: 'ord-44',
+  status: 'UNKNOWN',
+  lines: [],
+  pharmacies: [],
+};
+
 function renderOrders(
-  homeApi = idleHomeApi({ listOrders: jest.fn(async () => [order]) }),
+  homeApi = idleHomeApi({ listOrders: jest.fn(async () => orderListPayload([order])) }),
   initialRouteName: 'Home' | 'Orders' = 'Orders',
 ) {
   return renderWithStore(
@@ -70,10 +124,32 @@ function renderOrders(
           {({ navigation }) => (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={accountBack}
+              accessibilityLabel="back-placed"
               onPress={() => navigation.goBack()}
             >
               <Text>placed</Text>
+            </Pressable>
+          )}
+        </Stack.Screen>
+        <Stack.Screen name="OrderTracking">
+          {({ navigation }) => (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="back-track"
+              onPress={() => navigation.goBack()}
+            >
+              <Text>tracking</Text>
+            </Pressable>
+          )}
+        </Stack.Screen>
+        <Stack.Screen name="Help">
+          {({ navigation }) => (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="back-help"
+              onPress={() => navigation.goBack()}
+            >
+              <Text>help-screen</Text>
             </Pressable>
           )}
         </Stack.Screen>
@@ -84,26 +160,67 @@ function renderOrders(
 }
 
 describe('OrdersScreen', () => {
-  it('lists orders from the API and opens one', async () => {
+  it('lists orders from the API with stats and opens track, bill, and help', async () => {
     const view = renderOrders(undefined, 'Home');
     fireEvent.press(view.getByLabelText('open-orders'));
     expect(await view.findByText(ordersTitle)).toBeTruthy();
-    expect(await view.findByText(orderPlacedShortId(order.id))).toBeTruthy();
+    expect(await view.findByText(orderPlacedStatusLabel(order.status))).toBeTruthy();
+    expect(view.getByText(orderPlacedShortId(order.id), { exact: false })).toBeTruthy();
+    expect(view.getByLabelText(ordersTabLabel('Active', 1))).toBeTruthy();
+    expect(view.getByText(ordersTrust)).toBeTruthy();
+
     fireEvent.press(
-      view.getByLabelText(
-        `${orderPlacedShortId(order.id)}. ${orderPlacedStatusLabel(order.status)}`,
-      ),
+      view.getByLabelText(`${orderPlacedStatusLabel(order.status)}. ${ordersTrack}`),
     );
+    expect(await view.findByText('tracking')).toBeTruthy();
+    fireEvent.press(view.getByLabelText('back-track'));
+
+    fireEvent.press(await view.findByLabelText(ordersTrackOrder));
+    expect(await view.findByText('tracking')).toBeTruthy();
+    fireEvent.press(view.getByLabelText('back-track'));
+
+    fireEvent.press(await view.findByLabelText(ordersBill));
     expect(await view.findByText('placed')).toBeTruthy();
-    fireEvent.press(view.getByLabelText(accountBack));
-    expect(await view.findByText(ordersTitle)).toBeTruthy();
-    fireEvent.press(view.getByLabelText(accountBack));
+    fireEvent.press(view.getByLabelText('back-placed'));
+
+    fireEvent.press(
+      await view.findByLabelText(`${ordersHelp}. ${orderPlacedShortId(order.id)}`),
+    );
+    expect(await view.findByText('help-screen')).toBeTruthy();
+    fireEvent.press(view.getByLabelText('back-help'));
+    expect(await view.findByText(ordersRxNeeded)).toBeTruthy();
+    fireEvent.press(await view.findByLabelText(ordersHelp));
+    expect(await view.findByText('help-screen')).toBeTruthy();
+    fireEvent.press(view.getByLabelText('back-help'));
+
+    fireEvent.press(await view.findByLabelText(ordersAccountBack));
     expect(await view.findByText('home')).toBeTruthy();
   });
 
-  it('shows empty and failed states', async () => {
-    const empty = renderOrders(idleHomeApi({ listOrders: jest.fn(async () => []) }));
-    expect(await empty.findByText(ordersEmpty)).toBeTruthy();
+  it('opens view order for delivered cards and covers empty tabs', async () => {
+    const view = renderOrders(
+      idleHomeApi({
+        listOrders: jest.fn(async () => orderListPayload([order, delivered, sparse])),
+      }),
+    );
+    expect(await view.findByLabelText(ordersTabLabel('Active', 2))).toBeTruthy();
+    fireEvent.press(view.getByLabelText(ordersTabLabel('Delivered', 1)));
+    expect(await view.findByLabelText(ordersViewOrder)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(ordersViewOrder));
+    expect(await view.findByText('placed')).toBeTruthy();
+    fireEvent.press(view.getByLabelText('back-placed'));
+
+    fireEvent.press(await view.findByLabelText(ordersTabLabel('Cancelled', 0)));
+    expect(await view.findByText(ordersEmptyCancelled)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(ordersTabLabel('All', 3)));
+    expect(await view.findByText(orderPlacedStatusLabel('CONFIRMATION_PENDING'))).toBeTruthy();
+    expect(view.getByText('UNKNOWN')).toBeTruthy();
+    expect(view.getByText('Pharmacy')).toBeTruthy();
+
+    const empty = renderOrders(idleHomeApi({ listOrders: jest.fn(async () => orderListPayload()) }));
+    expect(await empty.findByText(ordersEmptyActive)).toBeTruthy();
+    fireEvent.press(empty.getByLabelText(ordersTabLabel('Delivered', 0)));
+    expect(await empty.findByText(ordersEmptyDelivered)).toBeTruthy();
 
     const failing = renderOrders(
       idleHomeApi({
@@ -118,17 +235,17 @@ describe('OrdersScreen', () => {
   });
 
   it('ignores a stale load after the screen unmounts', async () => {
-    let release: (orders: CustomerOrder[]) => void = () => undefined;
+    let release: (list: CustomerOrderList) => void = () => undefined;
     const listOrders = jest.fn(
       () =>
-        new Promise<CustomerOrder[]>((resolve) => {
+        new Promise<CustomerOrderList>((resolve) => {
           release = resolve;
         }),
     );
     const view = renderOrders(idleHomeApi({ listOrders }));
     expect(view.getByLabelText(ordersLoading)).toBeTruthy();
     view.unmount();
-    release([order]);
+    release(orderListPayload([order]));
     await waitFor(() => expect(listOrders).toHaveBeenCalledTimes(1));
   });
 });

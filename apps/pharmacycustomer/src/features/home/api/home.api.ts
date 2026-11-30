@@ -14,7 +14,7 @@ import {
   parsePlacedOrder,
 } from '../schemas/order-detail.schema';
 import type { CartDetail, DeliveryKind, PaymentType, PlacedOrder } from '../types/cart-detail';
-import type { CustomerOrder } from '../types/order-detail';
+import type { CustomerOrder, CustomerOrderList } from '../types/order-detail';
 import { parsePharmacyShelf, parseStoreCoupons } from '../schemas/shelf.schema';
 import type { CartSnapshot } from '../types/cart';
 import type { AppSection, HomeCoupon, NearbyPharmacy, WalletSnapshot } from '../types/home';
@@ -41,7 +41,7 @@ export type HomeApi = {
   clearCoupon: (token: string) => Promise<CartDetail>;
   attachPrescription: (token: string, prescriptionUploadId: string) => Promise<CartDetail>;
   checkout: (token: string) => Promise<PlacedOrder>;
-  listOrders: (token: string) => Promise<CustomerOrder[]>;
+  listOrders: (token: string) => Promise<CustomerOrderList>;
   getOrder: (token: string, orderId: string) => Promise<CustomerOrder>;
 };
 

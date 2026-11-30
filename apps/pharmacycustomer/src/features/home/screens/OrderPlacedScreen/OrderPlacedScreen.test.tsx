@@ -32,6 +32,7 @@ function Stub({ label }: { label: string }) {
 const order: CustomerOrder = {
   id: 'ord-42',
   status: 'CONFIRMATION_PENDING',
+  statusNote: null,
   paymentMethod: 'COD',
   deliveryType: 'STANDARD',
   couponCode: null,
@@ -177,6 +178,7 @@ describe('OrderPlacedScreen', () => {
     const sparse: CustomerOrder = {
       ...order,
       status: 'DELIVERED',
+      statusNote: null,
       paymentMethod: 'UPI',
       address: null,
       deliveryInstructions: null,

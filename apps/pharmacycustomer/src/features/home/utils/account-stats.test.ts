@@ -5,6 +5,7 @@ function order(status: string): CustomerOrder {
   return {
     id: status,
     status,
+    statusNote: null,
     paymentMethod: 'COD',
     deliveryType: 'STANDARD',
     couponCode: null,

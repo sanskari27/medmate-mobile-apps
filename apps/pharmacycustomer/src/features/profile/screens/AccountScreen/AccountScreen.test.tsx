@@ -5,6 +5,7 @@ import { addressFixture } from '../../../../../test/address-fixture';
 import {
   idleHomeApi,
   idleProfileApi,
+  orderListPayload,
   renderWithStore,
   signedInState,
 } from '../../../../../test/render';
@@ -61,6 +62,7 @@ jest.mock('../../../prescriptions/api/prescription.api', () => ({
 const sampleOrder: CustomerOrder = {
   id: 'ord-1',
   status: 'CONFIRMATION_PENDING',
+  statusNote: null,
   paymentMethod: 'COD',
   deliveryType: 'STANDARD',
   couponCode: null,
@@ -130,7 +132,9 @@ describe('AccountScreen', () => {
       emergencyPhone: null,
     };
     const view = renderWithStore(<AccountScreen onBack={onBack} onOpen={onOpen} />, {
-      homeApi: idleHomeApi({ listOrders: jest.fn(async () => [sampleOrder]) }),
+      homeApi: idleHomeApi({
+        listOrders: jest.fn(async () => orderListPayload([sampleOrder])),
+      }),
       profileApi: idleProfileApi({ read: jest.fn(async () => readyProfile) }),
       preloadedState: {
         ...signedInState(),

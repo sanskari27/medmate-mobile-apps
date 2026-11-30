@@ -35,6 +35,7 @@ import {
 const order: CustomerOrder = {
   id: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
   status: 'CONFIRMATION_PENDING',
+  statusNote: null,
   paymentMethod: 'COD',
   deliveryType: 'STANDARD',
   couponCode: null,
@@ -123,16 +124,17 @@ describe('order placed helpers', () => {
     expect(orderPlacedItemsLine(3, 'HealthFirst Chemist')).toBe('3 items · HealthFirst Chemist');
     expect(deliveryFeeLabel(order)).toContain('Standard');
     expect(paymentMethodLabel('COD')).toBe('Cash on Delivery');
-    expect(statusBadge(order)).toBe('Placed');
+    expect(statusBadge(order)).toBe('Confirmation pending');
     expect(orderPlacedShortId(order.id)).toBe('#AAAAAAAA');
     expect(orderPlacedLicenceLine('KA-DL-22118', 'Meena Rao')).toContain('Pharmacist');
     expect(orderPlacedPaymentLine('COD', '30 Oct')).toContain(
       'Cash on Delivery · Pay when it arrives · Placed 30 Oct',
     );
     expect(orderPlacedStatusLabel('RIDER_ON_THE_WAY')).toBe('On the way');
-    expect(orderPlacedStatusLabel('ORDER_CONFIRMED')).toBe('Confirmed');
-    expect(orderPlacedStatusLabel('PRESCRIPTION_PENDING')).toBe('Rx pending');
-    expect(orderPlacedStatusLabel('RIDER_ASSIGNED')).toBe('Assigned');
+    expect(orderPlacedStatusLabel('ASSIGNING_RIDER')).toBe('Finding a rider');
+    expect(orderPlacedStatusLabel('PRESCRIPTION_PENDING')).toBe('Prescription pending');
+    expect(orderPlacedStatusLabel('PHARMACIST_RX_PENDING')).toBe('Prescription under review');
+    expect(orderPlacedStatusLabel('RIDER_ASSIGNED')).toBe('Rider assigned');
     expect(orderPlacedStatusLabel('DELIVERED')).toBe('Delivered');
     expect(orderPlacedStatusLabel('CANCELLED')).toBe('Cancelled');
     expect(orderPlacedStatusLabel('OTHER')).toBe('OTHER');
@@ -165,15 +167,19 @@ describe('order placed helpers', () => {
       orderPlacedNextPacked,
       orderPlacedNextWay,
     ]);
-    expect(timelineSteps(order).map((step) => step.active)).toEqual([true, false, false]);
-    expect(timelineSteps({ ...order, status: 'ORDER_CONFIRMED' }).map((step) => step.done)).toEqual(
-      [true, false, false],
+    expect(timelineSteps(order).map((step) => step.active)).toEqual([false, true, false]);
+    expect(timelineSteps(order).map((step) => step.done)).toEqual([true, false, false]);
+    expect(
+      timelineSteps({ ...order, status: 'PRESCRIPTION_PENDING' }).map((step) => step.active),
+    ).toEqual([true, false, false]);
+    expect(timelineSteps({ ...order, status: 'ASSIGNING_RIDER' }).map((step) => step.done)).toEqual(
+      [true, true, false],
     );
     expect(timelineSteps({ ...order, status: 'RIDER_ASSIGNED' })[1]?.done).toBe(true);
     expect(timelineSteps({ ...order, status: 'RIDER_ON_THE_WAY' })[2]?.active).toBe(true);
     expect(timelineSteps({ ...order, status: 'DELIVERED' })[2]?.done).toBe(true);
     expect(timelineSteps({ ...order, status: 'CANCELLED' })[0]?.done).toBe(true);
-    expect(timelineSteps({ ...order, status: 'UNKNOWN' })[0]?.active).toBe(true);
+    expect(timelineSteps({ ...order, status: 'UNKNOWN' })[0]?.active).toBe(false);
 
     expect(timelineSteps(order)[1]?.body).toBe(orderPlacedNextPackedBody);
 
@@ -185,7 +191,7 @@ describe('order placed helpers', () => {
     expect(timelineSteps(otc).map((step) => step.title)).not.toContain(orderPlacedNextRx);
     expect(timelineSteps(otc)[0]?.body).toBe(orderPlacedNextPackedBodyOtc);
     expect(timelineSteps(otc)[0]?.active).toBe(true);
-    expect(timelineSteps({ ...otc, status: 'ORDER_CONFIRMED' })[0]?.active).toBe(true);
+    expect(timelineSteps({ ...otc, status: 'ASSIGNING_RIDER' })[0]?.done).toBe(true);
     expect(timelineSteps({ ...otc, status: 'RIDER_ASSIGNED' })[0]?.done).toBe(true);
   });
 });

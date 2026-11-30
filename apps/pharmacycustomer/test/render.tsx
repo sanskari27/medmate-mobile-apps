@@ -17,6 +17,7 @@ import type {
 } from '../src/features/care/types/care';
 import type { HomeApi } from '../src/features/home/api/home.api';
 import { initialHomeState } from '../src/features/home/store/home.slice';
+import type { CustomerOrder, CustomerOrderList } from '../src/features/home/types/order-detail';
 import { emptyCartDetail } from '../src/features/home/utils/cart-detail';
 import type { ProfileApi } from '../src/features/profile/api/profile.api';
 import { initialProfileState } from '../src/features/profile/store/profile.slice';
@@ -201,6 +202,17 @@ export function idleProfileApi(overrides: Partial<ProfileApi> = {}): ProfileApi 
   };
 }
 
+export function orderListPayload(orders: CustomerOrder[] = []): CustomerOrderList {
+  let active = 0;
+  for (const order of orders) {
+    if (order.status !== 'DELIVERED' && order.status !== 'CANCELLED') active += 1;
+  }
+  return {
+    orders,
+    stats: { orders: orders.length, active, spentOnDelivered: '0.00' },
+  };
+}
+
 export function idleHomeApi(overrides: Partial<HomeApi> = {}): HomeApi {
   return {
     listSections: jest.fn(async () => []),
@@ -224,7 +236,7 @@ export function idleHomeApi(overrides: Partial<HomeApi> = {}): HomeApi {
     checkout: jest.fn(
       async () => ({ id: 'order-1', status: 'CONFIRMATION_PENDING', payable: '0.00' }) as never,
     ),
-    listOrders: jest.fn(async () => []),
+    listOrders: jest.fn(async () => orderListPayload()),
     getOrder: jest.fn(async () => {
       throw new Error('Order was not found');
     }),

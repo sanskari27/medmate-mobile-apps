@@ -24,6 +24,7 @@ function order(overrides: Partial<CustomerOrder> = {}): CustomerOrder {
   return {
     id: 'ord-1',
     status: 'DELIVERED',
+    statusNote: null,
     paymentMethod: 'COD',
     deliveryType: 'STANDARD',
     couponCode: null,

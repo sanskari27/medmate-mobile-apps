@@ -243,6 +243,7 @@ describe('createHomeApi', () => {
         const order = {
           id: 'ord-1',
           status: 'CONFIRMATION_PENDING',
+          statusNote: null,
           paymentMethod: 'COD',
           deliveryType: 'STANDARD',
           couponCode: null,
@@ -268,7 +269,10 @@ describe('createHomeApi', () => {
           events: [],
         };
         if (url.endsWith('/orders') && !url.includes('/orders/'))
-          return json(200, { orders: [order] });
+          return json(200, {
+            orders: [order],
+            stats: { orders: 1, active: 1, spentOnDelivered: '0.00' },
+          });
         return json(200, order);
       }
       if (url.includes('/cart')) return json(200, detail);
@@ -303,7 +307,10 @@ describe('createHomeApi', () => {
       payable: '95.00',
       reward: { earned: 15 },
     });
-    await expect(api.listOrders('token')).resolves.toMatchObject([{ id: 'ord-1' }]);
+    await expect(api.listOrders('token')).resolves.toMatchObject({
+      orders: [{ id: 'ord-1' }],
+      stats: { orders: 1, active: 1, spentOnDelivered: '0.00' },
+    });
     await expect(api.getOrder('token', 'ord-1')).resolves.toMatchObject({ id: 'ord-1' });
     expect(fetchImpl.mock.calls.some((call) => String(call[0]).endsWith('/checkout'))).toBe(true);
   });

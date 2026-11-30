@@ -3,7 +3,7 @@ import { createAsyncThunk } from '@reduxjs/toolkit';
 import { errorDetail } from '../../../services/api/problem';
 import type { AppExtra } from '../../auth/store/auth.slice';
 import type { CartDetail, DeliveryKind, PaymentType, PlacedOrder } from '../types/cart-detail';
-import type { CustomerOrder } from '../types/order-detail';
+import type { CustomerOrder, CustomerOrderList } from '../types/order-detail';
 
 type ThunkConfig = {
   state: { auth: { session: { accessToken: string } | null } };
@@ -81,7 +81,7 @@ export const loadOrder = createAsyncThunk<CustomerOrder, string, ThunkConfig>(
   },
 );
 
-export const listOrders = createAsyncThunk<CustomerOrder[], void, ThunkConfig>(
+export const listOrders = createAsyncThunk<CustomerOrderList, void, ThunkConfig>(
   'home/listOrders',
   async (_argument, api) => {
     const token = api.getState().auth.session?.accessToken;

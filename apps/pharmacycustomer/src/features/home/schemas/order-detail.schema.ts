@@ -1,10 +1,12 @@
 import { isRecord } from '../../../utils/record';
 import type {
   CustomerOrder,
+  CustomerOrderList,
   OrderAddress,
   OrderEta,
   OrderEvent,
   OrderLine,
+  OrderListStats,
   OrderPharmacy,
   OrderReward,
 } from '../types/order-detail';
@@ -129,6 +131,7 @@ export function parseCustomerOrder(payload: unknown): CustomerOrder {
     return {
       id: text(payload.id),
       status: text(payload.status),
+      statusNote: textOrNull(payload.statusNote),
       paymentMethod: text(payload.paymentMethod),
       deliveryType: text(payload.deliveryType),
       couponCode: textOrNull(payload.couponCode),
@@ -158,9 +161,21 @@ export function parseCustomerOrder(payload: unknown): CustomerOrder {
   }
 }
 
-export function parseOrderList(payload: unknown): CustomerOrder[] {
+function stats(value: unknown): OrderListStats {
+  if (!isRecord(value)) return fail();
+  return {
+    orders: whole(value.orders),
+    active: whole(value.active),
+    spentOnDelivered: text(value.spentOnDelivered),
+  };
+}
+
+export function parseOrderList(payload: unknown): CustomerOrderList {
   if (!isRecord(payload)) return fail();
-  return records(payload.orders).map(parseCustomerOrder);
+  return {
+    orders: records(payload.orders).map(parseCustomerOrder),
+    stats: stats(payload.stats),
+  };
 }
 
 export function parsePlacedOrder(payload: unknown): CustomerOrder {
