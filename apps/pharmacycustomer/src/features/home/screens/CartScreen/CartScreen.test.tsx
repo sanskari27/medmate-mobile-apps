@@ -30,6 +30,7 @@ import {
   cartUploadRxPrompt,
   cartViewAllOffers,
   checkoutTitle,
+  paymentMissingSession,
   tryAgain,
 } from '../../utils/copy';
 import { CartScreen, failureMessage, openStack } from './CartScreen';
@@ -185,6 +186,7 @@ function renderCart(homeApi: Partial<HomeApi>, addressed = true) {
           )}
         </Root.Screen>
         <Root.Screen name="OrderPlaced">{() => <Stub label="order-screen" />}</Root.Screen>
+        <Root.Screen name="Payment">{() => <Stub label="payment-screen" />}</Root.Screen>
         <Root.Screen name="Help">{() => <Stub label="help-screen" />}</Root.Screen>
         <Root.Screen name="Search">{() => <Stub label="search-screen" />}</Root.Screen>
         <Root.Screen name="Offers">{() => <Stub label="offers-screen" />}</Root.Screen>
@@ -455,6 +457,7 @@ describe('CartScreen', () => {
       id: 'ord-9',
       status: 'CONFIRMATION_PENDING',
       payable: '175.00',
+      payment: null,
     })) as unknown as HomeApi['checkout'];
     const view = renderCart({
       readCartDetail: jest.fn(async () =>
@@ -472,6 +475,68 @@ describe('CartScreen', () => {
     fireEvent.press(await view.findByLabelText(cartPlaceOrder));
     await waitFor(() => expect(checkout).toHaveBeenCalled());
     expect(await view.findByText('order-screen')).toBeTruthy();
+  });
+
+  it('opens Cashfree payment when checkout returns a session', async () => {
+    const checkout = jest.fn(async () => ({
+      id: 'ord-upi',
+      status: 'PAYMENT_PENDING',
+      payable: '175.00',
+      payment: {
+        provider: 'cashfree',
+        status: 'PENDING',
+        environment: 'sandbox',
+        orderId: 'ord-upi',
+        sessionId: 'session-upi',
+      },
+    })) as unknown as HomeApi['checkout'];
+    const view = renderCart({
+      readCartDetail: jest.fn(async () =>
+        detail({
+          checkoutAllowed: true,
+          checkoutBlockers: [],
+          paymentMethod: 'UPI',
+          deliveryType: 'STANDARD',
+          prescription: { required: false, statuses: [] },
+          unfulfillableItems: [],
+          paymentMethods: [
+            { type: 'COD', enabled: true, reason: null },
+            { type: 'UPI', enabled: true, reason: null },
+            { type: 'CARD', enabled: true, reason: null },
+          ],
+        }),
+      ),
+      checkout,
+    });
+    fireEvent.press(await view.findByLabelText(cartPlaceOrder));
+    await waitFor(() => expect(checkout).toHaveBeenCalled());
+    expect(await view.findByText('payment-screen')).toBeTruthy();
+  });
+
+  it('keeps the customer on cart when online checkout has no session', async () => {
+    const checkout = jest.fn(async () => ({
+      id: 'ord-bad',
+      status: 'PAYMENT_PENDING',
+      payable: '175.00',
+      payment: null,
+    })) as unknown as HomeApi['checkout'];
+    const view = renderCart({
+      readCartDetail: jest.fn(async () =>
+        detail({
+          checkoutAllowed: true,
+          checkoutBlockers: [],
+          paymentMethod: 'CARD',
+          deliveryType: 'STANDARD',
+          prescription: { required: false, statuses: [] },
+          unfulfillableItems: [],
+        }),
+      ),
+      checkout,
+    });
+    fireEvent.press(await view.findByLabelText(cartPlaceOrder));
+    await waitFor(() => expect(view.getByText(paymentMissingSession)).toBeTruthy());
+    expect(view.queryByText('payment-screen')).toBeNull();
+    expect(view.queryByText('order-screen')).toBeNull();
   });
 
   it('places an order while prescription is under review', async () => {

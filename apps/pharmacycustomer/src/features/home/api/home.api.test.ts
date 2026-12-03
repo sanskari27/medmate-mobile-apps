@@ -267,6 +267,7 @@ describe('createHomeApi', () => {
           createdAt: '2026-10-30T10:42:00Z',
           updatedAt: '2026-10-30T10:42:00Z',
           events: [],
+          payment: null,
         };
         if (url.endsWith('/orders') && !url.includes('/orders/'))
           return json(200, {
@@ -312,6 +313,16 @@ describe('createHomeApi', () => {
       stats: { orders: 1, active: 1, spentOnDelivered: '0.00' },
     });
     await expect(api.getOrder('token', 'ord-1')).resolves.toMatchObject({ id: 'ord-1' });
+    await expect(api.confirmPayment('token', 'ord-1')).resolves.toMatchObject({ id: 'ord-1' });
+    await expect(api.reopenPayment('token', 'ord-1')).resolves.toMatchObject({ id: 'ord-1' });
     expect(fetchImpl.mock.calls.some((call) => String(call[0]).endsWith('/checkout'))).toBe(true);
+    expect(
+      fetchImpl.mock.calls.some((call) => String(call[0]).endsWith('/payment/confirm')),
+    ).toBe(true);
+    expect(
+      fetchImpl.mock.calls.some(
+        (call) => String(call[0]).endsWith('/payment') && !String(call[0]).endsWith('/confirm'),
+      ),
+    ).toBe(true);
   });
 });

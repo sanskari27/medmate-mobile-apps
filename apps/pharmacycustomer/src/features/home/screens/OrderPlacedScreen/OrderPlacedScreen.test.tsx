@@ -98,6 +98,7 @@ const order: CustomerOrder = {
   createdAt: '2026-10-30T10:42:00Z',
   updatedAt: '2026-10-30T10:42:00Z',
   events: [{ status: 'CONFIRMATION_PENDING', occurredAt: '2026-10-30T10:42:00Z' }],
+  payment: null,
 };
 
 function renderOrder(homeApi = idleHomeApi({ getOrder: jest.fn(async () => order) })) {
@@ -160,6 +161,38 @@ describe('OrderPlacedScreen', () => {
     expect(await view.findByText(orderPlacedBadge)).toBeTruthy();
     fireEvent.press(view.getByLabelText(orderPlacedNotifyAction));
     expect(await view.findByText('privacy-screen')).toBeTruthy();
+  });
+
+  it('sends payment-pending orders to Payment', async () => {
+    const pendingPay: CustomerOrder = {
+      ...order,
+      status: 'PAYMENT_PENDING',
+      paymentMethod: 'UPI',
+      payment: {
+        provider: 'cashfree',
+        status: 'PENDING',
+        environment: 'sandbox',
+        orderId: 'ord-42',
+        sessionId: 'session-42',
+      },
+    };
+    const view = renderWithStore(
+      <NavigationContainer>
+        <Stack.Navigator initialRouteName="OrderPlaced">
+          <Stack.Screen
+            name="OrderPlaced"
+            component={OrderPlacedScreen}
+            initialParams={{ orderId: 'ord-42' }}
+          />
+          <Stack.Screen name="Payment">{() => <Stub label="payment-screen" />}</Stack.Screen>
+        </Stack.Navigator>
+      </NavigationContainer>,
+      {
+        homeApi: idleHomeApi({ getOrder: jest.fn(async () => pendingPay) }),
+        preloadedState: signedInState(),
+      },
+    );
+    expect(await view.findByText('payment-screen')).toBeTruthy();
   });
 
   it('hides the prescription timeline step for OTC-only orders', async () => {

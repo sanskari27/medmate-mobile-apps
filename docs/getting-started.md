@@ -28,7 +28,7 @@ Each app starts Metro on a fixed port so both can run at the same time. `nx star
 | `pharmacycustomer` | 7071 |
 | `pharmacyrider`    | 7072 |
 
-A debug build on a phone asks Metro on that port for its script. The rider app reads the Mac address from the build and uses port 7072.
+A debug build on a phone asks Metro on that port for its script. Each app reads the Mac address written into the build and uses its own port: 7071 for the customer app, 7072 for the rider app.
 
 ## pnpm linker
 

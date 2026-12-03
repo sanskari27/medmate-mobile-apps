@@ -59,6 +59,7 @@ const orderBody = {
   createdAt: '2026-10-30T10:42:00Z',
   updatedAt: '2026-10-30T10:42:00Z',
   events: [{ status: 'CONFIRMATION_PENDING', occurredAt: '2026-10-30T10:42:00Z' }],
+  payment: null,
 };
 
 describe('parseCustomerOrder', () => {
@@ -70,8 +71,53 @@ describe('parseCustomerOrder', () => {
       reward: { earned: 15 },
       address: { line1: 'Flat 302' },
       lines: [{ productId: 'P1', image: 'https://img/p1.png' }],
+      payment: null,
     });
     expect(parsePlacedOrder(orderBody).id).toBe('ord-1');
+  });
+
+  it('reads a Cashfree payment session on checkout', () => {
+    expect(
+      parseCustomerOrder({
+        ...orderBody,
+        status: 'PAYMENT_PENDING',
+        paymentMethod: 'UPI',
+        payment: {
+          provider: 'cashfree',
+          status: 'PENDING',
+          environment: 'sandbox',
+          orderId: 'ord-1',
+          sessionId: 'session-1',
+        },
+      }),
+    ).toMatchObject({
+      status: 'PAYMENT_PENDING',
+      payment: {
+        provider: 'cashfree',
+        status: 'PENDING',
+        environment: 'sandbox',
+        orderId: 'ord-1',
+        sessionId: 'session-1',
+      },
+    });
+  });
+
+  it('rejects a payment with a bad environment', () => {
+    expect(() =>
+      parseCustomerOrder({
+        ...orderBody,
+        payment: {
+          provider: 'cashfree',
+          status: 'PENDING',
+          environment: 'test',
+          orderId: 'ord-1',
+          sessionId: 'session-1',
+        },
+      }),
+    ).toThrow('Order could not be read');
+    expect(() => parseCustomerOrder({ ...orderBody, payment: [] })).toThrow(
+      'Order could not be read',
+    );
   });
 
   it('allows null address and empty eta/reward', () => {
@@ -117,6 +163,7 @@ describe('parseCustomerOrder', () => {
       parseCustomerOrder({
         ...orderBody,
         events: [{ status: 'CONFIRMATION_PENDING', occurredAt: 1 }],
+        payment: null,
       }),
     ).toThrow('Order could not be read');
     expect(() => parseCustomerOrder({ ...orderBody, address: [] })).toThrow(

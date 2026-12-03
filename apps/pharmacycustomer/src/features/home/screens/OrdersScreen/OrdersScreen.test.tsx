@@ -84,6 +84,7 @@ const order: CustomerOrder = {
   createdAt: '2026-10-30T10:42:00Z',
   updatedAt: '2026-10-30T10:42:00Z',
   events: [],
+  payment: null,
 };
 
 const delivered: CustomerOrder = {
@@ -128,6 +129,17 @@ function renderOrders(
               onPress={() => navigation.goBack()}
             >
               <Text>placed</Text>
+            </Pressable>
+          )}
+        </Stack.Screen>
+        <Stack.Screen name="Payment">
+          {({ navigation }) => (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="back-payment"
+              onPress={() => navigation.goBack()}
+            >
+              <Text>payment-screen</Text>
             </Pressable>
           )}
         </Stack.Screen>
@@ -191,6 +203,28 @@ describe('OrdersScreen', () => {
 
     fireEvent.press(await view.findByLabelText(ordersAccountBack));
     expect(await view.findByText('home')).toBeTruthy();
+  });
+
+  it('opens Payment for orders still waiting on Cashfree', async () => {
+    const pendingPay: CustomerOrder = {
+      ...order,
+      id: 'ord-pay',
+      status: 'PAYMENT_PENDING',
+      paymentMethod: 'UPI',
+      payment: {
+        provider: 'cashfree',
+        status: 'PENDING',
+        environment: 'sandbox',
+        orderId: 'ord-pay',
+        sessionId: 'session-pay',
+      },
+    };
+    const view = renderOrders(
+      idleHomeApi({ listOrders: jest.fn(async () => orderListPayload([pendingPay])) }),
+    );
+    expect(await view.findByText(orderPlacedStatusLabel('PAYMENT_PENDING'))).toBeTruthy();
+    fireEvent.press(view.getByLabelText(ordersBill));
+    expect(await view.findByText('payment-screen')).toBeTruthy();
   });
 
   it('opens view order for delivered cards and covers empty tabs', async () => {

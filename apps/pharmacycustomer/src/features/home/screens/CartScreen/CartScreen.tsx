@@ -53,8 +53,10 @@ import {
   cartBlockerHint,
   cartToPayLine,
   checkoutTitle,
+  paymentMissingSession,
   tryAgain,
 } from '../../utils/copy';
+import { hasOpenPaymentSession, needsOnlinePayment } from '../../utils/payment';
 import { CartBill } from './CartBill';
 import { CartDeliverCard } from './CartDeliverCard';
 import { CartMedicinesCard } from './CartMedicinesCard';
@@ -204,7 +206,16 @@ export function CartScreen() {
       setNotice(failureMessage(result.payload));
       return;
     }
-    openStack('OrderPlaced', { orderId: result.payload.id })(navigation);
+    const order = result.payload;
+    if (needsOnlinePayment(order)) {
+      if (!hasOpenPaymentSession(order.payment)) {
+        setNotice(paymentMissingSession);
+        return;
+      }
+      openStack('Payment', { orderId: order.id })(navigation);
+      return;
+    }
+    openStack('OrderPlaced', { orderId: order.id })(navigation);
   }
 
   const empty = cart.lines.length === 0;

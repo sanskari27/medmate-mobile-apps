@@ -7,6 +7,7 @@ import type {
   OrderEvent,
   OrderLine,
   OrderListStats,
+  OrderPayment,
   OrderPharmacy,
   OrderReward,
 } from '../types/order-detail';
@@ -125,6 +126,20 @@ function reward(value: unknown): OrderReward {
   };
 }
 
+function payment(value: unknown): OrderPayment | null {
+  if (value === null || value === undefined) return null;
+  if (!isRecord(value)) return fail();
+  const environment = text(value.environment);
+  if (environment !== 'sandbox' && environment !== 'production') return fail();
+  return {
+    provider: text(value.provider),
+    status: text(value.status),
+    environment,
+    orderId: text(value.orderId),
+    sessionId: textOrNull(value.sessionId),
+  };
+}
+
 export function parseCustomerOrder(payload: unknown): CustomerOrder {
   if (!isRecord(payload)) return fail();
   try {
@@ -155,6 +170,7 @@ export function parseCustomerOrder(payload: unknown): CustomerOrder {
       createdAt: instant(payload.createdAt),
       updatedAt: instant(payload.updatedAt),
       events: records(payload.events).map(event),
+      payment: payment(payload.payment),
     };
   } catch {
     return fail();

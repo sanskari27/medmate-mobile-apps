@@ -12,6 +12,7 @@ import type { DashboardStackParamList } from '../../../dashboard/screens/Dashboa
 import { listOrders } from '../../store/cart.thunks';
 import type { CustomerOrder, OrderListStats } from '../../types/order-detail';
 import { headerTop } from '../../utils/listing';
+import { orderDetailRoute } from '../../utils/payment-flow';
 import {
   ordersAccountBack,
   ordersHelp,
@@ -200,8 +201,16 @@ export function OrdersScreen() {
                       key={order.id}
                       order={order}
                       onTrack={() => navigation.navigate('OrderTracking', { orderId: order.id })}
-                      onView={() => navigation.navigate('OrderPlaced', { orderId: order.id })}
-                      onBill={() => navigation.navigate('OrderPlaced', { orderId: order.id })}
+                      onView={() =>
+                        navigation.navigate(orderDetailRoute(order.status), {
+                          orderId: order.id,
+                        })
+                      }
+                      onBill={() =>
+                        navigation.navigate(orderDetailRoute(order.status), {
+                          orderId: order.id,
+                        })
+                      }
                       onHelp={() => navigation.navigate('Help')}
                     />
                   ))}

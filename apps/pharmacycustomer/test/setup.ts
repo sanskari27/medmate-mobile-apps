@@ -135,3 +135,28 @@ jest.mock('expo-secure-store', () => {
     },
   };
 });
+
+jest.mock('react-native-cashfree-pg-sdk', () => ({
+  CFPaymentGatewayService: {
+    setCallback: jest.fn(),
+    removeCallback: jest.fn(),
+    doWebPayment: jest.fn(),
+  },
+}));
+
+jest.mock('cashfree-pg-api-contract', () => {
+  class CFSession {
+    sessionId: string;
+    orderId: string;
+    environment: string;
+    constructor(sessionId: string, orderId: string, environment: string) {
+      this.sessionId = sessionId;
+      this.orderId = orderId;
+      this.environment = environment;
+    }
+  }
+  return {
+    CFEnvironment: { SANDBOX: 'SANDBOX', PRODUCTION: 'PRODUCTION' },
+    CFSession,
+  };
+});

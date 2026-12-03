@@ -341,6 +341,24 @@ export const orderPlacedTitle = 'Order placed';
 export const orderPlacedBadge = 'ORDER PLACED';
 export const orderPlacedFailed = 'Order could not be loaded';
 export const orderPlacedRetry = 'Try again';
+export const paymentTitle = 'Pay for your order';
+export const paymentOpening = 'Opening Cashfree…';
+export const paymentConfirming = 'Confirming payment…';
+export const paymentWaiting = 'Waiting for Cashfree to confirm…';
+export const paymentFailedBadge = 'Payment incomplete';
+export const paymentFailedTitle = 'Payment did not go through';
+export const paymentFailedBody = 'Your order is still open. Pay again when you are ready.';
+export const paymentFailedSafeTitle = 'Nothing was charged';
+export const paymentFailedSafeBody = 'This payment stopped before any money was taken.';
+export const paymentFailedHoldTitle = 'Your order is still open';
+export const paymentFailedHoldBody = 'The medicines stay reserved until you pay or cancel.';
+export const paymentFailedAmount = 'Amount due';
+export const paymentFailedDetail = 'What happened';
+export const paymentErrorTitle = 'Payment could not be opened';
+export const paymentPayAgain = 'Pay again';
+export const paymentMyOrders = 'My orders';
+export const paymentMissingSession = 'Payment could not be started. Try again from My orders.';
+export const paymentBack = 'Back';
 export const orderPlacedTrack = 'Track order';
 export const orderPlacedTrackShort = 'Track';
 export const orderPlacedHelpCentre = 'Help centre';
@@ -375,6 +393,8 @@ export const orderTrackingTitle = 'Track order';
 export const orderTrackingStub = 'Live tracking will show here.';
 export function orderPlacedStatusLabel(status: string): string {
   switch (status) {
+    case 'PAYMENT_PENDING':
+      return 'Payment pending';
     case 'PRESCRIPTION_PENDING':
       return 'Prescription pending';
     case 'PHARMACIST_RX_PENDING':

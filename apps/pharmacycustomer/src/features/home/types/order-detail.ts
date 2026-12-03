@@ -59,6 +59,14 @@ export type CustomerOrderList = {
   stats: OrderListStats;
 };
 
+export type OrderPayment = {
+  provider: string;
+  status: string;
+  environment: 'sandbox' | 'production';
+  orderId: string;
+  sessionId: string | null;
+};
+
 export type CustomerOrder = {
   id: string;
   status: string;
@@ -86,6 +94,7 @@ export type CustomerOrder = {
   createdAt: string;
   updatedAt: string;
   events: OrderEvent[];
+  payment: OrderPayment | null;
 };
 
 /** @deprecated Use CustomerOrder — kept as an alias for checkout thunk typing. */

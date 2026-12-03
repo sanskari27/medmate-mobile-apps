@@ -91,6 +91,7 @@ const order: CustomerOrder = {
   createdAt: '2026-10-30T10:42:00Z',
   updatedAt: '2026-10-30T10:42:00Z',
   events: [],
+  payment: null,
 };
 
 describe('order placed helpers', () => {

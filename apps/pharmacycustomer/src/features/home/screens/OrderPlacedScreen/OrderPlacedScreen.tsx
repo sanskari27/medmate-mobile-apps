@@ -12,6 +12,8 @@ import type { DashboardStackParamList } from '../../../dashboard/screens/Dashboa
 import { loadOrder } from '../../store/cart.thunks';
 import type { CustomerOrder } from '../../types/order-detail';
 import { money } from '../../utils/cart-detail';
+import { orderDetailRoute } from '../../utils/payment-flow';
+import { needsOnlinePayment } from '../../utils/payment';
 import {
   cartHandlingLabel,
   cartPlatformLabel,
@@ -77,13 +79,19 @@ export function OrderPlacedScreen() {
     setError(null);
     const result = await dispatch(loadOrder(route.params.orderId));
     if (loadOrder.fulfilled.match(result)) {
+      if (needsOnlinePayment(result.payload)) {
+        navigation.replace(orderDetailRoute(result.payload.status), {
+          orderId: result.payload.id,
+        });
+        return;
+      }
       setOrder(result.payload);
     } else {
       setError(result.payload as string);
       setOrder(null);
     }
     setLoading(false);
-  }, [dispatch, route.params.orderId]);
+  }, [dispatch, navigation, route.params.orderId]);
 
   useEffect(() => {
     void load();

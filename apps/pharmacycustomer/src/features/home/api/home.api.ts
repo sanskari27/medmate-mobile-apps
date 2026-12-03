@@ -43,6 +43,8 @@ export type HomeApi = {
   checkout: (token: string) => Promise<PlacedOrder>;
   listOrders: (token: string) => Promise<CustomerOrderList>;
   getOrder: (token: string, orderId: string) => Promise<CustomerOrder>;
+  confirmPayment: (token: string, orderId: string) => Promise<CustomerOrder>;
+  reopenPayment: (token: string, orderId: string) => Promise<CustomerOrder>;
 };
 
 type Method = 'GET' | 'PUT' | 'POST' | 'DELETE';
@@ -135,6 +137,26 @@ export function createHomeApi(baseUrl: string, fetchImpl?: typeof fetch): HomeAp
     async getOrder(token, orderId) {
       return parseCustomerOrder(
         await send(`/api/v1/customer/orders/${encodeURIComponent(orderId)}`, token),
+      );
+    },
+    async confirmPayment(token, orderId) {
+      return parseCustomerOrder(
+        await send(
+          `/api/v1/customer/orders/${encodeURIComponent(orderId)}/payment/confirm`,
+          token,
+          'POST',
+          {},
+        ),
+      );
+    },
+    async reopenPayment(token, orderId) {
+      return parseCustomerOrder(
+        await send(
+          `/api/v1/customer/orders/${encodeURIComponent(orderId)}/payment`,
+          token,
+          'POST',
+          {},
+        ),
       );
     },
   };
