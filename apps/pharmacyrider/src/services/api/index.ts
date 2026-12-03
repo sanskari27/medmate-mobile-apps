@@ -1,2 +1,2 @@
-export { requestJson } from './client';
+export { requestForm, requestJson } from './client';
 export { ApiError } from './problem';

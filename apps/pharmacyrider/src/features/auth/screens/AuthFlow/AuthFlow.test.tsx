@@ -3,11 +3,17 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { createMemorySessionStore } from '../../../../services/storage/session-store';
 import { createAppStore } from '../../../../store/store';
 import type { AuthApi } from '../../api/auth.api';
 import type { Session } from '../../types/auth';
 import { getCodeLabel, otpHeadingAccent, phoneLabel, signInHeading } from '../../utils/copy';
 import { AuthFlow } from './AuthFlow';
+
+jest.mock('../../../onboarding/screens/OnboardingScreen/OnboardingScreen', () => {
+  const { Text } = require('react-native') as typeof import('react-native');
+  return { OnboardingScreen: () => <Text>About you</Text> };
+});
 
 const metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -18,6 +24,7 @@ describe('AuthFlow', () => {
   it('opens the code screen after a code is sent and signs in when it is accepted', async () => {
     let releaseSend: (mode: 'otp') => void = () => undefined;
     const authApi: AuthApi = {
+      refresh: jest.fn(async () => session()),
       sendOtp: jest.fn(
         () =>
           new Promise<'otp'>((resolve) => {
@@ -26,7 +33,7 @@ describe('AuthFlow', () => {
       ),
       verifyOtp: jest.fn(async () => session()),
     };
-    const store = createAppStore({ authApi });
+    const store = createAppStore({ authApi, sessionStore: createMemorySessionStore() });
     const view = render(<AuthFlow />, {
       wrapper: ({ children }: { children: ReactNode }) => (
         <SafeAreaProvider initialMetrics={metrics}>
@@ -56,7 +63,7 @@ describe('AuthFlow', () => {
       fireEvent.press(view.getByLabelText('Verify and continue'));
       await Promise.resolve();
     });
-    expect(view.getByLabelText('Signed in')).toBeTruthy();
+    expect(view.getByText('About you')).toBeTruthy();
     expect(authApi.verifyOtp).toHaveBeenCalledWith('+919845012345', '123456');
   });
 });

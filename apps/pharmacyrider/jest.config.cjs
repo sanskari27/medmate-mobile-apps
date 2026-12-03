@@ -1,6 +1,7 @@
 /** @type {import('jest').Config} */
 module.exports = {
   preset: 'jest-expo',
+  setupFiles: ['<rootDir>/test/setup.ts'],
   testMatch: ['<rootDir>/**/*.test.ts', '<rootDir>/**/*.test.tsx'],
   transformIgnorePatterns: [
     '/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|@reduxjs|immer|react-redux|redux))',
@@ -10,6 +11,7 @@ module.exports = {
     'src/app/App.tsx',
     'src/app/splash/**/*.{ts,tsx}',
     'src/features/auth/**/*.{ts,tsx}',
+    'src/features/onboarding/**/*.{ts,tsx}',
     'src/services/location/**/*.ts',
     '!src/**/*.test.{ts,tsx}',
     '!src/**/index.ts',

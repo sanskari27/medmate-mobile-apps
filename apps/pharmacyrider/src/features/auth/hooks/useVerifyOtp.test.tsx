@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { Provider } from 'react-redux';
 
+import { createMemorySessionStore } from '../../../services/storage/session-store';
 import { createAppStore, type AppStore } from '../../../store/store';
 import type { AuthApi } from '../api/auth.api';
 import type { Session } from '../types/auth';
@@ -19,6 +20,7 @@ describe('useVerifyOtp', () => {
     let releaseVerify: (value: Session) => void = () => undefined;
     let releaseSend: (mode: 'otp') => void = () => undefined;
     const authApi: AuthApi = {
+      refresh: jest.fn(async () => session()),
       verifyOtp: jest.fn(
         () =>
           new Promise((resolve) => {
@@ -32,7 +34,7 @@ describe('useVerifyOtp', () => {
           }),
       ),
     };
-    const store = createAppStore({ authApi });
+    const store = createAppStore({ authApi, sessionStore: createMemorySessionStore() });
     store.dispatch(phoneChanged('9876543210'));
     const { result } = renderHook(() => useVerifyOtp(), { wrapper: wrapper(store) });
 

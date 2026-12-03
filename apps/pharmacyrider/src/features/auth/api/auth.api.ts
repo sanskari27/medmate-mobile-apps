@@ -7,6 +7,7 @@ import type { OtpMode, Session } from '../types/auth';
 export type AuthApi = {
   sendOtp: (phone: string) => Promise<OtpMode>;
   verifyOtp: (phone: string, code: string) => Promise<Session>;
+  refresh: (refreshToken: string) => Promise<Session>;
 };
 
 export function createAuthApi(baseUrl: string, fetchImpl?: typeof fetch): AuthApi {
@@ -19,6 +20,9 @@ export function createAuthApi(baseUrl: string, fetchImpl?: typeof fetch): AuthAp
     },
     async verifyOtp(phone, code) {
       return parseSession(await post('/auth/otp/verify', { phone, ...riderLogin, code }));
+    },
+    async refresh(refreshToken) {
+      return parseSession(await post('/auth/refresh', { refreshToken }));
     },
   };
 }

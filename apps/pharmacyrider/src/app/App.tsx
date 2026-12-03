@@ -10,6 +10,9 @@ import {
 } from '@expo-google-fonts/outfit';
 
 import { AuthFlow } from '../features/auth/screens/AuthFlow/AuthFlow';
+import { restoreSession } from '../features/auth/store/auth.slice';
+import { useAppDispatch, useAppSelector } from '../hooks/use-store';
+import { selectStatus } from '../store/selectors/auth.selectors';
 import { AppProviders } from './providers';
 import { SplashScreen } from './splash/SplashScreen/SplashScreen';
 
@@ -24,8 +27,6 @@ export function App() {
     Outfit_800ExtraBold,
   });
   const [splashHeld, setSplashHeld] = useState(true);
-  const splash = useSplashDismiss();
-  const holdSplash = !fontsLoaded || splashHeld;
 
   useEffect(() => {
     const timer = setTimeout(() => setSplashHeld(false), splashMinimumMs);
@@ -34,16 +35,31 @@ export function App() {
 
   return (
     <AppProviders>
-      <View style={styles.root}>
-        <View
-          style={styles.root}
-          importantForAccessibility={holdSplash || splash.mounted ? 'no-hide-descendants' : 'auto'}
-        >
-          <AuthFlow />
-        </View>
-        {splash.mounted ? <SplashScreen fading={!holdSplash} onFaded={splash.dismiss} /> : null}
-      </View>
+      <AppShell fontsLoaded={fontsLoaded} splashHeld={splashHeld} />
     </AppProviders>
+  );
+}
+
+function AppShell({ fontsLoaded, splashHeld }: { fontsLoaded: boolean; splashHeld: boolean }) {
+  const dispatch = useAppDispatch();
+  const status = useAppSelector(selectStatus);
+  const splash = useSplashDismiss();
+  const holdSplash = !fontsLoaded || splashHeld || status === 'unknown';
+
+  useEffect(() => {
+    void dispatch(restoreSession());
+  }, [dispatch]);
+
+  return (
+    <View style={styles.root}>
+      <View
+        style={styles.root}
+        importantForAccessibility={holdSplash || splash.mounted ? 'no-hide-descendants' : 'auto'}
+      >
+        <AuthFlow />
+      </View>
+      {splash.mounted ? <SplashScreen fading={!holdSplash} onFaded={splash.dismiss} /> : null}
+    </View>
   );
 }
 

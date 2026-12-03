@@ -3,6 +3,7 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { createMemorySessionStore } from '../../../../services/storage/session-store';
 import { createAppStore } from '../../../../store/store';
 import type { RootState } from '../../../../store/root.reducer';
 import { ApiError } from '../../../../services/api/problem';
@@ -27,7 +28,7 @@ const codeSent: RootState = {
 };
 
 function renderOtp(authApi: AuthApi) {
-  const store = createAppStore({ authApi }, codeSent);
+  const store = createAppStore({ authApi, sessionStore: createMemorySessionStore() }, codeSent);
   function Wrapper({ children }: { children: ReactNode }) {
     return (
       <SafeAreaProvider initialMetrics={metrics}>
@@ -46,6 +47,7 @@ describe('OtpScreen', () => {
       let releaseSend: (mode: 'otp') => void = () => undefined;
       const onChangeNumber = jest.fn();
       const authApi: AuthApi = {
+        refresh: jest.fn(async () => session()),
         verifyOtp: jest.fn(
           () =>
             new Promise((resolve) => {
@@ -59,7 +61,7 @@ describe('OtpScreen', () => {
             }),
         ),
       };
-      const store = createAppStore({ authApi }, codeSent);
+      const store = createAppStore({ authApi, sessionStore: createMemorySessionStore() }, codeSent);
       const view = render(<OtpScreen onChangeNumber={onChangeNumber} />, {
         wrapper: ({ children }: { children: ReactNode }) => (
           <SafeAreaProvider initialMetrics={metrics}>
@@ -123,6 +125,7 @@ describe('OtpScreen', () => {
     const view = renderOtp({
       sendOtp: jest.fn(async () => 'otp' as const),
       verifyOtp: jest.fn(async () => session()),
+      refresh: jest.fn(async () => session()),
     });
     const field = view.getByLabelText('Verification code');
     expect(field.props.textContentType).toBe('oneTimeCode');
@@ -140,6 +143,7 @@ describe('OtpScreen', () => {
       verifyOtp: jest.fn(async () => {
         throw new ApiError(401, 'Unauthorized', 'Code was not accepted');
       }),
+      refresh: jest.fn(async () => session()),
     });
     fireEvent.changeText(view.getByLabelText('Verification code'), '123456');
     await act(async () => {

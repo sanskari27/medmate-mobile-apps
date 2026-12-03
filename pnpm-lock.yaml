@@ -230,9 +230,15 @@ importers:
       expo-font:
         specifier: ~55.0.8
         version: 55.0.8(expo@55.0.32)(react-native@0.83.10(@babel/core@7.29.13)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0)
+      expo-image-picker:
+        specifier: ~55.0.24
+        version: 55.0.24(expo@55.0.32)
       expo-location:
         specifier: ~55.1.15
         version: 55.1.15(expo@55.0.32)(typescript@5.9.3)
+      expo-secure-store:
+        specifier: ~55.0.18
+        version: 55.0.18(expo@55.0.32)
       expo-status-bar:
         specifier: ~55.0.4
         version: 55.0.6(react-native@0.83.10(@babel/core@7.29.13)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0)

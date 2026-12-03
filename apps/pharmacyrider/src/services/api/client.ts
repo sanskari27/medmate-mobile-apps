@@ -1,8 +1,12 @@
 import { ApiError, errorDetail, problemDetail } from './problem';
 
+export type JsonMethod = 'GET' | 'POST' | 'PUT';
+
 export type JsonRequest = {
   path: string;
+  method?: JsonMethod;
   body?: unknown;
+  token?: string;
   requestId: string;
 };
 
@@ -11,23 +15,60 @@ export async function requestJson(
   request: JsonRequest,
   fetchImpl: typeof fetch = fetch,
 ): Promise<unknown> {
+  const method = request.method ?? 'POST';
   const headers: Record<string, string> = {
     Accept: 'application/json',
-    'Content-Type': 'application/json',
     'X-Request-Id': request.requestId,
   };
+  if (method !== 'GET') headers['Content-Type'] = 'application/json';
+  if (request.token) headers.Authorization = `Bearer ${request.token}`;
   const root = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
   let response: Response;
   try {
     response = await fetchImpl(`${root}${request.path}`, {
-      method: 'POST',
+      method,
       headers,
-      body: JSON.stringify(request.body),
+      body: method === 'GET' ? undefined : JSON.stringify(request.body),
     });
   } catch (error) {
     throw new ApiError(0, 'Network', errorDetail(error));
   }
 
+  const payload = await readJson(response);
+  if (!response.ok) {
+    const problem = problemDetail(payload, response.status);
+    throw new ApiError(response.status, problem.title, problem.detail);
+  }
+  return payload;
+}
+
+export type FormRequest = {
+  path: string;
+  body: FormData;
+  token: string;
+  requestId: string;
+};
+
+export async function requestForm(
+  baseUrl: string,
+  request: FormRequest,
+  fetchImpl: typeof fetch = fetch,
+): Promise<unknown> {
+  const root = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
+  let response: Response;
+  try {
+    response = await fetchImpl(`${root}${request.path}`, {
+      method: 'PUT',
+      headers: {
+        Accept: 'application/json',
+        Authorization: `Bearer ${request.token}`,
+        'X-Request-Id': request.requestId,
+      },
+      body: request.body,
+    });
+  } catch (error) {
+    throw new ApiError(0, 'Network', errorDetail(error));
+  }
   const payload = await readJson(response);
   if (!response.ok) {
     const problem = problemDetail(payload, response.status);

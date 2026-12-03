@@ -78,4 +78,34 @@ describe('createAuthApi', () => {
       code: '123456',
     });
   });
+
+  it('refreshes a rider session', async () => {
+    const fetchImpl = jest.fn(async () =>
+      json(200, {
+        accessToken: 'next',
+        refreshToken: 'refresh-2',
+        expiresIn: 900,
+        account: {
+          id: 'account-1',
+          accountType: 'rider',
+          phone: '+919876543210',
+          email: null,
+          displayName: null,
+          pharmacyId: null,
+          pharmacyRole: null,
+          verificationStatus: null,
+          subtypes: [],
+          permissions: [],
+          pinSetupRequired: false,
+          disabled: false,
+        },
+      }),
+    ) as unknown as jest.MockedFunction<typeof fetch>;
+    const api = createAuthApi('http://127.0.0.1:8080', fetchImpl);
+    await expect(api.refresh('refresh')).resolves.toMatchObject({ accessToken: 'next' });
+    expect(JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body))).toEqual({
+      refreshToken: 'refresh',
+    });
+    expect(String(fetchImpl.mock.calls[0]?.[0])).toBe('http://127.0.0.1:8080/auth/refresh');
+  });
 });

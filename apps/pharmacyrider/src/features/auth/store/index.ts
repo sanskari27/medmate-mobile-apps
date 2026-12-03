@@ -1,1 +1,8 @@
-export { authReducer, challengeReset, phoneChanged, sendOtp, verifyOtp } from './auth.slice';
+export {
+  authReducer,
+  challengeReset,
+  phoneChanged,
+  restoreSession,
+  sendOtp,
+  verifyOtp,
+} from './auth.slice';

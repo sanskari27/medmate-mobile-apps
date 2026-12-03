@@ -3,6 +3,7 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { createMemorySessionStore } from '../../../../services/storage/session-store';
 import { createAppStore } from '../../../../store/store';
 import type { AuthApi } from '../../api/auth.api';
 import {
@@ -30,9 +31,10 @@ function renderLogin(
   authApi: AuthApi = {
     sendOtp: jest.fn(async () => 'otp' as const),
     verifyOtp: jest.fn(async () => session()),
+    refresh: jest.fn(async () => session()),
   },
 ) {
-  const store = createAppStore({ authApi });
+  const store = createAppStore({ authApi, sessionStore: createMemorySessionStore() });
   function Wrapper({ children }: { children: ReactNode }) {
     return (
       <SafeAreaProvider initialMetrics={metrics}>
@@ -98,6 +100,7 @@ describe('LoginScreen', () => {
           }),
       ),
       verifyOtp: jest.fn(async () => session()),
+      refresh: jest.fn(async () => session()),
     });
     fireEvent.changeText(view.getByLabelText(phoneLabel), '98 450-12345999');
     const input = view.getByLabelText(phoneLabel);
@@ -125,6 +128,7 @@ describe('LoginScreen', () => {
         throw new Error('OTP could not be sent');
       }),
       verifyOtp: jest.fn(async () => session()),
+      refresh: jest.fn(async () => session()),
     });
     fireEvent.changeText(view.getByLabelText(phoneLabel), '9845012345');
     fireEvent.press(view.getByLabelText(getCodeLabel));

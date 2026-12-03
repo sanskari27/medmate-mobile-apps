@@ -29,10 +29,18 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     permissions: [
       'android.permission.ACCESS_COARSE_LOCATION',
       'android.permission.ACCESS_FINE_LOCATION',
+      'android.permission.CAMERA',
     ],
   },
   plugins: [
     'expo-font',
+    [
+      'expo-image-picker',
+      {
+        cameraPermission: 'MedMate uses the camera for your rider selfie.',
+      },
+    ],
+    ['expo-secure-store', { faceIDPermission: false }],
     [
       'expo-location',
       {

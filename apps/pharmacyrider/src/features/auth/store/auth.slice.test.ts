@@ -1,15 +1,24 @@
 import { ApiError } from '../../../services/api/problem';
+import {
+  createMemorySessionStore,
+  type SessionStore,
+} from '../../../services/storage/session-store';
 import { createAppStore } from '../../../store/store';
 import { pinModeMessage } from '../utils/copy';
 import type { AuthApi } from '../api/auth.api';
-import { challengeReset, phoneChanged, sendOtp, verifyOtp } from './auth.slice';
+import { challengeReset, phoneChanged, restoreSession, sendOtp, verifyOtp } from './auth.slice';
 
 function authApi(overrides: Partial<AuthApi> = {}): AuthApi {
   return {
     sendOtp: jest.fn(async () => 'otp' as const),
     verifyOtp: jest.fn(async () => sessionBody()),
+    refresh: jest.fn(async () => sessionBody()),
     ...overrides,
   };
+}
+
+function appStore(api: AuthApi, sessionStore: SessionStore = createMemorySessionStore()) {
+  return { store: createAppStore({ authApi: api, sessionStore }), sessionStore };
 }
 
 function sessionBody() {
@@ -45,7 +54,7 @@ describe('auth slice', () => {
           }),
       ),
     });
-    const store = createAppStore({ authApi: api });
+    const { store } = appStore(api);
 
     await store.dispatch(sendOtp());
     expect(api.sendOtp).not.toHaveBeenCalled();
@@ -71,9 +80,7 @@ describe('auth slice', () => {
   });
 
   it('keeps the rider on the number when the server asks for a PIN or rejects the send', async () => {
-    const pin = createAppStore({
-      authApi: authApi({ sendOtp: jest.fn(async () => 'pin' as const) }),
-    });
+    const { store: pin } = appStore(authApi({ sendOtp: jest.fn(async () => 'pin' as const) }));
     pin.dispatch(phoneChanged('9876543210'));
     await pin.dispatch(sendOtp());
     expect(pin.getState().auth.error).toBe(pinModeMessage);
@@ -88,7 +95,7 @@ describe('auth slice', () => {
           }),
       ),
     });
-    const failed = createAppStore({ authApi: failing });
+    const { store: failed } = appStore(failing);
     failed.dispatch(phoneChanged('9876543210'));
     const pending = failed.dispatch(sendOtp());
     failed.dispatch(phoneChanged('9876543211'));
@@ -98,13 +105,13 @@ describe('auth slice', () => {
     expect(failed.getState().auth.phone).toBe('9876543211');
 
     failed.dispatch(phoneChanged('9876543210'));
-    const refused = createAppStore({
-      authApi: authApi({
+    const { store: refused } = appStore(
+      authApi({
         sendOtp: jest.fn(async () => {
           throw new ApiError(503, 'OTP unavailable', 'OTP could not be sent');
         }),
       }),
-    });
+    );
     refused.dispatch(phoneChanged('9876543210'));
     await refused.dispatch(sendOtp());
     expect(refused.getState().auth.error).toBe('OTP could not be sent');
@@ -113,7 +120,7 @@ describe('auth slice', () => {
   });
 
   it('verifies a 6-digit code and returns to the code when it is refused', async () => {
-    const { store, api } = signedOut();
+    const { store, api, saved } = signedOut();
     await store.dispatch(verifyOtp('12'));
     expect(api.verifyOtp).not.toHaveBeenCalled();
     expect(store.getState().auth.error).toBe('Enter the 6-digit code');
@@ -127,14 +134,15 @@ describe('auth slice', () => {
     expect(api.verifyOtp).toHaveBeenCalledWith('+919876543210', '123456');
     expect(store.getState().auth.status).toBe('signedIn');
     expect(store.getState().auth.session?.accessToken).toBe('access');
+    expect(await saved.read()).toMatchObject({ accessToken: 'access' });
 
-    const refused = createAppStore({
-      authApi: authApi({
+    const { store: refused } = appStore(
+      authApi({
         verifyOtp: jest.fn(async () => {
           throw new ApiError(401, 'Unauthorized', 'Code was not accepted');
         }),
       }),
-    });
+    );
     refused.dispatch(phoneChanged('9876543210'));
     await refused.dispatch(verifyOtp('123456'));
     expect(refused.getState().auth.challenge).toBe('codeSent');
@@ -145,10 +153,57 @@ describe('auth slice', () => {
     expect(refused.getState().auth.challenge).toBe('idle');
     expect(refused.getState().auth.error).toBeNull();
   });
+
+  it('restores a saved session and drops it when refresh fails', async () => {
+    const emptyApi = authApi();
+    const empty = appStore(emptyApi);
+    await empty.store.dispatch(restoreSession());
+    expect(empty.store.getState().auth.status).toBe('signedOut');
+    expect(emptyApi.refresh).not.toHaveBeenCalled();
+
+    const saved = createMemorySessionStore();
+    await saved.write(sessionBody());
+    const next = sessionBody();
+    next.accessToken = 'next';
+    const restoredApi = authApi({ refresh: jest.fn(async () => next) });
+    const restored = appStore(restoredApi, saved);
+    await restored.store.dispatch(restoreSession());
+    expect(restoredApi.refresh).toHaveBeenCalledWith('refresh');
+    expect(restored.store.getState().auth.status).toBe('signedIn');
+    expect(restored.store.getState().auth.session?.accessToken).toBe('next');
+    expect(await saved.read()).toMatchObject({ accessToken: 'next' });
+
+    const stale = createMemorySessionStore();
+    await stale.write(sessionBody());
+    const rejected = appStore(
+      authApi({
+        refresh: jest.fn(async () => {
+          throw new ApiError(401, 'Unauthorized', 'Session was refused');
+        }),
+      }),
+      stale,
+    );
+    await rejected.store.dispatch(restoreSession());
+    expect(rejected.store.getState().auth.status).toBe('signedOut');
+    expect(await stale.read()).toBeNull();
+
+    const broken: SessionStore = {
+      read: jest.fn(async () => {
+        throw new Error('disk');
+      }),
+      write: jest.fn(async () => undefined),
+      clear: jest.fn(async () => undefined),
+    };
+    const unreadable = appStore(authApi(), broken);
+    await unreadable.store.dispatch(restoreSession());
+    expect(broken.clear).toHaveBeenCalled();
+    expect(unreadable.store.getState().auth.status).toBe('signedOut');
+  });
 });
 
 function signedOut() {
   const api = authApi();
-  const store = createAppStore({ authApi: api });
-  return { store, api };
+  const saved = createMemorySessionStore();
+  const { store } = appStore(api, saved);
+  return { store, api, saved };
 }

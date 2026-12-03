@@ -1,6 +1,7 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import { errorDetail } from '../../../services/api/problem';
+import type { SessionStore } from '../../../services/storage/session-store';
 import { OTP_LENGTH } from '../constants';
 import type { AuthApi } from '../api/auth.api';
 import type { OtpMode, Session } from '../types/auth';
@@ -9,10 +10,11 @@ import { isIndianMobile, nationalDigits, toE164 } from '../utils/phone';
 
 export type AppExtra = {
   authApi: AuthApi;
+  sessionStore: SessionStore;
 };
 
 type Challenge = 'idle' | 'sending' | 'codeSent' | 'verifying';
-type Status = 'signedOut' | 'signedIn';
+type Status = 'unknown' | 'signedOut' | 'signedIn';
 
 export type AuthState = {
   status: Status;
@@ -39,7 +41,7 @@ type ThunkConfig = {
 };
 
 export const initialAuthState: AuthState = {
-  status: 'signedOut',
+  status: 'unknown',
   session: null,
   phone: '',
   challenge: 'idle',
@@ -73,9 +75,27 @@ export const verifyOtp = createAsyncThunk<Session, string, ThunkConfig>(
       return api.rejectWithValue({ message: 'Enter an Indian mobile number', phone: digits });
     }
     try {
-      return await api.extra.authApi.verifyOtp(toE164(digits), code);
+      const session = await api.extra.authApi.verifyOtp(toE164(digits), code);
+      await api.extra.sessionStore.write(session);
+      return session;
     } catch (error) {
       return api.rejectWithValue({ message: errorDetail(error), phone: digits });
+    }
+  },
+);
+
+export const restoreSession = createAsyncThunk<Session | null, void, ThunkConfig>(
+  'auth/restoreSession',
+  async (_argument, api) => {
+    try {
+      const saved = await api.extra.sessionStore.read();
+      if (!saved) return null;
+      const session = await api.extra.authApi.refresh(saved.refreshToken);
+      await api.extra.sessionStore.write(session);
+      return session;
+    } catch {
+      await api.extra.sessionStore.clear();
+      return null;
     }
   },
 );
@@ -129,6 +149,17 @@ const authSlice = createSlice({
       .addCase(verifyOtp.rejected, (state, action) => {
         state.challenge = 'codeSent';
         state.error = action.payload ? action.payload.message : 'Something went wrong';
+      })
+      .addCase(restoreSession.fulfilled, (state, action) => {
+        state.challenge = 'idle';
+        state.error = null;
+        if (action.payload) {
+          state.status = 'signedIn';
+          state.session = action.payload;
+          return;
+        }
+        state.status = 'signedOut';
+        state.session = null;
       });
   },
 });
