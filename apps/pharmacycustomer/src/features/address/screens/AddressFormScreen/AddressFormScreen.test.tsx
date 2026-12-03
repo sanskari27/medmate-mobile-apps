@@ -37,6 +37,7 @@ import { AddressFormScreen } from './AddressFormScreen';
 
 const permission = jest.mocked(Location.requestForegroundPermissionsAsync);
 const position = jest.mocked(Location.getCurrentPositionAsync);
+const reverse = jest.mocked(Location.reverseGeocodeAsync);
 const granted = { status: 'granted' } as Awaited<
   ReturnType<typeof Location.requestForegroundPermissionsAsync>
 >;
@@ -45,19 +46,42 @@ function sheet(): RootState {
   return signedInState();
 }
 
-function placeResponse(city: string, postcode: string, ok = true): Response {
+function placeHit(
+  city: string | null,
+  postalCode: string | null,
+): Location.LocationGeocodedAddress {
   return {
-    ok,
-    json: async () => ({ address: { city, postcode } }),
-  } as Response;
+    city,
+    district: null,
+    streetNumber: null,
+    street: null,
+    subregion: null,
+    region: null,
+    postalCode,
+    country: null,
+    name: null,
+    isoCountryCode: null,
+    timezone: null,
+  };
 }
 
-const fetchMock = jest.fn();
+function panMap(
+  view: { getByTestId: (id: string) => unknown },
+  latitude: number,
+  longitude: number,
+) {
+  fireEvent(view.getByTestId(pinMapTestId), 'panDrag');
+  fireEvent(view.getByTestId(pinMapTestId), 'regionChangeComplete', {
+    latitude,
+    longitude,
+    latitudeDelta: 0.008,
+    longitudeDelta: 0.008,
+  });
+}
 
 beforeEach(() => {
-  fetchMock.mockReset();
-  fetchMock.mockResolvedValue(placeResponse('Bengaluru', '560011'));
-  global.fetch = fetchMock as unknown as typeof fetch;
+  reverse.mockReset();
+  reverse.mockResolvedValue([placeHit('Bengaluru', '560011')]);
 });
 
 describe('AddressFormScreen', () => {
@@ -106,16 +130,14 @@ describe('AddressFormScreen', () => {
       coords: { latitude: 12.93, longitude: 77.58 },
     } as Awaited<ReturnType<typeof Location.getCurrentPositionAsync>>);
     fireEvent.press(view.getByLabelText(detectLocationLabel));
-    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    await waitFor(() => expect(reverse).toHaveBeenCalled());
     await act(async () => {
-      await Promise.all(fetchMock.mock.results.map((result) => result.value as Promise<unknown>));
+      await Promise.all(reverse.mock.results.map((result) => result.value as Promise<unknown>));
     });
     expect(view.queryByText(serviceNote)).toBeNull();
-    fireEvent(view.getByTestId(pinMapTestId), 'message', {
-      nativeEvent: { data: JSON.stringify({ latitude: 12.95, longitude: 77.61 }) },
-    });
+    panMap(view, 12.95, 77.61);
     await act(async () => {
-      await Promise.all(fetchMock.mock.results.map((result) => result.value as Promise<unknown>));
+      await Promise.all(reverse.mock.results.map((result) => result.value as Promise<unknown>));
     });
     expect(view.queryByText(serviceNote)).toBeNull();
 
@@ -180,7 +202,7 @@ describe('AddressFormScreen', () => {
       expect.objectContaining({ selected: true, city: 'Bengaluru', pincode: '560011' }),
     );
     expect(onBack).toHaveBeenCalledTimes(1);
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(reverse).not.toHaveBeenCalled();
   });
 
   it('returns to the list after saving an address that stays unselected', async () => {
@@ -206,15 +228,15 @@ describe('AddressFormScreen', () => {
   });
 
   it('reads the city from the opening pin and ignores an older lookup', async () => {
-    let resolveFirst: (value: Response) => void = () => undefined;
-    fetchMock.mockReset();
-    fetchMock.mockImplementationOnce(
+    let resolveFirst: (value: Location.LocationGeocodedAddress[]) => void = () => undefined;
+    reverse.mockReset();
+    reverse.mockImplementationOnce(
       () =>
-        new Promise<Response>((resolve) => {
+        new Promise<Location.LocationGeocodedAddress[]>((resolve) => {
           resolveFirst = resolve;
         }),
     );
-    fetchMock.mockResolvedValue(placeResponse('Bengaluru', '560011'));
+    reverse.mockResolvedValue([placeHit('Bengaluru', '560011')]);
     const onBack = jest.fn();
     const addressApi = idleAddressApi();
     const view = renderWithStore(
@@ -229,15 +251,13 @@ describe('AddressFormScreen', () => {
     fireEvent.changeText(view.getByLabelText(line2Label), '7th Cross');
     fireEvent.changeText(view.getByLabelText(receiverNameLabel), 'Priya Sharma');
     fireEvent.changeText(view.getByLabelText(receiverPhoneLabel), '9845012345');
-    fireEvent(view.getByTestId(pinMapTestId), 'message', {
-      nativeEvent: { data: JSON.stringify({ latitude: 12.95, longitude: 77.61 }) },
-    });
+    panMap(view, 12.95, 77.61);
     await act(async () => {
-      await fetchMock.mock.results[1]?.value;
+      await reverse.mock.results[1]?.value;
     });
     expect(view.queryByText(serviceNote)).toBeNull();
     await act(async () => {
-      resolveFirst(placeResponse('Mumbai', '400001'));
+      resolveFirst([placeHit('Mumbai', '400001')]);
     });
     expect(view.queryByText(serviceNote)).toBeNull();
     fireEvent.press(view.getByLabelText(saveAndDeliver));
@@ -249,7 +269,7 @@ describe('AddressFormScreen', () => {
   });
 
   it('keeps a pin outside Bengaluru from being saved', async () => {
-    fetchMock.mockResolvedValue(placeResponse('Mumbai', '400001'));
+    reverse.mockResolvedValue([placeHit('Mumbai', '400001')]);
     const addressApi = idleAddressApi();
     const view = renderWithStore(
       <AddressFormScreen address={null} pin={null} onBack={jest.fn()} />,
@@ -259,28 +279,24 @@ describe('AddressFormScreen', () => {
     fireEvent.changeText(view.getByLabelText(line2Label), '7th Cross');
     fireEvent.changeText(view.getByLabelText(receiverNameLabel), 'Priya Sharma');
     fireEvent.changeText(view.getByLabelText(receiverPhoneLabel), '9845012345');
-    fireEvent(view.getByTestId(pinMapTestId), 'message', {
-      nativeEvent: { data: JSON.stringify({ latitude: 19.07, longitude: 72.87 }) },
-    });
+    panMap(view, 19.07, 72.87);
     await act(async () => {
-      await Promise.all(fetchMock.mock.results.map((result) => result.value as Promise<unknown>));
+      await Promise.all(reverse.mock.results.map((result) => result.value as Promise<unknown>));
     });
     expect(view.getByText(serviceNote)).toBeTruthy();
     fireEvent.press(view.getByLabelText(saveAndDeliver));
     expect(view.getAllByText(serviceNote)).toHaveLength(1);
     expect(addressApi.create).not.toHaveBeenCalled();
-    fetchMock.mockResolvedValue(placeResponse('Bengaluru', '560011'));
-    fireEvent(view.getByTestId(pinMapTestId), 'message', {
-      nativeEvent: { data: JSON.stringify({ latitude: 12.97, longitude: 77.59 }) },
-    });
+    reverse.mockResolvedValue([placeHit('Bengaluru', '560011')]);
+    panMap(view, 12.97, 77.59);
     await act(async () => {
-      await Promise.all(fetchMock.mock.results.map((result) => result.value as Promise<unknown>));
+      await Promise.all(reverse.mock.results.map((result) => result.value as Promise<unknown>));
     });
     expect(view.queryByText(serviceNote)).toBeNull();
   });
 
   it('asks the shopper to move the map when the pin cannot be read', async () => {
-    fetchMock.mockRejectedValue(new Error('offline'));
+    reverse.mockRejectedValue(new Error('offline'));
     const view = renderWithStore(
       <AddressFormScreen
         address={null}
@@ -295,7 +311,7 @@ describe('AddressFormScreen', () => {
   });
 
   it('asks to move the map when save happens before the pin is read', () => {
-    fetchMock.mockImplementation(() => new Promise(() => undefined));
+    reverse.mockImplementation(() => new Promise(() => undefined));
     const view = renderWithStore(
       <AddressFormScreen
         address={null}

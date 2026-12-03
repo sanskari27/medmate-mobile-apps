@@ -16,7 +16,10 @@ jest.mock('react-native-safe-area-context', () => {
   };
 });
 
-jest.mock('react-native-webview', () => jest.requireActual('./webview-mock'));
+jest.mock('react-native-maps', () => jest.requireActual('./maps-mock'));
+
+process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_ANDROID ??= 'test-google-maps-android';
+process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_IOS ??= 'test-google-maps-ios';
 
 jest.mock('expo-image-picker', () => ({
   getCameraPermissionsAsync: jest.fn(async () => ({ status: 'granted', canAskAgain: true })),
@@ -100,6 +103,21 @@ jest.mock('expo-location', () => ({
   getForegroundPermissionsAsync: jest.fn(async () => ({ status: 'denied', canAskAgain: true })),
   requestForegroundPermissionsAsync: jest.fn(async () => ({ status: 'denied' })),
   getCurrentPositionAsync: jest.fn(),
+  reverseGeocodeAsync: jest.fn(async () => [
+    {
+      city: 'Bengaluru',
+      district: null,
+      streetNumber: null,
+      street: null,
+      subregion: null,
+      region: null,
+      postalCode: '560011',
+      country: null,
+      name: null,
+      isoCountryCode: null,
+      timezone: null,
+    },
+  ]),
 }));
 
 jest.mock('expo-secure-store', () => {

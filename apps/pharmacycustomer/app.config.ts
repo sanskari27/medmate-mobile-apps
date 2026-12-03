@@ -54,6 +54,17 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         enableBackgroundRemoteNotifications: false,
       },
     ],
+    [
+      'react-native-maps',
+      {
+        androidGoogleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_ANDROID,
+        iosGoogleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_IOS,
+      },
+    ],
   ],
-  extra: {},
+  extra: {
+    eas: {
+      projectId: '244950f9-f864-475a-8163-a941f5730b20',
+    },
+  },
 });

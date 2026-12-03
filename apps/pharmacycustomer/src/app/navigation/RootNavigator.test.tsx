@@ -89,14 +89,13 @@ describe('RootNavigator', () => {
     fireEvent.changeText(view.getByLabelText(line2Label), '7th Cross, Jayanagar 4th Block');
     fireEvent.changeText(view.getByLabelText(receiverNameLabel), 'Priya Sharma');
     fireEvent.press(view.getByLabelText(useMyNumber));
-    global.fetch = jest.fn(async () => ({
-      ok: true,
-      json: async () => ({ address: { city: 'Bengaluru', postcode: '560011' } }),
-    })) as unknown as typeof fetch;
-    fireEvent(view.getByTestId(pinMapTestId), 'message', {
-      nativeEvent: { data: JSON.stringify({ latitude: 12.95, longitude: 77.61 }) },
+    fireEvent(view.getByTestId(pinMapTestId), 'panDrag');
+    fireEvent(view.getByTestId(pinMapTestId), 'regionChangeComplete', {
+      latitude: 12.95,
+      longitude: 77.61,
+      latitudeDelta: 0.008,
+      longitudeDelta: 0.008,
     });
-    await waitFor(() => expect(global.fetch).toHaveBeenCalled());
     await act(async () => {
       await Promise.resolve();
     });

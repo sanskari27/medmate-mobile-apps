@@ -1,15 +1,15 @@
 import { fireEvent, render } from '@testing-library/react-native';
 
-import { webViewInject } from '../../../../../test/webview-mock';
+import { mapsAnimate } from '../../../../../test/maps-mock';
 import { mapLabel } from '../../utils/copy';
 import { PinMap } from './PinMap';
-import { pinMapTestId } from './pin-map';
+import { PIN_DELTA, pinMapTestId } from './pin-map';
 
 const gesture = { onGestureStart: jest.fn(), onGestureEnd: jest.fn() };
 
 describe('PinMap', () => {
   beforeEach(() => {
-    webViewInject.mockClear();
+    mapsAnimate.mockClear();
     gesture.onGestureStart.mockClear();
     gesture.onGestureEnd.mockClear();
   });
@@ -24,7 +24,7 @@ describe('PinMap', () => {
         onGestureEnd={gesture.onGestureEnd}
       />,
     );
-    expect(webViewInject).not.toHaveBeenCalled();
+    expect(mapsAnimate).not.toHaveBeenCalled();
     expect(view.getByLabelText(mapLabel)).toBeTruthy();
 
     fireEvent(view.getByLabelText(mapLabel), 'touchStart');
@@ -33,10 +33,29 @@ describe('PinMap', () => {
     expect(gesture.onGestureStart).toHaveBeenCalled();
     expect(gesture.onGestureEnd).toHaveBeenCalled();
 
-    fireEvent(view.getByTestId(pinMapTestId), 'message', { nativeEvent: { data: '{' } });
+    fireEvent(view.getByTestId(pinMapTestId), 'regionChangeComplete', {
+      latitude: 12.95,
+      longitude: 77.61,
+      latitudeDelta: PIN_DELTA,
+      longitudeDelta: PIN_DELTA,
+    });
     expect(onMove).not.toHaveBeenCalled();
-    fireEvent(view.getByTestId(pinMapTestId), 'message', {
-      nativeEvent: { data: JSON.stringify({ latitude: 12.95, longitude: 77.61 }) },
+
+    fireEvent(view.getByTestId(pinMapTestId), 'panDrag');
+    fireEvent(view.getByTestId(pinMapTestId), 'regionChangeComplete', {
+      latitude: Number.NaN,
+      longitude: 77.61,
+      latitudeDelta: PIN_DELTA,
+      longitudeDelta: PIN_DELTA,
+    });
+    expect(onMove).not.toHaveBeenCalled();
+
+    fireEvent(view.getByTestId(pinMapTestId), 'panDrag');
+    fireEvent(view.getByTestId(pinMapTestId), 'regionChangeComplete', {
+      latitude: 12.95,
+      longitude: 77.61,
+      latitudeDelta: PIN_DELTA,
+      longitudeDelta: PIN_DELTA,
     });
     expect(onMove).toHaveBeenCalledWith({ latitude: 12.95, longitude: 77.61 });
   });
@@ -59,7 +78,15 @@ describe('PinMap', () => {
         onGestureEnd={gesture.onGestureEnd}
       />,
     );
-    expect(webViewInject).toHaveBeenCalledWith('window.setPin(12.98, 77.5946); true;');
+    expect(mapsAnimate).toHaveBeenCalledWith(
+      {
+        latitude: 12.98,
+        longitude: 77.5946,
+        latitudeDelta: PIN_DELTA,
+        longitudeDelta: PIN_DELTA,
+      },
+      0,
+    );
     view.rerender(
       <PinMap
         center={{ latitude: 12.98, longitude: 77.7 }}
@@ -68,6 +95,14 @@ describe('PinMap', () => {
         onGestureEnd={gesture.onGestureEnd}
       />,
     );
-    expect(webViewInject).toHaveBeenCalledWith('window.setPin(12.98, 77.7); true;');
+    expect(mapsAnimate).toHaveBeenCalledWith(
+      {
+        latitude: 12.98,
+        longitude: 77.7,
+        latitudeDelta: PIN_DELTA,
+        longitudeDelta: PIN_DELTA,
+      },
+      0,
+    );
   });
 });

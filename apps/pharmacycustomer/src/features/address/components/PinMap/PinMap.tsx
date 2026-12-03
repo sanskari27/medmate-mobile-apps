@@ -1,12 +1,12 @@
-import { useEffect, useRef, type ReactNode } from 'react';
-import { View } from 'react-native';
-import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { Icon } from '@medmate/base-components';
 import { brand } from '@medmate/theme';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Platform, View } from 'react-native';
+import MapView, { PROVIDER_GOOGLE } from 'react-native-maps';
 
-import { mapLabel } from '../../utils/copy';
 import type { AddressPin } from '../../types/address';
-import { pinMapHtml, pinMapTestId, readPinMessage, recenterMap } from './pin-map';
+import { mapLabel } from '../../utils/copy';
+import { pinFromRegion, pinMapTestId, pinRegion, recenterMap } from './pin-map';
 import { pinMapStyles as styles } from './PinMap.styles';
 
 export type PinMapProps = {
@@ -17,10 +17,13 @@ export type PinMapProps = {
   children?: ReactNode;
 };
 
+/** Google on Android. Apple Maps on iOS until a native build embeds the Google iOS key. */
+const mapProvider = Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined;
+
 export function PinMap({ center, onMove, onGestureStart, onGestureEnd, children }: PinMapProps) {
-  const mapRef = useRef<WebView>(null);
+  const mapRef = useRef<MapView>(null);
   const placed = useRef(center);
-  const page = useRef(pinMapHtml(center.latitude, center.longitude));
+  const userGesture = useRef(false);
 
   useEffect(() => {
     if (
@@ -30,15 +33,9 @@ export function PinMap({ center, onMove, onGestureStart, onGestureEnd, children 
       return;
     }
     placed.current = center;
-    recenterMap(mapRef.current, center.latitude, center.longitude);
+    userGesture.current = false;
+    recenterMap(mapRef.current, center);
   }, [center]);
-
-  function onMessage(event: WebViewMessageEvent) {
-    const pin = readPinMessage(event.nativeEvent.data);
-    if (!pin) return;
-    placed.current = pin;
-    onMove(pin);
-  }
 
   return (
     <View
@@ -48,23 +45,32 @@ export function PinMap({ center, onMove, onGestureStart, onGestureEnd, children 
       onTouchEnd={onGestureEnd}
       onTouchCancel={onGestureEnd}
     >
-      <WebView
+      <MapView
         ref={mapRef}
         testID={pinMapTestId}
         style={styles.map}
-        source={{ html: page.current }}
-        applicationNameForUserAgent="Medmate pharmacycustomer"
-        originWhitelist={['*']}
-        javaScriptEnabled
-        domStorageEnabled
-        scrollEnabled={false}
-        nestedScrollEnabled
-        bounces={false}
-        setSupportMultipleWindows={false}
-        onMessage={onMessage}
+        provider={mapProvider}
+        initialRegion={pinRegion(center)}
+        showsUserLocation={false}
+        showsMyLocationButton={false}
+        showsCompass={false}
+        toolbarEnabled={false}
+        rotateEnabled={false}
+        pitchEnabled={false}
+        onPanDrag={() => {
+          userGesture.current = true;
+        }}
+        onRegionChangeComplete={(region) => {
+          if (!userGesture.current) return;
+          userGesture.current = false;
+          const pin = pinFromRegion(region);
+          if (!pin) return;
+          placed.current = pin;
+          onMove(pin);
+        }}
       />
       <View pointerEvents="none" style={styles.pin}>
-        <Icon name="pin" size={24} color={brand.green} />
+        <Icon name="pin" size={24} color={brand.gold} />
       </View>
       {children}
     </View>

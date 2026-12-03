@@ -7,17 +7,26 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
-      "autoIncrement": false
+      "autoIncrement": false,
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://pharmacy-server.medmate.in"
+      }
     },
     "preview": {
       "distribution": "internal",
       "autoIncrement": false,
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://pharmacy-server.medmate.in"
       }
     },
     "production": {
-      "autoIncrement": false
+      "autoIncrement": false,
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://pharmacy-server.medmate.in"
+      }
     }
   },
   "submit": {

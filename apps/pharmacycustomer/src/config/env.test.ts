@@ -1,4 +1,11 @@
-import { apiBaseUrl, configuredApiBaseUrl } from './env';
+import {
+  apiBaseUrl,
+  configuredAndroidGoogleMapsApiKey,
+  configuredApiBaseUrl,
+  configuredGoogleMapsApiKey,
+  configuredIosGoogleMapsApiKey,
+  googleMapsApiKey,
+} from './env';
 
 describe('apiBaseUrl', () => {
   it('uses the local pharmacy server when the override is blank', () => {
@@ -17,5 +24,28 @@ describe('apiBaseUrl', () => {
     expect(configuredApiBaseUrl()).toBe('http://example.com');
     if (previous === undefined) delete process.env.EXPO_PUBLIC_API_URL;
     else process.env.EXPO_PUBLIC_API_URL = previous;
+  });
+});
+
+describe('googleMapsApiKey', () => {
+  it('trims the key and treats a blank value as missing', () => {
+    expect(googleMapsApiKey(undefined)).toBe('');
+    expect(googleMapsApiKey('   ')).toBe('');
+    expect(googleMapsApiKey(' maps-key ')).toBe('maps-key');
+  });
+
+  it('reads separate Android and iOS keys', () => {
+    const previousAndroid = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_ANDROID;
+    const previousIos = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_IOS;
+    process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_ANDROID = ' android-key ';
+    process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_IOS = ' ios-key ';
+    expect(configuredAndroidGoogleMapsApiKey()).toBe('android-key');
+    expect(configuredIosGoogleMapsApiKey()).toBe('ios-key');
+    expect(configuredGoogleMapsApiKey('android')).toBe('android-key');
+    expect(configuredGoogleMapsApiKey('ios')).toBe('ios-key');
+    if (previousAndroid === undefined) delete process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_ANDROID;
+    else process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_ANDROID = previousAndroid;
+    if (previousIos === undefined) delete process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_IOS;
+    else process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_IOS = previousIos;
   });
 });

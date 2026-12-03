@@ -1,36 +1,42 @@
-import { pinMapHtml, readPinMessage, recenterMap, setPinScript } from './pin-map';
+import { PIN_DELTA, pinFromRegion, pinRegion, recenterMap } from './pin-map';
 
 describe('pin map', () => {
-  it('builds a map page centered on the given spot', () => {
-    const html = pinMapHtml(12.9716, 77.5946);
-    expect(html).toContain('https://tile.openstreetmap.org/{z}/{x}/{y}.png');
-    expect(html).toContain('attributionControl: false');
-    expect(html).toContain('.leaflet-control-attribution { display: none !important; }');
-    expect(html).not.toContain('OpenStreetMap');
-    expect(html).toContain('setView([12.9716, 77.5946], 16)');
-    expect(html).toContain('userGesture');
-    expect(setPinScript(12.95, 77.61)).toBe('window.setPin(12.95, 77.61); true;');
+  it('builds a street-level region around the pin', () => {
+    expect(pinRegion({ latitude: 12.9716, longitude: 77.5946 })).toEqual({
+      latitude: 12.9716,
+      longitude: 77.5946,
+      latitudeDelta: PIN_DELTA,
+      longitudeDelta: PIN_DELTA,
+    });
+    expect(pinRegion({ latitude: 12.95, longitude: 77.61 }, 0.02).latitudeDelta).toBe(0.02);
   });
 
   it('recenters only when a map handle is attached', () => {
-    const map = { injectJavaScript: jest.fn() };
-    recenterMap(null, 1, 2);
-    expect(map.injectJavaScript).not.toHaveBeenCalled();
-    recenterMap(map, 12.95, 77.61);
-    expect(map.injectJavaScript).toHaveBeenCalledWith('window.setPin(12.95, 77.61); true;');
+    const map = { animateToRegion: jest.fn() };
+    recenterMap(null, { latitude: 1, longitude: 2 });
+    expect(map.animateToRegion).not.toHaveBeenCalled();
+    recenterMap(map, { latitude: 12.95, longitude: 77.61 });
+    expect(map.animateToRegion).toHaveBeenCalledWith(
+      {
+        latitude: 12.95,
+        longitude: 77.61,
+        latitudeDelta: PIN_DELTA,
+        longitudeDelta: PIN_DELTA,
+      },
+      0,
+    );
   });
 
-  it('reads a pan message and ignores anything else', () => {
-    expect(readPinMessage('{')).toBeNull();
-    expect(readPinMessage('null')).toBeNull();
-    expect(readPinMessage('[]')).toBeNull();
-    expect(readPinMessage('1')).toBeNull();
-    expect(readPinMessage('{"latitude":"north","longitude":77}')).toBeNull();
-    expect(readPinMessage('{"latitude":12.95,"longitude":"east"}')).toBeNull();
-    expect(readPinMessage('{"latitude":null,"longitude":77.61}')).toBeNull();
-    expect(readPinMessage('{"latitude":1e309,"longitude":77.61}')).toBeNull();
-    expect(readPinMessage('{"latitude":12.95,"longitude":1e309}')).toBeNull();
-    expect(readPinMessage('{"latitude":12.95,"longitude":77.61}')).toEqual({
+  it('reads a region center and ignores anything else', () => {
+    expect(pinFromRegion({ latitude: Number.NaN, longitude: 77.61 })).toBeNull();
+    expect(pinFromRegion({ latitude: 12.95, longitude: Number.POSITIVE_INFINITY })).toBeNull();
+    expect(
+      pinFromRegion({ latitude: 'north' as unknown as number, longitude: 77.61 }),
+    ).toBeNull();
+    expect(
+      pinFromRegion({ latitude: 12.95, longitude: 'east' as unknown as number }),
+    ).toBeNull();
+    expect(pinFromRegion({ latitude: 12.95, longitude: 77.61 })).toEqual({
       latitude: 12.95,
       longitude: 77.61,
     });

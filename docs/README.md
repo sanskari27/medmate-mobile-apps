@@ -5,6 +5,7 @@ This repository is the monorepo for MedMate React Native apps.
 | Guide                                                     | What it covers                             |
 | --------------------------------------------------------- | ------------------------------------------ |
 | [Getting started](getting-started.md)                     | Install, scripts, and the pnpm linker      |
+| [Google Maps](google-maps.md)                             | API key, Geocoding, and native rebuild     |
 | [Architecture](architecture.md)                           | Workspaces, dependency direction, Nx       |
 | [Pharmacy customer account](pharmacy-customer-account.md) | Profile, privacy, and orders still to add  |
 | [Pharmacy customer cart](pharmacy-customer-cart.md)       | Checkout cart, stacks, COD place order     |
