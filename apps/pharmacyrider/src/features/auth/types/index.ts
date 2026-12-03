@@ -1,2 +1,2 @@
-/** Module folder. Add the implementation beside this file. */
-export {};
+export { isOtpMode } from './auth';
+export type { OtpMode } from './auth';

@@ -7,9 +7,9 @@ import { Button, Icon, Text } from '@medmate/base-components';
 import { brand, mint, semantic, spacing } from '@medmate/theme';
 
 import { RiderArt } from '../../components/RiderArt/RiderArt';
+import { useLogin } from '../../hooks/useLogin';
 import { phoneFieldError } from '../../schemas/phone.schema';
 import {
-  codeNotice,
   getCodeLabel,
   languageLabel,
   phoneHint,
@@ -22,7 +22,6 @@ import {
   signInHeading,
   type RiderBenefit,
 } from '../../utils/copy';
-import { formatNational, isIndianMobile, nationalDigits } from '../../utils/phone';
 import { loginScreenStyles as styles } from './LoginScreen.styles';
 
 function Globe() {
@@ -70,21 +69,9 @@ function BenefitRow({ benefit }: { benefit: RiderBenefit }) {
 
 export function LoginScreen() {
   const insets = useSafeAreaInsets();
-  const [phone, setPhone] = useState('');
-  const [requested, setRequested] = useState(false);
+  const login = useLogin();
   const [language, setLanguage] = useState(languageLabel);
-  const valid = isIndianMobile(phone);
-  const message = phoneFieldError(phone);
-
-  const changePhone = (value: string) => {
-    setPhone(nationalDigits(value));
-    setRequested(false);
-  };
-
-  const submit = () => {
-    if (!valid) return;
-    setRequested(true);
-  };
+  const message = login.error ?? phoneFieldError(login.phone);
 
   return (
     <KeyboardAvoidingView style={styles.root} behavior="padding">
@@ -140,13 +127,13 @@ export function LoginScreen() {
           <Text variant="title2">{signInHeading}</Text>
           <View style={styles.field}>
             <Text variant="subheadlineEmphasized">{phoneLabel}</Text>
-            <View style={[styles.fieldBox, valid ? styles.fieldBoxValid : null]}>
+            <View style={[styles.fieldBox, login.valid ? styles.fieldBoxValid : null]}>
               <Text variant="subheadline">+91</Text>
               <View style={styles.rule} />
               <TextInput
-                value={formatNational(phone)}
-                onChangeText={changePhone}
-                onSubmitEditing={submit}
+                value={login.displayPhone}
+                onChangeText={login.changePhone}
+                onSubmitEditing={login.submit}
                 keyboardType="phone-pad"
                 placeholder="98450 12345"
                 placeholderTextColor={semantic.textFaint}
@@ -163,18 +150,13 @@ export function LoginScreen() {
           <Text variant="footnote" color={semantic.textMuted}>
             {phoneHint}
           </Text>
-          {requested ? (
-            <Text variant="caption1" color={brand.green}>
-              {codeNotice(formatNational(phone))}
-            </Text>
-          ) : null}
           <Button
             label={getCodeLabel}
             tone="filled"
             size="large"
             chevron
-            disabled={!valid}
-            onPress={submit}
+            disabled={!login.valid || login.busy}
+            onPress={login.submit}
             style={styles.submit}
           />
         </View>

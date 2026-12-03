@@ -46,7 +46,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: identity.bundleId,
     versionCode: version.androidVersionCode,
-    permissions: ['android.permission.SCHEDULE_EXACT_ALARM'],
+    permissions: [
+      'android.permission.SCHEDULE_EXACT_ALARM',
+      'android.permission.ACCESS_COARSE_LOCATION',
+      'android.permission.ACCESS_FINE_LOCATION',
+    ],
   },
   plugins: [
     'expo-font',
@@ -65,6 +69,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       {
         locationWhenInUsePermission:
           'MedMate uses your location to pin the delivery spot for the rider while the app is open.',
+        isAndroidBackgroundLocationEnabled: false,
+        isAndroidForegroundServiceEnabled: false,
       },
     ],
     [

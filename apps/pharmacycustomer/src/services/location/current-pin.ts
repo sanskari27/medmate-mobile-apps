@@ -5,15 +5,36 @@ export type CurrentPin = {
   longitude: number;
 };
 
+/** A fresh cached fix is enough. Older ones fall through to a new reading. */
+const cachedMaxAgeMs = 15_000;
+
+/**
+ * Android crashes inside the system location-accuracy dialog when the network
+ * provider is off. Read the position without opening that dialog.
+ */
+const positionOptions: Location.LocationOptions = {
+  accuracy: Location.Accuracy.Balanced,
+  mayShowUserSettingsDialog: false,
+};
+
 export async function readCurrentPin(): Promise<CurrentPin | null> {
   try {
     const permission = await Location.requestForegroundPermissionsAsync();
     if (permission.status !== 'granted') return null;
-    const position = await Location.getCurrentPositionAsync({});
-    const { latitude, longitude } = position.coords;
-    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
-    return { latitude, longitude };
+    if (!(await Location.hasServicesEnabledAsync())) return null;
+    const cached = pinFrom(await Location.getLastKnownPositionAsync({ maxAge: cachedMaxAgeMs }));
+    if (cached) return cached;
+    return pinFrom(await Location.getCurrentPositionAsync(positionOptions));
   } catch {
     return null;
   }
+}
+
+function pinFrom(
+  position: { coords: { latitude: number; longitude: number } } | null,
+): CurrentPin | null {
+  if (!position) return null;
+  const { latitude, longitude } = position.coords;
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+  return { latitude, longitude };
 }

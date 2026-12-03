@@ -1,2 +1,9 @@
-/** Module folder. Add the implementation beside this file. */
-export {};
+import { combineReducers } from '@reduxjs/toolkit';
+
+import { authReducer } from '../features/auth/store/auth.slice';
+
+export const rootReducer = combineReducers({
+  auth: authReducer,
+});
+
+export type RootState = ReturnType<typeof rootReducer>;

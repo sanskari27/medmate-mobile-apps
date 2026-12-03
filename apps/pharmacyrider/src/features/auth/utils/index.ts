@@ -1,7 +1,10 @@
 export {
-  codeNotice,
   getCodeLabel,
   languageLabel,
+  otpHeadingAccent,
+  otpHeadingLead,
+  otpSafety,
+  otpSubheading,
   phoneHint,
   phoneLabel,
   riderBenefits,
@@ -12,4 +15,4 @@ export {
   signInHeading,
 } from './copy';
 export type { RiderBenefit } from './copy';
-export { formatNational, isIndianMobile, nationalDigits } from './phone';
+export { formatNational, isIndianMobile, nationalDigits, otpDigits, toE164 } from './phone';

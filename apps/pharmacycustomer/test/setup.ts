@@ -100,8 +100,11 @@ jest.mock('@react-native-community/datetimepicker', () => {
 });
 
 jest.mock('expo-location', () => ({
+  Accuracy: { Balanced: 3 },
   getForegroundPermissionsAsync: jest.fn(async () => ({ status: 'denied', canAskAgain: true })),
   requestForegroundPermissionsAsync: jest.fn(async () => ({ status: 'denied' })),
+  hasServicesEnabledAsync: jest.fn(async () => true),
+  getLastKnownPositionAsync: jest.fn(async () => null),
   getCurrentPositionAsync: jest.fn(),
   reverseGeocodeAsync: jest.fn(async () => [
     {

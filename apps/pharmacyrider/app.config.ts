@@ -26,7 +26,22 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: identity.bundleId,
     versionCode: version.androidVersionCode,
+    permissions: [
+      'android.permission.ACCESS_COARSE_LOCATION',
+      'android.permission.ACCESS_FINE_LOCATION',
+    ],
   },
-  plugins: ['expo-font'],
+  plugins: [
+    'expo-font',
+    [
+      'expo-location',
+      {
+        locationWhenInUsePermission:
+          'MedMate uses your location to navigate a delivery while the app is open.',
+        isAndroidBackgroundLocationEnabled: false,
+        isAndroidForegroundServiceEnabled: false,
+      },
+    ],
+  ],
   extra: {},
 });

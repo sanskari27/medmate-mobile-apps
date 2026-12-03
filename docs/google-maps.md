@@ -2,6 +2,8 @@
 
 The address pin map uses `react-native-maps` (Google on Android, Apple Maps on iOS until a native Google iOS build). City and pincode come from `expo-location` reverse geocoding (device geocoder), not the Google Geocoding HTTP API — app-restricted Maps SDK keys cannot call that API from JavaScript.
 
+Detect location asks for foreground permission before it reads a position. A denial, or location services that are off, leaves the pin where it is. The Android read does not open the system location-accuracy dialog. That dialog crashes the app when the network location provider is off. The installed app has to include the `expo-location` plugin (coarse and fine location). A Metro reload does not add a missing native permission.
+
 ## Env
 
 In `apps/pharmacycustomer/.env` (not committed), use separate keys:

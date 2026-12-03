@@ -1,2 +1,2 @@
-/** Module folder. Add the implementation beside this file. */
-export {};
+export { createAuthApi } from './auth.api';
+export type { AuthApi } from './auth.api';

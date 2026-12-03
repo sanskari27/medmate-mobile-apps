@@ -2,10 +2,15 @@
 module.exports = {
   preset: 'jest-expo',
   testMatch: ['<rootDir>/**/*.test.ts', '<rootDir>/**/*.test.tsx'],
+  transformIgnorePatterns: [
+    '/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|@reduxjs|immer|react-redux|redux))',
+    '/node_modules/react-native-reanimated/plugin/',
+  ],
   collectCoverageFrom: [
     'src/app/App.tsx',
     'src/app/splash/**/*.{ts,tsx}',
     'src/features/auth/**/*.{ts,tsx}',
+    'src/services/location/**/*.ts',
     '!src/**/*.test.{ts,tsx}',
     '!src/**/index.ts',
   ],

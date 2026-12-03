@@ -8,9 +8,9 @@ import {
   Outfit_700Bold,
   Outfit_800ExtraBold,
 } from '@expo-google-fonts/outfit';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { LoginScreen } from '../features/auth/screens/LoginScreen/LoginScreen';
+import { AuthFlow } from '../features/auth/screens/AuthFlow/AuthFlow';
+import { AppProviders } from './providers';
 import { SplashScreen } from './splash/SplashScreen/SplashScreen';
 
 const splashMinimumMs = 1000;
@@ -33,17 +33,17 @@ export function App() {
   }, []);
 
   return (
-    <SafeAreaProvider>
+    <AppProviders>
       <View style={styles.root}>
         <View
           style={styles.root}
           importantForAccessibility={holdSplash || splash.mounted ? 'no-hide-descendants' : 'auto'}
         >
-          <LoginScreen />
+          <AuthFlow />
         </View>
         {splash.mounted ? <SplashScreen fading={!holdSplash} onFaded={splash.dismiss} /> : null}
       </View>
-    </SafeAreaProvider>
+    </AppProviders>
   );
 }
 

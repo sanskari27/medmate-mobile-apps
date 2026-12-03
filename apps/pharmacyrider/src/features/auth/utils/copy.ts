@@ -49,6 +49,15 @@ export const languageLabel = 'English';
 
 export const getCodeLabel = 'Get code';
 
-export function codeNotice(national: string): string {
-  return `We'll send a 6-digit code to +91 ${national}.`;
+export const otpHeadingLead = 'Enter the';
+
+export const otpHeadingAccent = '6-digit code';
+
+export function otpSubheading(phone: string): string {
+  return `Sent by SMS to ${phone}`;
 }
+
+export const otpSafety =
+  "MedMate will never call you to ask for this code. Don't share it with anyone.";
+
+export const pinModeMessage = 'This number uses a PIN. Sign in from the pharmacy app.';
