@@ -2,7 +2,7 @@
 
 Requirements:
 
-- Node `^20.19.4`, `^22.13.0`, `^24.3.0`, or `^25.0.0`. `.nvmrc` is `22`.
+- Node `^20.19.4`, `^22.13.0`, `^24.3.0`, or `^25.0.0`. `.nvmrc` is `24`.
 - pnpm 10 (`packageManager` is `pnpm@10.30.1`).
 
 ```bash

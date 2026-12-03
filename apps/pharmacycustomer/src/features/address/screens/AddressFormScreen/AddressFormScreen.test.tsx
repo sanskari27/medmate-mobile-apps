@@ -62,6 +62,7 @@ function placeHit(
     name: null,
     isoCountryCode: null,
     timezone: null,
+    formattedAddress: null,
   };
 }
 

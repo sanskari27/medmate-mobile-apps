@@ -18,7 +18,9 @@ export type PinMapProps = {
 };
 
 /** Google on Android. Apple Maps on iOS until a native build embeds the Google iOS key. */
-const mapProvider = Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined;
+function mapProvider(): typeof PROVIDER_GOOGLE | undefined {
+  return Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined;
+}
 
 export function PinMap({ center, onMove, onGestureStart, onGestureEnd, children }: PinMapProps) {
   const mapRef = useRef<MapView>(null);
@@ -49,7 +51,7 @@ export function PinMap({ center, onMove, onGestureStart, onGestureEnd, children 
         ref={mapRef}
         testID={pinMapTestId}
         style={styles.map}
-        provider={mapProvider}
+        provider={mapProvider()}
         initialRegion={pinRegion(center)}
         showsUserLocation={false}
         showsMyLocationButton={false}

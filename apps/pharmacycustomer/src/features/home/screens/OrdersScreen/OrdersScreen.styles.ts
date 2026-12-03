@@ -1,4 +1,15 @@
-import { brand, elevation, gold, hairline, mint, neutral, radii, semantic, spacing, status } from '@medmate/theme';
+import {
+  brand,
+  elevation,
+  gold,
+  hairline,
+  mint,
+  neutral,
+  radii,
+  semantic,
+  spacing,
+  status,
+} from '@medmate/theme';
 import { StyleSheet } from 'react-native';
 
 export const ordersStyles = StyleSheet.create({

@@ -26,9 +26,7 @@ export function configuredIosGoogleMapsApiKey(): string {
 }
 
 /** Platform Maps / Geocoding key for the running OS. */
-export function configuredGoogleMapsApiKey(
-  platform: string = Platform.OS,
-): string {
+export function configuredGoogleMapsApiKey(platform: string = Platform.OS): string {
   if (platform === 'ios') return configuredIosGoogleMapsApiKey();
   return configuredAndroidGoogleMapsApiKey();
 }

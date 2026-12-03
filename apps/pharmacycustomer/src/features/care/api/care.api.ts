@@ -103,7 +103,9 @@ export function createCareApi(baseUrl: string, fetchImpl?: typeof fetch): CareAp
       return parseMedicine(await send(`/api/v1/customer/medicines/${id}`, token, 'PATCH', input));
     },
     async completeMedicine(token, id) {
-      return parseMedicine(await send(`/api/v1/customer/medicines/${id}/complete`, token, 'POST', {}));
+      return parseMedicine(
+        await send(`/api/v1/customer/medicines/${id}/complete`, token, 'POST', {}),
+      );
     },
     async prescriptions(token) {
       return parsePrescriptions(await send('/api/v1/customer/prescriptions', token));

@@ -169,9 +169,7 @@ describe('OrdersScreen', () => {
     expect(view.getByLabelText(ordersTabLabel('Active', 1))).toBeTruthy();
     expect(view.getByText(ordersTrust)).toBeTruthy();
 
-    fireEvent.press(
-      view.getByLabelText(`${orderPlacedStatusLabel(order.status)}. ${ordersTrack}`),
-    );
+    fireEvent.press(view.getByLabelText(`${orderPlacedStatusLabel(order.status)}. ${ordersTrack}`));
     expect(await view.findByText('tracking')).toBeTruthy();
     fireEvent.press(view.getByLabelText('back-track'));
 
@@ -183,9 +181,7 @@ describe('OrdersScreen', () => {
     expect(await view.findByText('placed')).toBeTruthy();
     fireEvent.press(view.getByLabelText('back-placed'));
 
-    fireEvent.press(
-      await view.findByLabelText(`${ordersHelp}. ${orderPlacedShortId(order.id)}`),
-    );
+    fireEvent.press(await view.findByLabelText(`${ordersHelp}. ${orderPlacedShortId(order.id)}`));
     expect(await view.findByText('help-screen')).toBeTruthy();
     fireEvent.press(view.getByLabelText('back-help'));
     expect(await view.findByText(ordersRxNeeded)).toBeTruthy();
@@ -217,7 +213,9 @@ describe('OrdersScreen', () => {
     expect(view.getByText('UNKNOWN')).toBeTruthy();
     expect(view.getByText('Pharmacy')).toBeTruthy();
 
-    const empty = renderOrders(idleHomeApi({ listOrders: jest.fn(async () => orderListPayload()) }));
+    const empty = renderOrders(
+      idleHomeApi({ listOrders: jest.fn(async () => orderListPayload()) }),
+    );
     expect(await empty.findByText(ordersEmptyActive)).toBeTruthy();
     fireEvent.press(empty.getByLabelText(ordersTabLabel('Delivered', 0)));
     expect(await empty.findByText(ordersEmptyDelivered)).toBeTruthy();

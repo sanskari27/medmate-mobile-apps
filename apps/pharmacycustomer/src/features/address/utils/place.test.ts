@@ -20,6 +20,7 @@ function place(
     isoCountryCode: null,
     timezone: null,
     ...extra,
+    formattedAddress: extra.formattedAddress ?? null,
   };
 }
 
@@ -38,11 +39,12 @@ describe('place lookup', () => {
       place(null, '570001', { district: '  ', subregion: ' Mysuru ' }),
     ]);
     const previous = Location.reverseGeocodeAsync;
-    (Location as { reverseGeocodeAsync: typeof reverse }).reverseGeocodeAsync = reverse;
+    (Location as unknown as { reverseGeocodeAsync: typeof reverse }).reverseGeocodeAsync = reverse;
     try {
       await expect(readPlace(12.3, 76.6)).resolves.toEqual({ city: 'Mysuru', pincode: '570001' });
     } finally {
-      (Location as { reverseGeocodeAsync: typeof previous }).reverseGeocodeAsync = previous;
+      (Location as unknown as { reverseGeocodeAsync: typeof previous }).reverseGeocodeAsync =
+        previous;
     }
   });
 
@@ -76,7 +78,13 @@ describe('place lookup', () => {
         jest.fn(async () => [place('Pune', null)]),
       ),
     ).resolves.toBeNull();
-    await expect(readPlace(1, 2, jest.fn(async () => []))).resolves.toBeNull();
+    await expect(
+      readPlace(
+        1,
+        2,
+        jest.fn(async () => []),
+      ),
+    ).resolves.toBeNull();
     await expect(
       readPlace(
         1,

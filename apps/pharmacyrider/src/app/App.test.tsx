@@ -1,7 +1,9 @@
-import { render, screen } from '@testing-library/react-native';
+import { act, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from '@expo-google-fonts/outfit';
 
+import { signInHeading } from '../features/auth/utils/copy';
+import { splashFadeMs } from './splash/SplashScreen/SplashScreen';
 import { App } from './App';
 
 jest.mock('@expo-google-fonts/outfit', () => ({
@@ -27,15 +29,41 @@ function renderApp() {
 }
 
 describe('App', () => {
-  it('waits for Outfit', () => {
+  it('waits for Outfit', async () => {
     jest.mocked(useFonts).mockReturnValue([false, null]);
     renderApp();
-    expect(screen.getByText('Loading')).toBeTruthy();
+    expect(await screen.findByText('Made in Bengaluru')).toBeTruthy();
+    expect(screen.getByText('Mate Rider')).toBeTruthy();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.queryByText(signInHeading)).toBeNull();
   });
 
-  it('shows the display name', () => {
-    jest.mocked(useFonts).mockReturnValue([true, null]);
-    renderApp();
-    expect(screen.getByText("Medmate Rider")).toBeTruthy();
+  it('shows the join screen after the splash has been up for a second', async () => {
+    jest.useFakeTimers();
+    try {
+      jest.mocked(useFonts).mockReturnValue([true, null]);
+      renderApp();
+      expect(screen.getByText('Made in Bengaluru')).toBeTruthy();
+
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(999);
+      });
+      expect(screen.getByText('Made in Bengaluru')).toBeTruthy();
+
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(1);
+      });
+      expect(screen.getByText('Made in Bengaluru')).toBeTruthy();
+
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(splashFadeMs);
+      });
+      expect(screen.queryByText('Made in Bengaluru')).toBeNull();
+      expect(screen.getByText(signInHeading)).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

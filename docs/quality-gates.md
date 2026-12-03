@@ -37,4 +37,6 @@ The workflow does not run `pnpm quality` as one job. That command used to start 
 
 `pnpm quality` locally runs the same gates one after another, with `CI=true`, so Jest exits when the suite finishes.
 
+`.nvmrc` is Node 24. Node 22 never finishes the `pharmacycustomer` Jest run: after a native animation, `setImmediate` keeps the worker busy, Testing Library's cleanup waits, and the job hits the 20 minute limit. Node 24 runs the same suite to completion.
+
 Pull requests use [`.github/pull_request_template.md`](../.github/pull_request_template.md). The checklist covers tests, docs, bundle ids, and secrets.

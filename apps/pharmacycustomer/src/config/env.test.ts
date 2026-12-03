@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 import {
   apiBaseUrl,
   configuredAndroidGoogleMapsApiKey,
@@ -43,6 +45,7 @@ describe('googleMapsApiKey', () => {
     expect(configuredIosGoogleMapsApiKey()).toBe('ios-key');
     expect(configuredGoogleMapsApiKey('android')).toBe('android-key');
     expect(configuredGoogleMapsApiKey('ios')).toBe('ios-key');
+    expect(configuredGoogleMapsApiKey()).toBe(Platform.OS === 'ios' ? 'ios-key' : 'android-key');
     if (previousAndroid === undefined) delete process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_ANDROID;
     else process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_ANDROID = previousAndroid;
     if (previousIos === undefined) delete process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_IOS;

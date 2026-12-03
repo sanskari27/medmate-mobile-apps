@@ -3,6 +3,9 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 import identity from './identity.json' with { type: 'json' };
 import version from './version.json' with { type: 'json' };
 
+/** `brand.forest`. Expo evaluates this file in Node and cannot import the theme package. */
+const splashBackground = '#1B3D29';
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: identity.displayName,
@@ -11,6 +14,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   version: version.version,
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
+  splash: {
+    backgroundColor: splashBackground,
+  },
   ios: {
     bundleIdentifier: identity.bundleId,
     buildNumber: version.iosBuildNumber,

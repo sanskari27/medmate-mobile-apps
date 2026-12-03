@@ -426,7 +426,11 @@ export function ordersSpentLabel(amount: string): string {
   return `₹${shown}`;
 }
 
-export function orderStatusDetail(status: string, needsRx: boolean, statusNote: string | null): string {
+export function orderStatusDetail(
+  status: string,
+  needsRx: boolean,
+  statusNote: string | null,
+): string {
   if (status === 'CANCELLED') {
     return statusNote?.trim() || 'This order was cancelled';
   }

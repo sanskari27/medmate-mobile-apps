@@ -1,9 +1,5 @@
 import type { CustomerOrder } from '../types/order-detail';
-import {
-  orderStatusDetail,
-  ordersSpentLabel,
-  ordersTabLabel,
-} from './copy';
+import { orderStatusDetail, ordersSpentLabel, ordersTabLabel } from './copy';
 import {
   filterOrdersByTab,
   formatOrderWhen,

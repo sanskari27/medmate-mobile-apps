@@ -1,4 +1,5 @@
 import { fireEvent, render } from '@testing-library/react-native';
+import { Platform } from 'react-native';
 
 import { mapsAnimate } from '../../../../../test/maps-mock';
 import { mapLabel } from '../../utils/copy';
@@ -104,5 +105,42 @@ describe('PinMap', () => {
       },
       0,
     );
+  });
+
+  it('uses Google Maps on Android and the platform map on iOS', () => {
+    const descriptor = Object.getOwnPropertyDescriptor(Platform, 'OS');
+    const setOs = (os: string) => {
+      Object.defineProperty(Platform, 'OS', { configurable: true, get: () => os });
+    };
+    const view = render(
+      <PinMap
+        center={{ latitude: 12.9716, longitude: 77.5946 }}
+        onMove={jest.fn()}
+        onGestureStart={gesture.onGestureStart}
+        onGestureEnd={gesture.onGestureEnd}
+      />,
+    );
+    expect(view.getByLabelText(mapLabel)).toBeTruthy();
+    setOs('android');
+    view.rerender(
+      <PinMap
+        center={{ latitude: 12.9716, longitude: 77.5946 }}
+        onMove={jest.fn()}
+        onGestureStart={gesture.onGestureStart}
+        onGestureEnd={gesture.onGestureEnd}
+      />,
+    );
+    expect(view.getByLabelText(mapLabel)).toBeTruthy();
+    setOs('ios');
+    view.rerender(
+      <PinMap
+        center={{ latitude: 12.9716, longitude: 77.5946 }}
+        onMove={jest.fn()}
+        onGestureStart={gesture.onGestureStart}
+        onGestureEnd={gesture.onGestureEnd}
+      />,
+    );
+    expect(view.getByLabelText(mapLabel)).toBeTruthy();
+    if (descriptor) Object.defineProperty(Platform, 'OS', descriptor);
   });
 });

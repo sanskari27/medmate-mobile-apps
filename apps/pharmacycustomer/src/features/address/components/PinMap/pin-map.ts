@@ -27,10 +27,7 @@ export function pinRegion(pin: AddressPin, delta: number = PIN_DELTA): PinRegion
   };
 }
 
-export function pinFromRegion(region: {
-  latitude: number;
-  longitude: number;
-}): AddressPin | null {
+export function pinFromRegion(region: { latitude: number; longitude: number }): AddressPin | null {
   const { latitude, longitude } = region;
   if (typeof latitude !== 'number' || typeof longitude !== 'number') return null;
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;

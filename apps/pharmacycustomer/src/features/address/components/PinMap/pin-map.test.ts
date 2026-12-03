@@ -30,12 +30,8 @@ describe('pin map', () => {
   it('reads a region center and ignores anything else', () => {
     expect(pinFromRegion({ latitude: Number.NaN, longitude: 77.61 })).toBeNull();
     expect(pinFromRegion({ latitude: 12.95, longitude: Number.POSITIVE_INFINITY })).toBeNull();
-    expect(
-      pinFromRegion({ latitude: 'north' as unknown as number, longitude: 77.61 }),
-    ).toBeNull();
-    expect(
-      pinFromRegion({ latitude: 12.95, longitude: 'east' as unknown as number }),
-    ).toBeNull();
+    expect(pinFromRegion({ latitude: 'north' as unknown as number, longitude: 77.61 })).toBeNull();
+    expect(pinFromRegion({ latitude: 12.95, longitude: 'east' as unknown as number })).toBeNull();
     expect(pinFromRegion({ latitude: 12.95, longitude: 77.61 })).toEqual({
       latitude: 12.95,
       longitude: 77.61,

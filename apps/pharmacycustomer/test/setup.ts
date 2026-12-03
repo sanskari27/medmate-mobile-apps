@@ -116,6 +116,7 @@ jest.mock('expo-location', () => ({
       name: null,
       isoCountryCode: null,
       timezone: null,
+      formattedAddress: null,
     },
   ]),
 }));

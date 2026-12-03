@@ -1,4 +1,4 @@
-import { act, fireEvent, waitFor } from '@testing-library/react-native';
+import { act, fireEvent } from '@testing-library/react-native';
 
 import { pinMapTestId } from '../../features/address/components/PinMap/pin-map';
 import { RootNavigator } from './RootNavigator';
