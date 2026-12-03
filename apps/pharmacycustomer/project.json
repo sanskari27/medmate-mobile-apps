@@ -20,7 +20,22 @@
     "test": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "jest --config apps/pharmacycustomer/jest.config.cjs --coverage --forceExit"
+        "command": "jest --config apps/pharmacycustomer/jest.config.cjs --coverage --ci --watchAll=false --forceExit"
+      }
+    },
+    "serve": {
+      "options": {
+        "command": "expo start --web --port 7071"
+      }
+    },
+    "run-ios": {
+      "options": {
+        "command": "expo run:ios --port 7071"
+      }
+    },
+    "run-android": {
+      "options": {
+        "command": "expo run:android --port 7071"
       }
     }
   }

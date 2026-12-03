@@ -19,7 +19,7 @@
     "test": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "jest --config packages/base-components/jest.config.cjs --coverage --forceExit"
+        "command": "jest --config packages/base-components/jest.config.cjs --coverage --ci --watchAll=false --forceExit"
       },
       "cache": true
     }

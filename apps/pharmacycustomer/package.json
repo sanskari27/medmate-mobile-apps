@@ -4,12 +4,12 @@
   "private": true,
   "main": "src/index.ts",
   "scripts": {
-    "start": "expo start",
-    "ios": "expo run:ios",
-    "android": "expo run:android",
+    "start": "expo start --port 7071",
+    "ios": "expo run:ios --port 7071",
+    "android": "expo run:android --port 7071",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
-    "test": "jest --config jest.config.cjs --coverage --forceExit"
+    "test": "jest --config jest.config.cjs --coverage --ci --watchAll=false --forceExit"
   },
   "dependencies": {
     "@expo-google-fonts/outfit": "^0.4.3",

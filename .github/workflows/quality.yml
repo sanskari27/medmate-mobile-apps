@@ -5,9 +5,56 @@ on:
   push:
     branches: [main, master]
 
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NX_DAEMON: false
+  CI: true
+
 jobs:
-  quality:
+  affected:
+    name: Detect affected projects
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      projects: ${{ steps.affected.outputs.projects }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - id: affected
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE="${{ github.event.pull_request.base.sha }}"
+          else
+            BASE="${{ github.event.before }}"
+          fi
+          if [ -n "$BASE" ] && [ "$BASE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${BASE}^{commit}" 2>/dev/null; then
+            echo "Comparing ${BASE}...HEAD"
+            PROJECTS="$(pnpm exec nx show projects --affected --base="$BASE" --head=HEAD --json)"
+          else
+            echo "Base commit is unavailable. Running every project."
+            PROJECTS="$(pnpm exec nx show projects --json)"
+          fi
+          PROJECTS="$(printf '%s' "$PROJECTS" | jq -c '.')"
+          echo "projects=${PROJECTS}" >> "$GITHUB_OUTPUT"
+          echo "Affected projects: ${PROJECTS}"
+
+  format:
+    name: prettier
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -16,4 +63,25 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm quality
+      - run: pnpm format:check
+
+  quality:
+    name: ${{ matrix.project }} / ${{ matrix.gate }}
+    needs: affected
+    if: needs.affected.outputs.projects != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJson(needs.affected.outputs.projects) }}
+        gate: [lint, typecheck, test]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec nx run ${{ matrix.project }}:${{ matrix.gate }} --output-style=stream

@@ -1,0 +1,42 @@
+{
+  "name": "pharmacyrider",
+  "projectType": "application",
+  "sourceRoot": "apps/pharmacyrider",
+  "tags": ["type:app"],
+  "implicitDependencies": ["theme", "base-components"],
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint apps/pharmacyrider --max-warnings 0"
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc -p apps/pharmacyrider --noEmit"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "jest --config apps/pharmacyrider/jest.config.cjs --coverage --ci --watchAll=false --forceExit"
+      }
+    },
+    "serve": {
+      "options": {
+        "command": "expo start --web --port 7072"
+      }
+    },
+    "run-ios": {
+      "options": {
+        "command": "expo run:ios --port 7072"
+      }
+    },
+    "run-android": {
+      "options": {
+        "command": "expo run:android --port 7072"
+      }
+    }
+  }
+}

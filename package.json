@@ -18,7 +18,7 @@
     "test": "nx run-many -t test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "quality": "nx run-many -t lint typecheck test && prettier --check .",
+    "quality": "export NX_DAEMON=false CI=true; nx run-many -t lint --parallel=3 && nx run-many -t typecheck --parallel=3 && nx run-many -t test --parallel=2 && prettier --check .",
     "prepare": "husky"
   },
   "devDependencies": {

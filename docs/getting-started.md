@@ -10,7 +10,7 @@ pnpm install
 pnpm quality
 ```
 
-`pnpm quality` runs lint, TypeScript, Jest with 100% coverage, and Prettier.
+`pnpm quality` runs lint, then TypeScript, then Jest with 100% coverage, then Prettier. Jest is forced to exit (`--watchAll=false`) so the command does not sit in watch mode.
 
 Other scripts:
 
@@ -18,6 +18,17 @@ Other scripts:
 - `pnpm bump:version -- --project <name> --type patch|minor|major`
 - `pnpm bump:build -- --project <appName>`
 - `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm format`
+
+## Metro ports
+
+Each app starts Metro on a fixed port so both can run at the same time. `nx start`, `nx serve`, `nx run-ios`, and `nx run-android` pass that port.
+
+| App                | Port |
+| ------------------ | ---- |
+| `pharmacycustomer` | 7071 |
+| `pharmacyrider`    | 7072 |
+
+A debug build on a phone asks Metro on that port for its script. The rider app reads the Mac address from the build and uses port 7072.
 
 ## pnpm linker
 

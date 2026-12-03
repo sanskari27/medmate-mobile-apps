@@ -96,7 +96,7 @@ function packageJson(appName: string): string {
         android: 'expo start --android',
         lint: 'eslint . --max-warnings 0',
         typecheck: 'tsc --noEmit',
-        test: 'jest --config jest.config.cjs --coverage --forceExit',
+        test: 'jest --config jest.config.cjs --coverage --ci --watchAll=false --forceExit',
       },
       dependencies: {
         '@expo-google-fonts/outfit': '^0.4.3',
@@ -355,7 +355,7 @@ function projectJson(appName: string): string {
     "test": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "jest --config apps/${appName}/jest.config.cjs --coverage --forceExit"
+        "command": "jest --config apps/${appName}/jest.config.cjs --coverage --ci --watchAll=false --forceExit"
       }
     }
   }

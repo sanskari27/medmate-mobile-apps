@@ -17,7 +17,9 @@
     },
     "test": {
       "executor": "nx:run-commands",
-      "options": { "command": "jest --config packages/theme/jest.config.cjs --coverage" },
+      "options": {
+        "command": "jest --config packages/theme/jest.config.cjs --coverage --ci --watchAll=false --forceExit"
+      },
       "cache": true
     }
   }

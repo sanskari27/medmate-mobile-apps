@@ -25,6 +25,16 @@ Husky runs:
 
 ## CI
 
-[`.github/workflows/quality.yml`](../.github/workflows/quality.yml) runs `pnpm quality` on pull requests and on pushes to `main` and `master`. Node comes from `.nvmrc`. pnpm comes from the `packageManager` field in `package.json`.
+[`.github/workflows/quality.yml`](../.github/workflows/quality.yml) runs on pull requests and on pushes to `main` and `master`. Node comes from `.nvmrc`. pnpm comes from the `packageManager` field in `package.json`.
+
+The workflow does not run `pnpm quality` as one job. That command used to start lint, TypeScript, and every Jest process together, and Jest stayed in watch mode when `CI` was unset, so the run could sit for hours.
+
+1. **Detect affected projects.** `nx show projects --affected` compares the pull request base, or the previous push, to `HEAD`. Shared config (`tsconfig.base.json`, `eslint.config.js`, `package.json`, `pnpm-lock.yaml`, `nx.json`) marks every project. If the base commit is missing, every project runs.
+2. **Matrix.** Each affected project runs `lint`, `typecheck`, and `test` as its own job (`nx run <project>:<gate>`). One failure does not cancel the others. Each job stops after 20 minutes.
+3. **Prettier.** `pnpm format:check` is a separate job. It covers the whole repo, including docs that do not belong to an Nx project.
+
+`NX_DAEMON` is off in CI. A newer push to the same branch cancels the in-progress run.
+
+`pnpm quality` locally runs the same gates one after another, with `CI=true`, so Jest exits when the suite finishes.
 
 Pull requests use [`.github/pull_request_template.md`](../.github/pull_request_template.md). The checklist covers tests, docs, bundle ids, and secrets.
