@@ -11,6 +11,9 @@ import { readCurrentPin } from '../../../../services/location/current-pin';
 import { initialAuthState } from '../../../auth/store/auth.slice';
 import type { Session } from '../../../auth/types/auth';
 import { createProfileApi, type ProfileApi } from '../../api/profile.api';
+import { createWorkRatesApi, type WorkRatesApi } from '../../api/work-rates.api';
+import { emptyWorkRates } from '../../types/work';
+import { workRates } from '../../../../../test/work-rates';
 import { emptyProfile, type RiderProfile } from '../../types/profile';
 import { takeDocument, takeSelfie } from '../../utils/selfie';
 import {
@@ -27,9 +30,13 @@ import {
   helpBody,
   helpLabel,
   identityTitle,
+  joinTitle,
   loadError,
   loadingLabel,
+  ratesFootnote,
   locationDenied,
+  partnerTitle,
+  payoutFallback,
   photosOnFileLabel,
   rejectedTitle,
   retryLabel,
@@ -53,6 +60,21 @@ jest.mock('../../utils/selfie', () => ({
 jest.mock('../../../../services/location/current-pin', () => ({
   readCurrentPin: jest.fn(async () => null),
 }));
+
+jest.mock('../../api/work-rates.api', () => {
+  const actual = jest.requireActual(
+    '../../api/work-rates.api',
+  ) as typeof import('../../api/work-rates.api');
+  const { workRates: rates } = jest.requireActual(
+    '../../../../../test/work-rates',
+  ) as typeof import('../../../../../test/work-rates');
+  return {
+    ...actual,
+    createWorkRatesApi: jest.fn(() => ({
+      read: jest.fn(async () => rates),
+    })),
+  };
+});
 
 jest.mock('../../api/profile.api', () => {
   const actual = jest.requireActual(
@@ -91,12 +113,20 @@ const metrics = {
 
 const today = new Date(2026, 11, 4);
 
-function renderFlow(api: ProfileApi) {
-  return render(<OnboardingFlow token="token" api={api} today={today} />, {
-    wrapper: ({ children }: { children: ReactNode }) => (
-      <SafeAreaProvider initialMetrics={metrics}>{children}</SafeAreaProvider>
-    ),
-  });
+function renderFlow(api: ProfileApi, ratesApi?: WorkRatesApi) {
+  return render(
+    <OnboardingFlow
+      token="token"
+      api={api}
+      ratesApi={ratesApi ?? { read: async () => workRates }}
+      today={today}
+    />,
+    {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <SafeAreaProvider initialMetrics={metrics}>{children}</SafeAreaProvider>
+      ),
+    },
+  );
 }
 
 function deferred<T>() {
@@ -119,6 +149,7 @@ describe('OnboardingFlow', () => {
 
   it('saves about you, identity, and bank, then shows the submitted state', async () => {
     const saved = [
+      emptyProfile({ partnerType: 'DELIVERY_PARTNER' }),
       emptyProfile({
         name: 'Imran Pasha',
         dateOfBirth: '1990-01-15',
@@ -151,11 +182,25 @@ describe('OnboardingFlow', () => {
     };
     const view = renderFlow(api);
     expect(view.getByText(loadingLabel)).toBeTruthy();
-    expect(await view.findByText(aboutTitle)).toBeTruthy();
+    expect(await view.findByText(joinTitle)).toBeTruthy();
+    expect(view.getByText('Step 1 of 4 · saved as you go')).toBeTruthy();
     fireEvent.press(view.getByLabelText(helpLabel));
     expect(view.getByText(helpBody)).toBeTruthy();
     fireEvent.press(view.getByLabelText(helpLabel));
     expect(view.queryByText(helpBody)).toBeNull();
+    expect(view.getByText('from ₹25')).toBeTruthy();
+    expect(view.getByText('up to ₹300')).toBeTruthy();
+    expect(view.getByText('Anytime')).toBeTruthy();
+    expect(view.getByText('+ ₹6/km after 2 km, extra pickups, waiting, rain')).toBeTruthy();
+    expect(view.getByText(ratesFootnote)).toBeTruthy();
+    expect(view.getByText('MOST RIDERS')).toBeTruthy();
+    fireEvent.press(view.getByLabelText('MedMate employee'));
+    expect(view.getByLabelText('MedMate employee').props.accessibilityState.selected).toBe(true);
+    fireEvent.press(view.getByLabelText('Delivery partner'));
+    await act(async () => {
+      fireEvent.press(view.getByLabelText(continueLabel));
+    });
+    expect(await view.findByText(aboutTitle)).toBeTruthy();
 
     fireEvent.changeText(view.getByLabelText('Full name (as on Aadhaar)'), 'Imran Pasha');
     fireEvent.changeText(view.getByLabelText(emailLabel), 'not-an-email');
@@ -243,6 +288,8 @@ describe('OnboardingFlow', () => {
       fireEvent.press(view.getByLabelText(continueLabel));
     });
     expect(await view.findByText(bankCardTitle)).toBeTruthy();
+    expect(view.getByText('Anytime')).toBeTruthy();
+    expect(view.getByText('Cash out whenever you want')).toBeTruthy();
     fireEvent.press(view.getByLabelText('Back'));
     expect(view.getByText(identityTitle)).toBeTruthy();
     await act(async () => {
@@ -269,7 +316,7 @@ describe('OnboardingFlow', () => {
     });
     expect(await view.findByText(verificationTitle)).toBeTruthy();
     expect(view.queryByLabelText(updateLabel)).toBeNull();
-    expect(api.save).toHaveBeenCalledTimes(4);
+    expect(api.save).toHaveBeenCalledTimes(5);
   });
 
   it('shows a camera denial, a save failure, and a profile that is already approved', async () => {
@@ -278,6 +325,7 @@ describe('OnboardingFlow', () => {
     const api: ProfileApi = {
       read: jest.fn(async () =>
         emptyProfile({
+          partnerType: 'DELIVERY_PARTNER',
           name: 'Imran Pasha',
           email: 'imran@medmate.in',
           dateOfBirth: '1990-01-15',
@@ -360,6 +408,7 @@ describe('OnboardingFlow', () => {
     const view = renderFlow({
       read: jest.fn(async () =>
         emptyProfile({
+          partnerType: 'DELIVERY_PARTNER',
           name: 'Imran Pasha',
           email: 'imran@medmate.in',
           dateOfBirth: '1990-01-15',
@@ -393,7 +442,7 @@ describe('OnboardingFlow', () => {
     expect(await view.findByText(rejectedTitle)).toBeTruthy();
     expect(view.getByText('Update the details and submit again.')).toBeTruthy();
     fireEvent.press(view.getByLabelText(updateLabel));
-    expect(view.getByText(aboutTitle)).toBeTruthy();
+    expect(view.getByText(joinTitle)).toBeTruthy();
 
     const commented: ProfileApi = {
       read: jest.fn(async () =>
@@ -421,8 +470,8 @@ describe('OnboardingFlow', () => {
     await act(async () => {
       gate.resolve(emptyProfile({ verificationStatus: 'pending' }));
     });
-    expect(await retry.findByText(aboutTitle)).toBeTruthy();
-    expect(retry.getByText('Full name is required')).toBeTruthy();
+    expect(await retry.findByText(joinTitle)).toBeTruthy();
+    expect(retry.getByText('Delivery partner')).toBeTruthy();
   });
 
   it('ignores a profile response after the screen is gone', async () => {
@@ -440,6 +489,7 @@ describe('OnboardingFlow', () => {
 
   it('stays on the unfinished step when payout or the saved profile is still incomplete', async () => {
     const incompleteBank = emptyProfile({
+      partnerType: 'MEDMATE_EMPLOYEE',
       name: 'Imran Pasha',
       email: 'imran@medmate.in',
       dateOfBirth: '1990-01-15',
@@ -460,7 +510,9 @@ describe('OnboardingFlow', () => {
       save: blocked,
     });
     expect(await bankView.findByText(bankCardTitle)).toBeTruthy();
-    fireEvent.press(bankView.getByLabelText(submitLabel));
+    expect(bankView.getByText(payoutFallback)).toBeTruthy();
+    expect(bankView.queryByLabelText(submitLabel)).toBeNull();
+    fireEvent.press(bankView.getByLabelText(continueLabel));
     expect(blocked).not.toHaveBeenCalled();
     expect(bankView.getByText('Account holder is required')).toBeTruthy();
 
@@ -474,7 +526,9 @@ describe('OnboardingFlow', () => {
     });
     const corrected = renderFlow({
       read: jest.fn(async () => ready),
-      save: jest.fn(async () => emptyProfile({ verificationStatus: 'pending', email: 'not-an-email' })),
+      save: jest.fn(async () =>
+        emptyProfile({ verificationStatus: 'pending', email: 'not-an-email' }),
+      ),
     });
     expect(await corrected.findByText(bankCardTitle)).toBeTruthy();
     await act(async () => {
@@ -487,6 +541,7 @@ describe('OnboardingFlow', () => {
 
   it('stays on bank when the save is still incomplete, and shows approval when staff already accepted it', async () => {
     const ready = emptyProfile({
+      partnerType: 'DELIVERY_PARTNER',
       name: 'Imran Pasha',
       email: 'imran@medmate.in',
       dateOfBirth: '1990-01-15',
@@ -529,9 +584,14 @@ describe('OnboardingFlow', () => {
       read: jest.fn(async () => emptyProfile()),
       save: early,
     });
+    expect(await view.findByText(joinTitle)).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(view.getByLabelText(continueLabel));
+    });
     expect(await view.findByText('Full name is required')).toBeTruthy();
+    expect(early).toHaveBeenCalledTimes(1);
     fireEvent.press(view.getByLabelText(continueLabel));
-    expect(early).not.toHaveBeenCalled();
+    expect(early).toHaveBeenCalledTimes(1);
 
     fireEvent.changeText(view.getByLabelText('Full name (as on Aadhaar)'), 'Imran Pasha');
     fireEvent.changeText(view.getByLabelText(emailLabel), 'imran@medmate.in');
@@ -548,7 +608,7 @@ describe('OnboardingFlow', () => {
     expect(view.queryByText(verificationTitle)).toBeNull();
     expect(view.queryByText(dashboardTitle)).toBeNull();
     fireEvent.press(view.getByLabelText(continueLabel));
-    expect(early).toHaveBeenCalledTimes(1);
+    expect(early).toHaveBeenCalledTimes(2);
     expect(view.getByText('Aadhaar number is required')).toBeTruthy();
   });
 
@@ -558,6 +618,10 @@ describe('OnboardingFlow', () => {
       save: jest.fn(async () => emptyProfile()),
     };
     const view = renderFlow(api);
+    expect(await view.findByText(joinTitle)).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(view.getByLabelText(continueLabel));
+    });
     expect(await view.findByText(aboutTitle)).toBeTruthy();
     fireEvent.changeText(view.getByLabelText('Full name (as on Aadhaar)'), 'Imran Pasha');
     fireEvent.changeText(view.getByLabelText(emailLabel), 'imran@medmate.in');
@@ -598,8 +662,9 @@ describe('OnboardingFlow', () => {
         </SafeAreaProvider>
       ),
     });
-    expect(await view.findByText(aboutTitle)).toBeTruthy();
+    expect(await view.findByText(joinTitle)).toBeTruthy();
     expect(createProfileApi).toHaveBeenCalledWith(configuredApiBaseUrl());
+    expect(createWorkRatesApi).toHaveBeenCalledWith(configuredApiBaseUrl());
 
     const signedOut = createAppStore({
       authApi: { sendOtp: jest.fn(), verifyOtp: jest.fn(), refresh: jest.fn() },
@@ -612,7 +677,34 @@ describe('OnboardingFlow', () => {
         </SafeAreaProvider>
       ),
     });
-    expect(await empty.findByText(aboutTitle)).toBeTruthy();
+    expect(await empty.findByText(joinTitle)).toBeTruthy();
+  });
+
+  it('shows dashes and still saves when the rate amounts are unavailable', async () => {
+    const save = jest.fn(async () => emptyProfile({ partnerType: 'DELIVERY_PARTNER' }));
+    const view = renderFlow(
+      { read: jest.fn(async () => emptyProfile()), save },
+      { read: async () => Promise.reject(new Error('offline')) },
+    );
+    expect(await view.findByText(joinTitle)).toBeTruthy();
+    expect(view.getAllByText('-')).toHaveLength(2);
+    expect(view.getByText('+ -/km after 2 km, extra pickups, waiting, rain')).toBeTruthy();
+    expect(view.getByText('Anytime')).toBeTruthy();
+    expect(view.queryByText(loadError)).toBeNull();
+    await act(async () => {
+      fireEvent.press(view.getByLabelText(continueLabel));
+    });
+    expect(save).toHaveBeenCalledWith('token', { partnerType: 'DELIVERY_PARTNER' });
+    expect(await view.findByText(aboutTitle)).toBeTruthy();
+  });
+
+  it('shows dashes when every amount is unset', async () => {
+    const view = renderFlow(
+      { read: jest.fn(async () => emptyProfile()), save: jest.fn() },
+      { read: async () => emptyWorkRates },
+    );
+    expect(await view.findByText(partnerTitle)).toBeTruthy();
+    expect(view.getAllByText('-')).toHaveLength(2);
   });
 });
 

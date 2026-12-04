@@ -1,6 +1,6 @@
 import { ApiError } from '../../../services/api/problem';
 import { isRecord } from '../../../utils/record';
-import type { PayoutKind, RiderProfile, VerificationStatus } from '../types/profile';
+import type { PartnerType, PayoutKind, RiderProfile, VerificationStatus } from '../types/profile';
 
 const statuses: readonly VerificationStatus[] = ['incomplete', 'pending', 'approved', 'rejected'];
 
@@ -14,6 +14,7 @@ export function parseProfile(value: unknown): RiderProfile {
   const documents = isRecord(record.documents) ? record.documents : {};
   return {
     verificationStatus,
+    partnerType: asPartner(record.partnerType),
     name: asText(record.name),
     email: asText(record.email),
     dateOfBirth: asText(record.dateOfBirth),
@@ -44,6 +45,13 @@ function asStatus(value: unknown): VerificationStatus | null {
 
 function asPayout(value: unknown): PayoutKind | null {
   if (value === 'bank' || value === 'upi') return value;
+  return null;
+}
+
+function asPartner(value: unknown): PartnerType | null {
+  if (typeof value !== 'string') return null;
+  const partner = value.trim();
+  if (partner === 'DELIVERY_PARTNER' || partner === 'MEDMATE_EMPLOYEE') return partner;
   return null;
 }
 

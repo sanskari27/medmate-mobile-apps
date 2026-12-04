@@ -35,7 +35,9 @@ export function isAfterToday(year: number, month: number, day: number, today: Da
 }
 
 export function monthInFuture(year: number, month: number, today: Date): boolean {
-  return year > today.getFullYear() || (year === today.getFullYear() && month > today.getMonth() + 1);
+  return (
+    year > today.getFullYear() || (year === today.getFullYear() && month > today.getMonth() + 1)
+  );
 }
 
 export function pickerStart(dob: string, today: Date): DobSelection {
@@ -47,7 +49,12 @@ export function pickerStart(dob: string, today: Date): DobSelection {
   return clampSelection(year, month, day, today);
 }
 
-export function clampSelection(year: number, month: number, day: number, today: Date): DobSelection {
+export function clampSelection(
+  year: number,
+  month: number,
+  day: number,
+  today: Date,
+): DobSelection {
   const nextDay = Math.min(day, daysInMonth(year, month));
   if (isAfterToday(year, month, nextDay, today)) {
     return { year: today.getFullYear(), month: today.getMonth() + 1, day: today.getDate() };

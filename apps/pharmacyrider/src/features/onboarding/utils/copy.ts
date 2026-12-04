@@ -1,15 +1,48 @@
+import type { StepIndex } from './draft';
+
+export const joinTitle = 'How do you want to work with MedMate?';
+
+export const joinBody = 'Same app, same orders. Only pay and hours differ. You can switch later.';
+
+export const ratesFootnote =
+  'Sample Bengaluru rates. Your exact rates are in the agreement before you sign.';
+
+export const partnerTitle = 'Delivery partner';
+
+export const partnerBadge = 'MOST RIDERS';
+
+export const partnerSummary = 'Choose your hours · paid per order';
+
+export const employeeTitle = 'MedMate employee';
+
+export const employeeSummary = 'Fixed shift · monthly salary';
+
+export const perOrderLabel = 'Per order';
+
+export const dailyBonusLabel = 'Daily bonus';
+
+export const payoutAnytime = 'Anytime';
+
+export const payoutAnytimeNote = 'Cash out whenever you want';
+
 export const aboutTitle = 'Tell us who you are';
 
 export const identityTitle = 'Prove it is you';
 
 export const bankTitle = 'Where we send your pay';
 
-export const stepCount = 3;
+export const stepCount = 4;
 
-export const stepNames = ['You', 'ID', 'Pay'] as const;
+export const stepNames = ['Join', 'You', 'ID', 'Pay'] as const;
 
 export const aboutBody =
   'Payouts and SOS calls use this name and phone. Staff match them with your Aadhaar.';
+
+export const joinNeeds = [
+  'Delivery partner: choose your hours and get paid per order',
+  'MedMate employee: a fixed shift and a monthly salary',
+  'You can switch later',
+] as const;
 
 export const aboutNeeds = [
   'Full name, exactly as printed on Aadhaar',
@@ -21,7 +54,7 @@ export const aboutNeeds = [
 export const identityNeeds = [
   '12-digit Aadhaar number and a photo of the card',
   'PAN and a photo of the card, for tax on payouts',
-  'Driving licence, vehicle RC, and insurance',
+  'Driving licence and vehicle RC. Insurance is optional.',
   '2 to 5 photos of you, each one geotagged',
   'Consent for a police check before you can take orders',
 ] as const;
@@ -33,30 +66,32 @@ export const bankNeeds = [
 
 export const needsTitle = 'What we need on this step';
 
-export function stepBody(step: 0 | 1 | 2): string {
-  if (step === 0) return aboutBody;
-  if (step === 1) return identityIntro;
+export function stepBody(step: Exclude<StepIndex, 0>): string {
+  if (step === 1) return aboutBody;
+  if (step === 2) return identityIntro;
   return bankIntro;
 }
 
-export function stepNeeds(step: 0 | 1 | 2): readonly string[] {
-  if (step === 0) return aboutNeeds;
-  if (step === 1) return identityNeeds;
+export function stepNeeds(step: StepIndex): readonly string[] {
+  if (step === 0) return joinNeeds;
+  if (step === 1) return aboutNeeds;
+  if (step === 2) return identityNeeds;
   return bankNeeds;
 }
 
-export function stepCaption(step: 0 | 1 | 2): string {
-  return `Step ${step + 1} of ${stepCount}, ${stepNames[step]}`;
+export function stepCaption(step: StepIndex): string {
+  return `Step ${step + 1} of ${stepCount} · saved as you go`;
 }
 
-export function nextHint(step: 0 | 1 | 2): string {
-  if (step === 0) return 'Saves your name and email, then opens identity documents and a selfie.';
-  if (step === 1) return 'Saves your ID, then opens the account we pay.';
-  return 'Sends this profile to MedMate staff. You can take orders once it is cleared.';
+export function nextHint(step: StepIndex): string {
+  if (step === 0) return 'Saves how you work, then opens your name and email.';
+  if (step === 1) return 'Saves your name and email, then opens identity documents and a selfie.';
+  if (step === 2) return 'Saves your ID, then opens the account we pay.';
+  return 'Submits this profile once every required detail is filled. Insurance can be skipped.';
 }
 
-export function actionLabel(step: 0 | 1 | 2): string {
-  return step === 2 ? submitLabel : continueLabel;
+export function actionLabel(step: StepIndex, complete: boolean): string {
+  return step === 3 && complete ? submitLabel : continueLabel;
 }
 
 export const helpLabel = 'Help';
@@ -115,8 +150,7 @@ export const referralHint =
 export const identityIntro =
   'Staff check your Aadhaar card, PAN card, and geotagged photos. There is no office visit.';
 
-export const bankIntro =
-  'Every delivered order is paid here. Money goes out every Monday, including instant cash-out.';
+export const bankIntro = 'Every delivered order is paid to this account or UPI ID.';
 
 export const aadhaarTitle = 'Aadhaar';
 
@@ -154,7 +188,7 @@ export const rcHint = 'Add a photo of the vehicle RC.';
 
 export const insuranceTitle = 'Insurance';
 
-export const insuranceHint = 'Add a photo of the vehicle insurance.';
+export const insuranceHint = 'Optional. Add a photo of the vehicle insurance if you have it.';
 
 export const privacyNote =
   'Stored for staff review only. The app does not verify Aadhaar or PAN itself.';
@@ -214,10 +248,9 @@ export const upiPlaceholder = 'name@upi';
 
 export const acceptLabel = 'These payout details are mine and correct';
 
-export const paidTitle = 'Paid every Monday';
+export const payoutBoxTitle = 'Payout';
 
-export const paidBody =
-  'Delivered orders, including instant cash-out, land in this account or UPI ID.';
+export const payoutFallback = 'Money lands in this account or UPI ID.';
 
 export const loadingLabel = 'Loading your rider profile';
 

@@ -3,9 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import type { SelfieFile } from '../types/profile';
 
 export type SelfieShot =
-  | { kind: 'denied' }
-  | { kind: 'cancelled' }
-  | { kind: 'photo'; file: SelfieFile };
+  { kind: 'denied' } | { kind: 'cancelled' } | { kind: 'photo'; file: SelfieFile };
 
 export type DocumentSource = 'camera' | 'library';
 

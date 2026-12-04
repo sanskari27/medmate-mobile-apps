@@ -9,7 +9,9 @@ const today = new Date(2026, 5, 15);
 describe('DobField', () => {
   it('picks a date, skips future months and days, and can close', () => {
     const onChange = jest.fn();
-    const view = render(<DobField label="Date of birth" value="" today={today} onChange={onChange} />);
+    const view = render(
+      <DobField label="Date of birth" value="" today={today} onChange={onChange} />,
+    );
     expect(view.getByText(dobPlaceholder)).toBeTruthy();
     fireEvent.press(view.getByLabelText('Date of birth'));
     fireEvent.press(view.getByLabelText('Year 2026'));

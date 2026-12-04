@@ -25,6 +25,7 @@ describe('parseProfile', () => {
       verificationStatus: 'pending',
       name: ' Imran ',
       email: 'imran@medmate.in',
+      partnerType: null,
       dateOfBirth: null,
       payoutKind: 'bank',
       policeConsent: true,
@@ -36,11 +37,34 @@ describe('parseProfile', () => {
       photoCount: 2,
       reviewComment: null,
     });
-    expect(parseProfile({ verificationStatus: 'incomplete', documents: { rc: true } }).rcDocument).toBe(true);
-    expect(parseProfile({ verificationStatus: 'approved', payoutKind: 'upi', photos: null, documents: null }).payoutKind).toBe(
-      'upi',
-    );
-    expect(parseProfile({ verificationStatus: 'rejected', payoutKind: 'cash' }).payoutKind).toBeNull();
+    expect(
+      parseProfile({ verificationStatus: 'incomplete', documents: { rc: true } }).rcDocument,
+    ).toBe(true);
+    expect(
+      parseProfile({
+        verificationStatus: 'approved',
+        payoutKind: 'upi',
+        photos: null,
+        documents: null,
+      }).payoutKind,
+    ).toBe('upi');
+    expect(
+      parseProfile({ verificationStatus: 'rejected', payoutKind: 'cash' }).payoutKind,
+    ).toBeNull();
+    expect(
+      parseProfile({ verificationStatus: 'incomplete', partnerType: ' DELIVERY_PARTNER ' })
+        .partnerType,
+    ).toBe('DELIVERY_PARTNER');
+    expect(
+      parseProfile({ verificationStatus: 'incomplete', partnerType: ' MEDMATE_EMPLOYEE ' })
+        .partnerType,
+    ).toBe('MEDMATE_EMPLOYEE');
+    expect(
+      parseProfile({ verificationStatus: 'incomplete', partnerType: 'partner' }).partnerType,
+    ).toBeNull();
+    expect(
+      parseProfile({ verificationStatus: 'incomplete', partnerType: 4 }).partnerType,
+    ).toBeNull();
     expect(() => parseProfile(null)).toThrow('Profile was not accepted');
     expect(() => parseProfile({ verificationStatus: 'other' })).toThrow('Profile was not accepted');
   });

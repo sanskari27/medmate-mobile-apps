@@ -5,11 +5,17 @@ import { toIsoDate } from './draft';
 
 export function stepPayload(
   step: StepIndex,
+  partnerType: string,
   about: AboutDraft,
   identity: IdentityDraft,
   bank: BankDraft,
 ): ProfileSave {
   if (step === 0) {
+    return {
+      partnerType: partnerType === 'MEDMATE_EMPLOYEE' ? 'MEDMATE_EMPLOYEE' : 'DELIVERY_PARTNER',
+    };
+  }
+  if (step === 1) {
     return {
       name: about.name.trim(),
       email: about.email.trim(),
@@ -18,7 +24,7 @@ export function stepPayload(
       referralCode: about.referral.trim(),
     };
   }
-  if (step === 1) {
+  if (step === 2) {
     const body: ProfileSave = {
       policeConsent: identity.policeConsent,
       aadhaarNumber: identity.aadhaar.replace(/\D/g, ''),
@@ -26,7 +32,8 @@ export function stepPayload(
     };
     if (identity.aadhaarDocument) body.aadhaarDocument = identity.aadhaarDocument;
     if (identity.panDocument) body.panDocument = identity.panDocument;
-    if (identity.drivingLicenceDocument) body.drivingLicenceDocument = identity.drivingLicenceDocument;
+    if (identity.drivingLicenceDocument)
+      body.drivingLicenceDocument = identity.drivingLicenceDocument;
     if (identity.rcDocument) body.rcDocument = identity.rcDocument;
     if (identity.insuranceDocument) body.insuranceDocument = identity.insuranceDocument;
     if (identity.photos.length > 0) body.photos = identity.photos;

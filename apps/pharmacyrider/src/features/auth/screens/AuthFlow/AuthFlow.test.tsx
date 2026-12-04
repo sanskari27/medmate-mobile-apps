@@ -11,7 +11,7 @@ import { getCodeLabel, otpHeadingAccent, phoneLabel, signInHeading } from '../..
 import { AuthFlow } from './AuthFlow';
 
 jest.mock('../../../onboarding/screens/OnboardingScreen/OnboardingScreen', () => {
-  const { Text } = require('react-native') as typeof import('react-native');
+  const { Text } = jest.requireActual('react-native') as typeof import('react-native');
   return { OnboardingScreen: () => <Text>About you</Text> };
 });
 

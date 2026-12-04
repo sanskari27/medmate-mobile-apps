@@ -1,7 +1,7 @@
 import { isIndianMobile } from '../../auth/utils/phone';
 import type { GeoPhoto, PayoutKind, RiderProfile, SelfieFile } from '../types/profile';
 
-export type StepIndex = 0 | 1 | 2;
+export type StepIndex = 0 | 1 | 2 | 3;
 
 export type AboutDraft = {
   name: string;
@@ -125,7 +125,6 @@ export function identityIssue(draft: IdentityDraft, onFile: IdentityOnFile): str
     return 'Driving licence is required';
   }
   if (!draft.rcDocument && !onFile.rcDocument) return 'RC is required';
-  if (!draft.insuranceDocument && !onFile.insuranceDocument) return 'Insurance document is required';
   if (!draft.policeConsent) return 'Police consent is required';
   if (onFile.photoCount === 0 && draft.photos.length === 0) return 'Photos are required';
   if (onFile.photoCount === 0 && draft.photos.length < photoMin) return 'Add at least 2 photos';
@@ -153,19 +152,40 @@ export function bankIssue(draft: BankDraft): string | null {
   return null;
 }
 
+export function workIssue(partnerType: string): string | null {
+  if (partnerType === 'DELIVERY_PARTNER' || partnerType === 'MEDMATE_EMPLOYEE') return null;
+  return 'Choose how you want to work';
+}
+
+export function chosenWork(saved: string | null | undefined): string {
+  if (saved === 'MEDMATE_EMPLOYEE') return saved;
+  return 'DELIVERY_PARTNER';
+}
+
+export function mergeWork(current: string, saved: RiderProfile): string {
+  if (saved.partnerType === 'DELIVERY_PARTNER' || saved.partnerType === 'MEDMATE_EMPLOYEE') {
+    return saved.partnerType;
+  }
+  if (current === 'DELIVERY_PARTNER' || current === 'MEDMATE_EMPLOYEE') return current;
+  return 'DELIVERY_PARTNER';
+}
+
 export function profileGap(
+  partnerType: string,
   about: AboutDraft,
   identity: IdentityDraft,
   bank: BankDraft,
   onFile: IdentityOnFile,
   today: Date,
 ): { step: StepIndex; issue: string } | null {
+  const workGap = workIssue(partnerType);
+  if (workGap) return { step: 0, issue: workGap };
   const aboutGap = aboutIssue(about, today);
-  if (aboutGap) return { step: 0, issue: aboutGap };
+  if (aboutGap) return { step: 1, issue: aboutGap };
   const identityGap = identityIssue(identity, onFile);
-  if (identityGap) return { step: 1, issue: identityGap };
+  if (identityGap) return { step: 2, issue: identityGap };
   const bankGap = bankIssue(bank);
-  if (bankGap) return { step: 2, issue: bankGap };
+  if (bankGap) return { step: 3, issue: bankGap };
   return null;
 }
 
@@ -261,7 +281,8 @@ export function bankFrom(profile: RiderProfile): BankDraft {
 }
 
 export function resumeStep(profile: RiderProfile, today: Date): StepIndex {
-  if (aboutIssue(aboutFrom(profile), today)) return 0;
+  if (workIssue(profile.partnerType ?? '')) return 0;
+  if (aboutIssue(aboutFrom(profile), today)) return 1;
   if (
     identityIssue(identityFrom(profile), {
       aadhaarDocument: profile.aadhaarDocument,
@@ -272,9 +293,9 @@ export function resumeStep(profile: RiderProfile, today: Date): StepIndex {
       photoCount: profile.photoCount,
     })
   ) {
-    return 1;
+    return 2;
   }
-  return 2;
+  return 3;
 }
 
 function yearsOld(iso: string, today: Date): number {

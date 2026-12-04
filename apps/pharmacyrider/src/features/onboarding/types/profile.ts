@@ -2,8 +2,11 @@ export type VerificationStatus = 'incomplete' | 'pending' | 'approved' | 'reject
 
 export type PayoutKind = 'bank' | 'upi';
 
+export type PartnerType = 'DELIVERY_PARTNER' | 'MEDMATE_EMPLOYEE';
+
 export type RiderProfile = {
   verificationStatus: VerificationStatus;
+  partnerType: PartnerType | null;
   name: string | null;
   email: string | null;
   dateOfBirth: string | null;
@@ -42,6 +45,7 @@ export type GeoPhoto = {
 export function emptyProfile(overrides: Partial<RiderProfile> = {}): RiderProfile {
   return {
     verificationStatus: 'incomplete',
+    partnerType: null,
     name: null,
     email: null,
     dateOfBirth: null,
@@ -68,6 +72,7 @@ export function emptyProfile(overrides: Partial<RiderProfile> = {}): RiderProfil
 }
 
 export type ProfileSave = {
+  partnerType?: PartnerType;
   name?: string;
   email?: string;
   dateOfBirth?: string;

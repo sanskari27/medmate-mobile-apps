@@ -12,13 +12,19 @@ jest.mock('expo-image-picker', () => ({
 
 describe('takeSelfie', () => {
   it('returns a front-camera photo, or nothing when the camera is unavailable', async () => {
-    jest.mocked(ImagePicker.requestCameraPermissionsAsync).mockResolvedValueOnce({ status: 'denied' } as never);
+    jest
+      .mocked(ImagePicker.requestCameraPermissionsAsync)
+      .mockResolvedValueOnce({ status: 'denied' } as never);
     await expect(takeSelfie()).resolves.toEqual({ kind: 'denied' });
 
-    jest.mocked(ImagePicker.launchCameraAsync).mockResolvedValueOnce({ canceled: true, assets: [] } as never);
+    jest
+      .mocked(ImagePicker.launchCameraAsync)
+      .mockResolvedValueOnce({ canceled: true, assets: [] } as never);
     await expect(takeSelfie()).resolves.toEqual({ kind: 'cancelled' });
 
-    jest.mocked(ImagePicker.launchCameraAsync).mockResolvedValueOnce({ canceled: false, assets: [] } as never);
+    jest
+      .mocked(ImagePicker.launchCameraAsync)
+      .mockResolvedValueOnce({ canceled: false, assets: [] } as never);
     await expect(takeSelfie()).resolves.toEqual({ kind: 'cancelled' });
 
     jest
@@ -43,15 +49,21 @@ describe('takeSelfie', () => {
       file: { uri: 'file://named.jpg', name: 'named.jpg', type: 'image/png' },
     });
 
-    jest.mocked(ImagePicker.requestCameraPermissionsAsync).mockRejectedValueOnce(new Error('camera'));
+    jest
+      .mocked(ImagePicker.requestCameraPermissionsAsync)
+      .mockRejectedValueOnce(new Error('camera'));
     await expect(takeSelfie()).resolves.toEqual({ kind: 'denied' });
   });
 
   it('takes a document from the camera or the photo library', async () => {
-    jest.mocked(ImagePicker.requestMediaLibraryPermissionsAsync).mockResolvedValueOnce({ status: 'denied' } as never);
+    jest
+      .mocked(ImagePicker.requestMediaLibraryPermissionsAsync)
+      .mockResolvedValueOnce({ status: 'denied' } as never);
     await expect(takeDocument('library')).resolves.toEqual({ kind: 'denied' });
 
-    jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValueOnce({ canceled: true, assets: [] } as never);
+    jest
+      .mocked(ImagePicker.launchImageLibraryAsync)
+      .mockResolvedValueOnce({ canceled: true, assets: [] } as never);
     await expect(takeDocument('library')).resolves.toEqual({ kind: 'cancelled' });
 
     jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValueOnce({
@@ -63,7 +75,9 @@ describe('takeSelfie', () => {
       file: { uri: 'file://library.jpg', name: 'document.jpg', type: 'image/jpeg' },
     });
 
-    jest.mocked(ImagePicker.requestCameraPermissionsAsync).mockResolvedValueOnce({ status: 'denied' } as never);
+    jest
+      .mocked(ImagePicker.requestCameraPermissionsAsync)
+      .mockResolvedValueOnce({ status: 'denied' } as never);
     await expect(takeDocument('camera')).resolves.toEqual({ kind: 'denied' });
 
     jest.mocked(ImagePicker.launchCameraAsync).mockResolvedValueOnce({

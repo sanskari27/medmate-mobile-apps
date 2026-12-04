@@ -51,11 +51,20 @@ export function DobField({ label, value, today, onChange }: DobFieldProps) {
   return (
     <View style={styles.field}>
       <Text variant="caption">{label}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={show} style={styles.control}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        onPress={show}
+        style={styles.control}
+      >
         <View style={styles.mark}>
           <Icon name="clock" size={16} color={brand.green} />
         </View>
-        <Text variant="subheadline" color={shown ? semantic.text : semantic.textFaint} style={styles.value}>
+        <Text
+          variant="subheadline"
+          color={shown ? semantic.text : semantic.textFaint}
+          style={styles.value}
+        >
           {shown ? value : dobPlaceholder}
         </Text>
         <Icon name="chev-d" size={16} color={semantic.textMuted} />
@@ -99,23 +108,31 @@ export function DobField({ label, value, today, onChange }: DobFieldProps) {
                   })}
                 </Column>
                 <Column title={dayColumnLabel}>
-                  {Array.from({ length: daysInMonth(selection.year, selection.month) }, (_, index) => {
-                    const day = index + 1;
-                    return (
-                      <Choice
-                        key={day}
-                        label={dayChoiceLabel(day)}
-                        text={String(day)}
-                        selected={selection.day === day}
-                        disabled={isAfterToday(selection.year, selection.month, day, today)}
-                        onPress={() => choose({ ...selection, day })}
-                      />
-                    );
-                  })}
+                  {Array.from(
+                    { length: daysInMonth(selection.year, selection.month) },
+                    (_, index) => {
+                      const day = index + 1;
+                      return (
+                        <Choice
+                          key={day}
+                          label={dayChoiceLabel(day)}
+                          text={String(day)}
+                          selected={selection.day === day}
+                          disabled={isAfterToday(selection.year, selection.month, day, today)}
+                          onPress={() => choose({ ...selection, day })}
+                        />
+                      );
+                    },
+                  )}
                 </Column>
               </View>
               <View style={styles.actions}>
-                <Button label={cancelDateLabel} tone="outline" onPress={() => setOpen(false)} style={styles.action} />
+                <Button
+                  label={cancelDateLabel}
+                  tone="outline"
+                  onPress={() => setOpen(false)}
+                  style={styles.action}
+                />
                 <Button
                   label={setDateLabel}
                   tone="forest"
@@ -167,7 +184,10 @@ function Choice({
       onPress={onPress}
       style={[styles.choice, selected ? styles.choiceOn : null]}
     >
-      <Text variant="footnote" color={disabled ? semantic.textFaint : selected ? brand.green : semantic.text}>
+      <Text
+        variant="footnote"
+        color={disabled ? semantic.textFaint : selected ? brand.green : semantic.text}
+      >
         {text}
       </Text>
     </Pressable>

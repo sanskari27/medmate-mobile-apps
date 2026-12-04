@@ -42,16 +42,24 @@ const bank: BankDraft = {
 
 describe('stepPayload', () => {
   it('builds each step and sends updated numbers and files', () => {
-    expect(stepPayload(0, about, identity, bank)).toEqual({
+    expect(stepPayload(0, 'DELIVERY_PARTNER', about, identity, bank)).toEqual({
+      partnerType: 'DELIVERY_PARTNER',
+    });
+    expect(stepPayload(0, 'MEDMATE_EMPLOYEE', about, identity, bank)).toEqual({
+      partnerType: 'MEDMATE_EMPLOYEE',
+    });
+    expect(stepPayload(1, 'partner', about, identity, bank)).toEqual({
       name: 'Imran Pasha',
       email: 'imran@medmate.in',
       dateOfBirth: '1990-01-15',
       emergencyPhone: '+919845012345',
       referralCode: 'MMIP421',
     });
-    expect(stepPayload(0, { ...about, dob: 'bad' }, identity, bank).dateOfBirth).toBe('');
+    expect(stepPayload(1, 'partner', { ...about, dob: 'bad' }, identity, bank).dateOfBirth).toBe(
+      '',
+    );
 
-    const withFiles = stepPayload(1, about, identity, bank);
+    const withFiles = stepPayload(2, 'partner', about, identity, bank);
     expect(withFiles.aadhaarNumber).toBe('123456789012');
     expect(withFiles.panNumber).toBe('ABCDE1234F');
     expect(withFiles.aadhaarDocument).toBe(card);
@@ -62,7 +70,8 @@ describe('stepPayload', () => {
     expect(withFiles.photos?.[0]?.latitude).toBe(12.9);
 
     const kept = stepPayload(
-      1,
+      2,
+      'partner',
       about,
       {
         ...identity,
@@ -84,14 +93,14 @@ describe('stepPayload', () => {
     expect(kept.insuranceDocument).toBeUndefined();
     expect(kept.photos).toBeUndefined();
 
-    expect(stepPayload(2, about, identity, bank)).toEqual({
+    expect(stepPayload(3, 'partner', about, identity, bank)).toEqual({
       payoutKind: 'bank',
       accountHolder: 'Imran',
       accountNumber: '123456789012',
       ifsc: 'HDFC0001234',
       payoutAccepted: true,
     });
-    expect(stepPayload(2, about, identity, { ...bank, kind: 'upi' })).toEqual({
+    expect(stepPayload(3, 'partner', about, identity, { ...bank, kind: 'upi' })).toEqual({
       payoutKind: 'upi',
       upiId: 'imran@okhdfc',
       payoutAccepted: true,

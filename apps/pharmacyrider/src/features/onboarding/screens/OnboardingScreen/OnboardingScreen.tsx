@@ -20,23 +20,28 @@ import { readCurrentPin } from '../../../../services/location/current-pin';
 import { nationalDigits } from '../../../auth/utils/phone';
 import { DobField } from '../../components/DobField/DobField';
 import { createProfileApi, type ProfileApi } from '../../api/profile.api';
+import { createWorkRatesApi, type WorkRatesApi } from '../../api/work-rates.api';
 import type { RiderProfile } from '../../types/profile';
+import { emptyWorkRates, type WorkRates } from '../../types/work';
 import {
   aboutIssue,
   aboutFrom,
   bankFrom,
   bankIssue,
+  chosenWork,
   identityFrom,
   identityIssue,
   mergeAbout,
   mergeBank,
   mergeIdentity,
+  mergeWork,
   keptOnFile,
   photoMax,
   photoMin,
   profileGap,
   resumeStep,
   withDocument,
+  workIssue,
   type AboutDraft,
   type BankDraft,
   type DocumentSlot,
@@ -44,6 +49,7 @@ import {
   type StepIndex,
 } from '../../utils/draft';
 import { stepPayload } from '../../utils/payload';
+import { dailyBonusValue, perKmNote, perOrderValue } from '../../utils/rates';
 import { takeDocument, takeSelfie, type DocumentSource } from '../../utils/selfie';
 import {
   aadhaarHint,
@@ -76,7 +82,12 @@ import {
   helpBody,
   helpLabel,
   holderLabel,
+  dailyBonusLabel,
+  employeeSummary,
+  employeeTitle,
   identityTitle,
+  joinBody,
+  joinTitle,
   ifscLabel,
   insuranceHint,
   insuranceTitle,
@@ -88,11 +99,18 @@ import {
   nameLabel,
   needsTitle,
   nextHint,
-  paidBody,
-  paidTitle,
   panHint,
   panLabel,
   panTitle,
+  partnerBadge,
+  partnerSummary,
+  partnerTitle,
+  payoutAnytime,
+  payoutAnytimeNote,
+  payoutBoxTitle,
+  payoutFallback,
+  perOrderLabel,
+  ratesFootnote,
   policeWait,
   policeWhy,
   photoPlaceLabel,
@@ -154,20 +172,24 @@ const blankBank: BankDraft = {
 export type OnboardingFlowProps = {
   token: string;
   api: ProfileApi;
+  ratesApi: WorkRatesApi;
   today?: Date;
 };
 
 export function OnboardingScreen() {
   const token = useAppSelector((state) => state.auth.session?.accessToken ?? '');
   const api = useMemo(() => createProfileApi(configuredApiBaseUrl()), []);
-  return <OnboardingFlow token={token} api={api} />;
+  const ratesApi = useMemo(() => createWorkRatesApi(configuredApiBaseUrl()), []);
+  return <OnboardingFlow token={token} api={api} ratesApi={ratesApi} />;
 }
 
-export function OnboardingFlow({ token, api, today }: OnboardingFlowProps) {
+export function OnboardingFlow({ token, api, ratesApi, today }: OnboardingFlowProps) {
   const insets = useSafeAreaInsets();
   const clock = useMemo(() => today ?? new Date(), [today]);
   const [phase, setPhase] = useState<'loading' | 'ready' | 'error'>('loading');
   const [profile, setProfile] = useState<RiderProfile | null>(null);
+  const [rates, setRates] = useState<WorkRates>(emptyWorkRates);
+  const [workId, setWorkId] = useState('DELIVERY_PARTNER');
   const [about, setAbout] = useState(blankAbout);
   const [identity, setIdentity] = useState(blankIdentity);
   const [bank, setBank] = useState(blankBank);
@@ -182,10 +204,17 @@ export function OnboardingFlow({ token, api, today }: OnboardingFlowProps) {
   useEffect(() => {
     let live = true;
     setPhase('loading');
-    api.read(token).then(
-      (next) => {
+    void Promise.allSettled([api.read(token), ratesApi.read(token)]).then(
+      ([profileResult, ratesResult]) => {
         if (!live) return;
+        if (profileResult.status === 'rejected') {
+          setPhase('error');
+          return;
+        }
+        const next = profileResult.value;
         setProfile(next);
+        setRates(ratesResult.status === 'fulfilled' ? ratesResult.value : emptyWorkRates);
+        setWorkId(chosenWork(next.partnerType));
         setAbout(aboutFrom(next));
         setIdentity(identityFrom(next));
         setBank(bankFrom(next));
@@ -194,15 +223,11 @@ export function OnboardingFlow({ token, api, today }: OnboardingFlowProps) {
         setError(null);
         setPhase('ready');
       },
-      () => {
-        if (!live) return;
-        setPhase('error');
-      },
     );
     return () => {
       live = false;
     };
-  }, [api, token, reloadKey, clock]);
+  }, [api, ratesApi, token, reloadKey, clock]);
 
   const onFile = {
     aadhaarDocument: profile?.aadhaarDocument ?? false,
@@ -214,13 +239,19 @@ export function OnboardingFlow({ token, api, today }: OnboardingFlowProps) {
   };
   const issue =
     step === 0
-      ? aboutIssue(about, clock)
+      ? workIssue(workId)
       : step === 1
-        ? identityIssue(identity, onFile)
-        : bankIssue(bank);
+        ? aboutIssue(about, clock)
+        : step === 2
+          ? identityIssue(identity, onFile)
+          : bankIssue(bank);
   const shownIssue = issue;
-  const title = step === 0 ? aboutTitle : step === 1 ? identityTitle : bankTitle;
-  const gap = profile ? profileGap(about, identity, bank, onFile, clock) : null;
+  const title =
+    step === 0 ? joinTitle : step === 1 ? aboutTitle : step === 2 ? identityTitle : bankTitle;
+  const body = step === 0 ? joinBody : stepBody(step);
+  const payout = workId === 'DELIVERY_PARTNER' ? payoutAnytime : '';
+  const payoutNote = workId === 'DELIVERY_PARTNER' ? payoutAnytimeNote : null;
+  const gap = profile ? profileGap(workId, about, identity, bank, onFile, clock) : null;
 
   async function addDocument(slot: DocumentSlot, source: DocumentSource) {
     const shot = await takeDocument(source);
@@ -256,7 +287,7 @@ export function OnboardingFlow({ token, api, today }: OnboardingFlowProps) {
   }
 
   async function next() {
-    const blocked = step === 2 ? profileGap(about, identity, bank, onFile, clock) : null;
+    const blocked = step === 3 ? profileGap(workId, about, identity, bank, onFile, clock) : null;
     if (issue || blocked) {
       if (blocked) setStep(blocked.step);
       return;
@@ -264,22 +295,32 @@ export function OnboardingFlow({ token, api, today }: OnboardingFlowProps) {
     setBusy(true);
     setError(null);
     try {
-      const saved = await api.save(token, stepPayload(step, about, identity, bank));
+      const saved = await api.save(token, stepPayload(step, workId, about, identity, bank));
+      const workAfter = mergeWork(workId, saved);
       const aboutAfter = mergeAbout(about, saved);
       const identityAfter = mergeIdentity(identity, saved);
       const bankAfter = mergeBank(bank, saved);
       const filesAfter = keptOnFile(onFile, saved);
-      const remaining = profileGap(aboutAfter, identityAfter, bankAfter, filesAfter, clock);
+      const remaining = profileGap(
+        workAfter,
+        aboutAfter,
+        identityAfter,
+        bankAfter,
+        filesAfter,
+        clock,
+      );
       setProfile(saved);
+      setWorkId(workAfter);
       setAbout(aboutAfter);
       setIdentity(identityAfter);
       setBank(bankAfter);
       const accepted =
-        (saved.verificationStatus === 'pending' || saved.verificationStatus === 'approved') &&
-        remaining === null;
+        step === 3 &&
+        remaining === null &&
+        (saved.verificationStatus === 'pending' || saved.verificationStatus === 'approved');
       if (accepted) {
         setEditing(false);
-      } else if (step < 2) {
+      } else if (step < 3) {
         setStep((step + 1) as StepIndex);
       } else if (remaining) {
         setStep(remaining.step);
@@ -376,7 +417,7 @@ export function OnboardingFlow({ token, api, today }: OnboardingFlowProps) {
               {title}
             </Text>
             <Text variant="subheadline" color={mint[200]}>
-              {stepBody(step)}
+              {body}
             </Text>
           </View>
         </View>
@@ -390,8 +431,10 @@ export function OnboardingFlow({ token, api, today }: OnboardingFlowProps) {
           ) : null}
           <Needs step={step} />
           {step === 0 ? (
-            <AboutStep about={about} today={clock} onChange={setAbout} />
+            <WorkStep rates={rates} selectedId={workId} onSelect={setWorkId} />
           ) : step === 1 ? (
+            <AboutStep about={about} today={clock} onChange={setAbout} />
+          ) : step === 2 ? (
             <IdentityStep
               identity={identity}
               aadhaarOnFile={onFile.aadhaarDocument}
@@ -405,7 +448,7 @@ export function OnboardingFlow({ token, api, today }: OnboardingFlowProps) {
               onPhoto={() => void addPhoto()}
             />
           ) : (
-            <BankStep bank={bank} onChange={setBank} />
+            <BankStep bank={bank} payout={payout} payoutNote={payoutNote} onChange={setBank} />
           )}
           <Text variant="footnote" color={semantic.textSecondary}>
             {nextHint(step)}
@@ -424,7 +467,7 @@ export function OnboardingFlow({ token, api, today }: OnboardingFlowProps) {
           </Text>
         ) : null}
         <Button
-          label={actionLabel(step)}
+          label={actionLabel(step, gap === null)}
           tone="forest"
           size="large"
           chevron
@@ -570,6 +613,131 @@ function StatusView({
           </View>
         </ScrollView>
       </View>
+    </View>
+  );
+}
+
+function WorkStep({
+  rates,
+  selectedId,
+  onSelect,
+}: {
+  rates: WorkRates;
+  selectedId: string;
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <View style={styles.offerList}>
+      <WorkOptionCard
+        title={partnerTitle}
+        badge={partnerBadge}
+        summary={partnerSummary}
+        icon="bolt"
+        selected={selectedId === 'DELIVERY_PARTNER'}
+        onSelect={() => onSelect('DELIVERY_PARTNER')}
+        lines={[
+          {
+            label: perOrderLabel,
+            value: perOrderValue(rates.perOrderRupees),
+            note: perKmNote(rates.perKmRupees),
+          },
+          {
+            label: dailyBonusLabel,
+            value: dailyBonusValue(rates.dailyBonusRupees),
+            note: null,
+          },
+          { label: payoutBoxTitle, value: payoutAnytime, note: payoutAnytimeNote },
+        ]}
+      />
+      <WorkOptionCard
+        title={employeeTitle}
+        badge={null}
+        summary={employeeSummary}
+        icon="briefcase"
+        selected={selectedId === 'MEDMATE_EMPLOYEE'}
+        onSelect={() => onSelect('MEDMATE_EMPLOYEE')}
+        lines={[]}
+      />
+      <Text variant="footnote" color={semantic.textMuted}>
+        {ratesFootnote}
+      </Text>
+    </View>
+  );
+}
+
+function WorkOptionCard({
+  title,
+  badge,
+  summary,
+  icon,
+  selected,
+  lines,
+  onSelect,
+}: {
+  title: string;
+  badge: string | null;
+  summary: string;
+  icon: 'bolt' | 'briefcase';
+  selected: boolean;
+  lines: { label: string; value: string; note: string | null }[];
+  onSelect: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ selected }}
+      onPress={onSelect}
+      style={[styles.offer, selected ? styles.offerOn : null]}
+    >
+      <View style={styles.offerTop}>
+        <View style={styles.iconTile}>
+          <Icon name={icon} size={18} color={brand.green} />
+        </View>
+        <View style={styles.cardCopy}>
+          <View style={styles.offerTitle}>
+            <Text variant="headline">{title}</Text>
+            {badge ? (
+              <View style={styles.badge}>
+                <Text variant="caption2" color={gold.ink}>
+                  {badge}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+          <Text variant="footnote" color={semantic.textMuted}>
+            {summary}
+          </Text>
+        </View>
+        <View style={[styles.radio, selected ? styles.radioOn : null]}>
+          {selected ? <View style={styles.radioDot} /> : null}
+        </View>
+      </View>
+      {lines.length > 0 ? (
+        <View style={styles.rates}>
+          {lines.map((line) => (
+            <RateRow key={line.label} line={line} />
+          ))}
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
+function RateRow({ line }: { line: { label: string; value: string; note: string | null } }) {
+  return (
+    <View style={styles.rateRow}>
+      <View style={styles.needCopy}>
+        <Text variant="subheadline">{line.label}</Text>
+        {line.note ? (
+          <Text variant="caption1" color={semantic.textMuted}>
+            {line.note}
+          </Text>
+        ) : null}
+      </View>
+      <Text variant="subheadlineEmphasized" style={styles.rateValue}>
+        {line.value}
+      </Text>
     </View>
   );
 }
@@ -881,7 +1049,17 @@ function IdentityStep({
   );
 }
 
-function BankStep({ bank, onChange }: { bank: BankDraft; onChange: (next: BankDraft) => void }) {
+function BankStep({
+  bank,
+  payout,
+  payoutNote,
+  onChange,
+}: {
+  bank: BankDraft;
+  payout: string;
+  payoutNote: string | null;
+  onChange: (next: BankDraft) => void;
+}) {
   return (
     <>
       <View style={styles.card}>
@@ -949,11 +1127,16 @@ function BankStep({ bank, onChange }: { bank: BankDraft; onChange: (next: BankDr
       </View>
       <View style={styles.monday}>
         <Text variant="headline" color={gold.ink}>
-          {paidTitle}
+          {payoutBoxTitle}
         </Text>
         <Text variant="footnote" color={gold.ink}>
-          {paidBody}
+          {payout || payoutFallback}
         </Text>
+        {payoutNote ? (
+          <Text variant="footnote" color={gold.ink}>
+            {payoutNote}
+          </Text>
+        ) : null}
       </View>
     </>
   );

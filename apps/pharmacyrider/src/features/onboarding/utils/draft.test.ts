@@ -12,9 +12,12 @@ import {
   mergeBank,
   mergeIdentity,
   nationalFromPhone,
+  chosenWork,
   keptOnFile,
+  mergeWork,
   profileGap,
   resumeStep,
+  workIssue,
   toIsoDate,
   withDocument,
   type AboutDraft,
@@ -99,28 +102,54 @@ describe('onboarding draft', () => {
       'Emergency contact is not valid',
     );
     expect(aboutIssue({ ...about, referral: 'no' }, today)).toBe('Referral code is not valid');
-    expect(profileGap(about, identity, bank, onFile, today)).toBeNull();
-    expect(profileGap({ ...about, email: '' }, identity, bank, onFile, today)).toEqual({
+    expect(workIssue('DELIVERY_PARTNER')).toBeNull();
+    expect(workIssue('MEDMATE_EMPLOYEE')).toBeNull();
+    expect(workIssue('retired')).toBe('Choose how you want to work');
+    expect(chosenWork('DELIVERY_PARTNER')).toBe('DELIVERY_PARTNER');
+    expect(chosenWork(null)).toBe('DELIVERY_PARTNER');
+    expect(chosenWork('retired')).toBe('DELIVERY_PARTNER');
+    expect(chosenWork('MEDMATE_EMPLOYEE')).toBe('MEDMATE_EMPLOYEE');
+    expect(mergeWork('DELIVERY_PARTNER', emptyProfile({ partnerType: 'MEDMATE_EMPLOYEE' }))).toBe(
+      'MEDMATE_EMPLOYEE',
+    );
+    expect(mergeWork('DELIVERY_PARTNER', emptyProfile())).toBe('DELIVERY_PARTNER');
+    expect(mergeWork('MEDMATE_EMPLOYEE', emptyProfile())).toBe('MEDMATE_EMPLOYEE');
+    expect(mergeWork('retired', emptyProfile())).toBe('DELIVERY_PARTNER');
+    expect(profileGap('DELIVERY_PARTNER', about, identity, bank, onFile, today)).toBeNull();
+    expect(profileGap('', about, identity, bank, onFile, today)).toEqual({
       step: 0,
+      issue: 'Choose how you want to work',
+    });
+    expect(
+      profileGap('DELIVERY_PARTNER', { ...about, email: '' }, identity, bank, onFile, today),
+    ).toEqual({
+      step: 1,
       issue: 'Email is required',
     });
-    expect(profileGap(about, { ...identity, rcDocument: null }, bank, onFile, today)).toEqual({
-      step: 1,
+    expect(
+      profileGap('DELIVERY_PARTNER', about, { ...identity, rcDocument: null }, bank, onFile, today),
+    ).toEqual({
+      step: 2,
       issue: 'RC is required',
     });
-    expect(profileGap(about, identity, { ...bank, accepted: false }, onFile, today)).toEqual({
-      step: 2,
+    expect(
+      profileGap('DELIVERY_PARTNER', about, identity, { ...bank, accepted: false }, onFile, today),
+    ).toEqual({
+      step: 3,
       issue: 'Payout confirmation is required',
     });
     expect(
-      keptOnFile(onFile, emptyProfile({
-        aadhaarDocument: true,
-        panDocument: true,
-        drivingLicenceDocument: true,
-        rcDocument: true,
-        insuranceDocument: true,
-        photoCount: 2,
-      })),
+      keptOnFile(
+        onFile,
+        emptyProfile({
+          aadhaarDocument: true,
+          panDocument: true,
+          drivingLicenceDocument: true,
+          rcDocument: true,
+          insuranceDocument: true,
+          photoCount: 2,
+        }),
+      ),
     ).toEqual({
       aadhaarDocument: true,
       panDocument: true,
@@ -163,9 +192,7 @@ describe('onboarding draft', () => {
       'Driving licence is required',
     );
     expect(identityIssue({ ...identity, rcDocument: null }, onFile)).toBe('RC is required');
-    expect(identityIssue({ ...identity, insuranceDocument: null }, onFile)).toBe(
-      'Insurance document is required',
-    );
+    expect(identityIssue({ ...identity, insuranceDocument: null }, onFile)).toBeNull();
     expect(identityIssue({ ...identity, policeConsent: false }, onFile)).toBe(
       'Police consent is required',
     );
@@ -230,11 +257,13 @@ describe('onboarding draft', () => {
       rcDocument: true,
       insuranceDocument: true,
       photoCount: 2,
+      partnerType: 'DELIVERY_PARTNER',
     });
     expect(aboutFrom(saved).emergency).toBe('9845012345');
     expect(identityFrom(saved).pan).toBe('ABCDE1234F');
     expect(bankFrom(saved).kind).toBe('bank');
     expect(resumeStep(emptyProfile(), today)).toBe(0);
+    expect(resumeStep(emptyProfile({ partnerType: 'DELIVERY_PARTNER' }), today)).toBe(1);
     expect(
       resumeStep(
         emptyProfile({
@@ -245,8 +274,21 @@ describe('onboarding draft', () => {
         }),
         today,
       ),
-    ).toBe(1);
-    expect(resumeStep(saved, today)).toBe(2);
+    ).toBe(0);
+    expect(
+      resumeStep(
+        emptyProfile({
+          partnerType: 'DELIVERY_PARTNER',
+          name: 'Imran Pasha',
+          email: 'imran@medmate.in',
+          dateOfBirth: '1990-01-15',
+          emergencyPhone: '+919845012345',
+        }),
+        today,
+      ),
+    ).toBe(2);
+    expect(resumeStep(saved, today)).toBe(3);
+    expect(resumeStep({ ...saved, partnerType: null }, today)).toBe(0);
     expect(
       bankFrom(emptyProfile({ payoutKind: 'upi', upiId: 'imran@okhdfc', payoutAccepted: true }))
         .upiId,

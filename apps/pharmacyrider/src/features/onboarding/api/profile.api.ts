@@ -23,7 +23,12 @@ export function createProfileApi(baseUrl: string, fetchImpl?: typeof fetch): Pro
       return parseProfile(
         await requestForm(
           baseUrl,
-          { path: '/api/v1/rider/profile', body: formBody(body), token, requestId: createRequestId() },
+          {
+            path: '/api/v1/rider/profile',
+            body: formBody(body),
+            token,
+            requestId: createRequestId(),
+          },
           fetchImpl,
         ),
       );
@@ -33,6 +38,7 @@ export function createProfileApi(baseUrl: string, fetchImpl?: typeof fetch): Pro
 
 function formBody(body: ProfileSave): FormData {
   const form = new FormData();
+  append(form, 'partnerType', body.partnerType);
   append(form, 'name', body.name);
   append(form, 'email', body.email);
   append(form, 'dateOfBirth', body.dateOfBirth);
