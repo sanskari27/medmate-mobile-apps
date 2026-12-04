@@ -1,20 +1,40 @@
 import { isIndianMobile } from '../../auth/utils/phone';
-import type { PayoutKind, RiderProfile } from '../types/profile';
+import type { GeoPhoto, PayoutKind, RiderProfile, SelfieFile } from '../types/profile';
 
 export type StepIndex = 0 | 1 | 2;
 
 export type AboutDraft = {
   name: string;
+  email: string;
   dob: string;
   emergency: string;
   referral: string;
 };
 
+export const photoMin = 2;
+export const photoMax = 5;
+
+export type IdentityOnFile = {
+  aadhaarDocument: boolean;
+  panDocument: boolean;
+  drivingLicenceDocument: boolean;
+  rcDocument: boolean;
+  insuranceDocument: boolean;
+  photoCount: number;
+};
+
+export type DocumentSlot = 'aadhaar' | 'pan' | 'drivingLicence' | 'rc' | 'insurance';
+
 export type IdentityDraft = {
   aadhaar: string;
   pan: string;
+  aadhaarDocument: SelfieFile | null;
+  panDocument: SelfieFile | null;
+  drivingLicenceDocument: SelfieFile | null;
+  rcDocument: SelfieFile | null;
+  insuranceDocument: SelfieFile | null;
   policeConsent: boolean;
-  selfieUri: string | null;
+  photos: GeoPhoto[];
 };
 
 export type BankDraft = {
@@ -27,6 +47,7 @@ export type BankDraft = {
 };
 
 const namePattern = /^[A-Za-z][A-Za-z .']{1,119}$/;
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const panPattern = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 const referralPattern = /^[A-Za-z0-9]{4,16}$/;
 const accountPattern = /^[0-9]{9,18}$/;
@@ -48,7 +69,11 @@ export function toIsoDate(dob: string): string | null {
   const month = Number(match[2]);
   const year = Number(match[3]);
   const date = new Date(Date.UTC(year, month - 1, day));
-  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
     return null;
   }
   return `${match[3]}-${match[2]}-${match[1]}`;
@@ -71,6 +96,9 @@ export function aboutIssue(draft: AboutDraft, today: Date): string | null {
   const name = draft.name.trim();
   if (!name) return 'Full name is required';
   if (!namePattern.test(name)) return 'Full name is not valid';
+  const email = draft.email.trim();
+  if (!email) return 'Email is required';
+  if (!emailPattern.test(email)) return 'Email is not valid';
   if (!draft.dob) return 'Date of birth is required';
   const iso = toIsoDate(draft.dob);
   if (!iso) return 'Date of birth is not valid';
@@ -84,15 +112,24 @@ export function aboutIssue(draft: AboutDraft, today: Date): string | null {
   return null;
 }
 
-export function identityIssue(draft: IdentityDraft, selfieOnFile: boolean): string | null {
+export function identityIssue(draft: IdentityDraft, onFile: IdentityOnFile): string | null {
   const aadhaar = draft.aadhaar.replace(/\D/g, '');
   if (!aadhaar) return 'Aadhaar number is required';
   if (!/^[0-9]{12}$/.test(aadhaar)) return 'Aadhaar number is not valid';
+  if (!draft.aadhaarDocument && !onFile.aadhaarDocument) return 'Aadhaar document is required';
   const pan = draft.pan.trim().toUpperCase();
   if (!pan) return 'PAN is required';
   if (!panPattern.test(pan)) return 'PAN is not valid';
+  if (!draft.panDocument && !onFile.panDocument) return 'PAN document is required';
+  if (!draft.drivingLicenceDocument && !onFile.drivingLicenceDocument) {
+    return 'Driving licence is required';
+  }
+  if (!draft.rcDocument && !onFile.rcDocument) return 'RC is required';
+  if (!draft.insuranceDocument && !onFile.insuranceDocument) return 'Insurance document is required';
   if (!draft.policeConsent) return 'Police consent is required';
-  if (!draft.selfieUri && !selfieOnFile) return 'A selfie is required';
+  if (onFile.photoCount === 0 && draft.photos.length === 0) return 'Photos are required';
+  if (onFile.photoCount === 0 && draft.photos.length < photoMin) return 'Add at least 2 photos';
+  if (onFile.photoCount + draft.photos.length > photoMax) return 'You can add up to 5 photos';
   return null;
 }
 
@@ -116,14 +153,37 @@ export function bankIssue(draft: BankDraft): string | null {
   return null;
 }
 
-export function visibleIssue(issue: string | null): string | null {
-  if (!issue || issue.endsWith('is required')) return null;
-  return issue;
+export function profileGap(
+  about: AboutDraft,
+  identity: IdentityDraft,
+  bank: BankDraft,
+  onFile: IdentityOnFile,
+  today: Date,
+): { step: StepIndex; issue: string } | null {
+  const aboutGap = aboutIssue(about, today);
+  if (aboutGap) return { step: 0, issue: aboutGap };
+  const identityGap = identityIssue(identity, onFile);
+  if (identityGap) return { step: 1, issue: identityGap };
+  const bankGap = bankIssue(bank);
+  if (bankGap) return { step: 2, issue: bankGap };
+  return null;
+}
+
+export function keptOnFile(current: IdentityOnFile, saved: RiderProfile): IdentityOnFile {
+  return {
+    aadhaarDocument: current.aadhaarDocument || saved.aadhaarDocument,
+    panDocument: current.panDocument || saved.panDocument,
+    drivingLicenceDocument: current.drivingLicenceDocument || saved.drivingLicenceDocument,
+    rcDocument: current.rcDocument || saved.rcDocument,
+    insuranceDocument: current.insuranceDocument || saved.insuranceDocument,
+    photoCount: Math.max(current.photoCount, saved.photoCount),
+  };
 }
 
 export function aboutFrom(profile: RiderProfile): AboutDraft {
   return {
     name: profile.name ?? '',
+    email: profile.email ?? '',
     dob: fromIsoDate(profile.dateOfBirth),
     emergency: nationalFromPhone(profile.emergencyPhone),
     referral: profile.referralCode ?? '',
@@ -134,9 +194,59 @@ export function identityFrom(profile: RiderProfile): IdentityDraft {
   return {
     aadhaar: profile.aadhaarNumber ?? '',
     pan: profile.panNumber ?? '',
+    aadhaarDocument: null,
+    panDocument: null,
+    drivingLicenceDocument: null,
+    rcDocument: null,
+    insuranceDocument: null,
     policeConsent: profile.policeConsent,
-    selfieUri: null,
+    photos: [],
   };
+}
+
+export function mergeAbout(current: AboutDraft, saved: RiderProfile): AboutDraft {
+  const next = aboutFrom(saved);
+  return {
+    name: next.name || current.name,
+    email: next.email || current.email,
+    dob: next.dob || current.dob,
+    emergency: next.emergency || current.emergency,
+    referral: next.referral || current.referral,
+  };
+}
+
+export function mergeIdentity(current: IdentityDraft, saved: RiderProfile): IdentityDraft {
+  const next = identityFrom(saved);
+  return {
+    ...current,
+    aadhaar: next.aadhaar || current.aadhaar,
+    pan: next.pan || current.pan,
+    policeConsent: next.policeConsent || current.policeConsent,
+  };
+}
+
+export function mergeBank(current: BankDraft, saved: RiderProfile): BankDraft {
+  const next = bankFrom(saved);
+  return {
+    kind: saved.payoutKind ? next.kind : current.kind,
+    accountHolder: next.accountHolder || current.accountHolder,
+    accountNumber: next.accountNumber || current.accountNumber,
+    ifsc: next.ifsc || current.ifsc,
+    upiId: next.upiId || current.upiId,
+    accepted: next.accepted || current.accepted,
+  };
+}
+
+export function withDocument(
+  draft: IdentityDraft,
+  slot: DocumentSlot,
+  file: SelfieFile,
+): IdentityDraft {
+  if (slot === 'aadhaar') return { ...draft, aadhaarDocument: file };
+  if (slot === 'pan') return { ...draft, panDocument: file };
+  if (slot === 'drivingLicence') return { ...draft, drivingLicenceDocument: file };
+  if (slot === 'rc') return { ...draft, rcDocument: file };
+  return { ...draft, insuranceDocument: file };
 }
 
 export function bankFrom(profile: RiderProfile): BankDraft {
@@ -152,7 +262,18 @@ export function bankFrom(profile: RiderProfile): BankDraft {
 
 export function resumeStep(profile: RiderProfile, today: Date): StepIndex {
   if (aboutIssue(aboutFrom(profile), today)) return 0;
-  if (identityIssue(identityFrom(profile), profile.photoCount > 0)) return 1;
+  if (
+    identityIssue(identityFrom(profile), {
+      aadhaarDocument: profile.aadhaarDocument,
+      panDocument: profile.panDocument,
+      drivingLicenceDocument: profile.drivingLicenceDocument,
+      rcDocument: profile.rcDocument,
+      insuranceDocument: profile.insuranceDocument,
+      photoCount: profile.photoCount,
+    })
+  ) {
+    return 1;
+  }
   return 2;
 }
 

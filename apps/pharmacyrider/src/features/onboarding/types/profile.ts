@@ -5,6 +5,7 @@ export type PayoutKind = 'bank' | 'upi';
 export type RiderProfile = {
   verificationStatus: VerificationStatus;
   name: string | null;
+  email: string | null;
   dateOfBirth: string | null;
   emergencyPhone: string | null;
   referralCode: string | null;
@@ -17,6 +18,11 @@ export type RiderProfile = {
   ifsc: string | null;
   upiId: string | null;
   payoutAccepted: boolean;
+  aadhaarDocument: boolean;
+  panDocument: boolean;
+  drivingLicenceDocument: boolean;
+  rcDocument: boolean;
+  insuranceDocument: boolean;
   photoCount: number;
   reviewComment: string | null;
 };
@@ -27,10 +33,17 @@ export type SelfieFile = {
   type: string;
 };
 
+export type GeoPhoto = {
+  file: SelfieFile;
+  latitude: number;
+  longitude: number;
+};
+
 export function emptyProfile(overrides: Partial<RiderProfile> = {}): RiderProfile {
   return {
     verificationStatus: 'incomplete',
     name: null,
+    email: null,
     dateOfBirth: null,
     emergencyPhone: null,
     referralCode: null,
@@ -43,6 +56,11 @@ export function emptyProfile(overrides: Partial<RiderProfile> = {}): RiderProfil
     ifsc: null,
     upiId: null,
     payoutAccepted: false,
+    aadhaarDocument: false,
+    panDocument: false,
+    drivingLicenceDocument: false,
+    rcDocument: false,
+    insuranceDocument: false,
     photoCount: 0,
     reviewComment: null,
     ...overrides,
@@ -51,6 +69,7 @@ export function emptyProfile(overrides: Partial<RiderProfile> = {}): RiderProfil
 
 export type ProfileSave = {
   name?: string;
+  email?: string;
   dateOfBirth?: string;
   emergencyPhone?: string;
   referralCode?: string;
@@ -63,7 +82,10 @@ export type ProfileSave = {
   ifsc?: string;
   upiId?: string;
   payoutAccepted?: boolean;
-  selfie?: SelfieFile;
-  latitude?: number;
-  longitude?: number;
+  aadhaarDocument?: SelfieFile;
+  panDocument?: SelfieFile;
+  drivingLicenceDocument?: SelfieFile;
+  rcDocument?: SelfieFile;
+  insuranceDocument?: SelfieFile;
+  photos?: GeoPhoto[];
 };

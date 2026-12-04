@@ -23,7 +23,7 @@ Controls use NativeWind classes for layout, colour, spacing, radius, and type. G
 | `IconButton`    | `icon` plus a required `accessibilityLabel`. Touch target follows platform metrics.                                                             |
 | `TextField`     | `label`, `value`, `onChangeText`, optional `error`, `disabled`, `secureTextEntry`.                                                              |
 | `PasswordField` | Text field plus show/hide. `revealed`, `onToggleReveal`.                                                                                        |
-| `Checkbox`      | `checked`, `onChange`, `disabled`.                                                                                                              |
+| `Checkbox`      | Empty square until checked. `checked`, `onChange`, `disabled`.                                                                                  |
 | `Switch`        | `value`, `onValueChange`, `disabled`.                                                                                                           |
 | `RadioGroup`    | `options` (`label`, `value`, optional `disabled`), `value`, `onChange`.                                                                         |
 | `Card`          | Surface with the card radius and medium elevation.                                                                                              |

@@ -12,29 +12,42 @@ import { initialAuthState } from '../../../auth/store/auth.slice';
 import type { Session } from '../../../auth/types/auth';
 import { createProfileApi, type ProfileApi } from '../../api/profile.api';
 import { emptyProfile, type RiderProfile } from '../../types/profile';
-import { takeSelfie } from '../../utils/selfie';
+import { takeDocument, takeSelfie } from '../../utils/selfie';
 import {
   aboutTitle,
+  acceptLabel,
   addSelfieLabel,
   agreeLabel,
-  approvedTitle,
+  bankCardTitle,
+  attachDocumentLabel,
   bankKindLabel,
   continueLabel,
+  documentAddedLabel,
+  emailLabel,
   helpBody,
   helpLabel,
   identityTitle,
   loadError,
   loadingLabel,
+  locationDenied,
+  photosOnFileLabel,
   rejectedTitle,
   retryLabel,
-  submittedTitle,
+  setDateLabel,
+  submitLabel,
+  takePhotoLabel,
+  uploadLabel,
+  updateDocumentLabel,
   updateLabel,
   upiKindLabel,
 } from '../../utils/copy';
+import { dashboardTitle } from '../../../dashboard/utils/copy';
+import { verificationTitle } from '../../../verification/utils/copy';
 import { OnboardingFlow, OnboardingScreen } from './OnboardingScreen';
 
 jest.mock('../../utils/selfie', () => ({
   takeSelfie: jest.fn(),
+  takeDocument: jest.fn(),
 }));
 
 jest.mock('../../../../services/location/current-pin', () => ({
@@ -42,7 +55,9 @@ jest.mock('../../../../services/location/current-pin', () => ({
 }));
 
 jest.mock('../../api/profile.api', () => {
-  const actual = jest.requireActual('../../api/profile.api') as typeof import('../../api/profile.api');
+  const actual = jest.requireActual(
+    '../../api/profile.api',
+  ) as typeof import('../../api/profile.api');
   return {
     ...actual,
     createProfileApi: jest.fn(() => ({
@@ -95,6 +110,13 @@ function deferred<T>() {
 }
 
 describe('OnboardingFlow', () => {
+  beforeEach(() => {
+    jest.mocked(takeSelfie).mockReset();
+    jest.mocked(takeDocument).mockReset();
+    jest.mocked(readCurrentPin).mockReset();
+    jest.mocked(readCurrentPin).mockResolvedValue(null);
+  });
+
   it('saves about you, identity, and bank, then shows the submitted state', async () => {
     const saved = [
       emptyProfile({
@@ -127,11 +149,6 @@ describe('OnboardingFlow', () => {
       read: jest.fn(async () => emptyProfile()),
       save: jest.fn(async () => saved.shift() ?? emptyProfile()),
     };
-    jest.mocked(takeSelfie).mockResolvedValue({
-      kind: 'photo',
-      file: { uri: 'file://selfie.jpg', name: 'selfie.jpg', type: 'image/jpeg' },
-    });
-    jest.mocked(readCurrentPin).mockResolvedValueOnce(null);
     const view = renderFlow(api);
     expect(view.getByText(loadingLabel)).toBeTruthy();
     expect(await view.findByText(aboutTitle)).toBeTruthy();
@@ -141,9 +158,20 @@ describe('OnboardingFlow', () => {
     expect(view.queryByText(helpBody)).toBeNull();
 
     fireEvent.changeText(view.getByLabelText('Full name (as on Aadhaar)'), 'Imran Pasha');
-    fireEvent.changeText(view.getByLabelText('Date of birth'), '01012010');
+    fireEvent.changeText(view.getByLabelText(emailLabel), 'not-an-email');
+    expect(view.getByText('Email is not valid')).toBeTruthy();
+    fireEvent.changeText(view.getByLabelText(emailLabel), 'imran@medmate.in');
+    fireEvent.press(view.getByLabelText('Date of birth'));
+    fireEvent.press(view.getByLabelText('Year 2010'));
+    fireEvent.press(view.getByLabelText('January'));
+    fireEvent.press(view.getByLabelText('Day 1'));
+    fireEvent.press(view.getByLabelText(setDateLabel));
     expect(view.getByText('You must be 18 or older')).toBeTruthy();
-    fireEvent.changeText(view.getByLabelText('Date of birth'), '15011990');
+    fireEvent.press(view.getByLabelText('Date of birth'));
+    fireEvent.press(view.getByLabelText('Year 1990'));
+    fireEvent.press(view.getByLabelText('January'));
+    fireEvent.press(view.getByLabelText('Day 15'));
+    fireEvent.press(view.getByLabelText(setDateLabel));
     fireEvent.changeText(view.getByLabelText('Emergency contact'), '9845012345');
     fireEvent.changeText(view.getByLabelText('Referral code (optional)'), 'no');
     expect(view.getByText('Referral code is not valid')).toBeTruthy();
@@ -155,6 +183,58 @@ describe('OnboardingFlow', () => {
 
     fireEvent.changeText(view.getByLabelText('Aadhaar number'), '123456789012');
     fireEvent.changeText(view.getByLabelText('PAN'), 'abcde1234f');
+    jest.mocked(takeDocument).mockResolvedValue({
+      kind: 'photo',
+      file: { uri: 'file://card.jpg', name: 'card.jpg', type: 'image/jpeg' },
+    });
+    jest.mocked(readCurrentPin).mockResolvedValue({ latitude: 12.9, longitude: 77.6 });
+    jest
+      .mocked(takeSelfie)
+      .mockResolvedValueOnce({
+        kind: 'photo',
+        file: { uri: 'file://one.jpg', name: 'one.jpg', type: 'image/jpeg' },
+      })
+      .mockResolvedValueOnce({
+        kind: 'photo',
+        file: { uri: 'file://two.jpg', name: 'two.jpg', type: 'image/jpeg' },
+      })
+      .mockResolvedValueOnce({
+        kind: 'photo',
+        file: { uri: 'file://three.jpg', name: 'three.jpg', type: 'image/jpeg' },
+      });
+    fireEvent.press(view.getAllByLabelText(attachDocumentLabel)[0]);
+    fireEvent.press(view.getByLabelText('Close dialog'));
+    expect(view.queryByLabelText(uploadLabel)).toBeNull();
+    await act(async () => {
+      fireEvent.press(view.getAllByLabelText(attachDocumentLabel)[0]);
+    });
+    await act(async () => {
+      fireEvent.press(view.getByLabelText(uploadLabel));
+    });
+    expect(view.getByText(documentAddedLabel)).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(view.getByLabelText(updateDocumentLabel));
+    });
+    await act(async () => {
+      fireEvent.press(view.getByLabelText(takePhotoLabel));
+    });
+    for (let index = 0; index < 4; index += 1) {
+      await act(async () => {
+        fireEvent.press(view.getAllByLabelText(attachDocumentLabel)[0]);
+      });
+      await act(async () => {
+        fireEvent.press(view.getByLabelText(takePhotoLabel));
+      });
+    }
+    await act(async () => {
+      fireEvent.press(view.getByLabelText(addSelfieLabel));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    fireEvent.press(view.getByLabelText('Remove photo 1'));
+    await act(async () => {
+      fireEvent.press(view.getByLabelText(addSelfieLabel));
+    });
     await act(async () => {
       fireEvent.press(view.getByLabelText(addSelfieLabel));
     });
@@ -162,13 +242,13 @@ describe('OnboardingFlow', () => {
     await act(async () => {
       fireEvent.press(view.getByLabelText(continueLabel));
     });
-    expect(await view.findByText('Bank account or UPI')).toBeTruthy();
+    expect(await view.findByText(bankCardTitle)).toBeTruthy();
     fireEvent.press(view.getByLabelText('Back'));
     expect(view.getByText(identityTitle)).toBeTruthy();
     await act(async () => {
       fireEvent.press(view.getByLabelText(continueLabel));
     });
-    expect(await view.findByText('Bank account or UPI')).toBeTruthy();
+    expect(await view.findByText(bankCardTitle)).toBeTruthy();
 
     fireEvent.press(view.getByLabelText(upiKindLabel));
     fireEvent.changeText(view.getByLabelText('UPI ID'), 'nope');
@@ -177,11 +257,18 @@ describe('OnboardingFlow', () => {
     fireEvent.changeText(view.getByLabelText('Account holder'), 'Imran Pasha');
     fireEvent.changeText(view.getByLabelText('Account number'), '123456789012');
     fireEvent.changeText(view.getByLabelText('IFSC'), 'hdfc0001234');
-    fireEvent.press(view.getByLabelText('I accept the info is correct'));
+    expect(view.getByRole('checkbox', { name: acceptLabel }).props.accessibilityState.checked).toBe(
+      false,
+    );
+    fireEvent.press(view.getByLabelText(acceptLabel));
+    expect(view.getByRole('checkbox', { name: acceptLabel }).props.accessibilityState.checked).toBe(
+      true,
+    );
     await act(async () => {
-      fireEvent.press(view.getByLabelText(continueLabel));
+      fireEvent.press(view.getByLabelText(submitLabel));
     });
-    expect(await view.findByText(submittedTitle)).toBeTruthy();
+    expect(await view.findByText(verificationTitle)).toBeTruthy();
+    expect(view.queryByLabelText(updateLabel)).toBeNull();
     expect(api.save).toHaveBeenCalledTimes(4);
   });
 
@@ -192,6 +279,7 @@ describe('OnboardingFlow', () => {
       read: jest.fn(async () =>
         emptyProfile({
           name: 'Imran Pasha',
+          email: 'imran@medmate.in',
           dateOfBirth: '1990-01-15',
           emergencyPhone: '+919845012345',
         }),
@@ -205,18 +293,52 @@ describe('OnboardingFlow', () => {
     await act(async () => {
       fireEvent.press(view.getByLabelText(addSelfieLabel));
     });
-    expect(view.getByText('Allow the camera to add a selfie.')).toBeTruthy();
+    expect(view.getByText('Allow the camera or photo library to add this image.')).toBeTruthy();
     await act(async () => {
       fireEvent.press(view.getByLabelText(addSelfieLabel));
     });
     fireEvent.changeText(view.getByLabelText('Aadhaar number'), '123456789012');
     fireEvent.changeText(view.getByLabelText('PAN'), 'ABCDE1234F');
+    jest.mocked(takeDocument).mockResolvedValueOnce({ kind: 'denied' });
+    await act(async () => {
+      fireEvent.press(view.getAllByLabelText(attachDocumentLabel)[0]);
+    });
+    await act(async () => {
+      fireEvent.press(view.getByLabelText(takePhotoLabel));
+    });
+    jest.mocked(takeDocument).mockResolvedValueOnce({ kind: 'cancelled' });
+    await act(async () => {
+      fireEvent.press(view.getAllByLabelText(attachDocumentLabel)[1]);
+    });
+    await act(async () => {
+      fireEvent.press(view.getByLabelText(uploadLabel));
+    });
+    jest.mocked(takeDocument).mockResolvedValue({
+      kind: 'photo',
+      file: { uri: 'file://card.jpg', name: 'card.jpg', type: 'image/jpeg' },
+    });
+    for (let index = 0; index < 5; index += 1) {
+      await act(async () => {
+        fireEvent.press(view.getAllByLabelText(attachDocumentLabel)[0]);
+      });
+      await act(async () => {
+        fireEvent.press(view.getByLabelText(index === 1 ? uploadLabel : takePhotoLabel));
+      });
+    }
     fireEvent.press(view.getByLabelText(agreeLabel));
-    jest.mocked(takeSelfie).mockResolvedValueOnce({
+    jest.mocked(readCurrentPin).mockResolvedValueOnce(null);
+    jest.mocked(takeSelfie).mockResolvedValue({
       kind: 'photo',
       file: { uri: 'file://selfie.jpg', name: 'selfie.jpg', type: 'image/jpeg' },
     });
-    jest.mocked(readCurrentPin).mockResolvedValueOnce({ latitude: 12.9, longitude: 77.6 });
+    await act(async () => {
+      fireEvent.press(view.getByLabelText(addSelfieLabel));
+    });
+    expect(view.getByText(locationDenied)).toBeTruthy();
+    jest.mocked(readCurrentPin).mockResolvedValue({ latitude: 12.9, longitude: 77.6 });
+    await act(async () => {
+      fireEvent.press(view.getByLabelText(addSelfieLabel));
+    });
     await act(async () => {
       fireEvent.press(view.getByLabelText(addSelfieLabel));
     });
@@ -230,12 +352,41 @@ describe('OnboardingFlow', () => {
       save: jest.fn(),
     };
     const done = renderFlow(approved);
-    expect(await done.findByText(approvedTitle)).toBeTruthy();
+    expect(await done.findByText(dashboardTitle)).toBeTruthy();
+    expect(done.queryByLabelText(updateLabel)).toBeNull();
+  });
+
+  it('keeps saved documents and numbers editable until the photo limit', async () => {
+    const view = renderFlow({
+      read: jest.fn(async () =>
+        emptyProfile({
+          name: 'Imran Pasha',
+          email: 'imran@medmate.in',
+          dateOfBirth: '1990-01-15',
+          emergencyPhone: '+919845012345',
+          aadhaarNumber: '123456789012',
+          panNumber: 'ABCDE1234F',
+          aadhaarDocument: true,
+          panDocument: true,
+          photoCount: 5,
+        }),
+      ),
+      save: jest.fn(),
+    });
+    expect(await view.findByText(identityTitle)).toBeTruthy();
+    expect(view.getByDisplayValue('123456789012')).toBeTruthy();
+    expect(view.getAllByLabelText(updateDocumentLabel)).toHaveLength(2);
+    expect(view.getByText(photosOnFileLabel)).toBeTruthy();
+    expect(view.getByLabelText(addSelfieLabel).props.accessibilityState.disabled).toBe(true);
+    fireEvent.changeText(view.getByLabelText('PAN'), 'ABCDE1234G');
+    expect(view.getByDisplayValue('ABCDE1234G')).toBeTruthy();
   });
 
   it('lets a rejected rider edit again and retries a failed load', async () => {
     const rejected: ProfileApi = {
-      read: jest.fn(async () => emptyProfile({ verificationStatus: 'rejected', reviewComment: null })),
+      read: jest.fn(async () =>
+        emptyProfile({ verificationStatus: 'rejected', reviewComment: null }),
+      ),
       save: jest.fn(async () => emptyProfile({ verificationStatus: 'approved' })),
     };
     const view = renderFlow(rejected);
@@ -245,7 +396,9 @@ describe('OnboardingFlow', () => {
     expect(view.getByText(aboutTitle)).toBeTruthy();
 
     const commented: ProfileApi = {
-      read: jest.fn(async () => emptyProfile({ verificationStatus: 'rejected', reviewComment: 'PAN is unclear' })),
+      read: jest.fn(async () =>
+        emptyProfile({ verificationStatus: 'rejected', reviewComment: 'PAN is unclear' }),
+      ),
       save: jest.fn(),
     };
     const withComment = renderFlow(commented);
@@ -268,7 +421,8 @@ describe('OnboardingFlow', () => {
     await act(async () => {
       gate.resolve(emptyProfile({ verificationStatus: 'pending' }));
     });
-    expect(await retry.findByText(submittedTitle)).toBeTruthy();
+    expect(await retry.findByText(aboutTitle)).toBeTruthy();
+    expect(retry.getByText('Full name is required')).toBeTruthy();
   });
 
   it('ignores a profile response after the screen is gone', async () => {
@@ -284,15 +438,68 @@ describe('OnboardingFlow', () => {
     });
   });
 
-  it('stays on bank when the save is still incomplete, and shows approval when staff already accepted it', async () => {
-    const ready = emptyProfile({
+  it('stays on the unfinished step when payout or the saved profile is still incomplete', async () => {
+    const incompleteBank = emptyProfile({
       name: 'Imran Pasha',
+      email: 'imran@medmate.in',
       dateOfBirth: '1990-01-15',
       emergencyPhone: '+919845012345',
       aadhaarNumber: '123456789012',
       panNumber: 'ABCDE1234F',
       policeConsent: true,
-      photoCount: 1,
+      aadhaarDocument: true,
+      panDocument: true,
+      drivingLicenceDocument: true,
+      rcDocument: true,
+      insuranceDocument: true,
+      photoCount: 2,
+    });
+    const blocked = jest.fn();
+    const bankView = renderFlow({
+      read: jest.fn(async () => incompleteBank),
+      save: blocked,
+    });
+    expect(await bankView.findByText(bankCardTitle)).toBeTruthy();
+    fireEvent.press(bankView.getByLabelText(submitLabel));
+    expect(blocked).not.toHaveBeenCalled();
+    expect(bankView.getByText('Account holder is required')).toBeTruthy();
+
+    const ready = emptyProfile({
+      ...incompleteBank,
+      payoutKind: 'bank',
+      accountHolder: 'Imran Pasha',
+      accountNumber: '123456789012',
+      ifsc: 'HDFC0001234',
+      payoutAccepted: true,
+    });
+    const corrected = renderFlow({
+      read: jest.fn(async () => ready),
+      save: jest.fn(async () => emptyProfile({ verificationStatus: 'pending', email: 'not-an-email' })),
+    });
+    expect(await corrected.findByText(bankCardTitle)).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(corrected.getByLabelText(submitLabel));
+    });
+    expect(await corrected.findByText(aboutTitle)).toBeTruthy();
+    expect(corrected.getByText('Email is not valid')).toBeTruthy();
+    expect(corrected.queryByText(verificationTitle)).toBeNull();
+  });
+
+  it('stays on bank when the save is still incomplete, and shows approval when staff already accepted it', async () => {
+    const ready = emptyProfile({
+      name: 'Imran Pasha',
+      email: 'imran@medmate.in',
+      dateOfBirth: '1990-01-15',
+      emergencyPhone: '+919845012345',
+      aadhaarNumber: '123456789012',
+      panNumber: 'ABCDE1234F',
+      policeConsent: true,
+      aadhaarDocument: true,
+      panDocument: true,
+      drivingLicenceDocument: true,
+      rcDocument: true,
+      insuranceDocument: true,
+      photoCount: 2,
       payoutKind: 'bank',
       accountHolder: 'Imran Pasha',
       accountNumber: '123456789012',
@@ -305,15 +512,69 @@ describe('OnboardingFlow', () => {
       save: jest.fn(async () => responses.shift() ?? ready),
     };
     const view = renderFlow(api);
-    expect(await view.findByText('Bank account or UPI')).toBeTruthy();
+    expect(await view.findByText(bankCardTitle)).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(view.getByLabelText(submitLabel));
+    });
+    expect(view.getByText(bankCardTitle)).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(view.getByLabelText(submitLabel));
+    });
+    expect(await view.findByText(dashboardTitle)).toBeTruthy();
+  });
+
+  it('does not save or finish while required details are missing', async () => {
+    const early = jest.fn(async () => emptyProfile({ verificationStatus: 'pending' }));
+    const view = renderFlow({
+      read: jest.fn(async () => emptyProfile()),
+      save: early,
+    });
+    expect(await view.findByText('Full name is required')).toBeTruthy();
+    fireEvent.press(view.getByLabelText(continueLabel));
+    expect(early).not.toHaveBeenCalled();
+
+    fireEvent.changeText(view.getByLabelText('Full name (as on Aadhaar)'), 'Imran Pasha');
+    fireEvent.changeText(view.getByLabelText(emailLabel), 'imran@medmate.in');
+    fireEvent.changeText(view.getByLabelText('Emergency contact'), '9845012345');
+    fireEvent.press(view.getByLabelText('Date of birth'));
+    fireEvent.press(view.getByLabelText('Year 1990'));
+    fireEvent.press(view.getByLabelText('January'));
+    fireEvent.press(view.getByLabelText('Day 15'));
+    fireEvent.press(view.getByLabelText(setDateLabel));
     await act(async () => {
       fireEvent.press(view.getByLabelText(continueLabel));
     });
-    expect(view.getByText('Bank account or UPI')).toBeTruthy();
+    expect(await view.findByText(identityTitle)).toBeTruthy();
+    expect(view.queryByText(verificationTitle)).toBeNull();
+    expect(view.queryByText(dashboardTitle)).toBeNull();
+    fireEvent.press(view.getByLabelText(continueLabel));
+    expect(early).toHaveBeenCalledTimes(1);
+    expect(view.getByText('Aadhaar number is required')).toBeTruthy();
+  });
+
+  it('keeps what you typed when you go back', async () => {
+    const api: ProfileApi = {
+      read: jest.fn(async () => emptyProfile()),
+      save: jest.fn(async () => emptyProfile()),
+    };
+    const view = renderFlow(api);
+    expect(await view.findByText(aboutTitle)).toBeTruthy();
+    fireEvent.changeText(view.getByLabelText('Full name (as on Aadhaar)'), 'Imran Pasha');
+    fireEvent.changeText(view.getByLabelText(emailLabel), 'imran@medmate.in');
+    fireEvent.changeText(view.getByLabelText('Emergency contact'), '9845012345');
+    fireEvent.press(view.getByLabelText('Date of birth'));
+    fireEvent.press(view.getByLabelText('Year 1990'));
+    fireEvent.press(view.getByLabelText('January'));
+    fireEvent.press(view.getByLabelText('Day 15'));
+    fireEvent.press(view.getByLabelText(setDateLabel));
     await act(async () => {
       fireEvent.press(view.getByLabelText(continueLabel));
     });
-    expect(await view.findByText(approvedTitle)).toBeTruthy();
+    expect(await view.findByText(identityTitle)).toBeTruthy();
+    fireEvent.press(view.getByLabelText('Back'));
+    expect(view.getByDisplayValue('Imran Pasha')).toBeTruthy();
+    expect(view.getByDisplayValue('9845012345')).toBeTruthy();
+    expect(view.getByText('15/01/1990')).toBeTruthy();
   });
 
   it('opens the stepper from the signed-in session', async () => {

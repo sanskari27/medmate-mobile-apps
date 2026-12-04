@@ -11,9 +11,11 @@ export function parseProfile(value: unknown): RiderProfile {
     throw new ApiError(500, 'Unexpected response', 'Profile was not accepted');
   }
   const photos = Array.isArray(record.photos) ? record.photos : [];
+  const documents = isRecord(record.documents) ? record.documents : {};
   return {
     verificationStatus,
     name: asText(record.name),
+    email: asText(record.email),
     dateOfBirth: asText(record.dateOfBirth),
     emergencyPhone: asText(record.emergencyPhone),
     referralCode: asText(record.referralCode),
@@ -26,6 +28,11 @@ export function parseProfile(value: unknown): RiderProfile {
     ifsc: asText(record.ifsc),
     upiId: asText(record.upiId),
     payoutAccepted: record.payoutAccepted === true,
+    aadhaarDocument: documents.aadhaar === true,
+    panDocument: documents.pan === true,
+    drivingLicenceDocument: documents.drivingLicence === true,
+    rcDocument: documents.registrationCertificate === true || documents.rc === true,
+    insuranceDocument: documents.insurance === true,
     photoCount: photos.length,
     reviewComment: asText(record.reviewComment),
   };

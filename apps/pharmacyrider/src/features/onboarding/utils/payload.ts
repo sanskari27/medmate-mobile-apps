@@ -1,5 +1,5 @@
 import { toE164 } from '../../auth/utils/phone';
-import type { ProfileSave, RiderProfile } from '../types/profile';
+import type { ProfileSave } from '../types/profile';
 import type { AboutDraft, BankDraft, IdentityDraft, StepIndex } from './draft';
 import { toIsoDate } from './draft';
 
@@ -8,26 +8,28 @@ export function stepPayload(
   about: AboutDraft,
   identity: IdentityDraft,
   bank: BankDraft,
-  profile: RiderProfile,
-  pin: { latitude: number; longitude: number } | null,
 ): ProfileSave {
   if (step === 0) {
     return {
       name: about.name.trim(),
+      email: about.email.trim(),
       dateOfBirth: toIsoDate(about.dob) ?? '',
       emergencyPhone: toE164(about.emergency),
       referralCode: about.referral.trim(),
     };
   }
   if (step === 1) {
-    const body: ProfileSave = { policeConsent: identity.policeConsent };
-    if (!profile.aadhaarNumber) body.aadhaarNumber = identity.aadhaar.replace(/\D/g, '');
-    if (!profile.panNumber) body.panNumber = identity.pan.trim().toUpperCase();
-    if (identity.selfieUri && profile.photoCount === 0) {
-      body.selfie = { uri: identity.selfieUri, name: 'selfie.jpg', type: 'image/jpeg' };
-      body.latitude = pin?.latitude ?? 0;
-      body.longitude = pin?.longitude ?? 0;
-    }
+    const body: ProfileSave = {
+      policeConsent: identity.policeConsent,
+      aadhaarNumber: identity.aadhaar.replace(/\D/g, ''),
+      panNumber: identity.pan.trim().toUpperCase(),
+    };
+    if (identity.aadhaarDocument) body.aadhaarDocument = identity.aadhaarDocument;
+    if (identity.panDocument) body.panDocument = identity.panDocument;
+    if (identity.drivingLicenceDocument) body.drivingLicenceDocument = identity.drivingLicenceDocument;
+    if (identity.rcDocument) body.rcDocument = identity.rcDocument;
+    if (identity.insuranceDocument) body.insuranceDocument = identity.insuranceDocument;
+    if (identity.photos.length > 0) body.photos = identity.photos;
     return body;
   }
   if (bank.kind === 'upi') {

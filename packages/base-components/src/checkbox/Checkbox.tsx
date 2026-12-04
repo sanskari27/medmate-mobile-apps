@@ -1,5 +1,5 @@
-import { Pressable } from 'react-native';
-import { semantic } from '@medmate/theme';
+import { Pressable, View } from 'react-native';
+import { cn, semantic } from '@medmate/theme';
 
 import { Icon } from '../icon/Icon';
 import { pressHandler } from '../press/press';
@@ -23,13 +23,20 @@ export function Checkbox({
       accessibilityState={{ checked, disabled }}
       disabled={disabled}
       onPress={pressHandler(disabled, () => onChange(!checked))}
-      className="gap-sm flex-row items-center"
+      className="gap-sm flex-row items-start self-stretch"
     >
-      <Icon
-        name={checked ? 'check' : 'box'}
-        color={checked ? semantic.action : semantic.textMuted}
-      />
-      <Text>{label}</Text>
+      <View
+        className={cn(
+          'h-xxl w-xxl rounded-xs items-center justify-center border',
+          checked
+            ? 'border-brand-green bg-brand-green'
+            : 'border-semantic-borderStrong bg-semantic-surface',
+          disabled ? 'opacity-40' : '',
+        )}
+      >
+        {checked ? <Icon name="check" size={16} color={semantic.textOnBrand} /> : null}
+      </View>
+      <Text className="flex-1">{label}</Text>
     </Pressable>
   );
 }

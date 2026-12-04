@@ -13,6 +13,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   scheme: `medmate-${identity.appName}`,
   version: version.version,
   orientation: 'portrait',
+  icon: './assets/icon.png',
   userInterfaceStyle: 'automatic',
   splash: {
     backgroundColor: splashBackground,

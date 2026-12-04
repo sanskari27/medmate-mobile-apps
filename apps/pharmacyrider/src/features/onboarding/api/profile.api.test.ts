@@ -20,26 +20,40 @@ describe('createProfileApi', () => {
 
     await api.save('token', {
       name: 'Imran Pasha',
+      email: 'imran@medmate.in',
       policeConsent: false,
       payoutAccepted: true,
-      selfie: { uri: 'file://selfie.jpg', name: 'selfie.jpg', type: 'image/jpeg' },
+      aadhaarDocument: { uri: 'file://aadhaar.jpg', name: 'aadhaar.jpg', type: 'image/jpeg' },
+      drivingLicenceDocument: { uri: 'file://dl.jpg', name: 'dl.jpg', type: 'image/jpeg' },
+      rcDocument: { uri: 'file://rc.jpg', name: 'rc.jpg', type: 'image/jpeg' },
+      insuranceDocument: { uri: 'file://insurance.jpg', name: 'insurance.jpg', type: 'image/jpeg' },
+      photos: [
+        { file: { uri: 'file://one.jpg', name: 'one.jpg', type: 'image/jpeg' }, latitude: 12.9, longitude: 77.5 },
+        { file: { uri: 'file://two.jpg', name: 'two.jpg', type: 'image/jpeg' }, latitude: 12.91, longitude: 77.51 },
+      ],
     });
     const saved = fetchImpl.mock.calls[1]?.[1];
     expect(saved?.method).toBe('PUT');
     const body = saved?.body as FormData;
     expect(body.get('name')).toBe('Imran Pasha');
+    expect(body.get('email')).toBe('imran@medmate.in');
+    expect(body.get('drivingLicenceDocument')).toBeTruthy();
+    expect(body.get('registrationCertificateDocument')).toBeTruthy();
+    expect(body.get('insuranceDocument')).toBeTruthy();
     expect(body.get('policeConsent')).toBe('false');
     expect(body.get('payoutAccepted')).toBe('true');
-    expect(body.get('photoLatitudes')).toBe('0');
-    expect(body.get('photoLongitudes')).toBe('0');
+    expect(body.get('aadhaarDocument')).toBeTruthy();
+    expect(body.getAll('photoLatitudes')).toEqual(['12.9', '12.91']);
+    expect(body.getAll('photoLongitudes')).toEqual(['77.5', '77.51']);
 
     await api.save('token', { name: 'Asha' });
     await api.save('token', {
-      selfie: { uri: 'file://selfie.jpg', name: 'selfie.jpg', type: 'image/jpeg' },
-      latitude: 12,
-      longitude: 77,
+      panDocument: { uri: 'file://pan.png', name: 'pan.png', type: 'image/png' },
+      photos: [{ file: { uri: 'file://one.jpg', name: 'one.jpg', type: 'image/jpeg' }, latitude: 12, longitude: 77 }],
     });
-    expect((fetchImpl.mock.calls[3]?.[1]?.body as FormData).get('photoLatitudes')).toBe('12');
+    const again = fetchImpl.mock.calls[3]?.[1]?.body as FormData;
+    expect(again.get('panDocument')).toBeTruthy();
+    expect(again.get('photoLatitudes')).toBe('12');
   });
 
   it('surfaces a refused read', async () => {

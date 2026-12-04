@@ -1,7 +1,7 @@
 import { requestForm, requestJson } from '../../../services/api/client';
 import { createRequestId } from '../../../services/network/request-id';
 import { parseProfile } from '../schemas/profile.schema';
-import type { ProfileSave, RiderProfile, SelfieFile } from '../types/profile';
+import type { GeoPhoto, ProfileSave, RiderProfile, SelfieFile } from '../types/profile';
 
 export type ProfileApi = {
   read: (token: string) => Promise<RiderProfile>;
@@ -34,6 +34,7 @@ export function createProfileApi(baseUrl: string, fetchImpl?: typeof fetch): Pro
 function formBody(body: ProfileSave): FormData {
   const form = new FormData();
   append(form, 'name', body.name);
+  append(form, 'email', body.email);
   append(form, 'dateOfBirth', body.dateOfBirth);
   append(form, 'emergencyPhone', body.emergencyPhone);
   append(form, 'referralCode', body.referralCode);
@@ -46,7 +47,12 @@ function formBody(body: ProfileSave): FormData {
   append(form, 'ifsc', body.ifsc);
   append(form, 'upiId', body.upiId);
   append(form, 'payoutAccepted', flag(body.payoutAccepted));
-  if (body.selfie) appendSelfie(form, body.selfie, body.latitude, body.longitude);
+  appendFile(form, 'aadhaarDocument', body.aadhaarDocument);
+  appendFile(form, 'panDocument', body.panDocument);
+  appendFile(form, 'drivingLicenceDocument', body.drivingLicenceDocument);
+  appendFile(form, 'registrationCertificateDocument', body.rcDocument);
+  appendFile(form, 'insuranceDocument', body.insuranceDocument);
+  for (const photo of body.photos ?? []) appendPhoto(form, photo);
   return form;
 }
 
@@ -59,8 +65,13 @@ function flag(value: boolean | undefined): string | undefined {
   return value ? 'true' : 'false';
 }
 
-function appendSelfie(form: FormData, selfie: SelfieFile, latitude: number | undefined, longitude: number | undefined) {
-  form.append('photos', { uri: selfie.uri, name: selfie.name, type: selfie.type } as unknown as Blob);
-  form.append('photoLatitudes', String(latitude ?? 0));
-  form.append('photoLongitudes', String(longitude ?? 0));
+function appendFile(form: FormData, key: string, file: SelfieFile | undefined) {
+  if (!file) return;
+  form.append(key, { uri: file.uri, name: file.name, type: file.type } as unknown as Blob);
+}
+
+function appendPhoto(form: FormData, photo: GeoPhoto) {
+  appendFile(form, 'photos', photo.file);
+  form.append('photoLatitudes', String(photo.latitude));
+  form.append('photoLongitudes', String(photo.longitude));
 }

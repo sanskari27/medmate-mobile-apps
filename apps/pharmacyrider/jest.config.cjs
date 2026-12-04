@@ -9,9 +9,12 @@ module.exports = {
   ],
   collectCoverageFrom: [
     'src/app/App.tsx',
+    'src/app/disable-scroll-bounce.ts',
     'src/app/splash/**/*.{ts,tsx}',
     'src/features/auth/**/*.{ts,tsx}',
     'src/features/onboarding/**/*.{ts,tsx}',
+    'src/features/dashboard/**/*.{ts,tsx}',
+    'src/features/verification/**/*.{ts,tsx}',
     'src/services/location/**/*.ts',
     '!src/**/*.test.{ts,tsx}',
     '!src/**/index.ts',

@@ -1,0 +1,71 @@
+import { StyleSheet } from 'react-native';
+import { brand, elevation, gold, neutral, radii, spacing } from '@medmate/theme';
+
+export const verificationStyles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: neutral.page },
+  statusFill: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 2,
+    backgroundColor: brand.forest,
+  },
+  scroll: { flex: 1 },
+  content: { flexGrow: 1 },
+  header: {
+    gap: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.giant + spacing.xl,
+    borderBottomLeftRadius: radii.huge,
+    borderBottomRightRadius: radii.huge,
+    backgroundColor: brand.forest,
+  },
+  clock: {
+    width: spacing.xxgiant,
+    height: spacing.xxgiant,
+    borderRadius: radii.circle,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: brand.gold,
+  },
+  heading: { gap: spacing.sm },
+  body: {
+    gap: spacing.lg,
+    marginTop: -spacing.xxxl,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.lg,
+  },
+  card: {
+    ...elevation.medium,
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radii.huge,
+    backgroundColor: neutral.surface,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+  },
+  copy: { flex: 1, gap: spacing.xxs },
+  mark: {
+    width: spacing.xxxl,
+    height: spacing.xxxl,
+    borderRadius: radii.circle,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  markDone: { backgroundColor: brand.green },
+  markWait: { backgroundColor: brand.gold },
+  bonus: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.md,
+    padding: spacing.lg,
+    borderRadius: radii.xl,
+    backgroundColor: gold[50],
+  },
+  bonusCopy: { flex: 1, gap: spacing.xxs },
+});

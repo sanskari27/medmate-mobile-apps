@@ -1,13 +1,35 @@
-import { emptyProfile } from '../types/profile';
 import type { AboutDraft, BankDraft, IdentityDraft } from './draft';
 import { stepPayload } from './payload';
 
-const about: AboutDraft = { name: ' Imran Pasha ', dob: '15/01/1990', emergency: '9845012345', referral: ' MMIP421 ' };
+const about: AboutDraft = {
+  name: ' Imran Pasha ',
+  email: ' imran@medmate.in ',
+  dob: '15/01/1990',
+  emergency: '9845012345',
+  referral: ' MMIP421 ',
+};
+const card = { uri: 'file://card.jpg', name: 'card.jpg', type: 'image/jpeg' };
 const identity: IdentityDraft = {
   aadhaar: '1234 5678 9012',
   pan: 'abcde1234f',
+  aadhaarDocument: card,
+  panDocument: { uri: 'file://pan.png', name: 'pan.png', type: 'image/png' },
+  drivingLicenceDocument: card,
+  rcDocument: card,
+  insuranceDocument: card,
   policeConsent: true,
-  selfieUri: 'file://selfie.jpg',
+  photos: [
+    {
+      file: { uri: 'file://one.jpg', name: 'one.jpg', type: 'image/jpeg' },
+      latitude: 12.9,
+      longitude: 77.5,
+    },
+    {
+      file: { uri: 'file://two.jpg', name: 'two.jpg', type: 'image/jpeg' },
+      latitude: 12.91,
+      longitude: 77.51,
+    },
+  ],
 };
 const bank: BankDraft = {
   kind: 'bank',
@@ -19,44 +41,57 @@ const bank: BankDraft = {
 };
 
 describe('stepPayload', () => {
-  it('builds each step, keeps locked numbers, and falls back when the pin is missing', () => {
-    expect(stepPayload(0, about, identity, bank, emptyProfile(), null)).toEqual({
+  it('builds each step and sends updated numbers and files', () => {
+    expect(stepPayload(0, about, identity, bank)).toEqual({
       name: 'Imran Pasha',
+      email: 'imran@medmate.in',
       dateOfBirth: '1990-01-15',
       emergencyPhone: '+919845012345',
       referralCode: 'MMIP421',
     });
-    expect(stepPayload(0, { ...about, dob: 'bad' }, identity, bank, emptyProfile(), null).dateOfBirth).toBe('');
+    expect(stepPayload(0, { ...about, dob: 'bad' }, identity, bank).dateOfBirth).toBe('');
 
-    const withSelfie = stepPayload(1, about, identity, bank, emptyProfile(), null);
-    expect(withSelfie.aadhaarNumber).toBe('123456789012');
-    expect(withSelfie.panNumber).toBe('ABCDE1234F');
-    expect(withSelfie.latitude).toBe(0);
-    expect(withSelfie.longitude).toBe(0);
+    const withFiles = stepPayload(1, about, identity, bank);
+    expect(withFiles.aadhaarNumber).toBe('123456789012');
+    expect(withFiles.panNumber).toBe('ABCDE1234F');
+    expect(withFiles.aadhaarDocument).toBe(card);
+    expect(withFiles.drivingLicenceDocument).toBe(card);
+    expect(withFiles.rcDocument).toBe(card);
+    expect(withFiles.insuranceDocument).toBe(card);
+    expect(withFiles.photos).toHaveLength(2);
+    expect(withFiles.photos?.[0]?.latitude).toBe(12.9);
 
-    const pinned = stepPayload(1, about, identity, bank, emptyProfile(), { latitude: 12.9, longitude: 77.5 });
-    expect(pinned.latitude).toBe(12.9);
-
-    const locked = stepPayload(
+    const kept = stepPayload(
       1,
       about,
-      { ...identity, selfieUri: null },
+      {
+        ...identity,
+        aadhaarDocument: null,
+        panDocument: null,
+        drivingLicenceDocument: null,
+        rcDocument: null,
+        insuranceDocument: null,
+        photos: [],
+      },
       bank,
-      emptyProfile({ aadhaarNumber: '123456789012', panNumber: 'ABCDE1234F', photoCount: 1 }),
-      null,
     );
-    expect(locked.aadhaarNumber).toBeUndefined();
-    expect(locked.panNumber).toBeUndefined();
-    expect(locked.selfie).toBeUndefined();
+    expect(kept.aadhaarNumber).toBe('123456789012');
+    expect(kept.panNumber).toBe('ABCDE1234F');
+    expect(kept.aadhaarDocument).toBeUndefined();
+    expect(kept.panDocument).toBeUndefined();
+    expect(kept.drivingLicenceDocument).toBeUndefined();
+    expect(kept.rcDocument).toBeUndefined();
+    expect(kept.insuranceDocument).toBeUndefined();
+    expect(kept.photos).toBeUndefined();
 
-    expect(stepPayload(2, about, identity, bank, emptyProfile(), null)).toEqual({
+    expect(stepPayload(2, about, identity, bank)).toEqual({
       payoutKind: 'bank',
       accountHolder: 'Imran',
       accountNumber: '123456789012',
       ifsc: 'HDFC0001234',
       payoutAccepted: true,
     });
-    expect(stepPayload(2, about, identity, { ...bank, kind: 'upi' }, emptyProfile(), null)).toEqual({
+    expect(stepPayload(2, about, identity, { ...bank, kind: 'upi' })).toEqual({
       payoutKind: 'upi',
       upiId: 'imran@okhdfc',
       payoutAccepted: true,

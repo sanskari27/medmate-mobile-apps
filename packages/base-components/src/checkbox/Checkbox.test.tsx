@@ -12,6 +12,8 @@ describe('Checkbox', () => {
         <Checkbox label="Accepted" checked disabled onChange={onChange} />
       </>,
     );
+    expect(view.getByLabelText('Consent').props.accessibilityState.checked).toBe(false);
+    expect(view.getByLabelText('Accepted').props.accessibilityState.checked).toBe(true);
     fireEvent.press(view.getByLabelText('Consent'));
     fireEvent.press(view.getByLabelText('Accepted'));
     expect(onChange).toHaveBeenCalledWith(true);
