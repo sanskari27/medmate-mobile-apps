@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { brand, elevation, neutral, radii, spacing } from '@medmate/theme';
 
-export const dashboardStyles = StyleSheet.create({
+export const riderPageStyles = StyleSheet.create({
   root: { flex: 1, backgroundColor: neutral.page },
   statusFill: {
     position: 'absolute',
