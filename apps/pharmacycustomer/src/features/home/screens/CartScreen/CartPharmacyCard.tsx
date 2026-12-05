@@ -1,6 +1,6 @@
-import { Pressable, View } from 'react-native';
 import { Icon, Text } from '@medmate/base-components';
 import { brand, gold, semantic } from '@medmate/theme';
+import { Pressable, View } from 'react-native';
 
 import type { CartStack } from '../../types/cart-detail';
 import {
@@ -60,9 +60,18 @@ export function CartPharmacyCard({ stack, lowest, disabled, onSelect }: CartPhar
               <Text variant="caption2">{stack.rank === 1 ? cartLowestPrice : cartBestChoice}</Text>
             </View>
           ) : null}
-          <Text variant="callout" numberOfLines={2}>
-            {stackTitle(stack)}
-          </Text>
+          <View style={styles.stackNames}>
+            {stack.pharmacies.map((pharmacy) => (
+              <View
+                key={pharmacy.pharmacyId}
+                style={[styles.stackNamePill, stack.selected ? styles.stackNamePillOn : null]}
+              >
+                <Text variant="footnote" numberOfLines={2}>
+                  {pharmacy.name}
+                </Text>
+              </View>
+            ))}
+          </View>
           <Text
             variant="caption1"
             color={semantic.textMuted}

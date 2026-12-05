@@ -31,7 +31,7 @@ Attaching any prescription clears the Rx step for place order. A freshly uploade
 
 Quantity and remove updates apply optimistically and soft-refresh on tab focus so the checkout UI does not flash a full loading state.
 
-Prices and fees always come from the cart `totals` payload. Pharmacy suggestions are **stacks** shown as a horizontal scroll; each card maps to one stack.
+Prices and fees always come from the cart `totals` payload. Pharmacy suggestions are **stacks** shown as a horizontal scroll; each card maps to one stack. Each pharmacy name in the card is a dashed square chip, stacked in a column. The card does not join those names with a plus.
 
 ## Server fees (already configured)
 

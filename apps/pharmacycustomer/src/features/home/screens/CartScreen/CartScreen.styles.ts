@@ -213,6 +213,20 @@ export const cartScreenStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   stackCopy: { flex: 1, gap: spacing.xs },
+  stackNames: { gap: spacing.xs, alignSelf: 'stretch' },
+  stackNamePill: {
+    alignSelf: 'stretch',
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: neutral.line2,
+    borderRadius: radii.sm,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    backgroundColor: semantic.surface,
+  },
+  stackNamePillOn: {
+    borderColor: brand.green,
+  },
   badge: {
     alignSelf: 'flex-start',
     backgroundColor: gold[300],
