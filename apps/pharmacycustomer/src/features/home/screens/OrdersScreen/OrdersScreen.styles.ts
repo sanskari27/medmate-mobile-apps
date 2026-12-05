@@ -94,6 +94,17 @@ export const ordersStyles = StyleSheet.create({
     marginTop: spacing.sm,
     marginBottom: spacing.xs,
   },
+  checkout: {
+    gap: spacing.sm,
+    padding: spacing.sm,
+    borderRadius: radii.xxl,
+    borderWidth: hairline,
+    borderColor: mint[200],
+    backgroundColor: mint[50],
+  },
+  checkoutLabel: {
+    paddingHorizontal: spacing.xs,
+  },
   card: {
     backgroundColor: semantic.surface,
     borderRadius: radii.xxl,

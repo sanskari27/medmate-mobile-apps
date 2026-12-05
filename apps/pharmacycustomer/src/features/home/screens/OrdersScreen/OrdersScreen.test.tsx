@@ -16,6 +16,7 @@ import {
   orderPlacedStatusLabel,
   ordersAccountBack,
   ordersBill,
+  ordersPaidOnce,
   ordersEmptyActive,
   ordersEmptyCancelled,
   ordersEmptyDelivered,
@@ -264,6 +265,23 @@ describe('OrdersScreen', () => {
     expect(await failing.findByText('down')).toBeTruthy();
     fireEvent.press(failing.getByLabelText(ordersRetry));
     await waitFor(() => expect(failing.homeApi.listOrders).toHaveBeenCalledTimes(2));
+  });
+
+  it('groups pharmacy orders that were paid together', async () => {
+    const ids = ['ord-42', 'ord-far'];
+    const far: CustomerOrder = {
+      ...order,
+      id: 'ord-far',
+      checkoutOrderIds: ids,
+      pharmacies: [{ ...order.pharmacies[0]!, pharmacyId: 'ph-2', name: 'City Care' }],
+    };
+    const near: CustomerOrder = { ...order, checkoutOrderIds: ids };
+    const view = renderOrders(
+      idleHomeApi({ listOrders: jest.fn(async () => orderListPayload([near, far])) }),
+    );
+    expect(await view.findByText(ordersPaidOnce(2))).toBeTruthy();
+    expect(view.getByText('City Care')).toBeTruthy();
+    expect(view.getByText('HealthFirst Chemist')).toBeTruthy();
   });
 
   it('ignores a stale load after the screen unmounts', async () => {

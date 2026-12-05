@@ -1,6 +1,7 @@
 import type { CustomerOrder } from '../types/order-detail';
 import { orderStatusDetail, ordersSpentLabel, ordersTabLabel } from './copy';
 import {
+  clusterCheckoutOrders,
   filterOrdersByTab,
   formatOrderWhen,
   groupOrdersByMonth,
@@ -16,6 +17,7 @@ import {
   orderStatusSubcopy,
   ordersEmptyForTab,
   ordersTabCounts,
+  sumPayables,
   tabTitle,
 } from './orders';
 
@@ -155,5 +157,23 @@ describe('orders helpers', () => {
     expect(tabTitle('active')).toBe('Active');
     expect(tabTitle('delivered')).toBe('Delivered');
     expect(tabTitle('cancelled')).toBe('Cancelled');
+  });
+
+  it('groups pharmacy orders that share one payment and sums their payables', () => {
+    const shared = ['a', 'b'];
+    const rows = [
+      order({ id: 'a', payable: '100.10', checkoutOrderIds: shared }),
+      order({ id: 'b', payable: '20.05', checkoutOrderIds: shared }),
+      order({ id: 'c', payable: '5.00' }),
+    ];
+    const clusters = clusterCheckoutOrders(rows);
+    expect(clusters.map((cluster) => cluster.orders.map((row) => row.id))).toEqual([
+      ['a', 'b'],
+      ['c'],
+    ]);
+    expect(clusters[0]?.shared).toBe(true);
+    expect(clusters[1]?.shared).toBe(false);
+    expect(sumPayables(clusters[0]!.orders)).toBe('120.15');
+    expect(sumPayables([order({ payable: 'nope' })])).toBe('0.00');
   });
 });

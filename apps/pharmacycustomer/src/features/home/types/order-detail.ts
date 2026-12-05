@@ -95,6 +95,8 @@ export type CustomerOrder = {
   updatedAt: string;
   events: OrderEvent[];
   payment: OrderPayment | null;
+  /** Every order created from the same payment. Present when a checkout used more than one pharmacy. */
+  checkoutOrderIds?: string[];
 };
 
 /** @deprecated Use CustomerOrder — kept as an alias for checkout thunk typing. */

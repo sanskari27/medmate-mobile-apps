@@ -15,8 +15,10 @@ import {
   orderPlacedNextRx,
   orderPlacedNextWay,
   orderPlacedNotifyAction,
+  orderPlacedPharmacyOrder,
   orderPlacedRefundPolicy,
   orderPlacedRetry,
+  orderPlacedSplit,
   orderPlacedTrack,
   orderTrackingStub,
 } from '../../utils/copy';
@@ -161,6 +163,36 @@ describe('OrderPlacedScreen', () => {
     expect(await view.findByText(orderPlacedBadge)).toBeTruthy();
     fireEvent.press(view.getByLabelText(orderPlacedNotifyAction));
     expect(await view.findByText('privacy-screen')).toBeTruthy();
+  });
+
+  it('lists every pharmacy order from the same payment', async () => {
+    const ids = ['ord-42', 'ord-far'];
+    const near: CustomerOrder = {
+      ...order,
+      checkoutOrderIds: ids,
+      payable: '100.00',
+    };
+    const far: CustomerOrder = {
+      ...order,
+      id: 'ord-far',
+      checkoutOrderIds: ids,
+      payable: '80.00',
+      lines: [{ ...order.lines[0]!, pharmacyId: 'ph-2', productId: 'P9', name: 'Crocin' }],
+      pharmacies: [{ ...order.pharmacies[0]!, pharmacyId: 'ph-2', name: 'City Care' }],
+    };
+    const view = renderOrder(
+      idleHomeApi({
+        getOrder: jest.fn(async (_token: string, orderId: string) =>
+          orderId === 'ord-far' ? far : near,
+        ),
+      }),
+    );
+    expect(await view.findByText(orderPlacedSplit(2))).toBeTruthy();
+    expect(view.getByText('₹180')).toBeTruthy();
+    expect(view.getByText('₹80')).toBeTruthy();
+    expect(view.getByLabelText(orderPlacedPharmacyOrder('City Care'))).toBeTruthy();
+    fireEvent.press(view.getByLabelText(orderPlacedPharmacyOrder('City Care')));
+    expect(await view.findAllByText('City Care')).toBeTruthy();
   });
 
   it('sends payment-pending orders to Payment', async () => {

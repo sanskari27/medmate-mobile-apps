@@ -89,6 +89,52 @@ export function tabTitle(tab: OrdersTab): string {
   }
 }
 
+export type CheckoutCluster = {
+  key: string;
+  shared: boolean;
+  orders: CustomerOrder[];
+};
+
+/** Orders created from one payment. Absent when the checkout used a single pharmacy. */
+export function checkoutKey(order: CustomerOrder): string | null {
+  const ids = order.checkoutOrderIds ?? [];
+  if (ids.length < 2) return null;
+  return [...ids].sort().join('|');
+}
+
+/** Keeps list order and only groups pharmacy orders that sit next to each other. */
+export function clusterCheckoutOrders(orders: CustomerOrder[]): CheckoutCluster[] {
+  const clusters: CheckoutCluster[] = [];
+  for (const order of orders) {
+    const key = checkoutKey(order);
+    const last = clusters[clusters.length - 1];
+    if (last && key !== null && last.key === key) {
+      last.orders.push(order);
+      continue;
+    }
+    clusters.push({ key: key ?? order.id, shared: key !== null, orders: [order] });
+  }
+  return clusters;
+}
+
+export function sumPayables(orders: CustomerOrder[]): string {
+  const paise = orders.reduce((total, order) => total + toPaise(order.payable), 0);
+  const sign = paise < 0 ? '-' : '';
+  const absolute = Math.abs(paise);
+  const whole = Math.floor(absolute / 100);
+  const cents = String(absolute % 100).padStart(2, '0');
+  return `${sign}${whole}.${cents}`;
+}
+
+function toPaise(amount: string): number {
+  const negative = amount.trim().startsWith('-');
+  const [whole = '0', frac = ''] = amount.replace('-', '').split('.');
+  const cents = Number((frac + '00').slice(0, 2));
+  const value = Number(whole) * 100 + (Number.isFinite(cents) ? cents : 0);
+  if (!Number.isFinite(value)) return 0;
+  return negative ? -value : value;
+}
+
 export function groupOrdersByMonth(orders: CustomerOrder[]): OrdersMonthGroup[] {
   const groups = new Map<string, OrdersMonthGroup>();
   for (const order of orders) {

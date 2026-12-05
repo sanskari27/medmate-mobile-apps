@@ -54,6 +54,12 @@ function instant(value: unknown): string {
   return fail();
 }
 
+function checkoutOrderIds(value: unknown): string[] {
+  if (value === null || value === undefined) return [];
+  if (!Array.isArray(value)) return fail();
+  return value.map(text);
+}
+
 function line(row: Record<string, unknown>): OrderLine {
   return {
     pharmacyId: text(row.pharmacyId),
@@ -171,6 +177,7 @@ export function parseCustomerOrder(payload: unknown): CustomerOrder {
       updatedAt: instant(payload.updatedAt),
       events: records(payload.events).map(event),
       payment: payment(payload.payment),
+      checkoutOrderIds: checkoutOrderIds(payload.checkoutOrderIds),
     };
   } catch {
     return fail();

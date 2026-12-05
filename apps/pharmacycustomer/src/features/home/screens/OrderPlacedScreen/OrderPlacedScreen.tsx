@@ -35,12 +35,14 @@ import {
   orderPlacedNotifyTitle,
   orderPlacedPayment,
   orderPlacedPaymentLine,
+  orderPlacedPharmacyOrder,
   orderPlacedQty,
   orderPlacedRefundPolicy,
   orderPlacedRetry,
   orderPlacedRewardEarned,
   orderPlacedShortId,
   orderPlacedSoldBy,
+  orderPlacedSplit,
   orderPlacedTitle,
   orderPlacedToPay,
   orderPlacedTrack,
@@ -60,6 +62,7 @@ import {
   statusBadge,
   timelineSteps,
 } from '../../utils/order-placed';
+import { sumPayables } from '../../utils/orders';
 import { orderPlacedStyles as styles } from './OrderPlacedScreen.styles';
 
 type Navigation = NativeStackNavigationProp<DashboardStackParamList>;
@@ -71,6 +74,7 @@ export function OrderPlacedScreen() {
   const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
   const [order, setOrder] = useState<CustomerOrder | null>(null);
+  const [related, setRelated] = useState<CustomerOrder[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -86,9 +90,21 @@ export function OrderPlacedScreen() {
         return;
       }
       setOrder(result.payload);
+      const others = (result.payload.checkoutOrderIds ?? []).filter(
+        (id) => id !== result.payload.id,
+      );
+      if (others.length === 0) {
+        setRelated([]);
+      } else {
+        const loaded = await Promise.all(others.map((id) => dispatch(loadOrder(id))));
+        setRelated(
+          loaded.flatMap((item) => (loadOrder.fulfilled.match(item) ? [item.payload] : [])),
+        );
+      }
     } else {
       setError(result.payload as string);
       setOrder(null);
+      setRelated([]);
     }
     setLoading(false);
   }, [dispatch, navigation, route.params.orderId]);
@@ -119,9 +135,11 @@ export function OrderPlacedScreen() {
   const arrival = etaLabel(order);
   const arrivalSub = etaSubtitle(order);
   const steps = timelineSteps(order);
-  const payable = money(order.payable);
   const placedAt = formatPlacedAt(order.createdAt);
   const itemCount = order.lines.reduce((sum, line) => sum + line.qty, 0);
+  const family = familyOrders(order, related);
+  const payable = money(order.payable);
+  const paidOnce = family.length > 1 ? money(sumPayables(family)) : payable;
 
   return (
     <View style={styles.root}>
@@ -145,7 +163,7 @@ export function OrderPlacedScreen() {
             {orderPlacedBadge}
           </Text>
           <Text variant="title1" color={semantic.textOnBrand} style={styles.amount}>
-            {payable}
+            {paidOnce}
           </Text>
           <Text variant="footnote" color={semantic.textOnBrand} style={styles.paymentLine}>
             {orderPlacedPaymentLine(order.paymentMethod, placedAt)}
@@ -210,6 +228,43 @@ export function OrderPlacedScreen() {
               </Pressable>
             ) : null}
           </View>
+
+          {family.length > 1 ? (
+            <View style={styles.card}>
+              <Text variant="eyebrow" color={brand.forest}>
+                {orderPlacedSplit(family.length)}
+              </Text>
+              <View style={styles.splitList}>
+                {family.map((item) => {
+                  const name = primaryPharmacy(item)?.name ?? 'Pharmacy';
+                  const current = item.id === order.id;
+                  return (
+                    <Pressable
+                      key={item.id}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: current }}
+                      accessibilityLabel={orderPlacedPharmacyOrder(name)}
+                      onPress={() => {
+                        if (current) return;
+                        navigation.push('OrderPlaced', { orderId: item.id });
+                      }}
+                      style={[styles.splitRow, current ? styles.splitCurrent : null]}
+                    >
+                      <View style={styles.splitCopy}>
+                        <Text variant="footnoteEmphasized" numberOfLines={1}>
+                          {name}
+                        </Text>
+                        <Text variant="caption1" color={semantic.textMuted} numberOfLines={1}>
+                          {`${statusBadge(item)} · ${orderPlacedShortId(item.id)}`}
+                        </Text>
+                      </View>
+                      <Text variant="footnoteEmphasized">{money(item.payable)}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          ) : null}
 
           <View style={styles.card}>
             <Text variant="title3">
@@ -429,4 +484,16 @@ export function OrderPlacedScreen() {
       <View pointerEvents="none" style={[styles.statusFill, { height: insets.top }]} />
     </View>
   );
+}
+
+function familyOrders(order: CustomerOrder, related: CustomerOrder[]): CustomerOrder[] {
+  const ids = order.checkoutOrderIds ?? [];
+  if (ids.length < 2) return [order];
+  const byId = new Map<string, CustomerOrder>([[order.id, order]]);
+  for (const item of related) byId.set(item.id, item);
+  const family = ids.flatMap((id) => {
+    const item = byId.get(id);
+    return item ? [item] : [];
+  });
+  return family.length > 1 ? family : [order];
 }

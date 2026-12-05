@@ -22,11 +22,13 @@ import {
   ordersStatActive,
   ordersStatOrders,
   ordersStatSpent,
+  ordersPaidOnce,
   ordersTabLabel,
   ordersTitle,
   ordersTrust,
 } from '../../utils/copy';
 import {
+  clusterCheckoutOrders,
   emptyOrderStats,
   filterOrdersByTab,
   groupOrdersByMonth,
@@ -196,24 +198,35 @@ export function OrdersScreen() {
                   <Text variant="eyebrow" color={brand.forest} style={styles.month}>
                     {group.label}
                   </Text>
-                  {group.orders.map((order) => (
-                    <OrderCard
-                      key={order.id}
-                      order={order}
-                      onTrack={() => navigation.navigate('OrderTracking', { orderId: order.id })}
-                      onView={() =>
-                        navigation.navigate(orderDetailRoute(order.status), {
-                          orderId: order.id,
-                        })
-                      }
-                      onBill={() =>
-                        navigation.navigate(orderDetailRoute(order.status), {
-                          orderId: order.id,
-                        })
-                      }
-                      onHelp={() => navigation.navigate('Help')}
-                    />
-                  ))}
+                  {clusterCheckoutOrders(group.orders).map((cluster) => {
+                    const cards = cluster.orders.map((order) => (
+                      <OrderCard
+                        key={order.id}
+                        order={order}
+                        onTrack={() => navigation.navigate('OrderTracking', { orderId: order.id })}
+                        onView={() =>
+                          navigation.navigate(orderDetailRoute(order.status), {
+                            orderId: order.id,
+                          })
+                        }
+                        onBill={() =>
+                          navigation.navigate(orderDetailRoute(order.status), {
+                            orderId: order.id,
+                          })
+                        }
+                        onHelp={() => navigation.navigate('Help')}
+                      />
+                    ));
+                    if (!cluster.shared || cluster.orders.length < 2) return cards;
+                    return (
+                      <View key={cluster.key} style={styles.checkout}>
+                        <Text variant="caption1" color={brand.forest} style={styles.checkoutLabel}>
+                          {ordersPaidOnce(cluster.orders.length)}
+                        </Text>
+                        {cards}
+                      </View>
+                    );
+                  })}
                 </View>
               ))
             : null}

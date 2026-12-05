@@ -74,6 +74,13 @@ describe('parseCustomerOrder', () => {
       payment: null,
     });
     expect(parsePlacedOrder(orderBody).id).toBe('ord-1');
+    expect(parsePlacedOrder(orderBody).checkoutOrderIds).toEqual([]);
+  });
+
+  it('keeps every order from the same payment', () => {
+    expect(
+      parseCustomerOrder({ ...orderBody, checkoutOrderIds: ['ord-1', 'ord-2'] }).checkoutOrderIds,
+    ).toEqual(['ord-1', 'ord-2']);
   });
 
   it('reads a Cashfree payment session on checkout', () => {

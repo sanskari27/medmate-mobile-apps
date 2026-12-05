@@ -488,6 +488,15 @@ export function orderPlacedItemsLine(count: number, pharmacyName: string): strin
   const unit = count === 1 ? 'item' : 'items';
   return `${count} ${unit} · ${pharmacyName}`;
 }
+export function orderPlacedSplit(count: number): string {
+  return `Paid once · ${count} pharmacy orders`;
+}
+export function orderPlacedPharmacyOrder(name: string): string {
+  return `${name} order`;
+}
+export function ordersPaidOnce(count: number): string {
+  return `One payment · ${count} pharmacies`;
+}
 export function orderPlacedKeepReady(amount: string): string {
   return `Keep ${amount} ready for the rider.`;
 }
