@@ -1,5 +1,11 @@
-import { useId, type ReactNode } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useId, useState, type ReactNode } from 'react';
+import {
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { gradients, type GradientToken } from '@medmate/theme';
 
@@ -29,23 +35,41 @@ export function Gradient({
 }) {
   const id = useId().replace(/:/g, '');
   const stops = gradientStops(token, colors);
+  const [box, setBox] = useState({ width: 0, height: 0 });
+
+  function measure(event: LayoutChangeEvent): void {
+    const { width, height } = event.nativeEvent.layout;
+    setBox((current) =>
+      current.width === width && current.height === height ? current : { width, height },
+    );
+  }
 
   return (
-    <View style={[{ overflow: 'hidden', borderRadius: radius, backgroundColor: stops[0] }, style]}>
-      <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none">
-        <Defs>
-          <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
-            {stops.map((color, index) => (
-              <Stop
-                key={`${id}-${index}`}
-                offset={stopOffset(index, stops.length)}
-                stopColor={color}
-              />
-            ))}
-          </LinearGradient>
-        </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
-      </Svg>
+    <View
+      onLayout={measure}
+      style={[{ overflow: 'hidden', borderRadius: radius, backgroundColor: stops[0] }, style]}
+    >
+      {box.height > 0 ? (
+        <Svg
+          width={box.width}
+          height={box.height}
+          style={StyleSheet.absoluteFill}
+          preserveAspectRatio="none"
+        >
+          <Defs>
+            <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
+              {stops.map((color, index) => (
+                <Stop
+                  key={`${id}-${index}`}
+                  offset={stopOffset(index, stops.length)}
+                  stopColor={color}
+                />
+              ))}
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width={box.width} height={box.height} fill={`url(#${id})`} />
+        </Svg>
+      ) : null}
       {children}
     </View>
   );

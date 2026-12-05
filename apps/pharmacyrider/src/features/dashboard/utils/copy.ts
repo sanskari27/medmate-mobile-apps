@@ -1,5 +1,3 @@
-export const dashboardTitle = 'Dashboard';
-
 export const homeTab = 'Home';
 
 export const ordersTab = 'Orders';
@@ -10,17 +8,50 @@ export const accountTab = 'Account';
 
 export const riderTabCount = 4;
 
-export const dashboardReady = 'You are cleared to deliver.';
+export const locationPending = 'Finding your location';
 
-export function dashboardGreeting(name: string | null): string {
-  const trimmed = name?.trim();
-  if (!trimmed) return dashboardReady;
-  return `${trimmed}, you are cleared to deliver.`;
+export const locationUnavailable = 'Location unavailable';
+
+export const notificationsLabel = 'Notifications';
+
+export const sosLabel = 'SOS';
+
+export const onlineTitle = 'Online · finding orders';
+
+export const findingOrdersMeta = 'Finding orders near you';
+
+export function onlineFor(elapsedMs: number): string {
+  const minutesTotal = Math.max(0, Math.floor(elapsedMs / 60_000));
+  const hours = Math.floor(minutesTotal / 60);
+  const minutes = minutesTotal % 60;
+  if (hours === 0) return `Online for ${minutes}m`;
+  return `Online for ${hours}h ${minutes}m`;
 }
 
-export const dashboardBody = 'New orders show up on Orders once a pharmacy assigns one.';
+export const goOfflineLabel = 'Go offline';
 
-export const homeCardTitle = 'Ready to deliver';
+export const offlineTitle = 'You are offline';
+
+export const offlineMeta = 'Go online to get orders near you';
+
+export const goOnlineLabel = 'Go online';
+
+export const searchingTitle = 'Looking for orders near you';
+
+export function homeGreeting(name: string | null): string {
+  const first = name?.trim().split(/\s+/).filter(Boolean)[0];
+  if (!first) return 'Hi';
+  return `Hi, ${first}`;
+}
+
+export function riderInitials(name: string | null): string {
+  const parts = name?.trim().split(/\s+/).filter(Boolean) ?? [];
+  const first = parts[0];
+  if (!first) return 'R';
+  if (parts.length === 1) return first.slice(0, 2).toUpperCase();
+  const last = parts[parts.length - 1];
+  return `${first[0]}${last[0]}`.toUpperCase();
+}
 
 export const ordersIntro = 'Deliveries a pharmacy assigns to you.';
 

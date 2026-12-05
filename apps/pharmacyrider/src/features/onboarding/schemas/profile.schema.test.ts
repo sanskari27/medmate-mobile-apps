@@ -36,7 +36,9 @@ describe('parseProfile', () => {
       insuranceDocument: true,
       photoCount: 2,
       reviewComment: null,
+      online: false,
     });
+    expect(parseProfile({ verificationStatus: 'approved', online: true }).online).toBe(true);
     expect(
       parseProfile({ verificationStatus: 'incomplete', documents: { rc: true } }).rcDocument,
     ).toBe(true);

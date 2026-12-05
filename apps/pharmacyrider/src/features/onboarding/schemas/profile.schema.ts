@@ -36,6 +36,7 @@ export function parseProfile(value: unknown): RiderProfile {
     insuranceDocument: documents.insurance === true,
     photoCount: photos.length,
     reviewComment: asText(record.reviewComment),
+    online: record.online === true,
   };
 }
 

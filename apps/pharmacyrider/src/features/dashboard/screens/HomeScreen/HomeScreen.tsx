@@ -1,16 +1,285 @@
-import { RiderPage } from '../../components/RiderPage/RiderPage';
-import { useRiderName } from '../../rider-name';
-import { dashboardBody, dashboardGreeting, dashboardTitle, homeCardTitle } from '../../utils/copy';
+import { Gradient, Icon, Text } from '@medmate/base-components';
+import { brand, mint, semantic, spacing } from '@medmate/theme';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-export function HomeScreen() {
-  const name = useRiderName();
+import { configuredApiBaseUrl } from '../../../../config/env';
+import { errorDetail } from '../../../../services/api/problem';
+import { readCurrentPin, type CurrentPin } from '../../../../services/location/current-pin';
+import { readPlaceLine } from '../../../../services/location/place';
+import { secureDutySince, type DutySinceStore } from '../../../../services/storage/duty-since';
+import { createPresenceApi, type Presence, type PresenceApi } from '../../api/presence.api';
+import { useRiderName } from '../../rider-name';
+import {
+  findingOrdersMeta,
+  goOfflineLabel,
+  goOnlineLabel,
+  homeGreeting,
+  locationPending,
+  locationUnavailable,
+  notificationsLabel,
+  offlineMeta,
+  offlineTitle,
+  onlineFor,
+  onlineTitle,
+  riderInitials,
+  searchingTitle,
+  sosLabel,
+} from '../../utils/copy';
+import { useMinuteNow } from '../../utils/useMinuteNow';
+import { headerContentInset, homeStyles as styles } from './HomeScreen.styles';
+import { homeMapCenter, OrderSearchMap } from './OrderSearchMap';
+import { PowerMark } from './PowerMark';
+
+export type HomeScreenProps = {
+  online?: boolean;
+  token?: string;
+  presence?: PresenceApi;
+  dutySince?: DutySinceStore;
+};
+
+export function pressedFace(base: ViewStyle, pressed: boolean): StyleProp<ViewStyle> {
+  return [base, { opacity: pressed ? 0.72 : 1 }];
+}
+
+export function dutyFace(online: boolean, pressed: boolean): StyleProp<ViewStyle> {
+  const face = online ? styles.onlineButton : styles.offlineButton;
+  return [face, { opacity: pressed ? 0.72 : 1 }];
+}
+
+function DutyMark({ online }: { online: boolean }) {
   return (
-    <RiderPage
-      title={dashboardTitle}
-      subtitle={dashboardGreeting(name)}
-      cardTitle={homeCardTitle}
-      cardBody={dashboardBody}
-      icon="scooter"
-    />
+    <View style={styles.mark}>
+      {online ? <View style={styles.halo} /> : null}
+      <View style={online ? styles.core : styles.dotOffline} />
+    </View>
   );
+}
+
+export function HomeScreen({ online = false, token = '', presence, dutySince }: HomeScreenProps) {
+  const name = useRiderName();
+  const insets = useSafeAreaInsets();
+  const api = useMemo(() => presence ?? createPresenceApi(configuredApiBaseUrl()), [presence]);
+  const clock = dutySince ?? secureDutySince;
+  const [duty, setDuty] = useState(online);
+  const [since, setSince] = useState<number | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [dutyError, setDutyError] = useState<string | null>(null);
+  const [center, setCenter] = useState<CurrentPin>(homeMapCenter);
+  const [address, setAddress] = useState(locationPending);
+  const [held, setHeld] = useState<'bell' | 'sos' | 'duty' | null>(null);
+  const active = useRef(true);
+  const ready = useRef<Promise<void>>(Promise.resolve());
+  const now = useMinuteNow(duty && since != null);
+  const dutyMeta = duty
+    ? since == null
+      ? findingOrdersMeta
+      : onlineFor(now - since)
+    : offlineMeta;
+
+  useEffect(() => {
+    return () => {
+      active.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let stop = false;
+    ready.current = (async () => {
+      try {
+        if (!online) {
+          await clock.clear();
+          return;
+        }
+        const saved = await clock.read();
+        if (stop || saved == null) return;
+        setSince(saved);
+      } catch {
+        return;
+      }
+    })();
+    return () => {
+      stop = true;
+    };
+  }, [clock, online]);
+
+  useEffect(() => {
+    let stop = false;
+    void (async () => {
+      const pin = await readCurrentPin();
+      if (stop) return;
+      if (!pin) {
+        setAddress(locationUnavailable);
+        return;
+      }
+      setCenter(pin);
+      const line = await readPlaceLine(pin);
+      if (stop) return;
+      setAddress(line ?? locationUnavailable);
+    })();
+    return () => {
+      stop = true;
+    };
+  }, []);
+
+  async function changeDuty(): Promise<void> {
+    setSaving(true);
+    setDutyError(null);
+    const next = !duty;
+    try {
+      const saved = await api.setOnline(token, next);
+      await ready.current;
+      if (!active.current) return;
+      await rememberDuty(saved, clock, setDuty, setSince);
+    } catch (caught) {
+      if (active.current) setDutyError(errorDetail(caught));
+    } finally {
+      if (active.current) setSaving(false);
+    }
+  }
+
+  return (
+    <View style={styles.root}>
+      <StatusBar style="light" backgroundColor={brand.forest} translucent />
+      <ScrollView
+        style={styles.scroll}
+        contentInsetAdjustmentBehavior="never"
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: Math.max(insets.bottom, spacing.lg) },
+        ]}
+      >
+        <Gradient
+          token="brand"
+          style={[styles.header, { paddingTop: insets.top + headerContentInset }]}
+        >
+          <View style={styles.identity}>
+            <View style={styles.avatar}>
+              <Text color={semantic.textOnGold} style={styles.initials}>
+                {riderInitials(name)}
+              </Text>
+            </View>
+            <View style={styles.identityCopy}>
+              <Text
+                color={semantic.textOnBrand}
+                accessibilityRole="header"
+                numberOfLines={1}
+                style={styles.greeting}
+              >
+                {homeGreeting(name)}
+              </Text>
+              <View style={styles.zone}>
+                <Icon name="pin" size={12} color={mint[300]} />
+                <Text color={mint[200]} numberOfLines={1} style={styles.zoneLabel}>
+                  {address}
+                </Text>
+              </View>
+            </View>
+            <View style={styles.headerActions}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={notificationsLabel}
+                onPress={() => undefined}
+                onPressIn={() => setHeld('bell')}
+                onPressOut={() => setHeld(null)}
+              >
+                <View style={pressedFace(styles.bell, held === 'bell')}>
+                  <Icon name="bell" size={20} color={semantic.textOnBrand} />
+                </View>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={sosLabel}
+                onPress={() => undefined}
+                onPressIn={() => setHeld('sos')}
+                onPressOut={() => setHeld(null)}
+              >
+                <View style={pressedFace(styles.sos, held === 'sos')}>
+                  <Icon name="alert" size={16} color={semantic.textOnBrand} />
+                  <Text color={semantic.textOnBrand} style={styles.sosLabel}>
+                    {sosLabel}
+                  </Text>
+                </View>
+              </Pressable>
+            </View>
+          </View>
+          <View style={styles.duty}>
+            <View style={styles.dutyStatus}>
+              <DutyMark online={duty} />
+              <View style={styles.dutyCopy}>
+                <Text color={semantic.textOnBrand} numberOfLines={1} style={styles.statusCopy}>
+                  {duty ? onlineTitle : offlineTitle}
+                </Text>
+                <Text color={mint[200]} numberOfLines={1} style={styles.statusMeta}>
+                  {dutyMeta}
+                </Text>
+              </View>
+            </View>
+            <View style={styles.dutySlot}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={duty ? goOfflineLabel : goOnlineLabel}
+                accessibilityState={{ disabled: saving }}
+                disabled={saving}
+                onPress={() => {
+                  void changeDuty();
+                }}
+                onPressIn={() => setHeld('duty')}
+                onPressOut={() => setHeld(null)}
+              >
+                <View style={dutyFace(duty, held === 'duty')}>
+                  <PowerMark
+                    color={duty ? semantic.textOnBrand : semantic.textOnGold}
+                    size={duty ? 18 : 20}
+                  />
+                  <Text
+                    color={duty ? semantic.textOnBrand : semantic.textOnGold}
+                    style={duty ? styles.dutyButtonLabel : styles.dutyButtonLabelGold}
+                  >
+                    {duty ? goOfflineLabel : goOnlineLabel}
+                  </Text>
+                </View>
+              </Pressable>
+            </View>
+            {dutyError ? (
+              <Text variant="footnote" color={semantic.danger}>
+                {dutyError}
+              </Text>
+            ) : null}
+          </View>
+        </Gradient>
+        {duty ? (
+          <View style={styles.body}>
+            <View style={styles.card}>
+              <View style={styles.searchTitle}>
+                <View style={styles.searchDot} />
+                <Text style={styles.searchTitleCopy}>{searchingTitle}</Text>
+              </View>
+              <OrderSearchMap center={center} />
+            </View>
+          </View>
+        ) : null}
+      </ScrollView>
+      <View pointerEvents="none" style={[styles.statusFill, { height: insets.top }]} />
+    </View>
+  );
+}
+
+async function rememberDuty(
+  saved: Presence,
+  clock: DutySinceStore,
+  setDuty: (online: boolean) => void,
+  setSince: (since: number | null) => void,
+): Promise<void> {
+  const started = saved.online ? (saved.onlineSince ?? Date.now()) : null;
+  setDuty(saved.online);
+  setSince(started);
+  try {
+    if (started == null) await clock.clear();
+    else await clock.write(started);
+  } catch {
+    // The server already stored the duty flag. The header still shows it.
+  }
 }

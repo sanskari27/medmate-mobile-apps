@@ -3,6 +3,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { NavigationContainer } from '@react-navigation/native';
 import { semantic } from '@medmate/theme';
 
+import type { PresenceApi } from '../../api/presence.api';
 import { RiderTabBar } from '../../components/RiderTabBar/RiderTabBar';
 import { RiderNameProvider } from '../../rider-name';
 import { accountTab, earningTab, homeTab, ordersTab } from '../../utils/copy';
@@ -20,11 +21,19 @@ export type RiderTabParamList = {
 
 export type DashboardScreenProps = {
   name?: string | null;
+  online?: boolean;
+  token?: string;
+  presence?: PresenceApi;
 };
 
 const Tab = createBottomTabNavigator<RiderTabParamList>();
 
-export function DashboardScreen({ name = null }: DashboardScreenProps) {
+export function DashboardScreen({
+  name = null,
+  online = false,
+  token = '',
+  presence,
+}: DashboardScreenProps) {
   return (
     <RiderNameProvider name={name}>
       <NavigationContainer>
@@ -37,12 +46,13 @@ export function DashboardScreen({ name = null }: DashboardScreenProps) {
         >
           <Tab.Screen
             name="Home"
-            component={HomeScreen}
             options={{
               title: homeTab,
               tabBarIcon: ({ color, size }) => <Icon name="home" color={color} size={size} />,
             }}
-          />
+          >
+            {() => <HomeScreen online={online} token={token} presence={presence} />}
+          </Tab.Screen>
           <Tab.Screen
             name="Orders"
             component={OrdersScreen}

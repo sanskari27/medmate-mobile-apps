@@ -356,7 +356,7 @@ export function OnboardingFlow({ token, api, ratesApi, today }: OnboardingFlowPr
   }
 
   if (profile.verificationStatus === 'approved') {
-    return <DashboardScreen name={profile.name} />;
+    return <DashboardScreen name={profile.name} online={profile.online} token={token} />;
   }
 
   if (profile.verificationStatus === 'pending' && gap === null) {

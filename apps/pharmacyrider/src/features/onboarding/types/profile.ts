@@ -28,6 +28,7 @@ export type RiderProfile = {
   insuranceDocument: boolean;
   photoCount: number;
   reviewComment: string | null;
+  online: boolean;
 };
 
 export type SelfieFile = {
@@ -67,6 +68,7 @@ export function emptyProfile(overrides: Partial<RiderProfile> = {}): RiderProfil
     insuranceDocument: false,
     photoCount: 0,
     reviewComment: null,
+    online: false,
     ...overrides,
   };
 }

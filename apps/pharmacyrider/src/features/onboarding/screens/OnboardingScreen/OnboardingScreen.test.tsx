@@ -48,7 +48,7 @@ import {
   updateLabel,
   upiKindLabel,
 } from '../../utils/copy';
-import { dashboardTitle } from '../../../dashboard/utils/copy';
+import { goOnlineLabel } from '../../../dashboard/utils/copy';
 import { verificationTitle } from '../../../verification/utils/copy';
 import { OnboardingFlow, OnboardingScreen } from './OnboardingScreen';
 
@@ -400,7 +400,7 @@ describe('OnboardingFlow', () => {
       save: jest.fn(),
     };
     const done = renderFlow(approved);
-    expect(await done.findByText(dashboardTitle)).toBeTruthy();
+    expect(await done.findByText(goOnlineLabel)).toBeTruthy();
     expect(done.queryByLabelText(updateLabel)).toBeNull();
   });
 
@@ -575,7 +575,7 @@ describe('OnboardingFlow', () => {
     await act(async () => {
       fireEvent.press(view.getByLabelText(submitLabel));
     });
-    expect(await view.findByText(dashboardTitle)).toBeTruthy();
+    expect(await view.findByText(goOnlineLabel)).toBeTruthy();
   });
 
   it('does not save or finish while required details are missing', async () => {
@@ -606,7 +606,7 @@ describe('OnboardingFlow', () => {
     });
     expect(await view.findByText(identityTitle)).toBeTruthy();
     expect(view.queryByText(verificationTitle)).toBeNull();
-    expect(view.queryByText(dashboardTitle)).toBeNull();
+    expect(view.queryByText(goOnlineLabel)).toBeNull();
     fireEvent.press(view.getByLabelText(continueLabel));
     expect(early).toHaveBeenCalledTimes(2);
     expect(view.getByText('Aadhaar number is required')).toBeTruthy();

@@ -2,24 +2,28 @@ import type { ReactNode } from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+jest.mock('../../../../services/location/current-pin', () => ({
+  readCurrentPin: jest.fn(async () => null),
+}));
+
 import {
   accountFallback,
   accountIntro,
   accountName,
   accountTab,
-  dashboardBody,
-  dashboardGreeting,
-  dashboardTitle,
   earningIntro,
   earningTab,
   emptyEarningBody,
   emptyEarningTitle,
   emptyOrdersBody,
   emptyOrdersTitle,
-  homeCardTitle,
+  goOnlineLabel,
+  homeGreeting,
   homeTab,
+  offlineMeta,
   ordersIntro,
   ordersTab,
+  riderInitials,
   riderTabCount,
 } from '../../utils/copy';
 import { DashboardScreen } from './DashboardScreen';
@@ -44,18 +48,19 @@ function tabLabel(name: string, place: number): string {
 
 describe('DashboardScreen', () => {
   it('opens on Home and switches across Orders, Earning, and Account', async () => {
-    expect(dashboardGreeting(null)).toBe('You are cleared to deliver.');
-    expect(dashboardGreeting('  ')).toBe('You are cleared to deliver.');
-    expect(dashboardGreeting(' Imran Pasha ')).toBe('Imran Pasha, you are cleared to deliver.');
+    expect(homeGreeting(null)).toBe('Hi');
+    expect(homeGreeting('  ')).toBe('Hi');
+    expect(homeGreeting(' Imran Pasha ')).toBe('Hi, Imran');
+    expect(riderInitials('Imran Pasha')).toBe('IP');
+    expect(riderInitials(null)).toBe('R');
     expect(accountName(null)).toBe(accountFallback);
     expect(accountName('  ')).toBe(accountFallback);
     expect(accountName(' Imran Pasha ')).toBe('Imran Pasha');
 
     const named = renderScreen(<DashboardScreen name="Imran Pasha" />);
-    expect(named.getByRole('header', { name: dashboardTitle })).toBeTruthy();
-    expect(named.getByText('Imran Pasha, you are cleared to deliver.')).toBeTruthy();
-    expect(named.getByText(homeCardTitle)).toBeTruthy();
-    expect(named.getByText(dashboardBody)).toBeTruthy();
+    expect(named.getByRole('header', { name: 'Hi, Imran' })).toBeTruthy();
+    expect(named.getByText(offlineMeta)).toBeTruthy();
+    expect(named.getByLabelText(goOnlineLabel)).toBeTruthy();
     expect(named.getByLabelText(tabLabel(homeTab, 1)).props.accessibilityState).toEqual({
       selected: true,
     });
@@ -78,12 +83,12 @@ describe('DashboardScreen', () => {
     expect(named.getByText(accountIntro)).toBeTruthy();
 
     fireEvent.press(named.getByLabelText(tabLabel(homeTab, 1)));
-    expect(await named.findByText('Imran Pasha, you are cleared to deliver.')).toBeTruthy();
+    expect(await named.findByText('Hi, Imran')).toBeTruthy();
     fireEvent.press(named.getByLabelText(tabLabel(homeTab, 1)));
-    expect(named.getByText(homeCardTitle)).toBeTruthy();
+    expect(named.getByText(offlineMeta)).toBeTruthy();
 
     const unnamed = renderScreen(<DashboardScreen />, flush);
-    expect(unnamed.getByText('You are cleared to deliver.')).toBeTruthy();
+    expect(unnamed.getByText('Hi')).toBeTruthy();
     fireEvent.press(unnamed.getByLabelText(tabLabel(accountTab, 4)));
     expect(await unnamed.findByText(accountFallback)).toBeTruthy();
   });

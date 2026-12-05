@@ -1,3 +1,5 @@
+jest.mock('react-native-maps', () => jest.requireActual('./maps-mock'));
+
 jest.mock('expo-secure-store', () => {
   const memory = new Map<string, string>();
   return {

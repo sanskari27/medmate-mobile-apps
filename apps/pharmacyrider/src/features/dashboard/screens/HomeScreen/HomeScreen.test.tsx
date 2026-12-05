@@ -1,0 +1,359 @@
+import type { ReactNode } from 'react';
+import { AccessibilityInfo, Platform } from 'react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { ApiError } from '../../../../services/api/problem';
+import { readCurrentPin } from '../../../../services/location/current-pin';
+import { readPlaceLine } from '../../../../services/location/place';
+import { createDutySinceStore, type DutySinceStore } from '../../../../services/storage/duty-since';
+import type { KeyValue } from '../../../../services/storage/session-store';
+import type { PresenceApi } from '../../api/presence.api';
+import { RiderNameProvider } from '../../rider-name';
+import {
+  findingOrdersMeta,
+  goOfflineLabel,
+  goOnlineLabel,
+  homeGreeting,
+  locationPending,
+  locationUnavailable,
+  notificationsLabel,
+  offlineMeta,
+  offlineTitle,
+  onlineFor,
+  onlineTitle,
+  riderInitials,
+  searchingTitle,
+  sosLabel,
+} from '../../utils/copy';
+import { dutyFace, HomeScreen, pressedFace } from './HomeScreen';
+import { homeStyles } from './HomeScreen.styles';
+import {
+  homeMapCenter,
+  mapProvider,
+  OrderSearchMap,
+  orderSearchMapTestId,
+  searchRegion,
+} from './OrderSearchMap';
+import { PowerMark } from './PowerMark';
+
+jest.mock('../../../../services/location/current-pin', () => ({
+  readCurrentPin: jest.fn(async () => null),
+}));
+
+jest.mock('../../../../services/location/place', () => ({
+  readPlaceLine: jest.fn(async () => null),
+}));
+
+const tall = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 47, left: 0, right: 0, bottom: 34 },
+};
+
+const pin = { latitude: 12.91, longitude: 77.61 };
+
+function renderHome(
+  name: string | null,
+  online: boolean,
+  presence: PresenceApi,
+  token = 'token',
+  dutySince: DutySinceStore = memoryClock(),
+) {
+  const ui: ReactNode = (
+    <RiderNameProvider name={name}>
+      <HomeScreen online={online} token={token} presence={presence} dutySince={dutySince} />
+    </RiderNameProvider>
+  );
+  return render(<SafeAreaProvider initialMetrics={tall}>{ui}</SafeAreaProvider>);
+}
+
+function presenceApi(online: boolean, onlineSince: number | null = null): PresenceApi {
+  return { setOnline: jest.fn(async () => ({ online, onlineSince })) };
+}
+
+function memoryClock(saved?: string): DutySinceStore {
+  const items = new Map<string, string>();
+  if (saved) items.set('medmate.rider.dutySince', saved);
+  const kv: KeyValue = {
+    async getItem(key) {
+      return items.get(key) ?? null;
+    },
+    async setItem(key, value) {
+      items.set(key, value);
+    },
+    async deleteItem(key) {
+      items.delete(key);
+    },
+  };
+  return createDutySinceStore(kv);
+}
+
+describe('HomeScreen', () => {
+  beforeEach(() => {
+    jest.mocked(readCurrentPin).mockReset();
+    jest.mocked(readCurrentPin).mockResolvedValue(null);
+    jest.mocked(readPlaceLine).mockReset();
+    jest.mocked(readPlaceLine).mockResolvedValue(null);
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('reads the greeting and centres the map on the rider while online', async () => {
+    expect(homeGreeting(null)).toBe('Hi');
+    expect(homeGreeting('  ')).toBe('Hi');
+    expect(homeGreeting(' Imran Pasha ')).toBe('Hi, Imran');
+    expect(homeGreeting('Imran')).toBe('Hi, Imran');
+    expect(riderInitials(null)).toBe('R');
+    expect(riderInitials('  ')).toBe('R');
+    expect(riderInitials(' Imran ')).toBe('IM');
+    expect(riderInitials(' Imran Pasha ')).toBe('IP');
+    expect(riderInitials('Imran Ali Pasha')).toBe('IP');
+    expect(pressedFace(homeStyles.bell, false)).toEqual([homeStyles.bell, { opacity: 1 }]);
+    expect(pressedFace(homeStyles.sos, true)).toEqual([homeStyles.sos, { opacity: 0.72 }]);
+    expect(dutyFace(false, false)).toEqual([homeStyles.offlineButton, { opacity: 1 }]);
+    expect(dutyFace(false, true)).toEqual([homeStyles.offlineButton, { opacity: 0.72 }]);
+    expect(dutyFace(true, false)).toEqual([homeStyles.onlineButton, { opacity: 1 }]);
+    expect(dutyFace(true, true)).toEqual([homeStyles.onlineButton, { opacity: 0.72 }]);
+    expect(mapProvider('android')).toBe('google');
+    expect(mapProvider('ios')).toBeUndefined();
+    expect(render(<PowerMark color="#112233" />).toJSON()).toBeTruthy();
+    const platform = Platform as { OS: string };
+    const previous = platform.OS;
+    platform.OS = 'android';
+    expect(
+      render(
+        <SafeAreaProvider initialMetrics={tall}>
+          <OrderSearchMap center={pin} />
+        </SafeAreaProvider>,
+      ).getByTestId(orderSearchMapTestId, { includeHiddenElements: true }),
+    ).toBeTruthy();
+    platform.OS = previous;
+    expect(searchRegion(homeMapCenter).latitudeDelta).toBe(searchRegion(pin).latitudeDelta);
+
+    let resolvePin: (value: typeof pin | null) => void = () => undefined;
+    jest.mocked(readCurrentPin).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolvePin = resolve;
+        }),
+    );
+    jest.mocked(readPlaceLine).mockResolvedValue('4th Block, Jayanagar, Bengaluru');
+    const api = presenceApi(false);
+    const view = renderHome('Imran Pasha', true, api);
+    expect(view.getByRole('header', { name: 'Hi, Imran' })).toBeTruthy();
+    expect(view.getByText('IP')).toBeTruthy();
+    expect(view.getByText(locationPending)).toBeTruthy();
+    expect(view.getByText(onlineTitle)).toBeTruthy();
+    expect(view.getByText(findingOrdersMeta)).toBeTruthy();
+    expect(view.getByText(goOfflineLabel)).toBeTruthy();
+    expect(view.getByText(searchingTitle)).toBeTruthy();
+    expect(view.queryByText('Busy now: Jayanagar 4th Block')).toBeNull();
+    const hidden = { includeHiddenElements: true };
+    expect(view.getByTestId(orderSearchMapTestId, hidden).props.accessibilityLabel).toBe(
+      `${homeMapCenter.latitude},${homeMapCenter.longitude}`,
+    );
+
+    await act(async () => {
+      resolvePin(pin);
+    });
+    expect(view.getByText('4th Block, Jayanagar, Bengaluru')).toBeTruthy();
+    expect(view.getByTestId(orderSearchMapTestId, hidden).props.accessibilityLabel).toBe(
+      `${pin.latitude},${pin.longitude}`,
+    );
+
+    fireEvent(view.getByLabelText(notificationsLabel), 'pressIn');
+    fireEvent.press(view.getByLabelText(notificationsLabel));
+    fireEvent(view.getByLabelText(notificationsLabel), 'pressOut');
+    fireEvent(view.getByLabelText(sosLabel), 'pressIn');
+    fireEvent.press(view.getByLabelText(sosLabel));
+    fireEvent(view.getByLabelText(sosLabel), 'pressOut');
+    fireEvent(view.getByLabelText(goOfflineLabel), 'pressIn');
+    await act(async () => {
+      fireEvent.press(view.getByLabelText(goOfflineLabel));
+    });
+
+    expect(api.setOnline).toHaveBeenCalledWith('token', false);
+    expect(view.getByText(offlineTitle)).toBeTruthy();
+    expect(view.getByText(offlineMeta)).toBeTruthy();
+    fireEvent(view.getByLabelText(goOnlineLabel), 'pressIn');
+    fireEvent(view.getByLabelText(goOnlineLabel), 'pressOut');
+    expect(view.queryByText(searchingTitle)).toBeNull();
+    expect(view.queryByTestId(orderSearchMapTestId, { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('stays online when the server refuses the change', async () => {
+    const api: PresenceApi = {
+      setOnline: jest.fn(async () => {
+        throw new ApiError(409, 'Conflict', 'Rider is not approved');
+      }),
+    };
+    const view = renderHome('Imran', true, api);
+    await act(async () => {
+      fireEvent.press(view.getByLabelText(goOfflineLabel));
+    });
+    expect(view.getByText('Rider is not approved')).toBeTruthy();
+    expect(view.getByText(findingOrdersMeta)).toBeTruthy();
+  });
+
+  it('keeps the South Bengaluru centre when location is missing and skips a late fix', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    const view = renderHome(null, true, presenceApi(true));
+    expect(view.getByRole('header', { name: 'Hi' })).toBeTruthy();
+    expect(view.getByText('R')).toBeTruthy();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(view.getByText(locationUnavailable)).toBeTruthy();
+    expect(
+      view.getByTestId(orderSearchMapTestId, { includeHiddenElements: true }).props
+        .accessibilityLabel,
+    ).toBe(`${homeMapCenter.latitude},${homeMapCenter.longitude}`);
+
+    const bare = render(
+      <SafeAreaProvider initialMetrics={tall}>
+        <RiderNameProvider name={null}>
+          <HomeScreen />
+        </RiderNameProvider>
+      </SafeAreaProvider>,
+    );
+    expect(bare.getByText(offlineTitle)).toBeTruthy();
+    expect(bare.getByText(offlineMeta)).toBeTruthy();
+    expect(bare.queryByTestId(orderSearchMapTestId, { includeHiddenElements: true })).toBeNull();
+
+    let resolvePin: (pin: { latitude: number; longitude: number } | null) => void = () => undefined;
+    jest.mocked(readCurrentPin).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolvePin = resolve;
+        }),
+    );
+    view.unmount();
+    const late = renderHome('Asha', true, presenceApi(true));
+    late.unmount();
+    await act(async () => {
+      resolvePin(pin);
+    });
+  });
+
+  it('disables the duty control while the request is in flight', async () => {
+    let resolveDuty: (value: { online: boolean; onlineSince: number | null }) => void = () =>
+      undefined;
+    const api: PresenceApi = {
+      setOnline: jest.fn(
+        () =>
+          new Promise((resolve) => {
+            resolveDuty = resolve;
+          }),
+      ),
+    };
+    const view = renderHome('Imran', false, api);
+    fireEvent.press(view.getByLabelText(goOnlineLabel));
+    expect(view.getByLabelText(goOnlineLabel).props.accessibilityState).toEqual({ disabled: true });
+    await act(async () => {
+      resolveDuty({ online: true, onlineSince: null });
+    });
+    expect(view.getByText(onlineFor(0))).toBeTruthy();
+    expect(view.getByText(searchingTitle)).toBeTruthy();
+  });
+
+  it('counts from the server instant, keeps a saved one, and still shows duty if the clock cannot be stored', async () => {
+    const started = Date.now() - 125 * 60_000;
+    const clock = memoryClock(new Date(started).toISOString());
+    const saved = renderHome('Imran', true, presenceApi(true), 'token', clock);
+    expect(await saved.findByText(onlineFor(125 * 60_000))).toBeTruthy();
+
+    const server = presenceApi(true, started);
+    const view = renderHome('Imran', false, server);
+    await act(async () => {
+      fireEvent.press(view.getByLabelText(goOnlineLabel));
+    });
+    expect(view.getByText(onlineFor(125 * 60_000))).toBeTruthy();
+    expect(server.setOnline).toHaveBeenCalledWith('token', true);
+
+    const broken: DutySinceStore = {
+      read: jest.fn(async () => {
+        throw new Error('store');
+      }),
+      write: jest.fn(async () => {
+        throw new Error('store');
+      }),
+      clear: jest.fn(async () => {
+        throw new Error('store');
+      }),
+    };
+    const offline = renderHome('Asha', false, presenceApi(true), 'token', broken);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    await act(async () => {
+      fireEvent.press(offline.getByLabelText(goOnlineLabel));
+    });
+    expect(offline.getByText(onlineTitle)).toBeTruthy();
+    expect(offline.getByText(onlineFor(0))).toBeTruthy();
+
+    const online = renderHome('Asha', true, presenceApi(false), 'token', broken);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(online.getByText(findingOrdersMeta)).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(online.getByLabelText(goOfflineLabel));
+    });
+    expect(online.getByText(offlineTitle)).toBeTruthy();
+  });
+
+  it('ignores a place and a duty change that arrive after the screen is gone', async () => {
+    let resolvePlace: (line: string | null) => void = () => undefined;
+    jest.mocked(readCurrentPin).mockResolvedValue(pin);
+    jest.mocked(readPlaceLine).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolvePlace = resolve;
+        }),
+    );
+    const placed = renderHome('Imran', true, presenceApi(true));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    placed.unmount();
+    await act(async () => {
+      resolvePlace('Jayanagar');
+    });
+
+    let resolveDuty: (value: { online: boolean; onlineSince: number | null }) => void = () =>
+      undefined;
+    const api: PresenceApi = {
+      setOnline: jest.fn(
+        () =>
+          new Promise((resolve) => {
+            resolveDuty = resolve;
+          }),
+      ),
+    };
+    const view = renderHome('Imran', false, api);
+    fireEvent.press(view.getByLabelText(goOnlineLabel));
+    view.unmount();
+    await act(async () => {
+      resolveDuty({ online: true, onlineSince: null });
+    });
+
+    let rejectDuty: (reason?: unknown) => void = () => undefined;
+    const refused: PresenceApi = {
+      setOnline: jest.fn(
+        () =>
+          new Promise((_resolve, reject) => {
+            rejectDuty = reject;
+          }),
+      ),
+    };
+    const failing = renderHome('Imran', true, refused);
+    fireEvent.press(failing.getByLabelText(goOfflineLabel));
+    failing.unmount();
+    await act(async () => {
+      rejectDuty(new ApiError(409, 'Conflict', 'Rider is not approved'));
+    });
+  });
+});
