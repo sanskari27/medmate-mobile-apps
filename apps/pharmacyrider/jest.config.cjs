@@ -16,6 +16,7 @@ module.exports = {
     'src/features/dashboard/**/*.{ts,tsx}',
     'src/features/verification/**/*.{ts,tsx}',
     'src/services/location/**/*.ts',
+    'src/services/push/**/*.ts',
     '!src/**/*.test.{ts,tsx}',
     '!src/**/index.ts',
   ],

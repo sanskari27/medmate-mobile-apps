@@ -27,6 +27,21 @@ jest.mock('expo-image-picker', () => ({
   launchCameraAsync: jest.fn(async () => ({ canceled: true, assets: [] })),
 }));
 
+jest.mock('@react-native-firebase/app', () => ({ __esModule: true }));
+
+jest.mock('@react-native-firebase/messaging', () => {
+  const AuthorizationStatus = { AUTHORIZED: 1, PROVISIONAL: 2, DENIED: 0, NOT_DETERMINED: -1 };
+  const api = {
+    getToken: jest.fn(async () => 'test-fcm-token-0123456789abcdef'),
+    onTokenRefresh: jest.fn(() => () => undefined),
+    onMessage: jest.fn(() => () => undefined),
+    onNotificationOpenedApp: jest.fn(() => () => undefined),
+    getInitialNotification: jest.fn(async () => null),
+    requestPermission: jest.fn(async () => AuthorizationStatus.AUTHORIZED),
+  };
+  return { __esModule: true, default: () => api, AuthorizationStatus };
+});
+
 jest.mock('expo-notifications', () => ({
   getPermissionsAsync: jest.fn(async () => ({ status: 'undetermined', canAskAgain: true })),
   requestPermissionsAsync: jest.fn(async () => ({ status: 'granted', canAskAgain: true })),
@@ -162,4 +177,13 @@ jest.mock('cashfree-pg-api-contract', () => {
     CFEnvironment: { SANDBOX: 'SANDBOX', PRODUCTION: 'PRODUCTION' },
     CFSession,
   };
+});
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { setCustomerPushSession } =
+  require('../src/services/push/session') as typeof import('../src/services/push/session');
+setCustomerPushSession({
+  register: async () => () => undefined,
+  unregister: async () => undefined,
+  listen: () => () => undefined,
 });

@@ -81,6 +81,9 @@ describe('parseCustomerOrder', () => {
     expect(
       parseCustomerOrder({ ...orderBody, checkoutOrderIds: ['ord-1', 'ord-2'] }).checkoutOrderIds,
     ).toEqual(['ord-1', 'ord-2']);
+    expect(() => parseCustomerOrder({ ...orderBody, checkoutOrderIds: 'ord-1' })).toThrow(
+      'Order could not be read',
+    );
   });
 
   it('reads a Cashfree payment session on checkout', () => {

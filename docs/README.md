@@ -14,6 +14,7 @@ This repository is the monorepo for MedMate React Native apps.
 | [Creating an app](creating-an-app.md)                     | `create-app` and the files it writes       |
 | [Identity](identity.md)                                   | `in.medmate.<appName>` and display names   |
 | [EAS](eas.md)                                             | Build profiles and store submit            |
+| [Push notifications](push-notifications.md)               | FCM for the customer and rider apps        |
 | [Versioning](versioning.md)                               | Version and build-number bumps             |
 | [Quality gates](quality-gates.md)                         | Lint, types, format, hooks, CI             |
 | [Testing](testing.md)                                     | Jest and the 100% coverage gate            |

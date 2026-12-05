@@ -10,6 +10,7 @@ import type { CareApi } from '../../care/api/care.api';
 import type { HomeApi } from '../../home/api/home.api';
 import type { ProfileApi } from '../../profile/api/profile.api';
 import type { DoseAlarmService } from '../../../services/notifications';
+import { customerPushSession } from '../../../services/push/session';
 import type { AuthApi } from '../api/auth.api';
 import { pinModeMessage } from '../utils/copy';
 import type { OtpMode } from '../types/auth';
@@ -136,6 +137,14 @@ export const signOut = createAsyncThunk<void, void, ThunkConfig>(
       }
     }
     await api.extra.doseAlarms.cancelAll();
+    const accessToken = api.getState().auth.session?.accessToken;
+    if (accessToken) {
+      try {
+        await customerPushSession().unregister(accessToken);
+      } catch {
+        // Sign-out still clears the session when the token delete fails.
+      }
+    }
     await api.extra.sessionStore.clear();
   },
 );

@@ -1,12 +1,15 @@
 import { Icon } from '@medmate/base-components';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, useNavigation, type NavigationProp } from '@react-navigation/native';
 import { semantic } from '@medmate/theme';
+
+import { useEffect } from 'react';
 
 import type { PresenceApi } from '../../api/presence.api';
 import { RiderTabBar } from '../../components/RiderTabBar/RiderTabBar';
 import { RiderNameProvider } from '../../rider-name';
 import { accountTab, earningTab, homeTab, ordersTab } from '../../utils/copy';
+import { subscribeOrderRefresh } from '../../../../services/push/target';
 import { AccountScreen } from '../AccountScreen/AccountScreen';
 import { EarningScreen } from '../EarningScreen/EarningScreen';
 import { HomeScreen } from '../HomeScreen/HomeScreen';
@@ -51,7 +54,7 @@ export function DashboardScreen({
               tabBarIcon: ({ color, size }) => <Icon name="home" color={color} size={size} />,
             }}
           >
-            {() => <HomeScreen online={online} token={token} presence={presence} />}
+            {() => <HomeRoute online={online} token={token} presence={presence} />}
           </Tab.Screen>
           <Tab.Screen
             name="Orders"
@@ -81,4 +84,18 @@ export function DashboardScreen({
       </NavigationContainer>
     </RiderNameProvider>
   );
+}
+
+function HomeRoute({
+  online,
+  token,
+  presence,
+}: {
+  online: boolean;
+  token: string;
+  presence?: PresenceApi;
+}) {
+  const navigation = useNavigation<NavigationProp<RiderTabParamList>>();
+  useEffect(() => subscribeOrderRefresh(() => navigation.navigate('Orders')), [navigation]);
+  return <HomeScreen online={online} token={token} presence={presence} />;
 }

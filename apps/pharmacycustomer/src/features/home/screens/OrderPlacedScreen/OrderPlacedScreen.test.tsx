@@ -178,7 +178,7 @@ describe('OrderPlacedScreen', () => {
       checkoutOrderIds: ids,
       payable: '80.00',
       lines: [{ ...order.lines[0]!, pharmacyId: 'ph-2', productId: 'P9', name: 'Crocin' }],
-      pharmacies: [{ ...order.pharmacies[0]!, pharmacyId: 'ph-2', name: 'City Care' }],
+      pharmacies: [],
     };
     const view = renderOrder(
       idleHomeApi({
@@ -190,9 +190,26 @@ describe('OrderPlacedScreen', () => {
     expect(await view.findByText(orderPlacedSplit(2))).toBeTruthy();
     expect(view.getByText('₹180')).toBeTruthy();
     expect(view.getByText('₹80')).toBeTruthy();
-    expect(view.getByLabelText(orderPlacedPharmacyOrder('City Care'))).toBeTruthy();
-    fireEvent.press(view.getByLabelText(orderPlacedPharmacyOrder('City Care')));
-    expect(await view.findAllByText('City Care')).toBeTruthy();
+    expect(view.getByLabelText(orderPlacedPharmacyOrder('Pharmacy'))).toBeTruthy();
+    fireEvent.press(view.getByLabelText(orderPlacedPharmacyOrder('HealthFirst Chemist')));
+    expect(view.getByText(orderPlacedSplit(2))).toBeTruthy();
+    fireEvent.press(view.getByLabelText(orderPlacedPharmacyOrder('Pharmacy')));
+    expect(await view.findAllByText('Pharmacy')).toBeTruthy();
+  });
+
+  it('keeps the placed order when a sibling order cannot be loaded', async () => {
+    const ids = ['ord-42', 'ord-far'];
+    const near: CustomerOrder = { ...order, checkoutOrderIds: ids };
+    const view = renderOrder(
+      idleHomeApi({
+        getOrder: jest.fn(async (_token: string, orderId: string) => {
+          if (orderId === 'ord-far') throw new Error('offline');
+          return near;
+        }),
+      }),
+    );
+    expect(await view.findByText(orderPlacedBadge)).toBeTruthy();
+    expect(view.queryByText(orderPlacedSplit(2))).toBeNull();
   });
 
   it('sends payment-pending orders to Payment', async () => {

@@ -8,6 +8,7 @@ import { createMemorySessionStore } from '../../../../services/storage/session-s
 import { createAppStore } from '../../../../store/store';
 import { ApiError } from '../../../../services/api/problem';
 import { readCurrentPin } from '../../../../services/location/current-pin';
+import { publishProfileReload } from '../../../../services/push/target';
 import { initialAuthState } from '../../../auth/store/auth.slice';
 import type { Session } from '../../../auth/types/auth';
 import { createProfileApi, type ProfileApi } from '../../api/profile.api';
@@ -705,6 +706,17 @@ describe('OnboardingFlow', () => {
     );
     expect(await view.findByText(partnerTitle)).toBeTruthy();
     expect(view.getAllByText('-')).toHaveLength(2);
+  });
+
+  it('reloads the profile when a verification push arrives', async () => {
+    const read = jest.fn(async () => emptyProfile());
+    const view = renderFlow({ read, save: jest.fn() });
+    expect(await view.findByText(partnerTitle)).toBeTruthy();
+    expect(read).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      publishProfileReload();
+    });
+    expect(read.mock.calls.length).toBeGreaterThan(1);
   });
 });
 

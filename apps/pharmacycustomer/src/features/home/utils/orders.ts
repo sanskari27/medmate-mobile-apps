@@ -128,7 +128,9 @@ export function sumPayables(orders: CustomerOrder[]): string {
 
 function toPaise(amount: string): number {
   const negative = amount.trim().startsWith('-');
-  const [whole = '0', frac = ''] = amount.replace('-', '').split('.');
+  const parts = amount.replace('-', '').split('.');
+  const whole = parts[0] || '0';
+  const frac = parts[1] ?? '';
   const cents = Number((frac + '00').slice(0, 2));
   const value = Number(whole) * 100 + (Number.isFinite(cents) ? cents : 0);
   if (!Number.isFinite(value)) return 0;

@@ -1,6 +1,6 @@
 import { ApiError, errorDetail, problemDetail } from './problem';
 
-export type JsonMethod = 'GET' | 'POST' | 'PUT';
+export type JsonMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
 export type JsonRequest = {
   path: string;

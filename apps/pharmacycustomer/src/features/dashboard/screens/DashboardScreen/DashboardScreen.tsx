@@ -10,6 +10,7 @@ import { semantic } from '@medmate/theme';
 
 import { AddressFlow } from '../../../address/screens/AddressFlow/AddressFlow';
 import { useDoseAlarmNavigation } from '../../../care/hooks/useDoseAlarmNavigation';
+import { useCustomerPush } from '../../hooks/useCustomerPush';
 import { AddMedicineScreen } from '../../../care/screens/AddMedicineScreen/AddMedicineScreen';
 import { DosageScreen } from '../../../care/screens/DosageScreen/DosageScreen';
 import { FamilyMemberScreen } from '../../../care/screens/FamilyMemberScreen/FamilyMemberScreen';
@@ -181,6 +182,7 @@ function HomeTabs() {
     navigation.navigate('Dosage');
   }, [navigation]);
   useDoseAlarmNavigation(openDosage);
+  useCustomerPush(navigation);
 
   return (
     <Tab.Navigator

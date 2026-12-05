@@ -175,5 +175,8 @@ describe('orders helpers', () => {
     expect(clusters[1]?.shared).toBe(false);
     expect(sumPayables(clusters[0]!.orders)).toBe('120.15');
     expect(sumPayables([order({ payable: 'nope' })])).toBe('0.00');
+    expect(sumPayables([order({ payable: '-1.50' })])).toBe('-1.50');
+    expect(sumPayables([order({ payable: '1.ab' })])).toBe('1.00');
+    expect(sumPayables([order({ payable: '' })])).toBe('0.00');
   });
 });

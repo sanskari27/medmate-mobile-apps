@@ -59,6 +59,8 @@ export const emptyOrdersTitle = 'No orders yet';
 
 export const emptyOrdersBody = 'Stay nearby. The next delivery will land on this screen.';
 
+export const newDeliveryReady = 'A new delivery is ready to claim.';
+
 export const earningIntro = 'Pay from completed deliveries.';
 
 export const emptyEarningTitle = 'No earnings yet';

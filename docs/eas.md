@@ -16,6 +16,8 @@ Each app owns an `eas.json` next to its `package.json`. Profiles:
 
 Google Maps keys (`EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_ANDROID` / `_IOS`) stay out of `eas.json`. Set them with `eas env:create` for each EAS environment, or they will be missing from cloud builds (see [Google Maps](google-maps.md)).
 
+Firebase config files are the same kind of secret. `GOOGLE_SERVICES_JSON` and `GOOGLE_SERVICE_INFO_PLIST` are already set for both apps. The checks after the first Play Store and App Store upload are in [Push notifications](push-notifications.md).
+
 Typical commands, from the app directory:
 
 ```bash

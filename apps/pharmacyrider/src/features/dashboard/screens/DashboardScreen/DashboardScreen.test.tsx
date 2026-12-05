@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
-import { fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 jest.mock('../../../../services/location/current-pin', () => ({
   readCurrentPin: jest.fn(async () => null),
 }));
+
+import { publishOrderRefresh, resetOrderRefresh } from '../../../../services/push/target';
 
 import {
   accountFallback,
@@ -17,6 +19,7 @@ import {
   emptyEarningTitle,
   emptyOrdersBody,
   emptyOrdersTitle,
+  newDeliveryReady,
   goOnlineLabel,
   homeGreeting,
   homeTab,
@@ -91,5 +94,19 @@ describe('DashboardScreen', () => {
     expect(unnamed.getByText('Hi')).toBeTruthy();
     fireEvent.press(unnamed.getByLabelText(tabLabel(accountTab, 4)));
     expect(await unnamed.findByText(accountFallback)).toBeTruthy();
+  });
+
+  it('opens Orders when a delivery push arrives', async () => {
+    resetOrderRefresh();
+    const view = renderScreen(<DashboardScreen name="Imran Pasha" />);
+    await act(async () => {
+      publishOrderRefresh();
+    });
+    expect(await view.findByRole('header', { name: ordersTab })).toBeTruthy();
+    await act(async () => {
+      publishOrderRefresh();
+    });
+    expect(view.getByText(newDeliveryReady)).toBeTruthy();
+    resetOrderRefresh();
   });
 });

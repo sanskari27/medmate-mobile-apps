@@ -17,7 +17,9 @@ import { configuredApiBaseUrl } from '../../../../config/env';
 import { useAppSelector } from '../../../../hooks/use-store';
 import { errorDetail } from '../../../../services/api/problem';
 import { readCurrentPin } from '../../../../services/location/current-pin';
+import { subscribeProfileReload } from '../../../../services/push/target';
 import { nationalDigits } from '../../../auth/utils/phone';
+import { useRiderPush } from '../../../dashboard/push/useRiderPush';
 import { DobField } from '../../components/DobField/DobField';
 import { createProfileApi, type ProfileApi } from '../../api/profile.api';
 import { createWorkRatesApi, type WorkRatesApi } from '../../api/work-rates.api';
@@ -200,6 +202,8 @@ export function OnboardingFlow({ token, api, ratesApi, today }: OnboardingFlowPr
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [documentSlot, setDocumentSlot] = useState<DocumentSlot | null>(null);
+  useRiderPush(token);
+  useEffect(() => subscribeProfileReload(() => setReloadKey((value) => value + 1)), []);
 
   useEffect(() => {
     let live = true;
