@@ -22,12 +22,12 @@ Offers load nearby store coupons on focus into a horizontal dashed-ticket rail (
 | Coupon           | `PUT` / `DELETE /api/v1/customer/cart/coupon`                                                                                           |
 | Attach Rx        | `PUT /api/v1/customer/cart/prescription` `{prescriptionUploadId}` (one upload for the whole cart)                                       |
 | Place order      | `POST /api/v1/customer/cart/checkout`. COD → **OrderPlaced**. UPI/card → **Payment** with Cashfree `payment.sessionId`.                 |
-| Confirm payment  | `POST /api/v1/customer/orders/{orderId}/payment/confirm` after the Cashfree SDK callback or return URL (server checks Cashfree).         |
-| Pay again        | `POST /api/v1/customer/orders/{orderId}/payment` for a fresh session while the order stays payable.                                      |
+| Confirm payment  | `POST /api/v1/customer/orders/{orderId}/payment/confirm` after the Cashfree SDK callback or return URL (server checks Cashfree).        |
+| Pay again        | `POST /api/v1/customer/orders/{orderId}/payment` for a fresh session while the order stays payable.                                     |
 
 Prescription is cart-level, not per line. Line `requiresPrescription` only marks which medicines need Rx; the Checkout Rx section attaches one upload for the whole cart. Tapping **Add a prescription** opens a dialog: **Upload your own** (navigates to `UploadPrescription` with `purpose: 'cart'`) or **Use a verified prescription** (lists `approved` uploads, then attaches via the cart prescription endpoint). Cart purpose attaches then returns to the Cart tab. Medicine-request opens upload with `purpose: 'request'` and returns the new upload id to the request form. Library/default purpose keeps the existing PrescriptionDetail flow.
 
-Attaching any prescription clears the Rx step for place order. A freshly uploaded file stays `pending` / `PENDING_VERIFICATION`; the customer can still place the order. The pharmacy verifies the Rx and accepts the order — no platform staff review. The order stays under confirmation (`CONFIRMATION_PENDING`) until then, then its status updates. Choosing an already verified prescription attaches as `VERIFIED`. Missing or rejected Rx still blocks place order (`PRESCRIPTION_REQUIRED`).
+Attaching any prescription clears the Rx step for place order. A freshly uploaded file stays `pending` / `PENDING_VERIFICATION`; the customer can still place the order. The order starts in `PRESCRIPTION_PENDING` until platform staff approve the prescription, then `CONFIRMATION_PENDING` until the pharmacy accepts the order. Choosing an already verified prescription attaches as `VERIFIED`. Missing or rejected Rx still blocks place order (`PRESCRIPTION_REQUIRED`).
 
 Quantity and remove updates apply optimistically and soft-refresh on tab focus so the checkout UI does not flash a full loading state.
 

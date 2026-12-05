@@ -294,7 +294,7 @@ export const cartRxRejected = 'Prescription was rejected';
 export const cartUploadRxPrompt = 'Add a prescription';
 export const cartUploadRxPromptBody = 'Upload a new one or pick one on file';
 export const cartUploadRx = 'Upload your own';
-export const cartUploadRxBody = 'Photo or PDF · pharmacy verifies it when confirming your order';
+export const cartUploadRxBody = 'Photo or PDF · a pharmacist checks it after you place the order';
 export const cartRxMethodTitle = 'Add or select prescription?';
 export const cartSelectRx = 'Use a verified prescription';
 export const cartSelectRxBody = 'Choose one already approved on file';
@@ -302,10 +302,10 @@ export const cartSelectRxEmpty = 'No verified prescriptions on file yet';
 export const cartSelectRxFailed = 'Verified prescriptions could not be loaded';
 export const cartRxAttached = 'Verified prescription attached';
 export const cartRxPendingBody =
-  'Attached · pharmacy verifies it when confirming your order · you can place the order now';
+  'Attached · a pharmacist checks it after you place the order · you can place the order now';
 export const cartRxRejectedBody = 'Upload a new one or pick a verified prescription on file';
 export const cartRxPendingPlaceHint =
-  'Order stays under confirmation until the pharmacy verifies your prescription and accepts the order';
+  'A pharmacist checks the prescription, then the pharmacy confirms the order';
 export const cartRiderNote = 'Add instructions for the rider';
 export const cartRiderNoteSet = 'Instructions for the rider';
 export const cartNoAddress = 'Choose a delivery address';
@@ -372,7 +372,8 @@ export const orderPlacedNextLead = 'What happens';
 export const orderPlacedNextAccent = 'next';
 export const orderPlacedNextTitle = 'What happens next';
 export const orderPlacedNextRx = 'Your prescription is verified';
-export const orderPlacedNextRxBody = 'By a pharmacist check, or a registered doctor after a call';
+export const orderPlacedNextRxBody =
+  'A pharmacist checks it before the pharmacy confirms your order';
 export const orderPlacedNextPacked = 'Packed and checked';
 export const orderPlacedNextPackedBody =
   'The pharmacy packs prescription medicines once that is done';
@@ -397,8 +398,6 @@ export function orderPlacedStatusLabel(status: string): string {
       return 'Payment pending';
     case 'PRESCRIPTION_PENDING':
       return 'Prescription pending';
-    case 'PHARMACIST_RX_PENDING':
-      return 'Prescription under review';
     case 'CONFIRMATION_PENDING':
       return 'Confirmation pending';
     case 'ASSIGNING_RIDER':
@@ -448,7 +447,7 @@ export function ordersSpentLabel(amount: string): string {
 
 export function orderStatusDetail(
   status: string,
-  needsRx: boolean,
+  _needsRx: boolean,
   statusNote: string | null,
 ): string {
   if (status === 'CANCELLED') {
@@ -457,12 +456,8 @@ export function orderStatusDetail(
   switch (status) {
     case 'PRESCRIPTION_PENDING':
       return 'Upload a prescription or wait for doctor verification';
-    case 'PHARMACIST_RX_PENDING':
-      return 'A pharmacist is checking your prescription';
     case 'CONFIRMATION_PENDING':
-      return needsRx
-        ? 'Verify by a doctor call or upload a prescription'
-        : 'The pharmacy is confirming your order';
+      return 'The pharmacy is confirming your order';
     case 'ASSIGNING_RIDER':
       return 'Pharmacy accepted — assigning a rider';
     case 'RIDER_ASSIGNED':

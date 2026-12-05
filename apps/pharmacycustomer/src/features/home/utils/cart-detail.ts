@@ -82,7 +82,7 @@ export function savings(
 
 export type BlockerStep = 'cart' | 'pharmacy' | 'rx' | 'pay';
 
-/** Pending Rx is enough to place: the pharmacy verifies it when confirming the order. */
+/** Pending Rx is enough to place: a pharmacist checks it after checkout, then the pharmacy accepts the order. */
 export function rxAttachedForCheckout(cart: CartDetail): boolean {
   if (cart.prescriptionUploadId === null) return false;
   if (cart.prescription.statuses.includes('REJECTED')) return false;

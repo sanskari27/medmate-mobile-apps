@@ -58,7 +58,7 @@ describe('cart copy helpers', () => {
     expect(cartRxAttachmentBody(['PENDING_VERIFICATION'])).toBe(cartRxPendingBody);
     expect(cartRxAttachmentBody(['REJECTED'])).toBe(cartRxRejectedBody);
     expect(cartRxAttachmentBody(['VERIFIED'])).toBe(cartRxAttached);
-    expect(cartRxPendingPlaceHint).toContain('under confirmation');
+    expect(cartRxPendingPlaceHint).toContain('pharmacy confirms');
   });
 
   it('formats payment labels', () => {

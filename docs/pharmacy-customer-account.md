@@ -14,7 +14,7 @@ Checkout places an order through `POST /api/v1/customer/cart/checkout` and opens
 
 `GET /api/v1/customer/orders` returns `{ orders, stats }` where `stats` is `{ orders, active, spentOnDelivered }`. Active excludes `DELIVERED` and `CANCELLED`. `spentOnDelivered` is the sum of `payable` for delivered orders. Each order includes `statusNote` when the pharmacy or system left a note (for example a cancel reason).
 
-My orders shows a forest header with Account back, Help, title, and the API stats; tabs for Active / Delivered / Cancelled / All; month groups; and order cards for every server status (`PRESCRIPTION_PENDING`, `PHARMACIST_RX_PENDING`, `CONFIRMATION_PENDING`, `ASSIGNING_RIDER`, `RIDER_ASSIGNED`, `RIDER_ON_THE_WAY`, `DELIVERED`, `CANCELLED`). Track opens OrderTracking; Bill and View order open OrderPlaced; Help opens Help.
+My orders shows a forest header with Account back, Help, title, and the API stats; tabs for Active / Delivered / Cancelled / All; month groups; and order cards for every server status (`PRESCRIPTION_PENDING`, `CONFIRMATION_PENDING`, `ASSIGNING_RIDER`, `RIDER_ASSIGNED`, `RIDER_ON_THE_WAY`, `DELIVERED`, `CANCELLED`). Track opens OrderTracking; Bill and View order open OrderPlaced; Help opens Help.
 
 Still to add:
 
