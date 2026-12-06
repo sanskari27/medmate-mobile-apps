@@ -61,7 +61,7 @@ export function activeOrderLabel(pharmacy: string): string {
 }
 
 function routeTone(status: ActiveRideStatus): RouteTone {
-  if (status === 'RIDER_ON_THE_WAY') return underwayTone;
+  if (status === 'RIDER_ON_THE_WAY' || status === 'RIDER_ARRIVED_CUSTOMER') return underwayTone;
   return assignedTone;
 }
 

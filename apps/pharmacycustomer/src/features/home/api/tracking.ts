@@ -53,6 +53,7 @@ export function parseTrackMessage(
 ):
   | { type: 'ready' }
   | { type: 'fix'; fix: TrackingFix }
+  | { type: 'status'; status: string }
   | { type: 'end'; end: TrackingEnd }
   | { type: 'ignore' } {
   let body: unknown;
@@ -63,6 +64,9 @@ export function parseTrackMessage(
   }
   if (!isRecord(body) || typeof body.type !== 'string') return { type: 'ignore' };
   if (body.type === 'ready') return { type: 'ready' };
+  if (body.type === 'status' && typeof body.status === 'string' && body.status) {
+    return { type: 'status', status: body.status };
+  }
   if (body.type === 'delivered' || body.type === 'cancelled' || body.type === 'expired') {
     return { type: 'end', end: body.type };
   }
@@ -87,6 +91,7 @@ export function watchOrderTrack(input: {
   orderId: string;
   onFix: (fix: TrackingFix) => void;
   onEnd: (end: TrackingEnd) => void;
+  onStatus?: (status: string) => void;
   open?: (url: string) => TrackSocket;
 }): () => void {
   const open = input.open ?? defaultSocket;
@@ -116,6 +121,7 @@ export function watchOrderTrack(input: {
       return;
     }
     if (message.type === 'fix') input.onFix(message.fix);
+    if (message.type === 'status') input.onStatus?.(message.status);
     if (message.type === 'end') {
       input.onEnd(message.end);
       stop();
@@ -144,6 +150,7 @@ export type TrackingApi = {
     orderId: string,
     onFix: (fix: TrackingFix) => void,
     onEnd: (end: TrackingEnd) => void,
+    onStatus?: (status: string) => void,
   ) => () => void;
 };
 
@@ -163,13 +170,14 @@ export function createTrackingApi(baseUrl: string, fetchImpl?: typeof fetch): Tr
         ),
       );
     },
-    watch(token, orderId, onFix, onEnd) {
+    watch(token, orderId, onFix, onEnd, onStatus) {
       return watchOrderTrack({
         url: trackSocketUrl(baseUrl),
         token,
         orderId,
         onFix,
         onEnd,
+        ...(onStatus ? { onStatus } : {}),
       });
     },
   };

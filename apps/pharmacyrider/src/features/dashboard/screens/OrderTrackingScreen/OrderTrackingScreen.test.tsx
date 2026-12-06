@@ -17,11 +17,37 @@ import {
   activeOrderPharmacy,
   orderTrackingArrived,
   orderTrackingBack,
+  handoverCheckOtp,
+  handoverCheckPhoto,
+  handoverCheckPhotoId,
+  handoverCheckReceiver,
   orderTrackingArrivedCustomer,
   orderTrackingCall,
   orderTrackingCallCustomer,
   orderTrackingCustomer,
   orderTrackingCustomerNote,
+  orderTrackingCustomerProblem,
+  orderTrackingDelivered,
+  orderTrackingHandover,
+  orderTrackingHandoverPhoto,
+  orderTrackingIdAadhaar,
+  orderTrackingIdDigits,
+  orderTrackingIdLicence,
+  orderTrackingIdMatch,
+  orderTrackingIdVoter,
+  orderTrackingOtp,
+  orderTrackingOtpHint,
+  orderTrackingOtpMissing,
+  orderTrackingOtpWrong,
+  orderTrackingPaid,
+  orderTrackingPaidChip,
+  orderTrackingPaidHint,
+  orderTrackingPhotoId,
+  orderTrackingReceiver,
+  orderTrackingReceiverFamily,
+  orderTrackingReceiverHint,
+  orderTrackingReceiverName,
+  orderTrackingTake,
   orderTrackingCameraDenied,
   orderTrackingChecks,
   orderTrackingHelp,
@@ -172,12 +198,18 @@ function orders(
   read: RiderOrdersApi['read'],
   arrive?: RiderOrdersApi['arrive'],
   onTheWay?: RiderOrdersApi['onTheWay'],
+  arriveCustomer?: RiderOrdersApi['arriveCustomer'],
+  deliver?: RiderOrdersApi['deliver'],
+  verifyOtp?: RiderOrdersApi['verifyOtp'],
 ): RiderOrdersApi {
   return {
     active: async () => null,
     read,
     arrive: arrive ?? (async () => trip),
     onTheWay: onTheWay ?? (async () => ({ ...trip, status: 'RIDER_ON_THE_WAY' })),
+    arriveCustomer: arriveCustomer ?? (async () => ({ ...trip, status: 'RIDER_ARRIVED_CUSTOMER' })),
+    verifyOtp: verifyOtp ?? jest.fn(async () => undefined),
+    deliver: deliver ?? jest.fn(async () => ({ ...trip, status: 'DELIVERED' })),
     parcelPhoto: jest.fn(async () => undefined),
   };
 }
@@ -508,7 +540,14 @@ describe('OrderTrackingScreen', () => {
       },
     };
     jest.mocked(readCurrentPin).mockResolvedValueOnce({ latitude: 12.9, longitude: 77.6 });
-    const view = renderTrip(orders(async () => sparse));
+    const view = renderTrip(
+      orders(
+        async () => sparse,
+        undefined,
+        undefined,
+        async () => ({ ...sparse, status: 'RIDER_ARRIVED_CUSTOMER' }),
+      ),
+    );
     fireEvent.press(view.getByLabelText('Open tracking'));
     expect(await view.findByText(orderTrackingCustomer)).toBeTruthy();
     expect(await view.findByLabelText('12.9,77.6')).toBeTruthy();
@@ -525,8 +564,24 @@ describe('OrderTrackingScreen', () => {
     fireEvent.press(view.getByLabelText(orderTrackingCallCustomer));
     fireEvent.press(view.getByLabelText(orderTrackingNavigate));
     const arrived = view.getByLabelText(orderTrackingArrivedCustomer);
-    slide(arrived, 1);
-    expect(view.getByLabelText(orderTrackingArrivedCustomer)).toBeTruthy();
+    await act(async () => {
+      slide(arrived, 1);
+    });
+    expect(await view.findByRole('header', { name: tripSteps[3] })).toBeTruthy();
+    expect(view.queryByTestId(tripMapTestId)).toBeNull();
+    expect(view.queryByText(orderTrackingPaidChip)).toBeNull();
+    expect(view.queryByText(orderTrackingPaid('₹486'))).toBeNull();
+    expect(view.queryByText(orderTrackingRx)).toBeNull();
+    expect(view.queryByLabelText(handoverCheckPhotoId)).toBeNull();
+    expect(view.getByText(orderTrackingOtp)).toBeTruthy();
+    expect(view.queryByText(orderTrackingReceiver)).toBeNull();
+    fireEvent.press(view.getByLabelText(orderTrackingCallCustomer));
+    fireEvent.press(view.getByLabelText(orderTrackingNavigate));
+    expect(view.getByLabelText(orderTrackingDelivered).props.accessibilityState).toEqual({
+      disabled: true,
+    });
+    slide(view.getByLabelText(orderTrackingDelivered), 1);
+    expect(view.getByRole('header', { name: tripSteps[3] })).toBeTruthy();
   });
 
   it('draws the rider and the pharmacy when a fix is already known', async () => {
@@ -670,5 +725,334 @@ describe('OrderTrackingScreen', () => {
       finishPin({ latitude: 12.9, longitude: 77.6 });
       finishGeo([{ latitude: 12.92, longitude: 77.61 }]);
     });
+  });
+
+  it('hands a paid prescription to the customer one check at a time', async () => {
+    const drop: TripDrop = {
+      name: 'Lakshmi R.',
+      phone: '+919800011122',
+      address: '#42, 2nd Cross, Kuvempu Nagar, BTM 2nd Stage',
+      landmark: 'Opp. Ganesha temple',
+      note: 'Ring the bell twice. Elderly parent at home.',
+      latitude: 12.95,
+      longitude: 77.62,
+    };
+    const openUrl = jest.fn(async () => undefined);
+    const paying = { ...trip, status: 'RIDER_ON_THE_WAY', paymentMethod: 'UPI', drop };
+    let releaseVerify: () => void = () => undefined;
+    let rejectVerify: (error: Error) => void = () => undefined;
+    const verifyOtp = jest
+      .fn<RiderOrdersApi['verifyOtp']>()
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            releaseVerify = () => resolve(undefined);
+          }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise((_, reject) => {
+            rejectVerify = reject;
+          }),
+      )
+      .mockImplementationOnce(() => new Promise(() => undefined))
+      .mockRejectedValueOnce(new ApiError(400, 'Bad request', 'Delivery OTP is incorrect'))
+      .mockRejectedValueOnce(new ApiError(400, 'Bad request', 'Delivery OTP is locked'))
+      .mockRejectedValueOnce(new Error('Offline'))
+      .mockResolvedValue(undefined);
+    const deliver = jest
+      .fn<RiderOrdersApi['deliver']>()
+      .mockRejectedValueOnce(new ApiError(400, 'Bad request', 'Delivery OTP is incorrect'))
+      .mockRejectedValueOnce(new ApiError(400, 'Bad request', 'Delivery OTP is locked'))
+      .mockRejectedValueOnce(new Error('Offline'))
+      .mockResolvedValue({ ...paying, status: 'DELIVERED' });
+    const view = renderTrip(
+      orders(
+        async () => paying,
+        undefined,
+        undefined,
+        async () => ({ ...paying, status: 'RIDER_ARRIVED_CUSTOMER' }),
+        deliver,
+        verifyOtp,
+      ),
+      { openUrl },
+    );
+    fireEvent.press(view.getByLabelText('Open tracking'));
+    const arrived = await view.findByLabelText(orderTrackingArrivedCustomer);
+    await act(async () => {
+      slide(arrived, 1);
+    });
+    expect(await view.findByRole('header', { name: tripSteps[3] })).toBeTruthy();
+    expect(view.queryByTestId(tripMapTestId)).toBeNull();
+    expect(view.getByTestId('trip-step-2').props.style).toEqual([
+      trackingStyles.step,
+      trackingStyles.stepDone,
+      null,
+    ]);
+    expect(view.getByTestId('trip-step-3').props.style).toEqual([
+      trackingStyles.step,
+      null,
+      trackingStyles.stepOn,
+    ]);
+    expect(view.getByText(orderTrackingRx)).toBeTruthy();
+    expect(view.queryByText(orderTrackingPaid('₹486'))).toBeNull();
+    expect(view.queryByText(orderTrackingPaidHint)).toBeNull();
+    expect(view.queryByText('COLLECT ₹486')).toBeNull();
+    expect(view.getByText('Lakshmi R.')).toBeTruthy();
+    expect(view.getByText(drop.address)).toBeTruthy();
+    expect(view.getByText('Landmark: Opp. Ganesha temple')).toBeTruthy();
+    expect(view.getByText(orderTrackingCustomerNote)).toBeTruthy();
+    expect(view.getByText(drop.note)).toBeTruthy();
+    expect(view.getByText(orderTrackingHandover)).toBeTruthy();
+    expect(view.getByText('0 of 4 done')).toBeTruthy();
+    expect(view.getByText(orderTrackingOtpHint)).toBeTruthy();
+    expect(view.queryByText(orderTrackingReceiver)).toBeNull();
+    expect(view.queryByText(orderTrackingPhotoId)).toBeNull();
+    expect(view.queryByText(orderTrackingHandoverPhoto)).toBeNull();
+    expect(view.getByLabelText(orderTrackingDelivered).props.accessibilityState).toEqual({
+      disabled: true,
+    });
+    expect(view.getByLabelText(handoverCheckPhoto).props.accessibilityState).toEqual({
+      disabled: true,
+      selected: false,
+    });
+    fireEvent.press(view.getByLabelText(handoverCheckOtp));
+    expect(view.getByText(orderTrackingOtp)).toBeTruthy();
+
+    fireEvent.press(view.getByLabelText(orderTrackingCallCustomer));
+    fireEvent.press(view.getByLabelText(orderTrackingNavigate));
+    expect(view.queryByLabelText('Message')).toBeNull();
+    await act(async () => undefined);
+    expect(openUrl).toHaveBeenCalledWith('tel:%2B919800011122');
+    expect(openUrl).toHaveBeenCalledWith(
+      'https://www.google.com/maps/dir/?api=1&destination=12.95,77.62',
+    );
+    fireEvent.press(view.getByLabelText(orderTrackingCustomerProblem));
+    expect(view.getByText(helpTitle)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(helpBack));
+
+    const otp = view.getByLabelText(orderTrackingOtp);
+    fireEvent.changeText(otp, '0000');
+    fireEvent.changeText(view.getByLabelText(orderTrackingOtp), '0001');
+    await act(async () => {
+      releaseVerify();
+    });
+    fireEvent.changeText(view.getByLabelText(orderTrackingOtp), '0002');
+    await act(async () => {
+      rejectVerify(new Error('late'));
+    });
+    const checked = verifyOtp.mock.calls.length;
+    fireEvent.changeText(view.getByLabelText(orderTrackingOtp), '482');
+    expect(view.getByLabelText(orderTrackingOtp).props.value).toBe('482');
+    expect(verifyOtp).toHaveBeenCalledTimes(checked);
+    expect(view.queryByText(orderTrackingOtpWrong)).toBeNull();
+    fireEvent.press(view.getByLabelText(handoverCheckPhoto));
+    expect(view.getByText(orderTrackingOtp)).toBeTruthy();
+    fireEvent.changeText(view.getByLabelText(orderTrackingOtp), '1111');
+    await act(async () => undefined);
+    expect(verifyOtp).toHaveBeenCalledWith('token', orderId, '1111');
+    expect(view.getByText(orderTrackingOtpWrong)).toBeTruthy();
+    expect(view.queryByText(orderTrackingReceiver)).toBeNull();
+    expect(view.queryByText(orderTrackingPaid('₹486'))).toBeNull();
+    expect(view.getByText('0 of 4 done')).toBeTruthy();
+    fireEvent.changeText(view.getByLabelText(orderTrackingOtp), '2222');
+    await act(async () => undefined);
+    expect(view.getByText('Delivery OTP is locked')).toBeTruthy();
+    expect(view.getByText(orderTrackingOtpWrong)).toBeTruthy();
+    fireEvent.changeText(view.getByLabelText(orderTrackingOtp), '3333');
+    await act(async () => undefined);
+    expect(view.getByText('Offline')).toBeTruthy();
+    expect(view.queryByText(orderTrackingOtpWrong)).toBeNull();
+    fireEvent.changeText(view.getByLabelText(orderTrackingOtp), '4821');
+    await act(async () => undefined);
+    expect(verifyOtp).toHaveBeenCalledWith('token', orderId, '4821');
+    expect(view.getByText('1 of 4 done')).toBeTruthy();
+    expect(view.queryByText(orderTrackingOtp)).toBeNull();
+    expect(view.getByText(orderTrackingPaid('₹486'))).toBeTruthy();
+    expect(view.getByText(orderTrackingPaidHint)).toBeTruthy();
+    expect(view.getByText(orderTrackingReceiverHint('Lakshmi R.', true))).toBeTruthy();
+    expect(view.getByRole('tab', { name: 'Lakshmi' }).props.accessibilityState).toEqual({
+      selected: false,
+    });
+
+    expect(view.queryByLabelText(orderTrackingReceiverName)).toBeNull();
+    fireEvent.press(view.getByRole('tab', { name: orderTrackingReceiverFamily }));
+    expect(view.getByText('1 of 4 done')).toBeTruthy();
+    expect(view.getByLabelText(orderTrackingReceiverName)).toBeTruthy();
+    fireEvent.changeText(view.getByLabelText(orderTrackingReceiverName), '   ');
+    expect(view.getByText('1 of 4 done')).toBeTruthy();
+    fireEvent.changeText(view.getByLabelText(orderTrackingReceiverName), ` ${'A'.repeat(90)} `);
+    expect(view.getByLabelText(orderTrackingReceiverName).props.value).toHaveLength(80);
+    fireEvent.changeText(view.getByLabelText(orderTrackingReceiverName), ' Ravi  Kumar ');
+    expect(view.getByText('2 of 4 done')).toBeTruthy();
+    expect(view.getByText(orderTrackingReceiver)).toBeTruthy();
+    expect(view.queryByText(orderTrackingPhotoId)).toBeNull();
+    fireEvent.press(view.getByLabelText(handoverCheckPhotoId));
+    expect(view.getByText(orderTrackingIdMatch('Ravi Kumar'))).toBeTruthy();
+    fireEvent.press(view.getByLabelText(handoverCheckReceiver));
+    expect(
+      view.getByRole('tab', { name: orderTrackingReceiverFamily }).props.accessibilityState,
+    ).toEqual({
+      selected: true,
+    });
+    fireEvent.press(view.getByRole('tab', { name: 'Lakshmi' }));
+    expect(view.queryByLabelText(orderTrackingReceiverName)).toBeNull();
+    expect(view.getByText(orderTrackingPhotoId)).toBeTruthy();
+    expect(
+      view.getByRole('tab', { name: orderTrackingIdAadhaar }).props.accessibilityState,
+    ).toEqual({
+      selected: true,
+    });
+    fireEvent.press(view.getByRole('tab', { name: orderTrackingIdLicence }));
+    fireEvent.press(view.getByRole('tab', { name: orderTrackingIdVoter }));
+    fireEvent.press(view.getByRole('tab', { name: orderTrackingIdAadhaar }));
+    expect(
+      view.getByRole('tab', { name: orderTrackingIdAadhaar }).props.accessibilityState,
+    ).toEqual({
+      selected: true,
+    });
+    fireEvent.changeText(view.getByLabelText(orderTrackingIdDigits), '12ab');
+    expect(view.getByLabelText(orderTrackingIdDigits).props.value).toBe('12');
+    fireEvent.press(view.getByRole('checkbox', { name: orderTrackingIdMatch('Lakshmi R.') }));
+    expect(view.getByText(orderTrackingPhotoId)).toBeTruthy();
+    fireEvent.changeText(view.getByLabelText(orderTrackingIdDigits), '1234');
+    expect(view.getByText('3 of 4 done')).toBeTruthy();
+    expect(view.getByText(orderTrackingHandoverPhoto)).toBeTruthy();
+
+    fireEvent.press(view.getByLabelText(handoverCheckPhotoId));
+    expect(
+      view.getByRole('checkbox', { name: orderTrackingIdMatch('Lakshmi R.') }).props
+        .accessibilityState,
+    ).toEqual({
+      checked: true,
+    });
+    fireEvent.press(view.getByRole('checkbox', { name: orderTrackingIdMatch('Lakshmi R.') }));
+    expect(view.getByText('2 of 4 done')).toBeTruthy();
+    expect(view.getByText(orderTrackingPhotoId)).toBeTruthy();
+    fireEvent.press(view.getByRole('checkbox', { name: orderTrackingIdMatch('Lakshmi R.') }));
+    expect(view.getByText(orderTrackingPhotoId)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(handoverCheckPhoto));
+    expect(view.getByText(orderTrackingHandoverPhoto)).toBeTruthy();
+
+    fireEvent.press(view.getByLabelText(orderTrackingTake));
+    await act(async () => undefined);
+    expect(view.getByText(orderTrackingHandoverPhoto)).toBeTruthy();
+    expect(view.queryByText(orderTrackingCameraDenied)).toBeNull();
+    jest
+      .mocked(ImagePicker.requestCameraPermissionsAsync)
+      .mockResolvedValueOnce({ status: 'denied' } as never);
+    fireEvent.press(view.getByLabelText(orderTrackingTake));
+    expect(await view.findByText(orderTrackingCameraDenied)).toBeTruthy();
+    jest.mocked(ImagePicker.launchCameraAsync).mockResolvedValueOnce({
+      canceled: false,
+      assets: [{ uri: 'file://hand.jpg', base64: 'AQID' }],
+    } as never);
+    fireEvent.press(view.getByLabelText(orderTrackingTake));
+    expect(await view.findByText('4 of 4 done')).toBeTruthy();
+    expect(view.queryByText(orderTrackingCameraDenied)).toBeNull();
+    expect(view.queryByText(orderTrackingHandoverPhoto)).toBeNull();
+    fireEvent.press(view.getByLabelText(handoverCheckPhoto));
+    expect(view.getByText(orderTrackingHandoverPhoto)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(handoverCheckPhoto));
+    expect(view.queryByText(orderTrackingHandoverPhoto)).toBeNull();
+
+    fireEvent.press(view.getByLabelText(handoverCheckOtp));
+    expect(view.getByText(orderTrackingOtp)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(orderTrackingOtpMissing));
+    expect(view.getByText(helpTitle)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(helpBack));
+    fireEvent.press(view.getByLabelText(handoverCheckOtp));
+    expect(view.queryByText(orderTrackingOtp)).toBeNull();
+    expect(view.getByText('4 of 4 done')).toBeTruthy();
+
+    const delivered = view.getByLabelText(orderTrackingDelivered);
+    expect(delivered.props.accessibilityState).toEqual({ disabled: false });
+    slide(delivered, 0.2);
+    expect(deliver).not.toHaveBeenCalled();
+    await act(async () => {
+      slide(view.getByLabelText(orderTrackingDelivered), 1);
+    });
+    expect(deliver).toHaveBeenCalledWith('token', orderId, '4821', {
+      receiver: 'customer',
+      receiverName: null,
+    });
+    expect(view.getByText(orderTrackingOtpWrong)).toBeTruthy();
+    expect(view.getByText('3 of 4 done')).toBeTruthy();
+
+    fireEvent.changeText(view.getByLabelText(orderTrackingOtp), '1111');
+    await act(async () => undefined);
+    expect(view.queryByText(orderTrackingOtpWrong)).toBeNull();
+    expect(view.getByText('4 of 4 done')).toBeTruthy();
+    await act(async () => {
+      slide(view.getByLabelText(orderTrackingDelivered), 1);
+    });
+    expect(view.getByText('Delivery OTP is locked')).toBeTruthy();
+    expect(view.getByText(orderTrackingOtpWrong)).toBeTruthy();
+
+    fireEvent.changeText(view.getByLabelText(orderTrackingOtp), '0042');
+    await act(async () => undefined);
+    await act(async () => {
+      slide(view.getByLabelText(orderTrackingDelivered), 1);
+    });
+    expect(view.getByText('Offline')).toBeTruthy();
+    expect(view.queryByText(orderTrackingOtpWrong)).toBeNull();
+
+    await act(async () => {
+      slide(view.getByLabelText(orderTrackingDelivered), 1);
+    });
+    expect(deliver).toHaveBeenLastCalledWith('token', orderId, '0042', {
+      receiver: 'customer',
+      receiverName: null,
+    });
+    expect(await view.findByLabelText('Open tracking')).toBeTruthy();
+  });
+
+  it('collects cash and skips photo ID when the order is not a prescription', async () => {
+    const plain: PharmacyTrip = {
+      ...trip,
+      status: 'RIDER_ON_THE_WAY',
+      requiresPrescription: false,
+      paymentMethod: 'COD',
+      drop: { ...emptyDrop, name: '   ' },
+    };
+    const view = renderTrip(
+      orders(
+        async () => plain,
+        undefined,
+        undefined,
+        async () => ({ ...plain, status: 'RIDER_ARRIVED_CUSTOMER' }),
+      ),
+    );
+    fireEvent.press(view.getByLabelText('Open tracking'));
+    const arrived = await view.findByLabelText(orderTrackingArrivedCustomer);
+    await act(async () => {
+      slide(arrived, 1);
+    });
+    expect(view.queryByText('COLLECT ₹486')).toBeNull();
+    expect(view.queryByText(orderTrackingPaidChip)).toBeNull();
+    expect(view.queryByText(orderTrackingPaidHint)).toBeNull();
+    expect(view.queryByText(orderTrackingCustomerNote)).toBeNull();
+    expect(view.queryByLabelText(handoverCheckPhotoId)).toBeNull();
+    expect(view.getByText('0 of 3 done')).toBeTruthy();
+    fireEvent.changeText(view.getByLabelText(orderTrackingOtp), '4821');
+    await act(async () => undefined);
+    expect(view.getByText('COLLECT ₹486')).toBeTruthy();
+    expect(view.getByText(orderTrackingReceiverHint(orderTrackingCustomer, false))).toBeTruthy();
+    expect(view.getAllByText(orderTrackingCustomer).length).toBeGreaterThan(0);
+    fireEvent.press(view.getByRole('tab', { name: orderTrackingReceiverFamily }));
+    expect(view.getByText('1 of 3 done')).toBeTruthy();
+    expect(view.getByLabelText(orderTrackingReceiverName)).toBeTruthy();
+    expect(view.queryByText(orderTrackingHandoverPhoto)).toBeNull();
+    fireEvent.changeText(view.getByLabelText(orderTrackingReceiverName), 'Meera Nair');
+    expect(view.getByText('2 of 3 done')).toBeTruthy();
+    expect(view.queryByText(orderTrackingHandoverPhoto)).toBeNull();
+    fireEvent.press(view.getByLabelText(handoverCheckPhoto));
+    expect(view.getByText(orderTrackingHandoverPhoto)).toBeTruthy();
+    expect(view.queryByText(orderTrackingPhotoId)).toBeNull();
+    fireEvent.press(view.getByLabelText(handoverCheckOtp));
+    expect(view.getByText(orderTrackingOtp)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(handoverCheckReceiver));
+    expect(view.queryByText(orderTrackingOtp)).toBeNull();
+    expect(view.getByText(orderTrackingReceiver)).toBeTruthy();
   });
 });

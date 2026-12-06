@@ -101,14 +101,15 @@ describe('orders helpers', () => {
   });
 
   it('maps status presentation for every flow step', () => {
-    expect(orderProgressTotal()).toBe(7);
+    expect(orderProgressTotal()).toBe(8);
     expect(orderProgressFilled('PRESCRIPTION_PENDING')).toBe(1);
-    expect(orderProgressFilled('DELIVERED')).toBe(7);
+    expect(orderProgressFilled('DELIVERED')).toBe(8);
     expect(orderProgressFilled('CANCELLED')).toBe(0);
     expect(orderProgressFilled('UNKNOWN')).toBe(0);
     expect(orderStatusIcon('DELIVERED')).toBe('check');
     expect(orderStatusIcon('CANCELLED')).toBe('alert');
     expect(orderStatusIcon('RIDER_ON_THE_WAY')).toBe('scooter');
+    expect(orderStatusIcon('RIDER_ARRIVED_CUSTOMER')).toBe('scooter');
     expect(orderStatusIcon('RIDER_ASSIGNED')).toBe('scooter');
     expect(orderStatusIcon('RIDER_ARRIVED_PHARMACY')).toBe('scooter');
     expect(orderStatusIcon('ASSIGNING_RIDER')).toBe('scooter');
@@ -139,6 +140,7 @@ describe('orders helpers', () => {
     expect(orderStatusDetail('RIDER_ASSIGNED', false, null)).toContain('heading');
     expect(orderStatusDetail('RIDER_ARRIVED_PHARMACY', false, null)).toContain('reached');
     expect(orderStatusDetail('RIDER_ON_THE_WAY', false, null)).toContain('bringing');
+    expect(orderStatusDetail('RIDER_ARRIVED_CUSTOMER', false, null)).toContain('arrived');
     expect(orderStatusDetail('DELIVERED', false, null)).toContain('delivered');
     expect(orderStatusDetail('OTHER', false, null)).toBe('');
     expect(ordersSpentLabel('274.40')).toBe('₹274');

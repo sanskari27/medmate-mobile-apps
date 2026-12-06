@@ -27,10 +27,14 @@ import { collectLabel, mapsDestinationUrl, pharmacyTel, type PharmacyTrip } from
 
 export function CustomerStop({
   trip,
+  busy = false,
   onOpen,
+  onArrive,
 }: {
   trip: PharmacyTrip;
+  busy?: boolean;
   onOpen: (url: string | null) => void;
+  onArrive: () => void;
 }) {
   const drop = trip.drop;
   const name = drop.name || orderTrackingCustomer;
@@ -200,14 +204,10 @@ export function CustomerStop({
             </View>
           </View>
         </View>
-        <SlideToConfirm label={orderTrackingArrivedCustomer} onConfirm={holdCustomerArrival} />
+        <SlideToConfirm label={orderTrackingArrivedCustomer} busy={busy} onConfirm={onArrive} />
       </View>
     </View>
   );
-}
-
-function holdCustomerArrival(): void {
-  // Mark order complete is the next step, so arrival does not post yet.
 }
 
 function NavigateIcon() {

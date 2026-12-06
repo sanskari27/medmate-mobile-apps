@@ -16,7 +16,6 @@ import { publishActiveRide } from '../../active-ride';
 import { createRiderOrdersApi, type RiderOrdersApi } from '../../api/orders.api';
 import { offerMapRegion, pharmacyPin } from '../../components/RideOfferSheet/offer-map';
 import { SlideToConfirm } from '../../components/SlideToConfirm/SlideToConfirm';
-import { dialEmergency } from '../../utils/sos';
 import {
   activeOrderPharmacy,
   orderTrackingArrived,
@@ -31,13 +30,16 @@ import {
   orderTrackingRx,
   sosLabel,
 } from '../../utils/copy';
+import { dialEmergency } from '../../utils/sos';
 import type { RiderStackParamList } from '../DashboardScreen/DashboardScreen';
 import { mapProvider } from '../HomeScreen/OrderSearchMap';
 import { CustomerStop } from './CustomerStop';
+import { HandoverStop } from './HandoverStop';
 import { tripMapTestId } from './map-id';
 import { trackingStyles as styles } from './OrderTrackingScreen.styles';
 import { PickupChecks } from './PickupChecks';
 import { trackingPressStyle } from './press';
+import type { DeliveryReceiver } from './handover';
 import {
   collectLabel,
   deliveryKind,
@@ -55,8 +57,7 @@ import {
   type TripPharmacy,
 } from './trip';
 
-export { trackingPressStyle };
-export { tripMapTestId };
+export { trackingPressStyle, tripMapTestId };
 
 type OpenUrl = (url: string) => Promise<unknown>;
 
@@ -110,6 +111,26 @@ export function OrderTrackingScreen({
   async function open(url: string | null): Promise<void> {
     const problem = await openTripLink(url, openUrl);
     if (problem) setError(problem);
+  }
+
+  function verifyOtp(current: PharmacyTrip, otp: string): Promise<void> {
+    return api.verifyOtp(token, current.orderId, otp);
+  }
+
+  async function deliver(
+    current: PharmacyTrip,
+    otp: string,
+    handover: DeliveryReceiver,
+  ): Promise<void> {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.deliver(token, current.orderId, otp, handover);
+      publishActiveRide();
+      navigation.goBack();
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function move(
@@ -223,8 +244,13 @@ export function OrderTrackingScreen({
                 return api.onTheWay(session, id);
               });
             }}
+            onCustomerArrive={() => {
+              void move(trip, (session, id) => api.arriveCustomer(session, id));
+            }}
             onProblem={() => navigation.navigate('Help')}
             onNotice={setError}
+            onVerify={(otp) => verifyOtp(trip, otp)}
+            onDeliver={(otp, handover) => deliver(trip, otp, handover)}
           />
         ) : null}
       </ScrollView>
@@ -240,6 +266,9 @@ function TripBody({
   onPick,
   onProblem,
   onNotice,
+  onCustomerArrive,
+  onVerify,
+  onDeliver,
 }: {
   trip: PharmacyTrip;
   busy: boolean;
@@ -248,8 +277,26 @@ function TripBody({
   onPick: (base64: string) => void;
   onProblem: () => void;
   onNotice: (message: string | null) => void;
+  onCustomerArrive: () => void;
+  onVerify: (otp: string) => Promise<void>;
+  onDeliver: (otp: string, handover: DeliveryReceiver) => Promise<void>;
 }) {
-  if (trip.status === 'RIDER_ON_THE_WAY') return <CustomerStop trip={trip} onOpen={onOpen} />;
+  if (trip.status === 'RIDER_ARRIVED_CUSTOMER') {
+    return (
+      <HandoverStop
+        trip={trip}
+        busy={busy}
+        onOpen={onOpen}
+        onProblem={onProblem}
+        onNotice={onNotice}
+        onVerify={onVerify}
+        onDeliver={onDeliver}
+      />
+    );
+  }
+  if (trip.status === 'RIDER_ON_THE_WAY') {
+    return <CustomerStop trip={trip} busy={busy} onOpen={onOpen} onArrive={onCustomerArrive} />;
+  }
   const pharmacy = trip.pharmacy;
   const name = pharmacy.name || activeOrderPharmacy;
   const callUrl = pharmacyTel(pharmacy.phone);

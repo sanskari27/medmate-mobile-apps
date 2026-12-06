@@ -14,7 +14,7 @@ export const tripSteps = [
   'Go to pharmacy',
   'Collect order',
   'Go to customer',
-  'Mark order complete',
+  'Hand over to customer',
 ] as const;
 
 export type TripStep = (typeof tripSteps)[number];
@@ -71,7 +71,7 @@ const emptyPharmacy: TripPharmacy = {
 export function tripStepIndex(status: string): 0 | 1 | 2 | 3 {
   if (status === 'RIDER_ARRIVED_PHARMACY') return 1;
   if (status === 'RIDER_ON_THE_WAY') return 2;
-  if (status === 'DELIVERED') return 3;
+  if (status === 'RIDER_ARRIVED_CUSTOMER' || status === 'DELIVERED') return 3;
   return 0;
 }
 

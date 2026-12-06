@@ -46,6 +46,6 @@ export const slideStyles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 20,
   },
-  chevrons: { flexDirection: 'row', alignItems: 'center', marginLeft: -spacing.sm },
+  chevrons: { flexDirection: 'row', alignItems: 'center', marginLeft: spacing.sm },
   chevron: { marginLeft: -spacing.sm },
 });

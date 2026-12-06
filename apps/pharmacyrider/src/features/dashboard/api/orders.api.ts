@@ -2,9 +2,11 @@ import { requestJson, requestRaw } from '../../../services/api/client';
 import { ApiError } from '../../../services/api/problem';
 import { createRequestId } from '../../../services/network/request-id';
 import { isRecord } from '../../../utils/record';
+import type { DeliveryReceiver } from '../screens/OrderTrackingScreen/handover';
 import { parsePharmacyTrip, type PharmacyTrip } from '../screens/OrderTrackingScreen/trip';
 
-export type ActiveRideStatus = 'RIDER_ASSIGNED' | 'RIDER_ARRIVED_PHARMACY' | 'RIDER_ON_THE_WAY';
+export type ActiveRideStatus =
+  'RIDER_ASSIGNED' | 'RIDER_ARRIVED_PHARMACY' | 'RIDER_ON_THE_WAY' | 'RIDER_ARRIVED_CUSTOMER';
 
 export type ActiveRide = {
   orderId: string;
@@ -18,6 +20,14 @@ export type RiderOrdersApi = {
   read: (token: string, orderId: string) => Promise<PharmacyTrip>;
   arrive: (token: string, orderId: string) => Promise<PharmacyTrip>;
   onTheWay: (token: string, orderId: string) => Promise<PharmacyTrip>;
+  arriveCustomer: (token: string, orderId: string) => Promise<PharmacyTrip>;
+  verifyOtp: (token: string, orderId: string, otp: string) => Promise<void>;
+  deliver: (
+    token: string,
+    orderId: string,
+    otp: string,
+    handover: DeliveryReceiver,
+  ) => Promise<PharmacyTrip>;
   parcelPhoto: (token: string, orderId: string, base64: string) => Promise<void>;
 };
 
@@ -39,7 +49,8 @@ function readRide(value: unknown): ActiveRide | null {
   if (
     status !== 'RIDER_ASSIGNED' &&
     status !== 'RIDER_ARRIVED_PHARMACY' &&
-    status !== 'RIDER_ON_THE_WAY'
+    status !== 'RIDER_ON_THE_WAY' &&
+    status !== 'RIDER_ARRIVED_CUSTOMER'
   ) {
     return null;
   }
@@ -96,6 +107,46 @@ export function createRiderOrdersApi(baseUrl: string, fetchImpl?: typeof fetch):
     },
     onTheWay(token, orderId) {
       return order(token, 'POST', `/api/v1/rider/orders/${encodeURIComponent(orderId)}/on-the-way`);
+    },
+    arriveCustomer(token, orderId) {
+      return order(
+        token,
+        'POST',
+        `/api/v1/rider/orders/${encodeURIComponent(orderId)}/arrived-customer`,
+      );
+    },
+    async verifyOtp(token, orderId, otp) {
+      await requestJson(
+        baseUrl,
+        {
+          path: `/api/v1/rider/orders/${encodeURIComponent(orderId)}/delivery-otp`,
+          method: 'POST',
+          body: { otp },
+          token,
+          requestId: createRequestId(),
+        },
+        fetchImpl,
+      );
+    },
+    async deliver(token, orderId, otp, handover) {
+      const body: { otp: string; receiver: string; receiverName?: string } = {
+        otp,
+        receiver: handover.receiver,
+      };
+      if (handover.receiverName) body.receiverName = handover.receiverName;
+      return parsePharmacyTrip(
+        await requestJson(
+          baseUrl,
+          {
+            path: `/api/v1/rider/orders/${encodeURIComponent(orderId)}/deliver`,
+            method: 'POST',
+            body,
+            token,
+            requestId: createRequestId(),
+          },
+          fetchImpl,
+        ),
+      );
     },
     async parcelPhoto(token, orderId, base64) {
       const bytes = decodeBase64(base64);

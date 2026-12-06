@@ -13,6 +13,7 @@ import { AccountFrame } from '../../../profile/components/AccountFrame';
 import { createTrackingApi, type TrackingApi, type TrackingEnd } from '../../api/tracking';
 import {
   orderPlacedShortId,
+  orderPlacedStatusLabel,
   orderTrackingCancelled,
   orderTrackingDelivered,
   orderTrackingDistance,
@@ -34,6 +35,7 @@ export function OrderTrackingScreen({ tracking }: { tracking?: TrackingApi }) {
   const [meters, setMeters] = useState<number | null>(null);
   const [seconds, setSeconds] = useState<number | null>(null);
   const [ended, setEnded] = useState<TrackingEnd | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
   const orderId = route.params.orderId;
 
   useEffect(() => {
@@ -48,6 +50,7 @@ export function OrderTrackingScreen({ tracking }: { tracking?: TrackingApi }) {
         }
         setMeters(snapshot.distanceMeters);
         setSeconds(snapshot.durationSeconds);
+        setStatus(snapshot.status);
         if (snapshot.status === 'DELIVERED') setEnded('delivered');
         if (snapshot.status === 'CANCELLED') setEnded('cancelled');
       })
@@ -68,9 +71,11 @@ export function OrderTrackingScreen({ tracking }: { tracking?: TrackingApi }) {
         setSeconds(fix.durationSeconds);
       },
       setEnded,
+      setStatus,
     );
   }, [client, ended, orderId, token]);
 
+  const statusLine = ended || !status ? null : orderPlacedStatusLabel(status);
   const distance = orderTrackingDistance(meters);
   const eta = orderTrackingEta(seconds);
   const note =
@@ -88,6 +93,7 @@ export function OrderTrackingScreen({ tracking }: { tracking?: TrackingApi }) {
     <AccountFrame title={orderTrackingTitle} onBack={() => navigation.goBack()}>
       <View style={styles.stack}>
         <Text variant="title3">{orderPlacedShortId(orderId)}</Text>
+        {statusLine ? <Text variant="headline">{statusLine}</Text> : null}
         {pin ? (
           <View
             style={styles.map}

@@ -1,6 +1,7 @@
 import {
   activeOrderArrived,
   activeOrderAssigned,
+  activeOrderAtCustomer,
   activeOrderOnTheWay,
   activeOrderStatus,
   offerDistance,
@@ -47,5 +48,6 @@ describe('onlineFor', () => {
     expect(activeOrderStatus('RIDER_ASSIGNED')).toBe(activeOrderAssigned);
     expect(activeOrderStatus('RIDER_ARRIVED_PHARMACY')).toBe(activeOrderArrived);
     expect(activeOrderStatus('RIDER_ON_THE_WAY')).toBe(activeOrderOnTheWay);
+    expect(activeOrderStatus('RIDER_ARRIVED_CUSTOMER')).toBe(activeOrderAtCustomer);
   });
 });

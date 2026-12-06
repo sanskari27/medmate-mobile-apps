@@ -423,6 +423,8 @@ export function orderPlacedStatusLabel(status: string): string {
       return 'At the pharmacy';
     case 'RIDER_ON_THE_WAY':
       return 'On the way';
+    case 'RIDER_ARRIVED_CUSTOMER':
+      return 'At your door';
     case 'DELIVERED':
       return 'Delivered';
     case 'CANCELLED':
@@ -483,6 +485,8 @@ export function orderStatusDetail(
       return 'Your rider has reached the pharmacy';
     case 'RIDER_ON_THE_WAY':
       return 'Rider is bringing your order';
+    case 'RIDER_ARRIVED_CUSTOMER':
+      return 'Your rider has arrived';
     case 'DELIVERED':
       return 'Order delivered';
     default:

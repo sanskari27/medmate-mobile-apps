@@ -3,6 +3,7 @@ import { fireEvent, render } from '@testing-library/react-native';
 import type { ActiveRide } from '../../api/orders.api';
 import {
   activeOrderAssigned,
+  activeOrderAtCustomer,
   activeOrderOnTheWay,
   activeOrderPharmacy,
   activeOrderTitle,
@@ -42,6 +43,18 @@ describe('ActiveOrderCard', () => {
     );
     expect(view.getByLabelText(activeOrderLabel(activeOrderPharmacy))).toBeTruthy();
     expect(view.getByText(activeOrderOnTheWay)).toBeTruthy();
+    const arrived = render(
+      <ActiveOrderCard
+        ride={{
+          orderId: 'order-3',
+          status: 'RIDER_ARRIVED_CUSTOMER',
+          pharmacyName: 'CityCare Chemists',
+          dropArea: 'HSR',
+        }}
+        onPress={() => undefined}
+      />,
+    );
+    expect(arrived.getByText(activeOrderAtCustomer)).toBeTruthy();
     expect(view.queryByText(rideOfferDrop(''))).toBeNull();
     fireEvent.press(view.getByLabelText(activeOrderLabel(activeOrderPharmacy)));
   });

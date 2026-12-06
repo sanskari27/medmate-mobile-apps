@@ -132,6 +132,7 @@ describe('order placed helpers', () => {
       'Cash on Delivery · Pay when it arrives · Placed 30 Oct',
     );
     expect(orderPlacedStatusLabel('RIDER_ON_THE_WAY')).toBe('On the way');
+    expect(orderPlacedStatusLabel('RIDER_ARRIVED_CUSTOMER')).toBe('At your door');
     expect(orderPlacedStatusLabel('ASSIGNING_RIDER')).toBe('Finding a rider');
     expect(orderPlacedStatusLabel('PRESCRIPTION_PENDING')).toBe('Prescription pending');
     expect(orderPlacedStatusLabel('RIDER_ASSIGNED')).toBe('Rider assigned');
@@ -178,6 +179,7 @@ describe('order placed helpers', () => {
     );
     expect(timelineSteps({ ...order, status: 'RIDER_ASSIGNED' })[1]?.done).toBe(true);
     expect(timelineSteps({ ...order, status: 'RIDER_ON_THE_WAY' })[2]?.active).toBe(true);
+    expect(timelineSteps({ ...order, status: 'RIDER_ARRIVED_CUSTOMER' })[2]?.active).toBe(true);
     expect(timelineSteps({ ...order, status: 'DELIVERED' })[2]?.done).toBe(true);
     expect(timelineSteps({ ...order, status: 'CANCELLED' })[0]?.done).toBe(true);
     expect(timelineSteps({ ...order, status: 'UNKNOWN' })[0]?.active).toBe(false);

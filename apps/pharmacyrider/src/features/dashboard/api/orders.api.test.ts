@@ -60,6 +60,11 @@ describe('createRiderOrdersApi', () => {
         orders: [{ id: 'here', status: 'RIDER_ARRIVED_PHARMACY', pharmacies: [], address: null }],
       })?.status,
     ).toBe('RIDER_ARRIVED_PHARMACY');
+    expect(
+      parseActiveRide({
+        orders: [{ id: 'door', status: 'RIDER_ARRIVED_CUSTOMER', pharmacies: [], address: null }],
+      })?.status,
+    ).toBe('RIDER_ARRIVED_CUSTOMER');
   });
 
   it('reads an order and marks arrival at the pharmacy', async () => {
@@ -86,8 +91,12 @@ describe('createRiderOrdersApi', () => {
       .mockResolvedValueOnce(json(200, body))
       .mockResolvedValueOnce(json(200, { ...body, status: 'RIDER_ARRIVED_PHARMACY' }))
       .mockResolvedValueOnce(json(200, { ...body, status: 'RIDER_ON_THE_WAY' }))
+      .mockResolvedValueOnce(json(200, { ...body, status: 'RIDER_ARRIVED_CUSTOMER' }))
       .mockResolvedValueOnce(json(200, { saved: true }))
-      .mockResolvedValueOnce(json(200, { saved: true }));
+      .mockResolvedValueOnce(json(200, { saved: true }))
+      .mockResolvedValueOnce(json(200, { ...body, status: 'DELIVERED' }))
+      .mockResolvedValueOnce(json(200, { ...body, status: 'DELIVERED' }))
+      .mockResolvedValueOnce(json(200, { ...body, status: 'RIDER_ARRIVED_CUSTOMER' }));
     const api = createRiderOrdersApi('http://127.0.0.1:8080', fetchImpl);
     await expect(api.read('token', orderId)).resolves.toMatchObject({
       orderId,
@@ -100,6 +109,9 @@ describe('createRiderOrdersApi', () => {
     await expect(api.onTheWay('token', orderId)).resolves.toMatchObject({
       status: 'RIDER_ON_THE_WAY',
     });
+    await expect(api.arriveCustomer('token', orderId)).resolves.toMatchObject({
+      status: 'RIDER_ARRIVED_CUSTOMER',
+    });
     expect(String(fetchImpl.mock.calls[0]?.[0])).toBe(
       `http://127.0.0.1:8080/api/v1/rider/orders/${orderId}`,
     );
@@ -109,24 +121,51 @@ describe('createRiderOrdersApi', () => {
     expect(String(fetchImpl.mock.calls[1]?.[0])).toContain('a%20b');
     expect(String(fetchImpl.mock.calls[2]?.[0])).toContain('/on-the-way');
     expect(fetchImpl.mock.calls[2]?.[1]?.method).toBe('POST');
-    await expect(api.parcelPhoto('token', orderId, 'AQID')).resolves.toBeUndefined();
-    expect(String(fetchImpl.mock.calls[3]?.[0])).toContain('/parcel-photo');
+    expect(String(fetchImpl.mock.calls[3]?.[0])).toContain('/arrived-customer');
     expect(fetchImpl.mock.calls[3]?.[1]?.method).toBe('POST');
-    const headers = fetchImpl.mock.calls[3]?.[1]?.headers as Record<string, string>;
+    await expect(api.parcelPhoto('token', orderId, 'AQID')).resolves.toBeUndefined();
+    expect(String(fetchImpl.mock.calls[4]?.[0])).toContain('/parcel-photo');
+    expect(fetchImpl.mock.calls[4]?.[1]?.method).toBe('POST');
+    const headers = fetchImpl.mock.calls[4]?.[1]?.headers as Record<string, string>;
     expect(headers['Content-Type']).toBe('multipart/form-data; boundary=medmateparcel');
-    const jpeg = asText(fetchImpl.mock.calls[3]?.[1]?.body as Uint8Array);
+    const jpeg = asText(fetchImpl.mock.calls[4]?.[1]?.body as Uint8Array);
     expect(jpeg).toContain('name="photo"');
     expect(jpeg).toContain('filename="parcel.jpg"');
     expect(jpeg).toContain(String.fromCharCode(1, 2, 3));
     await expect(api.parcelPhoto('token', orderId, 'AQI')).resolves.toBeUndefined();
-    expect(asText(fetchImpl.mock.calls[4]?.[1]?.body as Uint8Array)).toContain(
+    expect(asText(fetchImpl.mock.calls[5]?.[1]?.body as Uint8Array)).toContain(
       String.fromCharCode(1, 2),
     );
     await expect(api.parcelPhoto('token', orderId, ' \n ')).rejects.toBeInstanceOf(ApiError);
     await expect(api.parcelPhoto('token', orderId, '####')).rejects.toMatchObject({
       detail: 'Photo is required',
     });
-    expect(fetchImpl).toHaveBeenCalledTimes(5);
+    await expect(
+      api.deliver('token', orderId, '4821', { receiver: 'customer', receiverName: null }),
+    ).resolves.toMatchObject({
+      status: 'DELIVERED',
+    });
+    expect(String(fetchImpl.mock.calls[6]?.[0])).toContain('/deliver');
+    expect(fetchImpl.mock.calls[6]?.[1]?.method).toBe('POST');
+    expect(JSON.parse(String(fetchImpl.mock.calls[6]?.[1]?.body))).toEqual({
+      otp: '4821',
+      receiver: 'customer',
+    });
+    await expect(
+      api.deliver('token', orderId, '4821', { receiver: 'family', receiverName: 'Ravi Kumar' }),
+    ).resolves.toMatchObject({
+      status: 'DELIVERED',
+    });
+    expect(JSON.parse(String(fetchImpl.mock.calls[7]?.[1]?.body))).toEqual({
+      otp: '4821',
+      receiver: 'family',
+      receiverName: 'Ravi Kumar',
+    });
+    await expect(api.verifyOtp('token', orderId, '0042')).resolves.toBeUndefined();
+    expect(String(fetchImpl.mock.calls[8]?.[0])).toContain('/delivery-otp');
+    expect(fetchImpl.mock.calls[8]?.[1]?.method).toBe('POST');
+    expect(JSON.parse(String(fetchImpl.mock.calls[8]?.[1]?.body))).toEqual({ otp: '0042' });
+    expect(fetchImpl).toHaveBeenCalledTimes(9);
   });
 
   it('rejects a refused or unusable list', async () => {

@@ -50,13 +50,17 @@ export const activeOrderArrived = 'At the pharmacy';
 
 export const activeOrderOnTheWay = 'On the way';
 
+export const activeOrderAtCustomer = 'At the customer';
+
 export const activeOrderPharmacy = 'Pharmacy';
 
 export function activeOrderStatus(
-  status: 'RIDER_ASSIGNED' | 'RIDER_ARRIVED_PHARMACY' | 'RIDER_ON_THE_WAY',
+  status:
+    'RIDER_ASSIGNED' | 'RIDER_ARRIVED_PHARMACY' | 'RIDER_ON_THE_WAY' | 'RIDER_ARRIVED_CUSTOMER',
 ): string {
   if (status === 'RIDER_ASSIGNED') return activeOrderAssigned;
   if (status === 'RIDER_ARRIVED_PHARMACY') return activeOrderArrived;
+  if (status === 'RIDER_ARRIVED_CUSTOMER') return activeOrderAtCustomer;
   return activeOrderOnTheWay;
 }
 
@@ -181,6 +185,77 @@ export const orderTrackingRxCarry =
 export const orderTrackingProblem = 'Problem? Tap here';
 
 export const orderTrackingPicked = 'Order picked';
+
+export const orderTrackingHandover = 'Hand-over checks';
+
+export const orderTrackingPaidChip = 'PAID ONLINE';
+
+export function orderTrackingPaid(amount: string): string {
+  return `Customer paid ${amount} online`;
+}
+
+export const orderTrackingPaidHint = 'Do not collect cash.';
+
+export const orderTrackingOtp = 'Delivery OTP';
+
+export const orderTrackingOtpHint = 'Ask the customer for the 4-digit code.';
+
+export const orderTrackingOtpMissing = "Customer can't find the OTP →";
+
+export const orderTrackingOtpWrong = 'That code does not match. Ask the customer again.';
+
+export const orderTrackingReceiver = 'Who is receiving?';
+
+export const orderTrackingReceiverFamily = 'Family';
+
+export const orderTrackingReceiverName = 'Their name';
+
+export const orderTrackingReceiverNamePlaceholder = 'Full name';
+
+export function orderTrackingReceiverHint(name: string, prescription: boolean): string {
+  if (prescription) {
+    return `Prescription medicines go only to ${name} or an adult family member. Never to security or neighbours.`;
+  }
+  return `Hand the parcel to ${name} or an adult family member.`;
+}
+
+export const orderTrackingPhotoId = 'Check photo ID';
+
+export const orderTrackingPhotoIdHint =
+  "This order has a Schedule H1 medicine. Look at the receiver's government photo ID. Don't photograph it.";
+
+export const orderTrackingIdAadhaar = 'Aadhaar';
+
+export const orderTrackingIdLicence = 'Licence';
+
+export const orderTrackingIdVoter = 'Voter ID';
+
+export const orderTrackingIdDigits = 'Last 4 digits on the ID';
+
+export const orderTrackingIdPlaceholder = '1234';
+
+export function orderTrackingIdMatch(name: string): string {
+  return `Name and photo match ${name}.`;
+}
+
+export const orderTrackingHandoverPhoto = 'Photo of the handover';
+
+export const orderTrackingHandoverPhotoHint =
+  'The sealed parcel in their hand, at the door. No faces.';
+
+export const orderTrackingTake = 'Take';
+
+export const orderTrackingCustomerProblem = 'Customer not reachable or another problem';
+
+export const orderTrackingDelivered = 'Delivered';
+
+export const handoverCheckOtp = 'OTP';
+
+export const handoverCheckReceiver = 'RECEIVER';
+
+export const handoverCheckPhotoId = 'PHOTO ID';
+
+export const handoverCheckPhoto = 'PHOTO';
 
 export const orderTrackingCameraDenied = 'Allow the camera to photograph the sealed parcel.';
 

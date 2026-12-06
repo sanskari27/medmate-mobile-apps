@@ -54,6 +54,7 @@ describe('pharmacy trip', () => {
     expect(tripStepIndex('RIDER_ASSIGNED')).toBe(0);
     expect(tripStepIndex('RIDER_ARRIVED_PHARMACY')).toBe(1);
     expect(tripStepIndex('RIDER_ON_THE_WAY')).toBe(2);
+    expect(tripStepIndex('RIDER_ARRIVED_CUSTOMER')).toBe(3);
     expect(tripStepIndex('DELIVERED')).toBe(3);
     expect(tripStepIndex('OTHER')).toBe(0);
     expect(tripStepLabel(0)).toBe('Step 1 of 4, Go to pharmacy');

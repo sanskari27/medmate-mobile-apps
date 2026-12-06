@@ -42,12 +42,14 @@ describe('order tracking', () => {
     };
     const fixes: number[] = [];
     const ends: string[] = [];
+    const statuses: string[] = [];
     watchOrderTrack({
       url: 'ws://127.0.0.1:8080/orders/track',
       token: 'access',
       orderId: 'order-1',
       onFix: (fix) => fixes.push(fix.latitude),
       onEnd: (end) => ends.push(end),
+      onStatus: (next) => statuses.push(next),
       open: () => socket,
     });
     socket.onopen?.();
@@ -59,11 +61,14 @@ describe('order tracking', () => {
       JSON.stringify({ type: 'subscribe', orderId: 'order-1' }),
     );
     socket.onmessage?.({ data: '{"type":"heartbeat"}' });
+    socket.onmessage?.({ data: '{"type":"status","status":"RIDER_ARRIVED_CUSTOMER"}' });
+    socket.onmessage?.({ data: '{"type":"status","status":""}' });
     socket.onmessage?.({
       data: '{"type":"fix","latitude":12.1,"longitude":77.2,"distanceMeters":400,"durationSeconds":90}',
     });
     socket.onmessage?.({ data: '{"type":"delivered"}' });
     expect(fixes).toEqual([12.1]);
+    expect(statuses).toEqual(['RIDER_ARRIVED_CUSTOMER']);
     expect(ends).toEqual(['delivered']);
     expect(socket.close).toHaveBeenCalled();
     expect(parseTrackMessage('not-json')).toEqual({ type: 'ignore' });
@@ -72,6 +77,7 @@ describe('order tracking', () => {
     expect(parseTrackMessage('{"type":"cancelled"}')).toEqual({ type: 'end', end: 'cancelled' });
     expect(parseTrackMessage('{"type":"expired"}')).toEqual({ type: 'end', end: 'expired' });
     expect(parseTrackMessage('{"type":"fix","latitude":1}')).toEqual({ type: 'ignore' });
+    expect(parseTrackMessage('{"type":"status","status":1}')).toEqual({ type: 'ignore' });
     expect(() => parseTrackingSnapshot(null)).toThrow('Tracking was not readable');
     expect(
       parseTrackingSnapshot({ status: 'RIDER_ON_THE_WAY', latitude: Number.NaN }).latitude,
@@ -135,6 +141,19 @@ describe('order tracking', () => {
       () => undefined,
       () => undefined,
     );
+    const noted: string[] = [];
+    const follow = api.watch(
+      'token',
+      'order-2',
+      () => undefined,
+      () => undefined,
+      (next) => {
+        noted.push(next);
+      },
+    );
+    opened[1]?.onmessage?.({ data: '{"type":"status","status":"RIDER_ARRIVED_CUSTOMER"}' });
+    expect(noted).toEqual(['RIDER_ARRIVED_CUSTOMER']);
+    follow();
     opened[0]?.onopen?.();
     opened[0]?.onerror?.();
     opened[0]?.onclose?.();
