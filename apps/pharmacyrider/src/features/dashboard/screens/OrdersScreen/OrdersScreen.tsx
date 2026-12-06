@@ -8,8 +8,6 @@ import {
   subscribeOfferHint,
   subscribeOrderRefresh,
 } from '../../../../services/push/target';
-import { currentRideOffer, subscribeRideOffer } from '../../../../services/ride-offer/state';
-import { RideOfferCard } from '../../components/RideOfferCard/RideOfferCard';
 import { RiderPage } from '../../components/RiderPage/RiderPage';
 import {
   emptyOrdersBody,
@@ -23,10 +21,8 @@ import {
 export function OrdersScreen({ token }: { token: string }) {
   const [ready, setReady] = useState(() => orderRefreshGeneration() > 0);
   const [hint, setHint] = useState(currentOfferHint);
-  const [request, setRequest] = useState(currentRideOffer);
   useEffect(() => subscribeOrderRefresh(() => setReady(true)), []);
   useEffect(() => subscribeOfferHint(() => setHint(currentOfferHint())), []);
-  useEffect(() => subscribeRideOffer(() => setRequest(currentRideOffer())), []);
   useFocusEffect(
     useCallback(() => {
       void shareRiderFix(token);
@@ -45,8 +41,6 @@ export function OrdersScreen({ token }: { token: string }) {
         ready ? (distance ? `${newDeliveryReady} ${distance}` : newDeliveryReady) : emptyOrdersBody
       }
       icon="box"
-    >
-      {request ? <RideOfferCard token={token} /> : null}
-    </RiderPage>
+    />
   );
 }

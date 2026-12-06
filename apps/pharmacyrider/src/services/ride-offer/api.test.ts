@@ -2,9 +2,20 @@ import { createRideOfferApi, parseRideOfferPoll } from './api';
 
 const offer = {
   orderId: '00000000-0000-4000-8000-000000000001',
+  earnRupees: 35,
   distanceMeters: 420,
   durationSeconds: 900,
+  tripMeters: 3700,
+  tripDurationSeconds: 900,
+  pickupCount: 1,
+  pharmacyName: 'CityCare Chemists',
+  pharmacyArea: 'Bengaluru',
+  dropArea: 'HSR Sector 4',
+  requiresPrescription: true,
   expiresAt: '2026-03-01T12:00:45Z',
+  pharmacyLatitude: 12.97,
+  pharmacyLongitude: 77.62,
+  cashOnDelivery: false,
 };
 
 function json(status: number, body: unknown): Response {
@@ -51,5 +62,38 @@ describe('createRideOfferApi', () => {
     expect(() => parseRideOfferPoll({ offer: { orderId: 'x' } })).toThrow(
       'Ride offer was not accepted',
     );
+    for (const patch of [
+      { orderId: 1 },
+      { orderId: '' },
+      { earnRupees: 1.5 },
+      { distanceMeters: -1 },
+      { durationSeconds: '1' },
+      { tripMeters: 1.2 },
+      { tripDurationSeconds: -1 },
+      { pickupCount: 1.1 },
+      { pharmacyName: 1 },
+      { pharmacyArea: 1 },
+      { dropArea: 1 },
+      { requiresPrescription: 'yes' },
+      { expiresAt: 1 },
+      { expiresAt: '' },
+      { pharmacyLatitude: 'north' },
+      { pharmacyLatitude: Number.POSITIVE_INFINITY },
+      { pharmacyLatitude: 91 },
+      { pharmacyLatitude: -91 },
+      { pharmacyLongitude: 181 },
+      { pharmacyLatitude: null },
+      { cashOnDelivery: 'yes' },
+    ]) {
+      expect(() => parseRideOfferPoll({ offer: { ...offer, ...patch } })).toThrow(
+        'Ride offer was not accepted',
+      );
+    }
+    expect(() => parseRideOfferPoll({ offer: [] })).toThrow('Ride offer was not accepted');
+    expect(
+      parseRideOfferPoll({
+        offer: { ...offer, pharmacyLatitude: null, pharmacyLongitude: null, cashOnDelivery: true },
+      }).offer,
+    ).toMatchObject({ pharmacyLatitude: null, pharmacyLongitude: null, cashOnDelivery: true });
   });
 });

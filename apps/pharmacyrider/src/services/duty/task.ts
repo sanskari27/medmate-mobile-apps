@@ -5,6 +5,7 @@ import { isRecord } from '../../utils/record';
 import { ApiError } from '../api/problem';
 import { createLocationApi } from '../location/location.api';
 import { riderLocationBody, type RiderLocationBody } from '../location/rider-fix';
+import { announceBackgroundOffer } from '../ride-offer/alert';
 import { createRideOfferApi, type RideOffer, type RideOfferPoll } from '../ride-offer/api';
 import { publishRideOffer } from '../ride-offer/state';
 
@@ -123,7 +124,10 @@ function liveApis(): DutyApis {
     now: () => Date.now(),
     post: (access, body) => locations.post(access, body),
     poll: (access) => offers.poll(access),
-    onOffer: publishRideOffer,
+    onOffer: (offer) => {
+      publishRideOffer(offer);
+      void announceBackgroundOffer(offer);
+    },
     onOffline: () => {
       const listeners = [...offlineListeners];
       rememberDutyToken(null);

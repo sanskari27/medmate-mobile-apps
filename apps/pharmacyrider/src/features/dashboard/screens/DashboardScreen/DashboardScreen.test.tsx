@@ -6,6 +6,18 @@ jest.mock('../../../../services/location/current-pin', () => ({
   readCurrentPin: jest.fn(async () => null),
 }));
 
+jest.mock('../../api/orders.api', () => {
+  const actual = jest.requireActual(
+    '../../api/orders.api',
+  ) as typeof import('../../api/orders.api');
+  return {
+    ...actual,
+    createRiderOrdersApi: jest.fn(() => ({
+      active: jest.fn(async () => null),
+    })),
+  };
+});
+
 import {
   publishOfferHint,
   publishOrderRefresh,
@@ -26,15 +38,24 @@ import {
   emptyOrdersTitle,
   newDeliveryReady,
   offerDistance,
+  rideOfferEarnLabel,
   goOnlineLabel,
   homeGreeting,
   homeTab,
   offlineMeta,
   ordersIntro,
   ordersTab,
-  rideOfferTitle,
   riderInitials,
   riderTabCount,
+} from '../../utils/copy';
+import { createRiderOrdersApi } from '../../api/orders.api';
+import type { ActiveRide } from '../../api/orders.api';
+import { activeOrderLabel } from '../../components/ActiveOrderCard/ActiveOrderCard';
+import {
+  orderTrackingBack,
+  orderTrackingId,
+  orderTrackingStub,
+  orderTrackingTitle,
 } from '../../utils/copy';
 import { DashboardScreen } from './DashboardScreen';
 
@@ -129,13 +150,43 @@ describe('DashboardScreen', () => {
     await act(async () => {
       publishRideOffer({
         orderId: 'order-1',
+        earnRupees: 35,
         distanceMeters: 800,
         durationSeconds: 90,
+        tripMeters: 3700,
+        tripDurationSeconds: 900,
+        pickupCount: 1,
+        pharmacyName: 'CityCare Chemists',
+        pharmacyArea: 'Bengaluru',
+        dropArea: 'HSR Sector 4',
+        requiresPrescription: true,
         expiresAt: 'soon',
+        pharmacyLatitude: 12.97,
+        pharmacyLongitude: 77.62,
+        cashOnDelivery: false,
       });
     });
-    expect(view.getByText(rideOfferTitle)).toBeTruthy();
+    expect(view.getByText(rideOfferEarnLabel)).toBeTruthy();
     resetRideOffers();
     resetOrderRefresh();
+  });
+
+  it('opens order tracking from the active order card', async () => {
+    const ride: ActiveRide = {
+      orderId: '00000000-0000-4000-8000-0000000000ab',
+      status: 'RIDER_ASSIGNED',
+      pharmacyName: 'CityCare Chemists',
+      dropArea: 'HSR',
+    };
+    jest.mocked(createRiderOrdersApi).mockReturnValue({
+      active: jest.fn(async () => ride),
+    });
+    const view = renderScreen(<DashboardScreen name="Imran Pasha" token="token" />);
+    fireEvent.press(await view.findByLabelText(activeOrderLabel(ride.pharmacyName)));
+    expect(await view.findByRole('header', { name: orderTrackingTitle })).toBeTruthy();
+    expect(view.getByText(orderTrackingId(ride.orderId))).toBeTruthy();
+    expect(view.getByText(orderTrackingStub)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(orderTrackingBack));
+    expect(await view.findByText('Hi, Imran')).toBeTruthy();
   });
 });

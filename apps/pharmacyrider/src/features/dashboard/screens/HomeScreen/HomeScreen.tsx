@@ -2,7 +2,7 @@ import { Gradient, Icon, Text } from '@medmate/base-components';
 import { brand, mint, semantic, spacing } from '@medmate/theme';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Alert, Pressable, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { configuredApiBaseUrl } from '../../../../config/env';
@@ -28,8 +28,10 @@ import { runRideOfferPoll } from '../../../../services/ride-offer/poll';
 import { publishRideOffer } from '../../../../services/ride-offer/state';
 import { readPlaceLine } from '../../../../services/location/place';
 import { secureDutySince, type DutySinceStore } from '../../../../services/storage/duty-since';
+import { subscribeActiveRide } from '../../active-ride';
+import { createRiderOrdersApi, type ActiveRide, type RiderOrdersApi } from '../../api/orders.api';
 import { createPresenceApi, type Presence, type PresenceApi } from '../../api/presence.api';
-import { RideOfferCard } from '../../components/RideOfferCard/RideOfferCard';
+import { ActiveOrderCard } from '../../components/ActiveOrderCard/ActiveOrderCard';
 import { useRiderName } from '../../rider-name';
 import {
   findingOrdersMeta,
@@ -43,6 +45,7 @@ import {
   offlineTitle,
   onlineFor,
   onlineTitle,
+  rideInProgressAlert,
   riderInitials,
   searchingTitle,
   sosLabel,
@@ -59,6 +62,9 @@ export type HomeScreenProps = {
   dutySince?: DutySinceStore;
   locations?: LocationApi;
   rideOffers?: RideOfferApi;
+  orders?: RiderOrdersApi;
+  reload?: number;
+  onOpenOrder?: (orderId: string) => void;
 };
 
 export function pressedFace(base: ViewStyle, pressed: boolean): StyleProp<ViewStyle> {
@@ -86,6 +92,9 @@ export function HomeScreen({
   dutySince,
   locations,
   rideOffers,
+  orders,
+  reload = 0,
+  onOpenOrder,
 }: HomeScreenProps) {
   const name = useRiderName();
   const insets = useSafeAreaInsets();
@@ -95,6 +104,10 @@ export function HomeScreen({
     () => rideOffers ?? createRideOfferApi(configuredApiBaseUrl()),
     [rideOffers],
   );
+  const riderOrders = useMemo(
+    () => orders ?? createRiderOrdersApi(configuredApiBaseUrl()),
+    [orders],
+  );
   const clock = dutySince ?? secureDutySince;
   const [duty, setDuty] = useState(online);
   const [since, setSince] = useState<number | null>(null);
@@ -103,6 +116,8 @@ export function HomeScreen({
   const [center, setCenter] = useState<CurrentPin>(homeMapCenter);
   const [address, setAddress] = useState(locationPending);
   const [held, setHeld] = useState<'bell' | 'sos' | 'duty' | null>(null);
+  const [ride, setRide] = useState<ActiveRide | null>(null);
+  const [ridePulse, setRidePulse] = useState(0);
   const active = useRef(true);
   const ready = useRef<Promise<void>>(Promise.resolve());
   const now = useMinuteNow(duty && since != null);
@@ -117,6 +132,25 @@ export function HomeScreen({
       active.current = false;
     };
   }, []);
+
+  useEffect(() => subscribeActiveRide(() => setRidePulse((value) => value + 1)), []);
+
+  useEffect(() => {
+    if (!token) {
+      setRide(null);
+      return undefined;
+    }
+    let stop = false;
+    void riderOrders
+      .active(token)
+      .then((next) => {
+        if (!stop) setRide(next);
+      })
+      .catch(() => undefined);
+    return () => {
+      stop = true;
+    };
+  }, [reload, ridePulse, riderOrders, token]);
 
   useEffect(() => {
     let stop = false;
@@ -202,6 +236,11 @@ export function HomeScreen({
   }, []);
 
   async function changeDuty(): Promise<void> {
+    if (duty && ride) {
+      setDutyError(null);
+      Alert.alert(rideInProgressAlert);
+      return;
+    }
     setSaving(true);
     setDutyError(null);
     const next = !duty;
@@ -211,7 +250,10 @@ export function HomeScreen({
       if (!active.current) return;
       await rememberDuty(saved, clock, setDuty, setSince);
     } catch (caught) {
-      if (active.current) setDutyError(errorDetail(caught));
+      if (!active.current) return;
+      const detail = errorDetail(caught);
+      if (detail === rideInProgressAlert) Alert.alert(rideInProgressAlert);
+      else setDutyError(detail);
     } finally {
       if (active.current) setSaving(false);
     }
@@ -327,16 +369,25 @@ export function HomeScreen({
             ) : null}
           </View>
         </Gradient>
-        {duty ? (
+        {ride || duty ? (
           <View style={styles.body}>
-            <RideOfferCard token={token} offers={offers} />
-            <View style={styles.card}>
-              <View style={styles.searchTitle}>
-                <View style={styles.searchDot} />
-                <Text style={styles.searchTitleCopy}>{searchingTitle}</Text>
+            {ride ? (
+              <ActiveOrderCard
+                ride={ride}
+                onPress={(orderId) => {
+                  onOpenOrder?.(orderId);
+                }}
+              />
+            ) : null}
+            {duty ? (
+              <View style={styles.card}>
+                <View style={styles.searchTitle}>
+                  <View style={styles.searchDot} />
+                  <Text style={styles.searchTitleCopy}>{searchingTitle}</Text>
+                </View>
+                <OrderSearchMap center={center} />
               </View>
-              <OrderSearchMap center={center} />
-            </View>
+            ) : null}
           </View>
         ) : null}
       </ScrollView>

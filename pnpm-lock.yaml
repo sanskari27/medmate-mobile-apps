@@ -242,6 +242,9 @@ importers:
       '@react-navigation/native':
         specifier: ^7.5.2
         version: 7.5.2(react-native@0.83.10(@babel/core@7.29.13)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0)
+      '@react-navigation/native-stack':
+        specifier: ^7.21.1
+        version: 7.21.1(@react-navigation/native@7.5.2(react-native@0.83.10(@babel/core@7.29.13)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0))(react-native-safe-area-context@5.6.2(react-native@0.83.10(@babel/core@7.29.13)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0))(react-native-screens@4.23.0(react-native@0.83.10(@babel/core@7.29.13)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0))(react-native@0.83.10(@babel/core@7.29.13)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0)
       '@reduxjs/toolkit':
         specifier: ^2.15.0
         version: 2.15.0(@types/react@19.2.18)(react-redux@9.3.1(@types/react@19.2.18)(react@19.2.0)(redux@5.0.1))(react@19.2.0)

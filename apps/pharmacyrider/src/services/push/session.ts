@@ -14,6 +14,7 @@ import { Platform } from 'react-native';
 
 import { requestJson } from '../api/client';
 import { createRequestId } from '../network/request-id';
+import { publishOfferWake } from '../ride-offer/wake';
 import {
   publishOfferHint,
   publishOrderRefresh,
@@ -91,17 +92,23 @@ export function createRiderPushSession(options: {
     },
     listen(): () => void {
       const open = (data: PushData) => {
+        if (data.type === 'order_available') {
+          publishOfferWake();
+          return;
+        }
         const target = riderPushTarget(data);
         if (target === 'orders') publishOrderRefresh();
         if (target === 'verification') publishProfileReload();
       };
       const stops = [
         transport.onMessage((message) => {
-          void notifications.schedule(message).catch(() => undefined);
           if (message.data.type === 'order_available') {
             publishOfferHint(message.data);
-            open(message.data);
+            publishOfferWake();
+            return;
           }
+          void notifications.schedule(message).catch(() => undefined);
+          open(message.data);
         }),
         transport.onOpened((message) => open(message.data)),
         notifications.onResponse(open),

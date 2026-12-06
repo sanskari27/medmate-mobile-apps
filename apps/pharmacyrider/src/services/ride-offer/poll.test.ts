@@ -6,9 +6,20 @@ const offer: RideOfferPoll = {
   pollAfterSeconds: 10,
   offer: {
     orderId: 'order-1',
+    earnRupees: 35,
     distanceMeters: 420,
     durationSeconds: 900,
+    tripMeters: 3700,
+    tripDurationSeconds: 900,
+    pickupCount: 1,
+    pharmacyName: 'CityCare Chemists',
+    pharmacyArea: 'Bengaluru',
+    dropArea: 'HSR Sector 4',
+    requiresPrescription: false,
     expiresAt: '2026-03-01T12:00:45Z',
+    pharmacyLatitude: 12.97,
+    pharmacyLongitude: 77.62,
+    cashOnDelivery: false,
   },
 };
 

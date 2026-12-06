@@ -13,6 +13,7 @@ import {
   subscribeOrderRefresh,
   subscribeProfileReload,
 } from './target';
+import { offerWakeGeneration, resetOfferWake } from '../ride-offer/wake';
 import { createRiderPushSession, riderPushSession, setRiderPushSession } from './session';
 
 describe('rider push targets', () => {
@@ -94,17 +95,21 @@ describe('createRiderPushSession', () => {
         durationSeconds: '240',
       },
     });
-    onMessage({ data: { type: 'order', id: 'order-2' } });
+    onMessage({ title: 'Updated', data: { type: 'order', id: 'order-2' } });
     await Promise.resolve();
     expect(currentOfferHint()).toEqual({ distanceMeters: 800, durationSeconds: 240 });
+    expect(offerWakeGeneration()).toBe(1);
     expect(orders).toHaveBeenCalled();
     expect(reloads).toHaveBeenCalled();
-    expect(Notifications.scheduleNotificationAsync).toHaveBeenCalled();
+    expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ content: expect.objectContaining({ title: 'Updated' }) }),
+    );
     stop();
     stopWatch();
     stopReload();
     await push.unregister('access');
     resetOrderRefresh();
+    resetOfferWake();
   });
 
   it('skips permission denial, a missing token, and a failed refresh', async () => {
@@ -194,11 +199,16 @@ describe('createRiderPushSession', () => {
     messageListener({});
     openedListener({ data: { type: 'rider_verification', id: '1', extra: { skip: true } } });
     await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
     push.listen()();
     const response = Notifications.addNotificationResponseReceivedListener as jest.Mock;
     const listener = response.mock.calls.at(-1)?.[0] as (event: {
       notification: { request: { content: { data: Record<string, unknown> } } };
     }) => void;
+    listener({
+      notification: { request: { content: { data: { type: 'order_available', id: '2' } } } },
+    });
     listener({
       notification: { request: { content: { data: { type: 'order', id: '1', extra: 1 } } } },
     });
@@ -206,7 +216,39 @@ describe('createRiderPushSession', () => {
     stop();
     jest.mocked(client.onMessage).mockImplementation(() => () => undefined);
     jest.mocked(client.onNotificationOpenedApp).mockImplementation(() => () => undefined);
+    resetOfferWake();
     setRiderPushSession(null);
+  });
+
+  it('ignores a notification that cannot be posted', async () => {
+    let onMessage: (message: { title?: string; data: Record<string, string> }) => void = () =>
+      undefined;
+    const push = createRiderPushSession({
+      baseUrl: 'http://api.test',
+      fetchImpl: async () => new Response(null, { status: 204 }),
+      messaging: {
+        requestPermission: async () => true,
+        getToken: async () => 'token',
+        onTokenRefresh: () => () => undefined,
+        onMessage: (listener) => {
+          onMessage = listener;
+          return () => undefined;
+        },
+        onOpened: () => () => undefined,
+        initial: async () => null,
+      },
+      notifications: {
+        schedule: async () => {
+          throw new Error('busy');
+        },
+        onResponse: () => () => undefined,
+      },
+    });
+    const stop = push.listen();
+    onMessage({ title: 'Hi', data: { type: 'order', id: '1' } });
+    await Promise.resolve();
+    await Promise.resolve();
+    stop();
     expect(riderPushSession('http://api.test')).toBe(riderPushSession('http://api.test'));
     setRiderPushSession({
       register: async () => () => undefined,

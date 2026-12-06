@@ -1,0 +1,63 @@
+import { createRiderOrdersApi, parseActiveRide } from './orders.api';
+
+const orderId = '00000000-0000-4000-8000-0000000000ab';
+
+function json(status: number, body: unknown): Response {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    text: async () => JSON.stringify(body),
+  } as Response;
+}
+
+describe('createRiderOrdersApi', () => {
+  it('reads the first active delivery and skips the rest', async () => {
+    const fetchImpl = jest.fn(async () =>
+      json(200, {
+        orders: [
+          null,
+          { id: '', status: 'RIDER_ASSIGNED' },
+          { id: 1, status: 'RIDER_ASSIGNED' },
+          { id: 'assigning', status: 'ASSIGNING_RIDER' },
+          {
+            id: orderId,
+            status: 'RIDER_ASSIGNED',
+            pharmacies: [null, { name: 1 }, { name: '  ' }, { name: ' CityCare ' }],
+            address: { city: ' HSR ' },
+          },
+          { id: 'later', status: 'RIDER_ON_THE_WAY' },
+        ],
+        stats: { orders: 2, active: 1, spentOnDelivered: '0.00' },
+      }),
+    ) as unknown as jest.MockedFunction<typeof fetch>;
+    const api = createRiderOrdersApi('http://127.0.0.1:8080/', fetchImpl);
+    await expect(api.active('token')).resolves.toEqual({
+      orderId,
+      status: 'RIDER_ASSIGNED',
+      pharmacyName: 'CityCare',
+      dropArea: 'HSR',
+    });
+    expect(String(fetchImpl.mock.calls[0]?.[0])).toBe('http://127.0.0.1:8080/api/v1/rider/orders');
+    expect(fetchImpl.mock.calls[0]?.[1]?.method).toBe('GET');
+    expect(parseActiveRide({ orders: [] })).toBeNull();
+    expect(
+      parseActiveRide({
+        orders: [{ id: 'way', status: 'RIDER_ON_THE_WAY', pharmacies: [], address: { city: 1 } }],
+      }),
+    ).toEqual({ orderId: 'way', status: 'RIDER_ON_THE_WAY', pharmacyName: '', dropArea: '' });
+    expect(
+      parseActiveRide({
+        orders: [{ id: 'bare', status: 'RIDER_ASSIGNED', pharmacies: 'no', address: null }],
+      })?.pharmacyName,
+    ).toBe('');
+  });
+
+  it('rejects a refused or unusable list', async () => {
+    const refused = jest.fn(async () => json(401, { title: 'Unauthorized', detail: 'Sign in' }));
+    const api = createRiderOrdersApi('http://127.0.0.1:8080', refused as unknown as typeof fetch);
+    await expect(api.active('token')).rejects.toMatchObject({ detail: 'Sign in' });
+    expect(() => parseActiveRide(null)).toThrow('Orders were not accepted');
+    expect(() => parseActiveRide({})).toThrow('Orders were not accepted');
+    expect(() => parseActiveRide({ orders: null })).toThrow('Orders were not accepted');
+  });
+});

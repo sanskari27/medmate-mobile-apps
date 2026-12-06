@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { AccessibilityInfo, Platform } from 'react-native';
+import { AccessibilityInfo, Alert, Platform } from 'react-native';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -11,6 +11,9 @@ import {
 } from '../../../../services/duty/background';
 import { readCurrentPin, readRiderFix } from '../../../../services/location/current-pin';
 import { runLocationPings } from '../../../../services/location/pings';
+import { publishActiveRide } from '../../active-ride';
+import type { ActiveRide, RiderOrdersApi } from '../../api/orders.api';
+import { activeOrderLabel } from '../../components/ActiveOrderCard/ActiveOrderCard';
 import { runRideOfferPoll } from '../../../../services/ride-offer/poll';
 import type { RideOfferApi } from '../../../../services/ride-offer/api';
 import { readPlaceLine } from '../../../../services/location/place';
@@ -31,6 +34,8 @@ import {
   onlineFor,
   onlineTitle,
   riderInitials,
+  rideInProgressAlert,
+  rideOfferDrop,
   searchingTitle,
   sosLabel,
 } from '../../utils/copy';
@@ -76,6 +81,13 @@ const tall = {
 
 const pin = { latitude: 12.91, longitude: 77.61 };
 
+const activeRide: ActiveRide = {
+  orderId: 'order-1',
+  status: 'RIDER_ASSIGNED',
+  pharmacyName: 'CityCare Chemists',
+  dropArea: 'HSR',
+};
+
 function renderHome(
   name: string | null,
   online: boolean,
@@ -84,6 +96,8 @@ function renderHome(
   dutySince: DutySinceStore = memoryClock(),
   locations?: { post: (token: string, body: unknown) => Promise<number> },
   rideOffers?: RideOfferApi,
+  orders: RiderOrdersApi = { active: async () => null },
+  onOpenOrder?: (orderId: string) => void,
 ) {
   const ui: ReactNode = (
     <RiderNameProvider name={name}>
@@ -94,6 +108,8 @@ function renderHome(
         dutySince={dutySince}
         locations={locations}
         rideOffers={rideOffers}
+        orders={orders}
+        onOpenOrder={onOpenOrder}
       />
     </RiderNameProvider>
   );
@@ -129,6 +145,8 @@ describe('HomeScreen', () => {
     jest.mocked(readPlaceLine).mockResolvedValue(null);
     jest.mocked(runLocationPings).mockReset();
     jest.mocked(runLocationPings).mockImplementation(async () => undefined);
+    jest.mocked(runRideOfferPoll).mockReset();
+    jest.mocked(runRideOfferPoll).mockImplementation(async () => undefined);
     jest.mocked(startDutyBackground).mockReset();
     jest.mocked(startDutyBackground).mockResolvedValue(false);
     jest.mocked(stopDutyBackground).mockReset();
@@ -225,6 +243,36 @@ describe('HomeScreen', () => {
     expect(view.queryByTestId(orderSearchMapTestId, { includeHiddenElements: true })).toBeNull();
   });
 
+  it('stays on duty and alerts when a ride is in progress', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const api = presenceApi(false);
+    const view = renderHome('Imran', true, api, 'token', memoryClock(), undefined, undefined, {
+      active: async () => activeRide,
+    });
+    expect(await view.findByLabelText(activeOrderLabel(activeRide.pharmacyName))).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(view.getByLabelText(goOfflineLabel));
+    });
+    expect(api.setOnline).not.toHaveBeenCalled();
+    expect(alert).toHaveBeenCalledWith(rideInProgressAlert);
+    expect(view.getByText(onlineTitle)).toBeTruthy();
+
+    const refused: PresenceApi = {
+      setOnline: jest.fn(async () => {
+        throw new ApiError(409, 'Conflict', rideInProgressAlert);
+      }),
+    };
+    const late = renderHome('Asha', true, refused);
+    await act(async () => {
+      fireEvent.press(late.getByLabelText(goOfflineLabel));
+    });
+    expect(refused.setOnline).toHaveBeenCalledWith('token', false);
+    expect(alert).toHaveBeenCalledWith(rideInProgressAlert);
+    expect(late.queryByText(rideInProgressAlert)).toBeNull();
+    expect(late.getByText(onlineTitle)).toBeTruthy();
+    alert.mockRestore();
+  });
+
   it('stays online when the server refuses the change', async () => {
     const api: PresenceApi = {
       setOnline: jest.fn(async () => {
@@ -248,6 +296,10 @@ describe('HomeScreen', () => {
       await Promise.resolve();
     });
     expect(view.getByText(locationUnavailable)).toBeTruthy();
+    jest.mocked(readCurrentPin).mockResolvedValue(pin);
+    const missingPlace = renderHome('Asha', false, presenceApi(false));
+    expect(await missingPlace.findByText(locationUnavailable)).toBeTruthy();
+    jest.mocked(readCurrentPin).mockResolvedValue(null);
     expect(
       view.getByTestId(orderSearchMapTestId, { includeHiddenElements: true }).props
         .accessibilityLabel,
@@ -520,5 +572,102 @@ describe('HomeScreen', () => {
     });
     expect(runLocationPings).not.toHaveBeenCalled();
     expect(stopDutyBackground).toHaveBeenCalled();
+  });
+
+  it('shows the active order on home and opens it', async () => {
+    const open = jest.fn();
+    const orders: RiderOrdersApi = {
+      active: jest.fn(async () => null),
+    };
+    const view = renderHome(
+      'Imran',
+      true,
+      presenceApi(true),
+      'token',
+      memoryClock(),
+      undefined,
+      undefined,
+      orders,
+      open,
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(view.queryByLabelText(activeOrderLabel(activeRide.pharmacyName))).toBeNull();
+    jest.mocked(orders.active).mockResolvedValue(activeRide);
+    await act(async () => {
+      publishActiveRide();
+    });
+    const card = await view.findByLabelText(activeOrderLabel(activeRide.pharmacyName));
+    expect(view.getByText(searchingTitle)).toBeTruthy();
+    expect(view.getByText(rideOfferDrop('HSR'))).toBeTruthy();
+    fireEvent.press(card);
+    expect(open).toHaveBeenCalledWith('order-1');
+
+    const offline = renderHome(
+      'Imran',
+      false,
+      presenceApi(false),
+      'token',
+      memoryClock(),
+      undefined,
+      undefined,
+      { active: async () => activeRide },
+    );
+    expect(await offline.findByLabelText(activeOrderLabel(activeRide.pharmacyName))).toBeTruthy();
+    expect(offline.queryByText(searchingTitle)).toBeNull();
+    fireEvent.press(offline.getByLabelText(activeOrderLabel(activeRide.pharmacyName)));
+    await act(async () => {
+      offline.rerender(
+        <SafeAreaProvider initialMetrics={tall}>
+          <RiderNameProvider name="Imran">
+            <HomeScreen online={false} token="" orders={{ active: async () => activeRide }} />
+          </RiderNameProvider>
+        </SafeAreaProvider>,
+      );
+    });
+    expect(offline.queryByLabelText(activeOrderLabel(activeRide.pharmacyName))).toBeNull();
+  });
+
+  it('hides the card when orders fail and ignores a list that arrives after close', async () => {
+    const failed = renderHome(
+      'Imran',
+      false,
+      presenceApi(false),
+      'token',
+      memoryClock(),
+      undefined,
+      undefined,
+      {
+        active: async () => {
+          throw new Error('offline');
+        },
+      },
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(failed.queryByLabelText(activeOrderLabel(activeRide.pharmacyName))).toBeNull();
+
+    let resolveRide: (ride: ActiveRide | null) => void = () => undefined;
+    const late = renderHome(
+      'Imran',
+      true,
+      presenceApi(true),
+      'token',
+      memoryClock(),
+      undefined,
+      undefined,
+      {
+        active: () =>
+          new Promise((resolve) => {
+            resolveRide = resolve;
+          }),
+      },
+    );
+    late.unmount();
+    await act(async () => {
+      resolveRide(activeRide);
+    });
   });
 });

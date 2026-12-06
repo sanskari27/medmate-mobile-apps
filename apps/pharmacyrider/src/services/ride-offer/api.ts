@@ -7,9 +7,20 @@ const fallbackPollSeconds = 10;
 
 export type RideOffer = {
   orderId: string;
+  earnRupees: number;
   distanceMeters: number;
   durationSeconds: number;
+  tripMeters: number;
+  tripDurationSeconds: number;
+  pickupCount: number;
+  pharmacyName: string;
+  pharmacyArea: string;
+  dropArea: string;
+  requiresPrescription: boolean;
   expiresAt: string;
+  pharmacyLatitude: number | null;
+  pharmacyLongitude: number | null;
+  cashOnDelivery: boolean;
 };
 
 export type RideOfferPoll = {
@@ -31,19 +42,66 @@ export function parseRideOfferPoll(value: unknown): RideOfferPoll {
 function parseOffer(value: unknown): RideOffer | null {
   if (value == null) return null;
   if (!isRecord(value)) throw rejected();
-  const { orderId, distanceMeters, durationSeconds, expiresAt } = value;
+  const {
+    orderId,
+    earnRupees,
+    distanceMeters,
+    durationSeconds,
+    tripMeters,
+    tripDurationSeconds,
+    pickupCount,
+    pharmacyName,
+    pharmacyArea,
+    dropArea,
+    requiresPrescription,
+    expiresAt,
+    pharmacyLatitude,
+    pharmacyLongitude,
+    cashOnDelivery,
+  } = value;
   if (typeof orderId !== 'string' || !orderId) throw rejected();
-  if (!count(distanceMeters) || !count(durationSeconds)) throw rejected();
+  if (!whole(earnRupees) || !whole(distanceMeters) || !whole(durationSeconds)) throw rejected();
+  if (!whole(tripMeters) || !whole(tripDurationSeconds) || !whole(pickupCount)) throw rejected();
+  if (typeof pharmacyName !== 'string' || typeof pharmacyArea !== 'string') throw rejected();
+  if (typeof dropArea !== 'string' || typeof requiresPrescription !== 'boolean') throw rejected();
   if (typeof expiresAt !== 'string' || !expiresAt) throw rejected();
-  return { orderId, distanceMeters, durationSeconds, expiresAt };
+  const latitude = coordinate(pharmacyLatitude, 90);
+  const longitude = coordinate(pharmacyLongitude, 180);
+  if ((latitude == null) !== (longitude == null)) throw rejected();
+  if (typeof cashOnDelivery !== 'boolean') throw rejected();
+  return {
+    orderId,
+    earnRupees,
+    distanceMeters,
+    durationSeconds,
+    tripMeters,
+    tripDurationSeconds,
+    pickupCount,
+    pharmacyName,
+    pharmacyArea,
+    dropArea,
+    requiresPrescription,
+    expiresAt,
+    pharmacyLatitude: latitude,
+    pharmacyLongitude: longitude,
+    cashOnDelivery,
+  };
 }
 
 function rejected(): ApiError {
   return new ApiError(500, 'Unexpected response', 'Ride offer was not accepted');
 }
 
-function count(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+function whole(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
+}
+
+function coordinate(value: unknown, limit: number): number | null {
+  if (value == null) return null;
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < -limit || value > limit) {
+    throw rejected();
+  }
+  return value;
 }
 
 function readSeconds(value: unknown): number {

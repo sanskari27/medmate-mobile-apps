@@ -23,4 +23,16 @@ export const MapView = forwardRef(function MapView(props: MapViewProps, ref: Ref
   return <View {...viewProps} />;
 });
 
+export function Marker(_props: { coordinate?: object; pinColor?: string }) {
+  return null;
+}
+
+export function Polyline(_props: {
+  coordinates?: object;
+  strokeColor?: string;
+  strokeWidth?: number;
+}) {
+  return null;
+}
+
 export default MapView;

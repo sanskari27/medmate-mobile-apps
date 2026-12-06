@@ -173,7 +173,23 @@ describe('duty task', () => {
       rememberDutyToken(null);
       return {
         pollAfterSeconds: 10,
-        offer: { orderId: '1', distanceMeters: 1, durationSeconds: 1, expiresAt: 'soon' },
+        offer: {
+          orderId: '1',
+          earnRupees: 0,
+          distanceMeters: 1,
+          durationSeconds: 1,
+          tripMeters: 0,
+          tripDurationSeconds: 0,
+          pickupCount: 1,
+          pharmacyName: '',
+          pharmacyArea: '',
+          dropArea: '',
+          requiresPrescription: false,
+          expiresAt: 'soon',
+          pharmacyLatitude: null,
+          pharmacyLongitude: null,
+          cashOnDelivery: false,
+        },
       };
     });
     await refreshDuty([fix]);
@@ -216,9 +232,20 @@ describe('duty task', () => {
           pollAfterSeconds: 4,
           offer: {
             orderId: 'order-1',
+            earnRupees: 20,
             distanceMeters: 80,
             durationSeconds: 60,
+            tripMeters: 800,
+            tripDurationSeconds: 60,
+            pickupCount: 1,
+            pharmacyName: 'CityCare Chemists',
+            pharmacyArea: '',
+            dropArea: 'HSR',
+            requiresPrescription: false,
             expiresAt: 'soon',
+            pharmacyLatitude: 12.97,
+            pharmacyLongitude: 77.62,
+            cashOnDelivery: true,
           },
         });
       }

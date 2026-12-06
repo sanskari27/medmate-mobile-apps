@@ -30,6 +30,8 @@ export function onlineFor(elapsedMs: number): string {
 
 export const goOfflineLabel = 'Go offline';
 
+export const rideInProgressAlert = 'Your ride is in progress';
+
 export const offlineTitle = 'You are offline';
 
 export const offlineMeta = 'Go online to get orders near you';
@@ -37,6 +39,29 @@ export const offlineMeta = 'Go online to get orders near you';
 export const goOnlineLabel = 'Go online';
 
 export const searchingTitle = 'Looking for orders near you';
+
+export const activeOrderTitle = 'Active order';
+
+export const activeOrderAssigned = 'Heading to the pharmacy';
+
+export const activeOrderOnTheWay = 'On the way';
+
+export const activeOrderPharmacy = 'Pharmacy';
+
+export function activeOrderStatus(status: 'RIDER_ASSIGNED' | 'RIDER_ON_THE_WAY'): string {
+  if (status === 'RIDER_ASSIGNED') return activeOrderAssigned;
+  return activeOrderOnTheWay;
+}
+
+export const orderTrackingTitle = 'Order tracking';
+
+export const orderTrackingStub = 'Live tracking will show here.';
+
+export const orderTrackingBack = 'Back';
+
+export function orderTrackingId(orderId: string): string {
+  return `#${orderId.replace(/-/g, '').slice(0, 8).toUpperCase()}`;
+}
 
 export function homeGreeting(name: string | null): string {
   const first = name?.trim().split(/\s+/).filter(Boolean)[0];
@@ -61,16 +86,61 @@ export const emptyOrdersBody = 'Stay nearby. The next delivery will land on this
 
 export const newDeliveryReady = 'A new delivery is ready to claim.';
 
-export const rideOfferTitle = 'New delivery';
+export const rideOfferNewOrder = 'NEW ORDER';
 
-export const rideOfferApprove = 'Approve';
+export const rideOfferEarnLabel = 'You earn (estimate)';
 
-export const rideOfferDeny = 'Deny';
+export const rideOfferAccept = 'Accept';
+
+export const rideOfferDecline = 'Decline';
+
+export const rideOfferPacked = 'Packed and waiting';
+
+export const rideOfferPrescription = 'RX · PATIENT OR FAMILY';
+
+export const rideOfferPaid = 'Order paid';
+
+export const rideOfferCod = 'COD';
+
+export const rideOfferAddressLater = 'Full address shown after pickup';
+
+export const rideOfferDeclineNote =
+  'Declining is fine. It never changes your pay per order; it only counts toward slot bonuses. A missed ring is not a decline.';
+
+export function rideOfferSecondsLeft(expiresAt: string, nowMs: number): number {
+  const end = Date.parse(expiresAt);
+  if (!Number.isFinite(end)) return 0;
+  return Math.max(0, Math.ceil((end - nowMs) / 1000));
+}
+
+export function rideOfferSecondsLabel(seconds: number): string {
+  return seconds === 1 ? '1 second left' : `${seconds} seconds left`;
+}
+
+export function rideOfferEarn(rupees: number): string {
+  return `₹${rupees}`;
+}
+
+export function rideOfferTrip(meters: number): string {
+  return `${formatMeters(meters)} trip`;
+}
+
+export function rideOfferApproach(meters: number, seconds: number): string {
+  const minutes = Math.max(1, Math.round(seconds / 60));
+  return `${formatMeters(meters)} · ~${minutes} min`;
+}
+
+export function rideOfferDrop(area: string): string {
+  return `Drop · ${area}`;
+}
+
+function formatMeters(meters: number): string {
+  return meters >= 1000 ? `${(meters / 1000).toFixed(1)} km` : `${Math.round(meters)} m`;
+}
 
 export function offerDistance(meters: number, seconds: number): string {
-  const distance = meters >= 1000 ? `${(meters / 1000).toFixed(1)} km` : `${Math.round(meters)} m`;
   const minutes = Math.max(1, Math.round(seconds / 60));
-  return `${distance}, ${minutes} min`;
+  return `${formatMeters(meters)}, ${minutes} min`;
 }
 
 export const earningIntro = 'Pay from completed deliveries.';

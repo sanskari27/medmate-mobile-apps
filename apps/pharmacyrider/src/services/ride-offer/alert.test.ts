@@ -1,0 +1,73 @@
+import * as Notifications from 'expo-notifications';
+import { AppState } from 'react-native';
+
+import type { RideOffer } from './api';
+import { announceBackgroundOffer, resetRideOfferAlert } from './alert';
+
+const offer: RideOffer = {
+  orderId: 'order-1',
+  earnRupees: 35,
+  distanceMeters: 2200,
+  durationSeconds: 480,
+  tripMeters: 3700,
+  tripDurationSeconds: 900,
+  pickupCount: 1,
+  pharmacyName: 'CityCare Chemists',
+  pharmacyArea: 'Bengaluru',
+  dropArea: 'HSR Sector 4',
+  requiresPrescription: true,
+  expiresAt: '2026-03-01T12:00:45Z',
+  pharmacyLatitude: 12.97,
+  pharmacyLongitude: 77.62,
+  cashOnDelivery: false,
+};
+
+function setState(state: string): void {
+  Object.defineProperty(AppState, 'currentState', { configurable: true, get: () => state });
+}
+
+describe('announceBackgroundOffer', () => {
+  beforeEach(() => {
+    resetRideOfferAlert();
+    setState('background');
+    jest.mocked(Notifications.scheduleNotificationAsync).mockReset();
+    jest.mocked(Notifications.scheduleNotificationAsync).mockResolvedValue('id');
+  });
+
+  it('posts one alert for a background offer and skips it while the app is open', async () => {
+    setState('active');
+    await announceBackgroundOffer(offer);
+    expect(Notifications.scheduleNotificationAsync).not.toHaveBeenCalled();
+
+    setState('background');
+    await announceBackgroundOffer(offer);
+    await announceBackgroundOffer(offer);
+    expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(1);
+    expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        content: expect.objectContaining({
+          title: 'You earn ₹35',
+          body: '3.7 km trip',
+          data: { type: 'order_available', id: 'order-1' },
+        }),
+      }),
+    );
+
+    await announceBackgroundOffer({ ...offer, orderId: 'order-2', tripMeters: 800 });
+    expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        content: expect.objectContaining({ title: 'You earn ₹35', body: '800 m trip' }),
+      }),
+    );
+    await announceBackgroundOffer(null);
+    await announceBackgroundOffer(offer);
+    expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(3);
+  });
+
+  it('retries when the notification cannot be posted', async () => {
+    jest.mocked(Notifications.scheduleNotificationAsync).mockRejectedValueOnce(new Error('busy'));
+    await announceBackgroundOffer(offer);
+    await announceBackgroundOffer(offer);
+    expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(2);
+  });
+});

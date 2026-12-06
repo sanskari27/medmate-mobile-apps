@@ -1,11 +1,24 @@
 import { Icon } from '@medmate/base-components';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { NavigationContainer, useNavigation, type NavigationProp } from '@react-navigation/native';
+import {
+  createBottomTabNavigator,
+  type BottomTabNavigationProp,
+} from '@react-navigation/bottom-tabs';
+import {
+  NavigationContainer,
+  useFocusEffect,
+  useNavigation,
+  type CompositeNavigationProp,
+} from '@react-navigation/native';
+import {
+  createNativeStackNavigator,
+  type NativeStackNavigationProp,
+} from '@react-navigation/native-stack';
 import { semantic } from '@medmate/theme';
 
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import type { PresenceApi } from '../../api/presence.api';
+import { RideOfferSheet } from '../../components/RideOfferSheet/RideOfferSheet';
 import { RiderTabBar } from '../../components/RiderTabBar/RiderTabBar';
 import { RiderNameProvider } from '../../rider-name';
 import { accountTab, earningTab, homeTab, ordersTab } from '../../utils/copy';
@@ -13,6 +26,7 @@ import { subscribeOrderRefresh } from '../../../../services/push/target';
 import { AccountScreen } from '../AccountScreen/AccountScreen';
 import { EarningScreen } from '../EarningScreen/EarningScreen';
 import { HomeScreen } from '../HomeScreen/HomeScreen';
+import { OrderTrackingScreen } from '../OrderTrackingScreen/OrderTrackingScreen';
 import { OrdersScreen } from '../OrdersScreen/OrdersScreen';
 
 export type RiderTabParamList = {
@@ -22,6 +36,16 @@ export type RiderTabParamList = {
   Account: undefined;
 };
 
+export type RiderStackParamList = {
+  Tabs: undefined;
+  OrderTracking: { orderId: string };
+};
+
+type HomeNavigation = CompositeNavigationProp<
+  BottomTabNavigationProp<RiderTabParamList, 'Home'>,
+  NativeStackNavigationProp<RiderStackParamList>
+>;
+
 export type DashboardScreenProps = {
   name?: string | null;
   online?: boolean;
@@ -30,6 +54,7 @@ export type DashboardScreenProps = {
 };
 
 const Tab = createBottomTabNavigator<RiderTabParamList>();
+const Stack = createNativeStackNavigator<RiderStackParamList>();
 
 export function DashboardScreen({
   name = null,
@@ -40,51 +65,77 @@ export function DashboardScreen({
   return (
     <RiderNameProvider name={name}>
       <NavigationContainer>
-        <Tab.Navigator
-          tabBar={RiderTabBar}
-          detachInactiveScreens={false}
+        <Stack.Navigator
           screenOptions={{
             headerShown: false,
-            sceneStyle: { backgroundColor: semantic.page },
+            animation: 'slide_from_right',
+            contentStyle: { backgroundColor: semantic.page },
           }}
         >
-          <Tab.Screen
-            name="Home"
-            options={{
-              title: homeTab,
-              tabBarIcon: ({ color, size }) => <Icon name="home" color={color} size={size} />,
-            }}
-          >
-            {() => <HomeRoute online={online} token={token} presence={presence} />}
-          </Tab.Screen>
-          <Tab.Screen
-            name="Orders"
-            options={{
-              title: ordersTab,
-              tabBarIcon: ({ color, size }) => <Icon name="box" color={color} size={size} />,
-            }}
-          >
-            {() => <OrdersScreen token={token} />}
-          </Tab.Screen>
-          <Tab.Screen
-            name="Earning"
-            component={EarningScreen}
-            options={{
-              title: earningTab,
-              tabBarIcon: ({ color, size }) => <Icon name="wallet" color={color} size={size} />,
-            }}
-          />
-          <Tab.Screen
-            name="Account"
-            component={AccountScreen}
-            options={{
-              title: accountTab,
-              tabBarIcon: ({ color, size }) => <Icon name="user" color={color} size={size} />,
-            }}
-          />
-        </Tab.Navigator>
+          <Stack.Screen name="Tabs">
+            {() => <RiderTabs online={online} token={token} presence={presence} />}
+          </Stack.Screen>
+          <Stack.Screen name="OrderTracking" component={OrderTrackingScreen} />
+        </Stack.Navigator>
+        <RideOfferSheet token={token} />
       </NavigationContainer>
     </RiderNameProvider>
+  );
+}
+
+function RiderTabs({
+  online,
+  token,
+  presence,
+}: {
+  online: boolean;
+  token: string;
+  presence?: PresenceApi;
+}) {
+  return (
+    <Tab.Navigator
+      tabBar={RiderTabBar}
+      detachInactiveScreens={false}
+      screenOptions={{
+        headerShown: false,
+        sceneStyle: { backgroundColor: semantic.page },
+      }}
+    >
+      <Tab.Screen
+        name="Home"
+        options={{
+          title: homeTab,
+          tabBarIcon: ({ color, size }) => <Icon name="home" color={color} size={size} />,
+        }}
+      >
+        {() => <HomeRoute online={online} token={token} presence={presence} />}
+      </Tab.Screen>
+      <Tab.Screen
+        name="Orders"
+        options={{
+          title: ordersTab,
+          tabBarIcon: ({ color, size }) => <Icon name="box" color={color} size={size} />,
+        }}
+      >
+        {() => <OrdersScreen token={token} />}
+      </Tab.Screen>
+      <Tab.Screen
+        name="Earning"
+        component={EarningScreen}
+        options={{
+          title: earningTab,
+          tabBarIcon: ({ color, size }) => <Icon name="wallet" color={color} size={size} />,
+        }}
+      />
+      <Tab.Screen
+        name="Account"
+        component={AccountScreen}
+        options={{
+          title: accountTab,
+          tabBarIcon: ({ color, size }) => <Icon name="user" color={color} size={size} />,
+        }}
+      />
+    </Tab.Navigator>
   );
 }
 
@@ -97,7 +148,21 @@ function HomeRoute({
   token: string;
   presence?: PresenceApi;
 }) {
-  const navigation = useNavigation<NavigationProp<RiderTabParamList>>();
+  const navigation = useNavigation<HomeNavigation>();
+  const [reload, setReload] = useState(0);
+  useFocusEffect(
+    useCallback(() => {
+      setReload((value) => value + 1);
+    }, []),
+  );
   useEffect(() => subscribeOrderRefresh(() => navigation.navigate('Orders')), [navigation]);
-  return <HomeScreen online={online} token={token} presence={presence} />;
+  return (
+    <HomeScreen
+      online={online}
+      token={token}
+      presence={presence}
+      reload={reload}
+      onOpenOrder={(orderId) => navigation.navigate('OrderTracking', { orderId })}
+    />
+  );
 }
