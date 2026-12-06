@@ -4,8 +4,15 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ApiError } from '../../../../services/api/problem';
+import {
+  startDutyBackground,
+  stopDutyBackground,
+  subscribeDutyOffline,
+} from '../../../../services/duty/background';
 import { readCurrentPin, readRiderFix } from '../../../../services/location/current-pin';
 import { runLocationPings } from '../../../../services/location/pings';
+import { runRideOfferPoll } from '../../../../services/ride-offer/poll';
+import type { RideOfferApi } from '../../../../services/ride-offer/api';
 import { readPlaceLine } from '../../../../services/location/place';
 import { createDutySinceStore, type DutySinceStore } from '../../../../services/storage/duty-since';
 import type { KeyValue } from '../../../../services/storage/session-store';
@@ -43,6 +50,12 @@ jest.mock('../../../../services/location/current-pin', () => ({
   readRiderFix: jest.fn(async () => null),
 }));
 
+jest.mock('../../../../services/duty/background', () => ({
+  startDutyBackground: jest.fn(async () => false),
+  stopDutyBackground: jest.fn(async () => undefined),
+  subscribeDutyOffline: jest.fn(() => () => undefined),
+}));
+
 jest.mock('../../../../services/location/pings', () => ({
   runLocationPings: jest.fn(async () => undefined),
   interruptibleSleep: jest.fn(async () => undefined),
@@ -70,6 +83,7 @@ function renderHome(
   token = 'token',
   dutySince: DutySinceStore = memoryClock(),
   locations?: { post: (token: string, body: unknown) => Promise<number> },
+  rideOffers?: RideOfferApi,
 ) {
   const ui: ReactNode = (
     <RiderNameProvider name={name}>
@@ -79,6 +93,7 @@ function renderHome(
         presence={presence}
         dutySince={dutySince}
         locations={locations}
+        rideOffers={rideOffers}
       />
     </RiderNameProvider>
   );
@@ -114,6 +129,12 @@ describe('HomeScreen', () => {
     jest.mocked(readPlaceLine).mockResolvedValue(null);
     jest.mocked(runLocationPings).mockReset();
     jest.mocked(runLocationPings).mockImplementation(async () => undefined);
+    jest.mocked(startDutyBackground).mockReset();
+    jest.mocked(startDutyBackground).mockResolvedValue(false);
+    jest.mocked(stopDutyBackground).mockReset();
+    jest.mocked(stopDutyBackground).mockResolvedValue(undefined);
+    jest.mocked(subscribeDutyOffline).mockReset();
+    jest.mocked(subscribeDutyOffline).mockImplementation(() => () => undefined);
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
   });
 
@@ -380,16 +401,37 @@ describe('HomeScreen', () => {
   it('posts a fix while online and drops duty when the server says to go online again', async () => {
     jest.mocked(readRiderFix).mockResolvedValue({ latitude: 12.9, longitude: 77.6 });
     const locations = { post: jest.fn(async () => 10) };
+    const rideOffers: RideOfferApi = {
+      poll: jest.fn(async () => ({ pollAfterSeconds: 10, offer: null })),
+      approve: jest.fn(async () => undefined),
+      deny: jest.fn(async () => ({ pollAfterSeconds: 10, offer: null })),
+    };
     const clock = memoryClock();
     let notify: (() => void) | undefined;
+    let announce: (() => void) | undefined;
     jest.mocked(runLocationPings).mockImplementation(async (input) => {
       await input.read();
       await input.post({ latitude: 12.9, longitude: 77.6 });
       await input.sleep(10);
       notify = () => input.onOffline();
     });
-    const view = renderHome('Imran', true, presenceApi(true), 'token', clock, locations);
+    jest.mocked(runRideOfferPoll).mockImplementation(async (input) => {
+      await input.poll();
+      await input.sleep(10);
+      input.onOffer(null);
+      announce = () => input.onOffer(null);
+    });
+    const view = renderHome(
+      'Imran',
+      true,
+      presenceApi(true),
+      'token',
+      clock,
+      locations,
+      rideOffers,
+    );
     await act(async () => {
+      await Promise.resolve();
       await Promise.resolve();
     });
     expect(locations.post).toHaveBeenCalled();
@@ -405,7 +447,15 @@ describe('HomeScreen', () => {
         throw new Error('store');
       }),
     };
-    const again = renderHome('Imran', true, presenceApi(true), 'token', broken, locations);
+    const again = renderHome(
+      'Imran',
+      true,
+      presenceApi(true),
+      'token',
+      broken,
+      locations,
+      rideOffers,
+    );
     await act(async () => {
       await Promise.resolve();
     });
@@ -415,5 +465,60 @@ describe('HomeScreen', () => {
     expect(again.getByText(offlineTitle)).toBeTruthy();
     again.unmount();
     notify?.();
+    announce?.();
+  });
+
+  it('lets the background session own pings and drops duty when that session ends', async () => {
+    let offline = (): void => undefined;
+    jest.mocked(subscribeDutyOffline).mockImplementation((listener) => {
+      offline = listener;
+      return () => undefined;
+    });
+    jest.mocked(startDutyBackground).mockResolvedValue(true);
+    const view = renderHome('Imran', true, presenceApi(true));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(runLocationPings).not.toHaveBeenCalled();
+    expect(startDutyBackground).toHaveBeenCalledWith('token');
+    await act(async () => {
+      offline();
+    });
+    expect(view.getByText(offlineTitle)).toBeTruthy();
+
+    const broken: DutySinceStore = {
+      read: jest.fn(async () => null),
+      write: jest.fn(async () => undefined),
+      clear: jest.fn(async () => {
+        throw new Error('store');
+      }),
+    };
+    const again = renderHome('Imran', true, presenceApi(true), 'token', broken);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    await act(async () => {
+      offline();
+    });
+    expect(again.getByText(offlineTitle)).toBeTruthy();
+    again.unmount();
+    offline();
+  });
+
+  it('keeps the in-app loops when background location does not start', async () => {
+    let resolveStart: (started: boolean) => void = () => undefined;
+    jest.mocked(startDutyBackground).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveStart = resolve;
+        }),
+    );
+    const view = renderHome('Asha', true, presenceApi(true));
+    view.unmount();
+    await act(async () => {
+      resolveStart(false);
+    });
+    expect(runLocationPings).not.toHaveBeenCalled();
+    expect(stopDutyBackground).toHaveBeenCalled();
   });
 });

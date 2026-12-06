@@ -11,6 +11,7 @@ import {
   publishOrderRefresh,
   resetOrderRefresh,
 } from '../../../../services/push/target';
+import { publishRideOffer, resetRideOffers } from '../../../../services/ride-offer/state';
 
 import {
   accountFallback,
@@ -31,6 +32,7 @@ import {
   offlineMeta,
   ordersIntro,
   ordersTab,
+  rideOfferTitle,
   riderInitials,
   riderTabCount,
 } from '../../utils/copy';
@@ -124,6 +126,16 @@ describe('DashboardScreen', () => {
       publishOfferHint({ type: 'order_available', distanceMeters: '10' });
     });
     expect(view.getByText(newDeliveryReady)).toBeTruthy();
+    await act(async () => {
+      publishRideOffer({
+        orderId: 'order-1',
+        distanceMeters: 800,
+        durationSeconds: 90,
+        expiresAt: 'soon',
+      });
+    });
+    expect(view.getByText(rideOfferTitle)).toBeTruthy();
+    resetRideOffers();
     resetOrderRefresh();
   });
 });

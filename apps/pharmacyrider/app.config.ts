@@ -95,9 +95,14 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         'expo-location',
         {
           locationWhenInUsePermission:
-            'MedMate uses your location to navigate a delivery while the app is open.',
-          isAndroidBackgroundLocationEnabled: false,
-          isAndroidForegroundServiceEnabled: false,
+            'MedMate uses your location to find deliveries near you while you are online.',
+          locationAlwaysAndWhenInUsePermission:
+            'MedMate uses your location while you are online, including when the app is in the background, so deliveries can reach you.',
+          locationAlwaysPermission:
+            'MedMate uses your location while you are online, including when the app is in the background, so deliveries can reach you.',
+          isIosBackgroundLocationEnabled: true,
+          isAndroidBackgroundLocationEnabled: true,
+          isAndroidForegroundServiceEnabled: true,
         },
       ],
     ],

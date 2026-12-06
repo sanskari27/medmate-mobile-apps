@@ -14,6 +14,11 @@ import {
 } from '../../../../services/location/current-pin';
 import { createLocationApi, type LocationApi } from '../../../../services/location/location.api';
 import {
+  startDutyBackground,
+  stopDutyBackground,
+  subscribeDutyOffline,
+} from '../../../../services/duty/background';
+import {
   interruptibleSleep,
   runLocationPings,
   type PingSignal,
@@ -134,43 +139,48 @@ export function HomeScreen({
   }, [clock, online]);
 
   useEffect(() => {
-    if (!duty || !token) return undefined;
-    const signal: PingSignal = { aborted: false };
-    void runLocationPings({
-      signal,
-      read: readRiderFix,
-      post: (body) => fixes.post(token, body),
-      sleep: (seconds) => interruptibleSleep(seconds, signal),
-      onOffline: () => {
-        if (signal.aborted) return;
-        setDuty(false);
-        setSince(null);
-        void clock.clear().catch(() => undefined);
-      },
-    });
-    return () => {
-      signal.aborted = true;
-    };
-  }, [clock, duty, fixes, token]);
-
-  useEffect(() => {
     if (!duty || !token) {
       publishRideOffer(null);
+      void stopDutyBackground();
       return undefined;
     }
     const signal: PingSignal = { aborted: false };
-    void runRideOfferPoll({
-      signal,
-      poll: () => offers.poll(token),
-      sleep: (seconds) => interruptibleSleep(seconds, signal),
-      onOffer: (offer) => {
-        if (!signal.aborted) publishRideOffer(offer);
-      },
+    const stopWatch = subscribeDutyOffline(() => {
+      if (signal.aborted) return;
+      setDuty(false);
+      setSince(null);
+      void clock.clear().catch(() => undefined);
     });
+    void (async () => {
+      const background = await startDutyBackground(token);
+      if (signal.aborted || background) return;
+      void runLocationPings({
+        signal,
+        read: readRiderFix,
+        post: (body) => fixes.post(token, body),
+        sleep: (seconds) => interruptibleSleep(seconds, signal),
+        onOffline: () => {
+          if (signal.aborted) return;
+          setDuty(false);
+          setSince(null);
+          void clock.clear().catch(() => undefined);
+        },
+      });
+      void runRideOfferPoll({
+        signal,
+        poll: () => offers.poll(token),
+        sleep: (seconds) => interruptibleSleep(seconds, signal),
+        onOffer: (offer) => {
+          if (!signal.aborted) publishRideOffer(offer);
+        },
+      });
+    })();
     return () => {
       signal.aborted = true;
+      stopWatch();
+      void stopDutyBackground();
     };
-  }, [duty, offers, token]);
+  }, [clock, duty, fixes, offers, token]);
 
   useEffect(() => {
     let stop = false;

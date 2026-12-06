@@ -40,6 +40,19 @@ jest.mock('expo-notifications', () => ({
   addNotificationResponseReceivedListener: jest.fn(() => ({ remove() {} })),
 }));
 
+jest.mock('expo-location', () => ({
+  Accuracy: { Balanced: 3 },
+  ActivityType: { AutomotiveNavigation: 2 },
+  requestForegroundPermissionsAsync: jest.fn(async () => ({ status: 'denied' })),
+  requestBackgroundPermissionsAsync: jest.fn(async () => ({ status: 'denied' })),
+  startLocationUpdatesAsync: jest.fn(async () => undefined),
+  stopLocationUpdatesAsync: jest.fn(async () => undefined),
+  hasStartedLocationUpdatesAsync: jest.fn(async () => false),
+  hasServicesEnabledAsync: jest.fn(async () => false),
+  getCurrentPositionAsync: jest.fn(async () => null),
+  getLastKnownPositionAsync: jest.fn(async () => null),
+}));
+
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { setRiderPushSession } =
   require('../src/services/push/session') as typeof import('../src/services/push/session');

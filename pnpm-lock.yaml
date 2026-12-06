@@ -269,6 +269,9 @@ importers:
       expo-status-bar:
         specifier: ~55.0.4
         version: 55.0.6(react-native@0.83.10(@babel/core@7.29.13)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0)
+      expo-task-manager:
+        specifier: ~55.0.20
+        version: 55.0.20(expo@55.0.32)(react-native@0.83.10(@babel/core@7.29.13)(@types/react@19.2.18)(react@19.2.0))
       nativewind:
         specifier: 'catalog:'
         version: 4.2.7(react-native-reanimated@4.2.1(react-native-worklets@0.7.4(@babel/core@7.29.13)(react-native@0.83.10(@babel/core@7.29.13)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0))(react-native@0.83.10(@babel/core@7.29.13)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0))(react-native-safe-area-context@5.6.2(react-native@0.83.10(@babel/core@7.29.13)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0))(react-native-svg@15.15.3(react-native@0.83.10(@babel/core@7.29.13)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0))(react-native@0.83.10(@babel/core@7.29.13)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0)(tailwindcss@3.4.17)
@@ -4854,6 +4857,12 @@ packages:
       react: '*'
       react-native: '*'
 
+  expo-task-manager@55.0.20:
+    resolution: {integrity: sha512-yxiERbkqibZYDArQ1QKbezKn7YkCxLyaDeiIO8DcyOqopBvUmXDkF3b7FtesW+YnAlg3g223geV8YiW1I4Suew==}
+    peerDependencies:
+      expo: '*'
+      react-native: '*'
+
   expo@55.0.32:
     resolution: {integrity: sha512-w0Y4tstI6+s67Icsrw8/EHnqLPJEtYAikQq2UlWLN0cSEWmQOD5KuxSwmJmNf+4m5aUuWKExwr4B9pw8vLnpHQ==}
     hasBin: true
@@ -8027,6 +8036,9 @@ packages:
   unicorn-magic@0.1.0:
     resolution: {integrity: sha512-lRfVq8fE8gz6QMBuDM6a+LO3IAzTi05H6gCVaUpir2E1Rwpo4ZUog45KpNXKC/Mn3Yb9UDuHumeFTo9iV/D9FQ==}
     engines: {node: '>=18'}
+
+  unimodules-app-loader@55.0.5:
+    resolution: {integrity: sha512-2eLjtaAVQTK3EeiUAgRbfEnX78f6cMtw5Js8Ri4OcEdkrozsmvG3Wu8YVfr6kfhea17FHZkKZmO1m4dL/Ky2Bg==}
 
   union@0.5.0:
     resolution: {integrity: sha512-N6uOhuW6zO95P3Mel2I2zMsbsanvvtgn6jVqJv4vbVcz/JN0OkL9suomjQGmWtxJQXOCqUJvquc1sMeNz/IwlA==}
@@ -14181,6 +14193,12 @@ snapshots:
       react-native: 0.83.10(@babel/core@7.29.13)(@types/react@19.2.18)(react@19.2.0)
       react-native-is-edge-to-edge: 1.2.1(react-native@0.83.10(@babel/core@7.29.13)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0)
 
+  expo-task-manager@55.0.20(expo@55.0.32)(react-native@0.83.10(@babel/core@7.29.13)(@types/react@19.2.18)(react@19.2.0)):
+    dependencies:
+      expo: 55.0.32(@babel/core@7.29.13)(@expo/dom-webview@55.0.6)(react-native-webview@13.16.0(react-native@0.83.10(@babel/core@7.29.13)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0))(react-native-worklets@0.7.4(@babel/core@7.29.13)(react-native@0.83.10(@babel/core@7.29.13)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0))(react-native@0.83.10(@babel/core@7.29.13)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0)(typescript@5.9.3)
+      react-native: 0.83.10(@babel/core@7.29.13)(@types/react@19.2.18)(react@19.2.0)
+      unimodules-app-loader: 55.0.5
+
   expo@55.0.32(@babel/core@7.29.13)(@expo/dom-webview@55.0.6)(react-native-webview@13.16.0(react-native@0.83.10(@babel/core@7.29.13)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0))(react-native-worklets@0.7.4(@babel/core@7.29.13)(react-native@0.83.10(@babel/core@7.29.13)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0))(react-native@0.83.10(@babel/core@7.29.13)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0)(typescript@5.9.3):
     dependencies:
       '@babel/runtime': 7.29.15
@@ -18190,6 +18208,8 @@ snapshots:
   unicode-property-aliases-ecmascript@2.2.0: {}
 
   unicorn-magic@0.1.0: {}
+
+  unimodules-app-loader@55.0.5: {}
 
   union@0.5.0:
     dependencies:
