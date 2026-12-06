@@ -44,24 +44,39 @@ export const activeOrderTitle = 'Active order';
 
 export const activeOrderAssigned = 'Heading to the pharmacy';
 
+export const activeOrderArrived = 'At the pharmacy';
+
 export const activeOrderOnTheWay = 'On the way';
 
 export const activeOrderPharmacy = 'Pharmacy';
 
-export function activeOrderStatus(status: 'RIDER_ASSIGNED' | 'RIDER_ON_THE_WAY'): string {
+export function activeOrderStatus(
+  status: 'RIDER_ASSIGNED' | 'RIDER_ARRIVED_PHARMACY' | 'RIDER_ON_THE_WAY',
+): string {
   if (status === 'RIDER_ASSIGNED') return activeOrderAssigned;
+  if (status === 'RIDER_ARRIVED_PHARMACY') return activeOrderArrived;
   return activeOrderOnTheWay;
 }
 
-export const orderTrackingTitle = 'Order tracking';
-
-export const orderTrackingStub = 'Live tracking will show here.';
-
 export const orderTrackingBack = 'Back';
 
-export function orderTrackingId(orderId: string): string {
-  return `#${orderId.replace(/-/g, '').slice(0, 8).toUpperCase()}`;
-}
+export const orderTrackingHelp = 'Help';
+
+export const orderTrackingCall = 'Call store';
+
+export const orderTrackingNavigate = 'Navigate';
+
+export const orderTrackingArrived = 'Arrived at pharmacy';
+
+export const orderTrackingPharmacist = 'Order is for the pharmacist';
+
+export const orderTrackingPacked = 'Packed, waiting for you';
+
+export const orderTrackingRx = 'RX · PATIENT OR FAMILY ONLY';
+
+export const orderTrackingLoading = 'Loading this order';
+
+export const orderTrackingMissing = 'This order could not be opened';
 
 export function homeGreeting(name: string | null): string {
   const first = name?.trim().split(/\s+/).filter(Boolean)[0];

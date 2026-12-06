@@ -14,6 +14,8 @@ jest.mock('../../api/orders.api', () => {
     ...actual,
     createRiderOrdersApi: jest.fn(() => ({
       active: jest.fn(async () => null),
+      read: jest.fn(async () => null),
+      arrive: jest.fn(async () => null),
     })),
   };
 });
@@ -51,12 +53,7 @@ import {
 import { createRiderOrdersApi } from '../../api/orders.api';
 import type { ActiveRide } from '../../api/orders.api';
 import { activeOrderLabel } from '../../components/ActiveOrderCard/ActiveOrderCard';
-import {
-  orderTrackingBack,
-  orderTrackingId,
-  orderTrackingStub,
-  orderTrackingTitle,
-} from '../../utils/copy';
+import { orderTrackingBack } from '../../utils/copy';
 import { DashboardScreen } from './DashboardScreen';
 
 const tall = {
@@ -180,12 +177,31 @@ describe('DashboardScreen', () => {
     };
     jest.mocked(createRiderOrdersApi).mockReturnValue({
       active: jest.fn(async () => ride),
+      read: jest.fn(async () => ({
+        orderId: ride.orderId,
+        status: 'RIDER_ASSIGNED',
+        deliveryType: 'INSTANT',
+        paymentMethod: 'UPI',
+        payable: '120.00',
+        itemCount: 1,
+        parcelCount: 1,
+        requiresPrescription: false,
+        pharmacy: {
+          name: ride.pharmacyName,
+          phone: null,
+          address: '',
+          latitude: null,
+          longitude: null,
+        },
+      })),
+      arrive: jest.fn(async () => {
+        throw new Error('unused');
+      }),
     });
     const view = renderScreen(<DashboardScreen name="Imran Pasha" token="token" />);
     fireEvent.press(await view.findByLabelText(activeOrderLabel(ride.pharmacyName)));
-    expect(await view.findByRole('header', { name: orderTrackingTitle })).toBeTruthy();
-    expect(view.getByText(orderTrackingId(ride.orderId))).toBeTruthy();
-    expect(view.getByText(orderTrackingStub)).toBeTruthy();
+    expect(await view.findByRole('header', { name: 'Go to pharmacy' })).toBeTruthy();
+    expect(view.getByText(ride.pharmacyName)).toBeTruthy();
     fireEvent.press(view.getByLabelText(orderTrackingBack));
     expect(await view.findByText('Hi, Imran')).toBeTruthy();
   });

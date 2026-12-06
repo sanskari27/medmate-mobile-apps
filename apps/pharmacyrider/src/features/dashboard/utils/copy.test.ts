@@ -1,10 +1,10 @@
 import {
+  activeOrderArrived,
   activeOrderAssigned,
   activeOrderOnTheWay,
   activeOrderStatus,
   offerDistance,
   onlineFor,
-  orderTrackingId,
   rideOfferApproach,
   rideOfferDrop,
   rideOfferEarn,
@@ -45,8 +45,7 @@ describe('onlineFor', () => {
     expect(rideOfferSecondsLabel(27)).toBe('27 seconds left');
     expect(rideOfferDrop('HSR Sector 4')).toBe('Drop · HSR Sector 4');
     expect(activeOrderStatus('RIDER_ASSIGNED')).toBe(activeOrderAssigned);
+    expect(activeOrderStatus('RIDER_ARRIVED_PHARMACY')).toBe(activeOrderArrived);
     expect(activeOrderStatus('RIDER_ON_THE_WAY')).toBe(activeOrderOnTheWay);
-    expect(orderTrackingId('00000000-0000-4000-8000-0000000000ab')).toBe('#00000000');
-    expect(orderTrackingId('abcd')).toBe('#ABCD');
   });
 });

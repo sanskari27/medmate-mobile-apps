@@ -174,6 +174,7 @@ export function orderStatusIcon(status: string): IconName {
     case 'CANCELLED':
       return 'alert';
     case 'RIDER_ON_THE_WAY':
+    case 'RIDER_ARRIVED_PHARMACY':
     case 'RIDER_ASSIGNED':
     case 'ASSIGNING_RIDER':
       return 'scooter';

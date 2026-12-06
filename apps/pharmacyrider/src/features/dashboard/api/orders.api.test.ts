@@ -50,6 +50,52 @@ describe('createRiderOrdersApi', () => {
         orders: [{ id: 'bare', status: 'RIDER_ASSIGNED', pharmacies: 'no', address: null }],
       })?.pharmacyName,
     ).toBe('');
+    expect(
+      parseActiveRide({
+        orders: [{ id: 'here', status: 'RIDER_ARRIVED_PHARMACY', pharmacies: [], address: null }],
+      })?.status,
+    ).toBe('RIDER_ARRIVED_PHARMACY');
+  });
+
+  it('reads an order and marks arrival at the pharmacy', async () => {
+    const body = {
+      id: orderId,
+      status: 'RIDER_ASSIGNED',
+      deliveryType: 'INSTANT',
+      paymentMethod: 'COD',
+      payable: '486.00',
+      lines: [{ qty: 3, requiresPrescription: true }],
+      pharmacies: [
+        {
+          name: 'HealthFirst Chemist',
+          phone: '+919800011122',
+          address: '16th Main',
+          city: 'Bengaluru',
+          latitude: 12.91,
+          longitude: 77.61,
+        },
+      ],
+    };
+    const fetchImpl = jest
+      .fn()
+      .mockResolvedValueOnce(json(200, body))
+      .mockResolvedValueOnce(json(200, { ...body, status: 'RIDER_ARRIVED_PHARMACY' }));
+    const api = createRiderOrdersApi('http://127.0.0.1:8080', fetchImpl);
+    await expect(api.read('token', orderId)).resolves.toMatchObject({
+      orderId,
+      status: 'RIDER_ASSIGNED',
+      pharmacy: { name: 'HealthFirst Chemist' },
+    });
+    await expect(api.arrive('token', 'a b')).resolves.toMatchObject({
+      status: 'RIDER_ARRIVED_PHARMACY',
+    });
+    expect(String(fetchImpl.mock.calls[0]?.[0])).toBe(
+      `http://127.0.0.1:8080/api/v1/rider/orders/${orderId}`,
+    );
+    expect(fetchImpl.mock.calls[0]?.[1]?.method).toBe('GET');
+    expect(String(fetchImpl.mock.calls[1]?.[0])).toContain('/arrived');
+    expect(fetchImpl.mock.calls[1]?.[1]?.method).toBe('POST');
+    expect(String(fetchImpl.mock.calls[1]?.[0])).toContain('a%20b');
   });
 
   it('rejects a refused or unusable list', async () => {

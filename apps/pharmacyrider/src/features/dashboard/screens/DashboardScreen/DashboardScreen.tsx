@@ -75,7 +75,12 @@ export function DashboardScreen({
           <Stack.Screen name="Tabs">
             {() => <RiderTabs online={online} token={token} presence={presence} />}
           </Stack.Screen>
-          <Stack.Screen name="OrderTracking" component={OrderTrackingScreen} />
+          <Stack.Screen
+            name="OrderTracking"
+            options={{ gestureEnabled: false, fullScreenGestureEnabled: false }}
+          >
+            {() => <OrderTrackingScreen token={token} />}
+          </Stack.Screen>
         </Stack.Navigator>
         <RideOfferSheet token={token} />
       </NavigationContainer>

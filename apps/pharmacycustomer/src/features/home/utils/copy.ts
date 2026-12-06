@@ -419,6 +419,8 @@ export function orderPlacedStatusLabel(status: string): string {
       return 'Finding a rider';
     case 'RIDER_ASSIGNED':
       return 'Rider assigned';
+    case 'RIDER_ARRIVED_PHARMACY':
+      return 'At the pharmacy';
     case 'RIDER_ON_THE_WAY':
       return 'On the way';
     case 'DELIVERED':
@@ -477,6 +479,8 @@ export function orderStatusDetail(
       return 'Pharmacy accepted — assigning a rider';
     case 'RIDER_ASSIGNED':
       return 'Your rider is heading to the pharmacy';
+    case 'RIDER_ARRIVED_PHARMACY':
+      return 'Your rider has reached the pharmacy';
     case 'RIDER_ON_THE_WAY':
       return 'Rider is bringing your order';
     case 'DELIVERED':

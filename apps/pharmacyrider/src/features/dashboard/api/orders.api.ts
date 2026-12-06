@@ -2,8 +2,9 @@ import { requestJson } from '../../../services/api/client';
 import { ApiError } from '../../../services/api/problem';
 import { createRequestId } from '../../../services/network/request-id';
 import { isRecord } from '../../../utils/record';
+import { parsePharmacyTrip, type PharmacyTrip } from '../screens/OrderTrackingScreen/trip';
 
-export type ActiveRideStatus = 'RIDER_ASSIGNED' | 'RIDER_ON_THE_WAY';
+export type ActiveRideStatus = 'RIDER_ASSIGNED' | 'RIDER_ARRIVED_PHARMACY' | 'RIDER_ON_THE_WAY';
 
 export type ActiveRide = {
   orderId: string;
@@ -14,6 +15,8 @@ export type ActiveRide = {
 
 export type RiderOrdersApi = {
   active: (token: string) => Promise<ActiveRide | null>;
+  read: (token: string, orderId: string) => Promise<PharmacyTrip>;
+  arrive: (token: string, orderId: string) => Promise<PharmacyTrip>;
 };
 
 export function parseActiveRide(value: unknown): ActiveRide | null {
@@ -31,7 +34,13 @@ function readRide(value: unknown): ActiveRide | null {
   if (!isRecord(value)) return null;
   const { id, status } = value;
   if (typeof id !== 'string' || !id) return null;
-  if (status !== 'RIDER_ASSIGNED' && status !== 'RIDER_ON_THE_WAY') return null;
+  if (
+    status !== 'RIDER_ASSIGNED' &&
+    status !== 'RIDER_ARRIVED_PHARMACY' &&
+    status !== 'RIDER_ON_THE_WAY'
+  ) {
+    return null;
+  }
   return {
     orderId: id,
     status,
@@ -56,6 +65,12 @@ function dropArea(value: unknown): string {
 }
 
 export function createRiderOrdersApi(baseUrl: string, fetchImpl?: typeof fetch): RiderOrdersApi {
+  async function order(token: string, method: 'GET' | 'POST', path: string) {
+    return parsePharmacyTrip(
+      await requestJson(baseUrl, { path, method, token, requestId: createRequestId() }, fetchImpl),
+    );
+  }
+
   return {
     async active(token) {
       return parseActiveRide(
@@ -70,6 +85,12 @@ export function createRiderOrdersApi(baseUrl: string, fetchImpl?: typeof fetch):
           fetchImpl,
         ),
       );
+    },
+    read(token, orderId) {
+      return order(token, 'GET', `/api/v1/rider/orders/${encodeURIComponent(orderId)}`);
+    },
+    arrive(token, orderId) {
+      return order(token, 'POST', `/api/v1/rider/orders/${encodeURIComponent(orderId)}/arrived`);
     },
   };
 }

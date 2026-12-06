@@ -29,6 +29,7 @@ export const ORDER_FLOW = [
   'CONFIRMATION_PENDING',
   'ASSIGNING_RIDER',
   'RIDER_ASSIGNED',
+  'RIDER_ARRIVED_PHARMACY',
   'RIDER_ON_THE_WAY',
   'DELIVERED',
 ] as const;
@@ -114,7 +115,7 @@ export function timelineSteps(order: CustomerOrder): OrderTimelineStep[] {
   const rank = orderFlowRank(order.status);
   const includeRx = needsPrescriptionStep(order);
   const packedDone = rank >= 2;
-  const wayDone = rank >= 5;
+  const wayDone = rank >= ORDER_FLOW.length - 1;
   const wayActive = !wayDone && rank >= 2;
 
   const packed: OrderTimelineStep = {

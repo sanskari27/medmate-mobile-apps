@@ -61,8 +61,8 @@ export function activeOrderLabel(pharmacy: string): string {
 }
 
 function routeTone(status: ActiveRideStatus): RouteTone {
-  if (status === 'RIDER_ASSIGNED') return assignedTone;
-  return underwayTone;
+  if (status === 'RIDER_ON_THE_WAY') return underwayTone;
+  return assignedTone;
 }
 
 export function ActiveOrderCard({ ride, onPress }: ActiveOrderCardProps) {
