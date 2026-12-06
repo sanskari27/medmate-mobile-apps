@@ -379,7 +379,7 @@ export function HomeScreen({
                 }}
               />
             ) : null}
-            {duty ? (
+            {duty && !ride ? (
               <View style={styles.card}>
                 <View style={styles.searchTitle}>
                   <View style={styles.searchDot} />

@@ -599,7 +599,7 @@ describe('HomeScreen', () => {
       publishActiveRide();
     });
     const card = await view.findByLabelText(activeOrderLabel(activeRide.pharmacyName));
-    expect(view.getByText(searchingTitle)).toBeTruthy();
+    expect(view.queryByText(searchingTitle)).toBeNull();
     expect(view.getByText(rideOfferDrop('HSR'))).toBeTruthy();
     fireEvent.press(card);
     expect(open).toHaveBeenCalledWith('order-1');
