@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { Platform } from 'react-native';
 
 import { loadPrivacy } from '../../profile/store/profile.slice';
 import { useAppDispatch, useAppSelector } from '../../../hooks/use-store';
@@ -26,7 +27,7 @@ export function useCustomerPush(
   }, [accessToken, privacyStatus, dispatch]);
 
   useEffect(() => {
-    if (!accessToken) return;
+    if (Platform.OS === 'ios' || !accessToken) return;
     if (previous.current === true && notifications === false) {
       void push.unregister(accessToken).catch(() => undefined);
     }
@@ -34,7 +35,7 @@ export function useCustomerPush(
   }, [accessToken, notifications, push]);
 
   useEffect(() => {
-    if (!accessToken || notifications !== true) return undefined;
+    if (Platform.OS === 'ios' || !accessToken || notifications !== true) return undefined;
     let live = true;
     let stopRefresh: () => void = () => undefined;
     void push
@@ -43,7 +44,9 @@ export function useCustomerPush(
         if (!live) stop();
         else stopRefresh = stop;
       })
-      .catch(() => undefined);
+      .catch((error: unknown) => {
+        console.warn('Customer push registration failed', error);
+      });
     const unlisten = push.listen((data) => {
       const target = customerPushTarget(data);
       if (target) openCustomerPush(navigation, target);

@@ -1,4 +1,5 @@
 import { act } from '@testing-library/react-native';
+import { Platform } from 'react-native';
 
 import {
   idleProfileApi,
@@ -48,6 +49,24 @@ function notificationsEnabled(): RootState {
 }
 
 describe('useCustomerPush', () => {
+  beforeEach(() => {
+    Platform.OS = 'android';
+  });
+
+  it('skips registration on iOS', async () => {
+    Platform.OS = 'ios';
+    const push = session();
+    const view = renderWithStore(<Harness push={push} navigation={{ navigate: jest.fn() }} />, {
+      preloadedState: notificationsEnabled(),
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(push.register).not.toHaveBeenCalled();
+    expect(push.listen).not.toHaveBeenCalled();
+    view.unmount();
+  });
+
   it('loads privacy for a signed-in shopper and ignores a signed-out one', async () => {
     const push = session();
     const profileApi = idleProfileApi();

@@ -1,4 +1,5 @@
 import { act, render } from '@testing-library/react-native';
+import { Platform } from 'react-native';
 
 import { installIdleRiderPush, useRiderPush } from './useRiderPush';
 import { riderPushSession, type RiderPushSession } from '../../../services/push/session';
@@ -9,6 +10,22 @@ function Harness({ token, push }: { token: string; push?: RiderPushSession }) {
 }
 
 describe('useRiderPush', () => {
+  beforeEach(() => {
+    Platform.OS = 'android';
+  });
+
+  it('skips registration on iOS', () => {
+    Platform.OS = 'ios';
+    const push: RiderPushSession = {
+      register: jest.fn(async () => () => undefined),
+      unregister: jest.fn(async () => undefined),
+      listen: jest.fn(() => () => undefined),
+    };
+    render(<Harness token="access" push={push} />);
+    expect(push.register).not.toHaveBeenCalled();
+    expect(push.listen).not.toHaveBeenCalled();
+  });
+
   it('does nothing without a session token', () => {
     const push: RiderPushSession = {
       register: jest.fn(async () => () => undefined),

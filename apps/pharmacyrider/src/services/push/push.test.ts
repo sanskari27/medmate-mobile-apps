@@ -2,6 +2,8 @@ import messaging, { AuthorizationStatus } from '@react-native-firebase/messaging
 import * as Notifications from 'expo-notifications';
 
 import {
+  currentOfferHint,
+  publishOfferHint,
   orderRefreshGeneration,
   publishOrderRefresh,
   publishProfileReload,
@@ -20,6 +22,9 @@ describe('rider push targets', () => {
     expect(riderPushTarget({ type: 'rider_verification', id: '1' })).toBe('verification');
     expect(riderPushTarget(undefined)).toBeNull();
     expect(riderPushTarget({ type: 'other' })).toBeNull();
+    publishOfferHint({ type: 'order_available', distanceMeters: 'nope', durationSeconds: '-1' });
+    expect(currentOfferHint()).toEqual({ distanceMeters: null, durationSeconds: null });
+    resetOrderRefresh();
     expect(pushPlatform('ios')).toBe('IOS');
     expect(pushPlatform('android')).toBe('ANDROID');
 
@@ -82,10 +87,16 @@ describe('createRiderPushSession', () => {
     onMessage({
       title: 'New delivery',
       body: 'A pharmacy order is ready to claim.',
-      data: { type: 'order_available', id: 'order-1' },
+      data: {
+        type: 'order_available',
+        id: 'order-1',
+        distanceMeters: '800',
+        durationSeconds: '240',
+      },
     });
     onMessage({ data: { type: 'order', id: 'order-2' } });
     await Promise.resolve();
+    expect(currentOfferHint()).toEqual({ distanceMeters: 800, durationSeconds: 240 });
     expect(orders).toHaveBeenCalled();
     expect(reloads).toHaveBeenCalled();
     expect(Notifications.scheduleNotificationAsync).toHaveBeenCalled();
@@ -110,8 +121,9 @@ describe('createRiderPushSession', () => {
         initial: async () => null,
       },
     });
-    const stop = await denied.register('access');
-    stop();
+    await expect(denied.register('access')).rejects.toThrow(
+      'Notification permission was not granted',
+    );
     await denied.unregister('access');
     expect(fetchImpl).not.toHaveBeenCalled();
 
@@ -151,8 +163,9 @@ describe('createRiderPushSession', () => {
       baseUrl: 'http://api.test',
       fetchImpl: async () => new Response(null, { status: 204 }),
     });
-    const skippedStop = await skipped.register('access');
-    skippedStop();
+    await expect(skipped.register('access')).rejects.toThrow(
+      'Notification permission was not granted',
+    );
     jest.mocked(client.requestPermission).mockResolvedValueOnce(AuthorizationStatus.PROVISIONAL);
     jest.mocked(client.getInitialNotification).mockResolvedValueOnce({
       notification: { title: 'New delivery' },

@@ -61,6 +61,18 @@ export const emptyOrdersBody = 'Stay nearby. The next delivery will land on this
 
 export const newDeliveryReady = 'A new delivery is ready to claim.';
 
+export const rideOfferTitle = 'New delivery';
+
+export const rideOfferApprove = 'Approve';
+
+export const rideOfferDeny = 'Deny';
+
+export function offerDistance(meters: number, seconds: number): string {
+  const distance = meters >= 1000 ? `${(meters / 1000).toFixed(1)} km` : `${Math.round(meters)} m`;
+  const minutes = Math.max(1, Math.round(seconds / 60));
+  return `${distance}, ${minutes} min`;
+}
+
 export const earningIntro = 'Pay from completed deliveries.';
 
 export const emptyEarningTitle = 'No earnings yet';

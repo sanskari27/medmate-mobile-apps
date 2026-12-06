@@ -27,7 +27,10 @@ jest.mock('expo-image-picker', () => ({
   launchCameraAsync: jest.fn(async () => ({ canceled: true, assets: [] })),
 }));
 
-jest.mock('@react-native-firebase/app', () => ({ __esModule: true }));
+jest.mock('@react-native-firebase/app', () => ({
+  __esModule: true,
+  getApp: () => ({}),
+}));
 
 jest.mock('@react-native-firebase/messaging', () => {
   const AuthorizationStatus = { AUTHORIZED: 1, PROVISIONAL: 2, DENIED: 0, NOT_DETERMINED: -1 };
@@ -38,8 +41,25 @@ jest.mock('@react-native-firebase/messaging', () => {
     onNotificationOpenedApp: jest.fn(() => () => undefined),
     getInitialNotification: jest.fn(async () => null),
     requestPermission: jest.fn(async () => AuthorizationStatus.AUTHORIZED),
+    registerDeviceForRemoteMessages: jest.fn(async () => undefined),
   };
-  return { __esModule: true, default: () => api, AuthorizationStatus };
+  const call =
+    (method: keyof typeof api) =>
+    (messaging: typeof api, ...args: unknown[]) =>
+      (messaging[method] as (...inner: unknown[]) => unknown)(...args);
+  return {
+    __esModule: true,
+    default: () => api,
+    AuthorizationStatus,
+    getMessaging: () => api,
+    getToken: call('getToken'),
+    onTokenRefresh: call('onTokenRefresh'),
+    onMessage: call('onMessage'),
+    onNotificationOpenedApp: call('onNotificationOpenedApp'),
+    getInitialNotification: call('getInitialNotification'),
+    requestPermission: call('requestPermission'),
+    registerDeviceForRemoteMessages: call('registerDeviceForRemoteMessages'),
+  };
 });
 
 jest.mock('expo-notifications', () => ({

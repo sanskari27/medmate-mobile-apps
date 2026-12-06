@@ -25,7 +25,7 @@ Both iOS apps use Apple team `NYZKB578C4`.
 - Those two file variables are set on the `development`, `preview`, and `production` environments of both EAS projects.
 - The sender key is in the local Spring properties file `.secrets/pharmacy_server.env` as `MEDMATE_FCM_CREDENTIALS_JSON`, and the same variable is in the production env file the pharmacy_server container reads. The running container keeps its old environment until the next deploy recreates it.
 
-When the variable is empty, the server logs the push and does not call Google. Customer pushes are sent only after the shopper turns notifications on in Privacy. Rider pushes are registered after sign-in, once the phone grants notification permission.
+When the variable is empty, the server logs the push and does not call Google. Customer pushes are sent only after the shopper turns notifications on in Privacy. Rider pushes are registered after sign-in, once the phone grants notification permission. Both apps skip FCM on iOS. The personal team on this Mac cannot sign the Push entitlement, so `getToken()` cannot succeed there. Android still registers a token.
 
 A development, preview, or production build is required. Expo Go cannot receive these pushes.
 
@@ -56,7 +56,7 @@ Check these once the first store build is uploaded. FCM matches the package name
 
 - The App Store bundle id must stay the same as the Firebase iOS app.
 - The store provisioning profile must include Push Notifications. In EAS credentials, the production profile should show that capability. A binary built before the capability was added will not obtain a device token.
-- The uploaded binary's entitlements must contain `aps-environment` set to `production`. Development and preview builds use `development`. A production token sent with a missing APNs key is dropped by Apple.
+- The uploaded binary's entitlements must contain `aps-environment` set to `production`. EAS development and preview builds use `development`. The Apple team on this Mac, `NYZKB578C4` (“Mr Sanskar”), is a personal team and cannot create a development profile with Push Notifications. Local `expo run:ios` therefore signs with team `BB7X872B8B` and leaves `aps-environment` out. `getToken()` on that binary fails with `no valid aps-environment entitlement string` until a paid Apple Developer team enables Push on the App ID. A production token sent with a missing APNs key is dropped by Apple.
 - Upload the `.p8` before the first TestFlight or App Store push test. Send one real notification to a TestFlight install, not only to a debug build.
 - Visible alerts are what the server sends. The apps do not enable background remote notifications, so a data-only silent push would not wake the app. Keep a title and body on every message.
 

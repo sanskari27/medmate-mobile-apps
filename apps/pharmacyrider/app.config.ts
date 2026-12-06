@@ -1,11 +1,21 @@
 import { existsSync } from 'node:fs';
 import type { ConfigContext, ExpoConfig } from 'expo/config';
+import { withEntitlementsPlist, type ConfigPlugin } from 'expo/config-plugins';
 
 import identity from './identity.json' with { type: 'json' };
 import version from './version.json' with { type: 'json' };
 
 /** `brand.forest`. Expo evaluates this file in Node and cannot import the theme package. */
 const splashBackground = '#1B3D29';
+
+/** This Mac's Apple team is personal and cannot sign Push. EAS profiles include it. */
+const stripLocalPush: ConfigPlugin = (config) => {
+  if (process.env.EAS_BUILD === 'true') return config;
+  return withEntitlementsPlist(config, (mod) => {
+    delete mod.modResults['aps-environment'];
+    return mod;
+  });
+};
 
 function servicesFile(envName: string, localName: string): string | undefined {
   const fromEnv = process.env[envName];
@@ -56,7 +66,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         },
       ],
       ['expo-secure-store', { faceIDPermission: false }],
-      'expo-notifications',
+      [
+        'expo-notifications',
+        {
+          mode: process.env.EAS_BUILD_PROFILE === 'production' ? 'production' : 'development',
+        },
+      ],
       [
         'expo-build-properties',
         {
@@ -68,6 +83,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ],
       '@react-native-firebase/app',
       '@react-native-firebase/messaging',
+      stripLocalPush,
       [
         'react-native-maps',
         {

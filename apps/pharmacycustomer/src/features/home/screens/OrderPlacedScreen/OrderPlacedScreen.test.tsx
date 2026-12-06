@@ -1,3 +1,16 @@
+jest.mock('../../api/tracking', () => ({
+  createTrackingApi: () => ({
+    snapshot: async () => ({
+      status: 'CONFIRMATION_PENDING',
+      latitude: null,
+      longitude: null,
+      distanceMeters: null,
+      durationSeconds: null,
+    }),
+    watch: () => () => undefined,
+  }),
+}));
+
 import { fireEvent } from '@testing-library/react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';

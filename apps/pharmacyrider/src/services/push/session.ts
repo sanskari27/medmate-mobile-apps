@@ -1,10 +1,21 @@
-import messaging, { AuthorizationStatus } from '@react-native-firebase/messaging';
+import { getApp } from '@react-native-firebase/app';
+import {
+  AuthorizationStatus,
+  getInitialNotification,
+  getMessaging,
+  getToken,
+  onMessage,
+  onNotificationOpenedApp,
+  onTokenRefresh,
+  requestPermission,
+} from '@react-native-firebase/messaging';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import { requestJson } from '../api/client';
 import { createRequestId } from '../network/request-id';
 import {
+  publishOfferHint,
   publishOrderRefresh,
   publishProfileReload,
   pushPlatform,
@@ -61,13 +72,15 @@ export function createRiderPushSession(options: {
   return {
     async register(accessToken: string): Promise<() => void> {
       const allowed = await transport.requestPermission();
-      if (!allowed) return () => undefined;
+      if (!allowed) throw new Error('Notification permission was not granted');
       const token = await transport.getToken();
       await send('PUT', accessToken, token);
       current = token;
       return transport.onTokenRefresh((next) => {
         current = next;
-        void send('PUT', accessToken, next).catch(() => undefined);
+        void send('PUT', accessToken, next).catch((error: unknown) => {
+          console.warn('Rider push token refresh failed', error);
+        });
       });
     },
     async unregister(accessToken: string): Promise<void> {
@@ -85,7 +98,10 @@ export function createRiderPushSession(options: {
       const stops = [
         transport.onMessage((message) => {
           void notifications.schedule(message).catch(() => undefined);
-          if (message.data.type === 'order_available') open(message.data);
+          if (message.data.type === 'order_available') {
+            publishOfferHint(message.data);
+            open(message.data);
+          }
         }),
         transport.onOpened((message) => open(message.data)),
         notifications.onResponse(open),
@@ -115,21 +131,21 @@ export function setRiderPushSession(next: RiderPushSession | null): void {
 }
 
 function firebaseMessaging(): PushMessaging {
-  const client = messaging();
+  const client = getMessaging(getApp());
   return {
     async requestPermission() {
-      const status = await client.requestPermission();
+      const status = await requestPermission(client);
       return (
         status === AuthorizationStatus.AUTHORIZED || status === AuthorizationStatus.PROVISIONAL
       );
     },
-    getToken: () => client.getToken(),
-    onTokenRefresh: (listener) => client.onTokenRefresh(listener),
-    onMessage: (listener) => client.onMessage((message) => listener(remoteFrom(message))),
+    getToken: () => getToken(client),
+    onTokenRefresh: (listener) => onTokenRefresh(client, listener),
+    onMessage: (listener) => onMessage(client, (message) => listener(remoteFrom(message))),
     onOpened: (listener) =>
-      client.onNotificationOpenedApp((message) => listener(remoteFrom(message))),
+      onNotificationOpenedApp(client, (message) => listener(remoteFrom(message))),
     async initial() {
-      const message = await client.getInitialNotification();
+      const message = await getInitialNotification(client);
       return message ? remoteFrom(message) : null;
     },
   };

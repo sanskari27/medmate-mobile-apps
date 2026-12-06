@@ -4,7 +4,8 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ApiError } from '../../../../services/api/problem';
-import { readCurrentPin } from '../../../../services/location/current-pin';
+import { readCurrentPin, readRiderFix } from '../../../../services/location/current-pin';
+import { runLocationPings } from '../../../../services/location/pings';
 import { readPlaceLine } from '../../../../services/location/place';
 import { createDutySinceStore, type DutySinceStore } from '../../../../services/storage/duty-since';
 import type { KeyValue } from '../../../../services/storage/session-store';
@@ -39,6 +40,16 @@ import { PowerMark } from './PowerMark';
 
 jest.mock('../../../../services/location/current-pin', () => ({
   readCurrentPin: jest.fn(async () => null),
+  readRiderFix: jest.fn(async () => null),
+}));
+
+jest.mock('../../../../services/location/pings', () => ({
+  runLocationPings: jest.fn(async () => undefined),
+  interruptibleSleep: jest.fn(async () => undefined),
+}));
+
+jest.mock('../../../../services/ride-offer/poll', () => ({
+  runRideOfferPoll: jest.fn(async () => undefined),
 }));
 
 jest.mock('../../../../services/location/place', () => ({
@@ -58,10 +69,17 @@ function renderHome(
   presence: PresenceApi,
   token = 'token',
   dutySince: DutySinceStore = memoryClock(),
+  locations?: { post: (token: string, body: unknown) => Promise<number> },
 ) {
   const ui: ReactNode = (
     <RiderNameProvider name={name}>
-      <HomeScreen online={online} token={token} presence={presence} dutySince={dutySince} />
+      <HomeScreen
+        online={online}
+        token={token}
+        presence={presence}
+        dutySince={dutySince}
+        locations={locations}
+      />
     </RiderNameProvider>
   );
   return render(<SafeAreaProvider initialMetrics={tall}>{ui}</SafeAreaProvider>);
@@ -94,6 +112,8 @@ describe('HomeScreen', () => {
     jest.mocked(readCurrentPin).mockResolvedValue(null);
     jest.mocked(readPlaceLine).mockReset();
     jest.mocked(readPlaceLine).mockResolvedValue(null);
+    jest.mocked(runLocationPings).mockReset();
+    jest.mocked(runLocationPings).mockImplementation(async () => undefined);
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
   });
 
@@ -355,5 +375,45 @@ describe('HomeScreen', () => {
     await act(async () => {
       rejectDuty(new ApiError(409, 'Conflict', 'Rider is not approved'));
     });
+  });
+
+  it('posts a fix while online and drops duty when the server says to go online again', async () => {
+    jest.mocked(readRiderFix).mockResolvedValue({ latitude: 12.9, longitude: 77.6 });
+    const locations = { post: jest.fn(async () => 10) };
+    const clock = memoryClock();
+    let notify: (() => void) | undefined;
+    jest.mocked(runLocationPings).mockImplementation(async (input) => {
+      await input.read();
+      await input.post({ latitude: 12.9, longitude: 77.6 });
+      await input.sleep(10);
+      notify = () => input.onOffline();
+    });
+    const view = renderHome('Imran', true, presenceApi(true), 'token', clock, locations);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(locations.post).toHaveBeenCalled();
+    await act(async () => {
+      notify?.();
+    });
+    expect(view.getByText(offlineTitle)).toBeTruthy();
+
+    const broken: DutySinceStore = {
+      read: jest.fn(async () => null),
+      write: jest.fn(async () => undefined),
+      clear: jest.fn(async () => {
+        throw new Error('store');
+      }),
+    };
+    const again = renderHome('Imran', true, presenceApi(true), 'token', broken, locations);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    await act(async () => {
+      notify?.();
+    });
+    expect(again.getByText(offlineTitle)).toBeTruthy();
+    again.unmount();
+    notify?.();
   });
 });

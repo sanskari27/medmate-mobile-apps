@@ -7,10 +7,24 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { configuredApiBaseUrl } from '../../../../config/env';
 import { errorDetail } from '../../../../services/api/problem';
-import { readCurrentPin, type CurrentPin } from '../../../../services/location/current-pin';
+import {
+  readCurrentPin,
+  readRiderFix,
+  type CurrentPin,
+} from '../../../../services/location/current-pin';
+import { createLocationApi, type LocationApi } from '../../../../services/location/location.api';
+import {
+  interruptibleSleep,
+  runLocationPings,
+  type PingSignal,
+} from '../../../../services/location/pings';
+import { createRideOfferApi, type RideOfferApi } from '../../../../services/ride-offer/api';
+import { runRideOfferPoll } from '../../../../services/ride-offer/poll';
+import { publishRideOffer } from '../../../../services/ride-offer/state';
 import { readPlaceLine } from '../../../../services/location/place';
 import { secureDutySince, type DutySinceStore } from '../../../../services/storage/duty-since';
 import { createPresenceApi, type Presence, type PresenceApi } from '../../api/presence.api';
+import { RideOfferCard } from '../../components/RideOfferCard/RideOfferCard';
 import { useRiderName } from '../../rider-name';
 import {
   findingOrdersMeta,
@@ -38,6 +52,8 @@ export type HomeScreenProps = {
   token?: string;
   presence?: PresenceApi;
   dutySince?: DutySinceStore;
+  locations?: LocationApi;
+  rideOffers?: RideOfferApi;
 };
 
 export function pressedFace(base: ViewStyle, pressed: boolean): StyleProp<ViewStyle> {
@@ -58,10 +74,22 @@ function DutyMark({ online }: { online: boolean }) {
   );
 }
 
-export function HomeScreen({ online = false, token = '', presence, dutySince }: HomeScreenProps) {
+export function HomeScreen({
+  online = false,
+  token = '',
+  presence,
+  dutySince,
+  locations,
+  rideOffers,
+}: HomeScreenProps) {
   const name = useRiderName();
   const insets = useSafeAreaInsets();
   const api = useMemo(() => presence ?? createPresenceApi(configuredApiBaseUrl()), [presence]);
+  const fixes = useMemo(() => locations ?? createLocationApi(configuredApiBaseUrl()), [locations]);
+  const offers = useMemo(
+    () => rideOffers ?? createRideOfferApi(configuredApiBaseUrl()),
+    [rideOffers],
+  );
   const clock = dutySince ?? secureDutySince;
   const [duty, setDuty] = useState(online);
   const [since, setSince] = useState<number | null>(null);
@@ -104,6 +132,45 @@ export function HomeScreen({ online = false, token = '', presence, dutySince }: 
       stop = true;
     };
   }, [clock, online]);
+
+  useEffect(() => {
+    if (!duty || !token) return undefined;
+    const signal: PingSignal = { aborted: false };
+    void runLocationPings({
+      signal,
+      read: readRiderFix,
+      post: (body) => fixes.post(token, body),
+      sleep: (seconds) => interruptibleSleep(seconds, signal),
+      onOffline: () => {
+        if (signal.aborted) return;
+        setDuty(false);
+        setSince(null);
+        void clock.clear().catch(() => undefined);
+      },
+    });
+    return () => {
+      signal.aborted = true;
+    };
+  }, [clock, duty, fixes, token]);
+
+  useEffect(() => {
+    if (!duty || !token) {
+      publishRideOffer(null);
+      return undefined;
+    }
+    const signal: PingSignal = { aborted: false };
+    void runRideOfferPoll({
+      signal,
+      poll: () => offers.poll(token),
+      sleep: (seconds) => interruptibleSleep(seconds, signal),
+      onOffer: (offer) => {
+        if (!signal.aborted) publishRideOffer(offer);
+      },
+    });
+    return () => {
+      signal.aborted = true;
+    };
+  }, [duty, offers, token]);
 
   useEffect(() => {
     let stop = false;
@@ -252,6 +319,7 @@ export function HomeScreen({ online = false, token = '', presence, dutySince }: 
         </Gradient>
         {duty ? (
           <View style={styles.body}>
+            <RideOfferCard token={token} offers={offers} />
             <View style={styles.card}>
               <View style={styles.searchTitle}>
                 <View style={styles.searchDot} />

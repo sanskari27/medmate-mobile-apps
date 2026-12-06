@@ -6,7 +6,11 @@ jest.mock('../../../../services/location/current-pin', () => ({
   readCurrentPin: jest.fn(async () => null),
 }));
 
-import { publishOrderRefresh, resetOrderRefresh } from '../../../../services/push/target';
+import {
+  publishOfferHint,
+  publishOrderRefresh,
+  resetOrderRefresh,
+} from '../../../../services/push/target';
 
 import {
   accountFallback,
@@ -20,6 +24,7 @@ import {
   emptyOrdersBody,
   emptyOrdersTitle,
   newDeliveryReady,
+  offerDistance,
   goOnlineLabel,
   homeGreeting,
   homeTab,
@@ -105,6 +110,18 @@ describe('DashboardScreen', () => {
     expect(await view.findByRole('header', { name: ordersTab })).toBeTruthy();
     await act(async () => {
       publishOrderRefresh();
+    });
+    expect(view.getByText(newDeliveryReady)).toBeTruthy();
+    await act(async () => {
+      publishOfferHint({
+        type: 'order_available',
+        distanceMeters: '500',
+        durationSeconds: '120',
+      });
+    });
+    expect(view.getByText(`${newDeliveryReady} ${offerDistance(500, 120)}`)).toBeTruthy();
+    await act(async () => {
+      publishOfferHint({ type: 'order_available', distanceMeters: '10' });
     });
     expect(view.getByText(newDeliveryReady)).toBeTruthy();
     resetOrderRefresh();

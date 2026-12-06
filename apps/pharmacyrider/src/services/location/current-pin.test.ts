@@ -1,6 +1,6 @@
 import * as Location from 'expo-location';
 
-import { readCurrentPin } from './current-pin';
+import { readCurrentPin, readRiderFix } from './current-pin';
 
 jest.mock('expo-location', () => ({
   Accuracy: { Balanced: 3 },
@@ -70,5 +70,38 @@ describe('readCurrentPin', () => {
 
     permission.mockRejectedValueOnce(new Error('unavailable'));
     await expect(readCurrentPin()).resolves.toBeNull();
+  });
+});
+
+describe('readRiderFix', () => {
+  afterEach(() => {
+    permission.mockReset();
+    services.mockReset();
+    position.mockReset();
+  });
+
+  it('reads a fresh fix and omits motion the server would reject', async () => {
+    permission.mockResolvedValueOnce(denied);
+    await expect(readRiderFix()).resolves.toBeNull();
+
+    permission.mockResolvedValueOnce(granted);
+    services.mockResolvedValueOnce(false);
+    await expect(readRiderFix()).resolves.toBeNull();
+
+    permission.mockResolvedValueOnce(granted);
+    services.mockResolvedValueOnce(true);
+    position.mockResolvedValueOnce({
+      coords: { latitude: 12.9, longitude: 77.6, accuracy: 8, speed: 3, heading: 90 },
+    } as Awaited<ReturnType<typeof Location.getCurrentPositionAsync>>);
+    await expect(readRiderFix()).resolves.toEqual({
+      latitude: 12.9,
+      longitude: 77.6,
+      accuracy: 8,
+      speed: 3,
+      heading: 90,
+    });
+
+    permission.mockRejectedValueOnce(new Error('unavailable'));
+    await expect(readRiderFix()).resolves.toBeNull();
   });
 });

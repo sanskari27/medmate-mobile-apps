@@ -81,8 +81,9 @@ describe('createPushSession', () => {
         initial: async () => null,
       },
     });
-    const stop = await denied.register('access');
-    stop();
+    await expect(denied.register('access')).rejects.toThrow(
+      'Notification permission was not granted',
+    );
     expect(fetchImpl).not.toHaveBeenCalled();
 
     const missing = createPushSession({

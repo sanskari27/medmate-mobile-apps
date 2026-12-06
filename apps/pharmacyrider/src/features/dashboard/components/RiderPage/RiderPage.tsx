@@ -1,6 +1,7 @@
 import { Icon, Text, type IconName } from '@medmate/base-components';
 import { brand, semantic, spacing } from '@medmate/theme';
 import { StatusBar } from 'expo-status-bar';
+import type { ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,9 +13,17 @@ export type RiderPageProps = {
   cardTitle: string;
   cardBody: string;
   icon: IconName;
+  children?: ReactNode;
 };
 
-export function RiderPage({ title, subtitle, cardTitle, cardBody, icon }: RiderPageProps) {
+export function RiderPage({
+  title,
+  subtitle,
+  cardTitle,
+  cardBody,
+  icon,
+  children,
+}: RiderPageProps) {
   const insets = useSafeAreaInsets();
 
   return (
@@ -23,7 +32,10 @@ export function RiderPage({ title, subtitle, cardTitle, cardBody, icon }: RiderP
       <ScrollView
         style={styles.scroll}
         contentInsetAdjustmentBehavior="never"
-        contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: Math.max(insets.bottom, spacing.lg) },
+        ]}
       >
         <View style={[styles.header, { paddingTop: insets.top + spacing.lg }]}>
           <Text variant="title1" color={semantic.textOnBrand} accessibilityRole="header">
@@ -34,15 +46,17 @@ export function RiderPage({ title, subtitle, cardTitle, cardBody, icon }: RiderP
           </Text>
         </View>
         <View style={styles.body}>
-          <View style={styles.card}>
-            <View style={styles.mark}>
-              <Icon name={icon} size={28} color={brand.forest} />
+          {children ?? (
+            <View style={styles.card}>
+              <View style={styles.mark}>
+                <Icon name={icon} size={28} color={brand.forest} />
+              </View>
+              <Text variant="headline">{cardTitle}</Text>
+              <Text variant="footnote" color={semantic.textSecondary}>
+                {cardBody}
+              </Text>
             </View>
-            <Text variant="headline">{cardTitle}</Text>
-            <Text variant="footnote" color={semantic.textSecondary}>
-              {cardBody}
-            </Text>
-          </View>
+          )}
         </View>
       </ScrollView>
       <View pointerEvents="none" style={[styles.statusFill, { height: insets.top }]} />

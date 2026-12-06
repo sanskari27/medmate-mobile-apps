@@ -1,5 +1,7 @@
 import * as Location from 'expo-location';
 
+import { riderLocationBody, type RiderLocationBody } from './rider-fix';
+
 export type CurrentPin = {
   latitude: number;
   longitude: number;
@@ -25,6 +27,19 @@ export async function readCurrentPin(): Promise<CurrentPin | null> {
     const cached = pinFrom(await Location.getLastKnownPositionAsync({ maxAge: cachedMaxAgeMs }));
     if (cached) return cached;
     return pinFrom(await Location.getCurrentPositionAsync(positionOptions));
+  } catch {
+    return null;
+  }
+}
+
+/** A fresh reading for the duty ping. The home map can keep using a cached pin. */
+export async function readRiderFix(): Promise<RiderLocationBody | null> {
+  try {
+    const permission = await Location.requestForegroundPermissionsAsync();
+    if (permission.status !== 'granted') return null;
+    if (!(await Location.hasServicesEnabledAsync())) return null;
+    const position = await Location.getCurrentPositionAsync(positionOptions);
+    return riderLocationBody(position.coords);
   } catch {
     return null;
   }

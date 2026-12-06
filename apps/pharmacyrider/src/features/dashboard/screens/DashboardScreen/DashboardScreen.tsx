@@ -42,6 +42,7 @@ export function DashboardScreen({
       <NavigationContainer>
         <Tab.Navigator
           tabBar={RiderTabBar}
+          detachInactiveScreens={false}
           screenOptions={{
             headerShown: false,
             sceneStyle: { backgroundColor: semantic.page },
@@ -58,12 +59,13 @@ export function DashboardScreen({
           </Tab.Screen>
           <Tab.Screen
             name="Orders"
-            component={OrdersScreen}
             options={{
               title: ordersTab,
               tabBarIcon: ({ color, size }) => <Icon name="box" color={color} size={size} />,
             }}
-          />
+          >
+            {() => <OrdersScreen token={token} />}
+          </Tab.Screen>
           <Tab.Screen
             name="Earning"
             component={EarningScreen}

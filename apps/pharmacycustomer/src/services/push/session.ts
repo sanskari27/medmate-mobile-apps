@@ -1,4 +1,15 @@
-import messaging, { AuthorizationStatus } from '@react-native-firebase/messaging';
+import { getApp } from '@react-native-firebase/app';
+import {
+  AuthorizationStatus,
+  getInitialNotification,
+  getMessaging,
+  getToken,
+  onMessage,
+  onNotificationOpenedApp,
+  onTokenRefresh,
+  registerDeviceForRemoteMessages,
+  requestPermission,
+} from '@react-native-firebase/messaging';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
@@ -58,13 +69,15 @@ export function createPushSession(options: {
   return {
     async register(accessToken: string): Promise<() => void> {
       const allowed = await transport.requestPermission();
-      if (!allowed) return () => undefined;
+      if (!allowed) throw new Error('Notification permission was not granted');
       const token = await transport.getToken();
       await send('PUT', accessToken, token);
       current = token;
       return transport.onTokenRefresh((next) => {
         current = next;
-        void send('PUT', accessToken, next).catch(() => undefined);
+        void send('PUT', accessToken, next).catch((error: unknown) => {
+          console.warn('Customer push token refresh failed', error);
+        });
       });
     },
     async unregister(accessToken: string): Promise<void> {
@@ -109,21 +122,24 @@ export function setCustomerPushSession(next: PushSession | null): void {
 }
 
 export function firebaseMessaging(): PushMessaging {
-  const client = messaging();
+  const client = getMessaging(getApp());
   return {
     async requestPermission() {
-      const status = await client.requestPermission();
+      const status = await requestPermission(client);
       return (
         status === AuthorizationStatus.AUTHORIZED || status === AuthorizationStatus.PROVISIONAL
       );
     },
-    getToken: () => client.getToken(),
-    onTokenRefresh: (listener) => client.onTokenRefresh(listener),
-    onMessage: (listener) => client.onMessage((message) => listener(remoteFrom(message))),
+    async getToken() {
+      await registerDeviceForRemoteMessages(client);
+      return getToken(client);
+    },
+    onTokenRefresh: (listener) => onTokenRefresh(client, listener),
+    onMessage: (listener) => onMessage(client, (message) => listener(remoteFrom(message))),
     onOpened: (listener) =>
-      client.onNotificationOpenedApp((message) => listener(remoteFrom(message))),
+      onNotificationOpenedApp(client, (message) => listener(remoteFrom(message))),
     async initial() {
-      const message = await client.getInitialNotification();
+      const message = await getInitialNotification(client);
       return message ? remoteFrom(message) : null;
     },
   };

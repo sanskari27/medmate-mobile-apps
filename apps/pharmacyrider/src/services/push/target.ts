@@ -31,9 +31,45 @@ export function publishOrderRefresh(): void {
   for (const listener of refreshers) listener();
 }
 
+export type OfferHint = {
+  distanceMeters: number | null;
+  durationSeconds: number | null;
+};
+
+let hint: OfferHint | null = null;
+const hintListeners = new Set<() => void>();
+
+export function currentOfferHint(): OfferHint | null {
+  return hint;
+}
+
+export function publishOfferHint(data: PushData): void {
+  hint = {
+    distanceMeters: readCount(data.distanceMeters),
+    durationSeconds: readCount(data.durationSeconds),
+  };
+  for (const listener of hintListeners) listener();
+}
+
+export function subscribeOfferHint(listener: () => void): () => void {
+  hintListeners.add(listener);
+  return () => {
+    hintListeners.delete(listener);
+  };
+}
+
+function readCount(value: string | undefined): number | null {
+  if (!value) return null;
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed < 0) return null;
+  return parsed;
+}
+
 export function resetOrderRefresh(): void {
   generation = 0;
   refreshers.clear();
+  hint = null;
+  hintListeners.clear();
 }
 
 const reloaders = new Set<() => void>();

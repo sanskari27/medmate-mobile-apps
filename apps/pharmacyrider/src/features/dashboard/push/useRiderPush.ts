@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 
 import { configuredApiBaseUrl } from '../../../config/env';
 import {
@@ -12,7 +13,7 @@ export function useRiderPush(
   push: RiderPushSession = riderPushSession(configuredApiBaseUrl()),
 ) {
   useEffect(() => {
-    if (!accessToken) return undefined;
+    if (!accessToken || Platform.OS === 'ios') return undefined;
     let live = true;
     let stopRefresh: () => void = () => undefined;
     void push
@@ -21,7 +22,9 @@ export function useRiderPush(
         if (!live) stop();
         else stopRefresh = stop;
       })
-      .catch(() => undefined);
+      .catch((error: unknown) => {
+        console.warn('Rider push registration failed', error);
+      });
     const unlisten = push.listen();
     return () => {
       live = false;

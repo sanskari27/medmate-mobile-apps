@@ -392,6 +392,21 @@ export const orderPlacedRewardTitle = 'You earned MedMate Money';
 export const orderPlacedRewardWallet = 'Wallet balance';
 export const orderTrackingTitle = 'Track order';
 export const orderTrackingStub = 'Live tracking will show here.';
+export const orderTrackingDelivered = 'Delivered.';
+export const orderTrackingCancelled = 'This order was cancelled.';
+export const orderTrackingExpired = 'Sign in again to keep watching the rider.';
+
+export function orderTrackingDistance(meters: number | null): string | null {
+  if (meters == null || meters < 0) return null;
+  if (meters < 1000) return `${Math.round(meters)} m away`;
+  return `${(meters / 1000).toFixed(1)} km away`;
+}
+
+export function orderTrackingEta(seconds: number | null): string | null {
+  if (seconds == null || seconds < 0) return null;
+  const minutes = Math.max(1, Math.round(seconds / 60));
+  return minutes === 1 ? 'About 1 min away' : `About ${minutes} min away`;
+}
 export function orderPlacedStatusLabel(status: string): string {
   switch (status) {
     case 'PAYMENT_PENDING':
