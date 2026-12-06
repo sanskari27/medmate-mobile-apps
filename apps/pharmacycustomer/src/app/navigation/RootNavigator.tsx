@@ -11,6 +11,7 @@ import { LoginScreen } from '../../features/auth/screens/LoginScreen/LoginScreen
 import { OtpScreen } from '../../features/auth/screens/OtpScreen/OtpScreen';
 import { TermsScreen } from '../../features/auth/screens/TermsScreen/TermsScreen';
 import { challengeReset, restoreSession } from '../../features/auth/store/auth.slice';
+import { useBoundSession } from '../../features/auth/hooks/useBoundSession';
 import { useSessionKeepAlive } from '../../features/auth/hooks/useSessionKeepAlive';
 import { useDoseReminders } from '../../features/care/hooks/useDoseReminders';
 import { useAppDispatch, useAppSelector } from '../../hooks/use-store';
@@ -44,6 +45,7 @@ export type RootNavigatorProps = {
 
 export function RootNavigator({ holdSplash = false }: RootNavigatorProps) {
   const dispatch = useAppDispatch();
+  useBoundSession();
   useSessionKeepAlive();
   useDoseReminders();
   const status = useAppSelector(selectStatus);

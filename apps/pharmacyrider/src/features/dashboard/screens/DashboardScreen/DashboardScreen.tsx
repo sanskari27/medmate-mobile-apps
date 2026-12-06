@@ -7,7 +7,9 @@ import {
   NavigationContainer,
   useFocusEffect,
   useNavigation,
+  useRoute,
   type CompositeNavigationProp,
+  type RouteProp,
 } from '@react-navigation/native';
 import {
   createNativeStackNavigator,
@@ -25,6 +27,9 @@ import { accountTab, earningTab, homeTab, ordersTab } from '../../utils/copy';
 import { subscribeOrderRefresh } from '../../../../services/push/target';
 import { AccountScreen } from '../AccountScreen/AccountScreen';
 import { EarningScreen } from '../EarningScreen/EarningScreen';
+import { HelpScreen } from '../HelpScreen/HelpScreen';
+import { IssuesScreen } from '../HelpScreen/IssuesScreen';
+import { IssueThreadScreen } from '../HelpScreen/IssueThreadScreen';
 import { HomeScreen } from '../HomeScreen/HomeScreen';
 import { OrderTrackingScreen } from '../OrderTrackingScreen/OrderTrackingScreen';
 import { OrdersScreen } from '../OrdersScreen/OrdersScreen';
@@ -39,6 +44,9 @@ export type RiderTabParamList = {
 export type RiderStackParamList = {
   Tabs: undefined;
   OrderTracking: { orderId: string };
+  Help: undefined;
+  Issues: undefined;
+  IssueThread: { caseId: string };
 };
 
 type HomeNavigation = CompositeNavigationProp<
@@ -50,6 +58,8 @@ export type DashboardScreenProps = {
   name?: string | null;
   online?: boolean;
   token?: string;
+  accountId?: string;
+  emergencyPhone?: string | null;
   presence?: PresenceApi;
 };
 
@@ -60,6 +70,8 @@ export function DashboardScreen({
   name = null,
   online = false,
   token = '',
+  accountId = '',
+  emergencyPhone = null,
   presence,
 }: DashboardScreenProps) {
   return (
@@ -73,13 +85,25 @@ export function DashboardScreen({
           }}
         >
           <Stack.Screen name="Tabs">
-            {() => <RiderTabs online={online} token={token} presence={presence} />}
+            {() => (
+              <RiderTabs
+                online={online}
+                token={token}
+                emergencyPhone={emergencyPhone}
+                presence={presence}
+              />
+            )}
           </Stack.Screen>
           <Stack.Screen
             name="OrderTracking"
             options={{ gestureEnabled: false, fullScreenGestureEnabled: false }}
           >
-            {() => <OrderTrackingScreen token={token} />}
+            {() => <OrderTrackingScreen token={token} emergencyPhone={emergencyPhone} />}
+          </Stack.Screen>
+          <Stack.Screen name="Help" component={HelpRoute} />
+          <Stack.Screen name="Issues">{() => <IssuesRoute token={token} />}</Stack.Screen>
+          <Stack.Screen name="IssueThread">
+            {() => <IssueThreadRoute token={token} accountId={accountId} />}
           </Stack.Screen>
         </Stack.Navigator>
         <RideOfferSheet token={token} />
@@ -91,10 +115,12 @@ export function DashboardScreen({
 function RiderTabs({
   online,
   token,
+  emergencyPhone,
   presence,
 }: {
   online: boolean;
   token: string;
+  emergencyPhone: string | null;
   presence?: PresenceApi;
 }) {
   return (
@@ -113,7 +139,14 @@ function RiderTabs({
           tabBarIcon: ({ color, size }) => <Icon name="home" color={color} size={size} />,
         }}
       >
-        {() => <HomeRoute online={online} token={token} presence={presence} />}
+        {() => (
+          <HomeRoute
+            online={online}
+            token={token}
+            emergencyPhone={emergencyPhone}
+            presence={presence}
+          />
+        )}
       </Tab.Screen>
       <Tab.Screen
         name="Orders"
@@ -147,10 +180,12 @@ function RiderTabs({
 function HomeRoute({
   online,
   token,
+  emergencyPhone,
   presence,
 }: {
   online: boolean;
   token: string;
+  emergencyPhone: string | null;
   presence?: PresenceApi;
 }) {
   const navigation = useNavigation<HomeNavigation>();
@@ -166,8 +201,43 @@ function HomeRoute({
       online={online}
       token={token}
       presence={presence}
+      emergencyPhone={emergencyPhone}
       reload={reload}
       onOpenOrder={(orderId) => navigation.navigate('OrderTracking', { orderId })}
+    />
+  );
+}
+
+function HelpRoute() {
+  const navigation = useNavigation<NativeStackNavigationProp<RiderStackParamList>>();
+  return (
+    <HelpScreen
+      onBack={() => navigation.goBack()}
+      onSupport={() => navigation.navigate('Issues')}
+    />
+  );
+}
+
+function IssuesRoute({ token }: { token: string }) {
+  const navigation = useNavigation<NativeStackNavigationProp<RiderStackParamList>>();
+  return (
+    <IssuesScreen
+      token={token}
+      onBack={() => navigation.goBack()}
+      onOpen={(caseId) => navigation.navigate('IssueThread', { caseId })}
+    />
+  );
+}
+
+function IssueThreadRoute({ token, accountId }: { token: string; accountId: string }) {
+  const navigation = useNavigation<NativeStackNavigationProp<RiderStackParamList>>();
+  const route = useRoute<RouteProp<RiderStackParamList, 'IssueThread'>>();
+  return (
+    <IssueThreadScreen
+      token={token}
+      accountId={accountId}
+      caseId={route.params.caseId}
+      onBack={() => navigation.goBack()}
     />
   );
 }

@@ -1,4 +1,4 @@
-import { requestJson } from '../../../services/api/client';
+import { requestJson, requestRaw } from '../../../services/api/client';
 import { ApiError } from '../../../services/api/problem';
 import { createRequestId } from '../../../services/network/request-id';
 import { isRecord } from '../../../utils/record';
@@ -17,6 +17,8 @@ export type RiderOrdersApi = {
   active: (token: string) => Promise<ActiveRide | null>;
   read: (token: string, orderId: string) => Promise<PharmacyTrip>;
   arrive: (token: string, orderId: string) => Promise<PharmacyTrip>;
+  onTheWay: (token: string, orderId: string) => Promise<PharmacyTrip>;
+  parcelPhoto: (token: string, orderId: string, base64: string) => Promise<void>;
 };
 
 export function parseActiveRide(value: unknown): ActiveRide | null {
@@ -92,5 +94,65 @@ export function createRiderOrdersApi(baseUrl: string, fetchImpl?: typeof fetch):
     arrive(token, orderId) {
       return order(token, 'POST', `/api/v1/rider/orders/${encodeURIComponent(orderId)}/arrived`);
     },
+    onTheWay(token, orderId) {
+      return order(token, 'POST', `/api/v1/rider/orders/${encodeURIComponent(orderId)}/on-the-way`);
+    },
+    async parcelPhoto(token, orderId, base64) {
+      const bytes = decodeBase64(base64);
+      if (bytes.length === 0) throw new ApiError(400, 'Bad request', 'Photo is required');
+      const boundary = 'medmateparcel';
+      await requestRaw(
+        baseUrl,
+        {
+          path: `/api/v1/rider/orders/${encodeURIComponent(orderId)}/parcel-photo`,
+          body: parcelBody(boundary, bytes),
+          contentType: `multipart/form-data; boundary=${boundary}`,
+          token,
+          requestId: createRequestId(),
+          method: 'POST',
+        },
+        fetchImpl,
+      );
+    },
   };
+}
+
+function parcelBody(boundary: string, bytes: Uint8Array): Uint8Array {
+  return concat([
+    ascii(
+      `--${boundary}\r\nContent-Disposition: form-data; name="photo"; filename="parcel.jpg"\r\nContent-Type: image/jpeg\r\n\r\n`,
+    ),
+    bytes,
+    ascii(`\r\n--${boundary}--\r\n`),
+  ]);
+}
+
+function concat(parts: Uint8Array[]): Uint8Array {
+  const body = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+  let offset = 0;
+  for (const part of parts) {
+    body.set(part, offset);
+    offset += part.length;
+  }
+  return body;
+}
+
+function ascii(value: string): Uint8Array {
+  const bytes = new Uint8Array(value.length);
+  for (let index = 0; index < value.length; index += 1) bytes[index] = value.charCodeAt(index);
+  return bytes;
+}
+
+function decodeBase64(value: string): Uint8Array {
+  const cleaned = value.replace(/\s/g, '');
+  if (!cleaned) return new Uint8Array();
+  const pad = cleaned.length % 4 === 0 ? '' : '='.repeat(4 - (cleaned.length % 4));
+  try {
+    const binary = globalThis.atob(cleaned + pad);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+    return bytes;
+  } catch {
+    return new Uint8Array();
+  }
 }

@@ -3,6 +3,8 @@ import { createListenerMiddleware, type ThunkDispatch, type UnknownAction } from
 import {
   refreshSession,
   restoreSession,
+  sessionDropped,
+  sessionRenewed,
   verifyOtp,
   type AppExtra,
 } from '../../features/auth/store/auth.slice';
@@ -36,6 +38,18 @@ export function createAuthListener(extra: AppExtra) {
       if (!session) return;
       if (api.getState().auth.session?.accessToken !== session.accessToken) return;
       await api.extra.sessionStore.write(session);
+    },
+  });
+  listener.startListening({
+    actionCreator: sessionRenewed,
+    effect: async (action, api) => {
+      await api.extra.sessionStore.write(action.payload);
+    },
+  });
+  listener.startListening({
+    actionCreator: sessionDropped,
+    effect: async (_action, api) => {
+      await api.extra.sessionStore.clear();
     },
   });
   return listener.middleware;

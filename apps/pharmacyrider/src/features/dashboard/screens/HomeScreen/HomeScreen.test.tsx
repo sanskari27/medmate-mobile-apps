@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { AccessibilityInfo, Alert, Platform } from 'react-native';
+import { AccessibilityInfo, Alert, Linking, Platform } from 'react-native';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -98,6 +98,7 @@ function renderHome(
   rideOffers?: RideOfferApi,
   orders: RiderOrdersApi = { active: async () => null },
   onOpenOrder?: (orderId: string) => void,
+  emergencyPhone: string | null = null,
 ) {
   const ui: ReactNode = (
     <RiderNameProvider name={name}>
@@ -110,6 +111,7 @@ function renderHome(
         rideOffers={rideOffers}
         orders={orders}
         onOpenOrder={onOpenOrder}
+        emergencyPhone={emergencyPhone}
       />
     </RiderNameProvider>
   );
@@ -201,7 +203,19 @@ describe('HomeScreen', () => {
     );
     jest.mocked(readPlaceLine).mockResolvedValue('4th Block, Jayanagar, Bengaluru');
     const api = presenceApi(false);
-    const view = renderHome('Imran Pasha', true, api);
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined as never);
+    const view = renderHome(
+      'Imran Pasha',
+      true,
+      api,
+      'token',
+      memoryClock(),
+      undefined,
+      undefined,
+      { active: async () => null },
+      undefined,
+      '+919845012345',
+    );
     expect(view.getByRole('header', { name: 'Hi, Imran' })).toBeTruthy();
     expect(view.getByText('IP')).toBeTruthy();
     expect(view.getByText(locationPending)).toBeTruthy();
@@ -229,6 +243,9 @@ describe('HomeScreen', () => {
     fireEvent(view.getByLabelText(sosLabel), 'pressIn');
     fireEvent.press(view.getByLabelText(sosLabel));
     fireEvent(view.getByLabelText(sosLabel), 'pressOut');
+    await act(async () => undefined);
+    expect(openURL).toHaveBeenCalledWith('tel:%2B919845012345');
+    openURL.mockRestore();
     fireEvent(view.getByLabelText(goOfflineLabel), 'pressIn');
     await act(async () => {
       fireEvent.press(view.getByLabelText(goOfflineLabel));

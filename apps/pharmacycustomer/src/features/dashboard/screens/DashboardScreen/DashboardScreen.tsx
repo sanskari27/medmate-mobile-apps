@@ -1,6 +1,11 @@
 import { useCallback } from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { useNavigation, type NavigatorScreenParams } from '@react-navigation/native';
+import {
+  useNavigation,
+  useRoute,
+  type NavigatorScreenParams,
+  type RouteProp,
+} from '@react-navigation/native';
 import {
   createNativeStackNavigator,
   type NativeStackNavigationProp,
@@ -18,6 +23,7 @@ import { FamilyScreen } from '../../../care/screens/FamilyScreen/FamilyScreen';
 import { ScheduleFromPrescriptionScreen } from '../../../care/screens/ScheduleFromPrescriptionScreen/ScheduleFromPrescriptionScreen';
 import { CartScreen } from '../../../home/screens/CartScreen/CartScreen';
 import { ChatScreen } from '../../../home/screens/ChatScreen/ChatScreen';
+import { ChatThreadScreen } from '../../../home/screens/ChatThreadScreen/ChatThreadScreen';
 import { CategoryListingScreen } from '../../../home/screens/CategoryListingScreen/CategoryListingScreen';
 import { OrderDetailsScreen } from '../../../home/screens/OrderDetailsScreen';
 import { OrderPlacedScreen } from '../../../home/screens/OrderPlacedScreen';
@@ -65,6 +71,7 @@ export type HomeTabParamList = {
 
 export type DashboardStackParamList = {
   Tabs: NavigatorScreenParams<HomeTabParamList> | undefined;
+  ChatThread: { caseId: string };
   Pharmacies: undefined;
   Pharmacy: { pharmacyId: string };
   Search: { query?: string } | undefined;
@@ -109,6 +116,7 @@ export function DashboardScreen() {
       }}
     >
       <Stack.Screen name="Tabs" component={HomeTabs} />
+      <Stack.Screen name="ChatThread" component={ChatThreadRoute} />
       <Stack.Screen name="Pharmacies" component={PharmaciesScreen} />
       <Stack.Screen name="Pharmacy" component={PharmacyScreen} />
       <Stack.Screen name="Search" component={SearchScreen} />
@@ -145,6 +153,17 @@ export function DashboardScreen() {
 function AddressPickerRoute() {
   const navigation = useNavigation<NativeStackNavigationProp<DashboardStackParamList>>();
   return <AddressFlow onClose={() => navigation.goBack()} />;
+}
+
+function ChatRoute() {
+  const navigation = useNavigation<NativeStackNavigationProp<DashboardStackParamList>>();
+  return <ChatScreen onOpen={(caseId) => navigation.navigate('ChatThread', { caseId })} />;
+}
+
+function ChatThreadRoute() {
+  const navigation = useNavigation<NativeStackNavigationProp<DashboardStackParamList>>();
+  const route = useRoute<RouteProp<DashboardStackParamList, 'ChatThread'>>();
+  return <ChatThreadScreen caseId={route.params.caseId} onBack={() => navigation.goBack()} />;
 }
 
 function HomeRoute() {
@@ -210,7 +229,7 @@ function HomeTabs() {
       />
       <Tab.Screen
         name="Chat"
-        component={ChatScreen}
+        component={ChatRoute}
         options={{
           title: chatTitle,
           tabBarIcon: ({ color, size }) => <Icon name="chat" color={color} size={size} />,

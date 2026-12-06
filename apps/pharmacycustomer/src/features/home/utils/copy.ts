@@ -557,6 +557,31 @@ export const cartNoDeliveryFee = 'No delivery fee';
 export const cartFree = 'Free';
 export const dosageTitle = 'Dosage';
 export const chatTitle = 'Chat';
+export const chatSignIn = 'Sign in to chat with support';
+export const chatLoading = 'Loading chats';
+export const chatFailed = 'Chats could not be loaded';
+export const chatEmpty = 'No issues yet';
+export const chatEmptyBody =
+  'Start a chat or raise an issue. A support person is assigned to each one.';
+export const chatStart = 'Start chat';
+export const chatRaise = 'Raise an issue';
+export const chatCancel = 'Cancel';
+export const chatSubject = 'Subject';
+export const chatSubjectPlaceholder = 'What do you need help with?';
+export const chatDetails = 'Details';
+export const chatDetailsPlaceholder = 'Tell us what happened';
+export const chatOpen = 'Open chat';
+export const chatSubmit = 'Submit issue';
+export const chatSend = 'Send';
+export const chatMessagePlaceholder = 'Write a message';
+export const chatAttach = 'Attach a photo';
+export const chatCamera = 'Take a photo';
+export const chatPhoto = 'Photo';
+export const chatRemovePhoto = 'Remove photo';
+export const chatPhotoDenied = 'Photo access is off';
+export const chatMarkResolved = 'Mark resolved';
+export const chatResolved = 'This issue is resolved';
+export const chatBack = 'Back';
 
 export function cartItemsAt(count: number, pharmacy: string | null): string {
   const items = count === 1 ? '1 item' : `${count} items`;

@@ -1,5 +1,14 @@
 import { ApiError, errorDetail } from '../../../../services/api/problem';
 import { isRecord } from '../../../../utils/record';
+import { phoneTel } from '../../utils/phone';
+
+export {
+  slideConfirmed as arrivalConfirmed,
+  slideInset as arrivalInset,
+  slideKnob as arrivalKnob,
+  slideOffset as arrivalOffset,
+  slideTravel as arrivalTravel,
+} from '../../components/SlideToConfirm/slide';
 
 export const tripSteps = [
   'Go to pharmacy',
@@ -63,26 +72,6 @@ export function pharmacistCode(orderId: string): string {
   return `#${orderTail(orderId)}`;
 }
 
-export const arrivalKnob = 52;
-export const arrivalInset = 5;
-
-export function arrivalTravel(width: number): number {
-  if (!Number.isFinite(width) || width <= 0) return 0;
-  return Math.max(0, width - arrivalKnob - arrivalInset * 2);
-}
-
-export function arrivalOffset(pageX: number, origin: number, travel: number): number {
-  if (!Number.isFinite(pageX) || !Number.isFinite(origin) || travel <= 0) return 0;
-  const delta = pageX - origin;
-  if (delta <= 0) return 0;
-  if (delta >= travel) return travel;
-  return delta;
-}
-
-export function arrivalConfirmed(offset: number, travel: number): boolean {
-  return travel > 0 && offset >= travel * 0.8;
-}
-
 export function deliveryKind(type: string): string {
   if (type === 'INSTANT') return 'Express';
   if (type === 'STANDARD') return 'Standard';
@@ -120,12 +109,7 @@ export function parcelLine(parcels: number, items: number): string {
 }
 
 export function pharmacyTel(phone: string | null): string | null {
-  if (!phone) return null;
-  const compact = phone.replace(/[^\d+]/g, '');
-  const digits = compact.replace(/\D/g, '');
-  if (digits.length < 10 || digits.length > 15) return null;
-  // iOS 17 rejects a raw "+" when it builds the URL for Linking.openURL.
-  return `tel:${encodeURIComponent(`+${digits}`)}`;
+  return phoneTel(phone);
 }
 
 export function mapsDestinationUrl(pharmacy: TripPharmacy): string | null {

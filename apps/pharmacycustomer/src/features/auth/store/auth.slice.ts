@@ -1,6 +1,11 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import { ApiError, errorDetail } from '../../../services/api/problem';
+import {
+  noteCleared,
+  noteRenewed,
+  singleFlightRefresh,
+} from '../../../services/api/session-bridge';
 import type { SessionStore } from '../../../services/storage/session-store';
 import type { Session } from '../../../types/session';
 import { OTP_LENGTH } from '../../../constants/auth';
@@ -104,9 +109,14 @@ export const refreshSession = createAsyncThunk<Session | null, void, ThunkConfig
       const refreshToken = api.getState().auth.session?.refreshToken;
       if (!refreshToken) return api.rejectWithValue('inactive');
       try {
-        return await api.extra.authApi.refresh(refreshToken);
+        const session = await singleFlightRefresh(refreshToken, (token) =>
+          api.extra.authApi.refresh(token),
+        );
+        noteRenewed(session);
+        return session;
       } catch (error) {
         if (error instanceof ApiError && error.status === 401) {
+          noteCleared();
           await api.extra.sessionStore.clear();
           return null;
         }
@@ -168,6 +178,15 @@ const authSlice = createSlice({
       if (state.session === null) return;
       state.session.account.displayName = action.payload.displayName;
       state.session.account.email = action.payload.email;
+    },
+    sessionRenewed(state, action: PayloadAction<Session>) {
+      if (state.status !== 'signedIn') return;
+      state.session = action.payload;
+      state.error = null;
+    },
+    sessionDropped(state) {
+      if (state.status !== 'signedIn') return;
+      clearSession(state);
     },
   },
   extraReducers(builder) {
@@ -244,5 +263,12 @@ function rejectedDetail(payload: string | undefined): string {
   return 'Something went wrong';
 }
 
-export const { phoneChanged, challengeReset, termsAccepted, accountNamed } = authSlice.actions;
+export const {
+  phoneChanged,
+  challengeReset,
+  termsAccepted,
+  accountNamed,
+  sessionRenewed,
+  sessionDropped,
+} = authSlice.actions;
 export const authReducer = authSlice.reducer;

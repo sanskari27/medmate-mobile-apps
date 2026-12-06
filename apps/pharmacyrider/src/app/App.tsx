@@ -9,6 +9,8 @@ import {
   Outfit_800ExtraBold,
 } from '@expo-google-fonts/outfit';
 
+import { useBoundSession } from '../features/auth/hooks/useBoundSession';
+import { useSessionKeepAlive } from '../features/auth/hooks/useSessionKeepAlive';
 import { AuthFlow } from '../features/auth/screens/AuthFlow/AuthFlow';
 import { restoreSession } from '../features/auth/store/auth.slice';
 import { useAppDispatch, useAppSelector } from '../hooks/use-store';
@@ -43,6 +45,8 @@ export function App() {
 function AppShell({ fontsLoaded, splashHeld }: { fontsLoaded: boolean; splashHeld: boolean }) {
   const dispatch = useAppDispatch();
   const status = useAppSelector(selectStatus);
+  useBoundSession();
+  useSessionKeepAlive();
   const splash = useSplashDismiss();
   const holdSplash = !fontsLoaded || splashHeld || status === 'unknown';
 

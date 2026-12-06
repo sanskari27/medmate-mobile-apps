@@ -6,6 +6,43 @@ jest.mock('../../../../services/location/current-pin', () => ({
   readCurrentPin: jest.fn(async () => null),
 }));
 
+jest.mock('../../api/support.api', () => ({
+  createSupportApi: () => ({
+    list: jest.fn(async () => ({
+      cases: [
+        {
+          id: 'case-1',
+          ticketNumber: 'TKT-1',
+          subject: 'Cannot see the drop',
+          category: 'Live chat',
+          status: 'waiting',
+          assigneeName: null,
+          createdAt: '2026-12-06T10:00:00.000Z',
+          resolvedAt: null,
+          messages: [],
+        },
+      ],
+      page: 1,
+      size: 25,
+      total: 1,
+    })),
+    read: jest.fn(async () => ({
+      id: 'case-1',
+      ticketNumber: 'TKT-1',
+      subject: 'Cannot see the drop',
+      category: 'Live chat',
+      status: 'waiting',
+      assigneeName: 'Nia',
+      createdAt: '2026-12-06T10:00:00.000Z',
+      resolvedAt: null,
+      messages: [],
+    })),
+    create: jest.fn(),
+    send: jest.fn(),
+    resolve: jest.fn(),
+  }),
+}));
+
 jest.mock('../../api/orders.api', () => {
   const actual = jest.requireActual(
     '../../api/orders.api',
@@ -16,6 +53,8 @@ jest.mock('../../api/orders.api', () => {
       active: jest.fn(async () => null),
       read: jest.fn(async () => null),
       arrive: jest.fn(async () => null),
+      onTheWay: jest.fn(async () => null),
+      parcelPhoto: jest.fn(async () => undefined),
     })),
   };
 });
@@ -49,11 +88,16 @@ import {
   ordersTab,
   riderInitials,
   riderTabCount,
+  orderTrackingBack,
+  contactSupport,
+  helpBack,
+  helpTitle,
+  issuesTitle,
+  orderTrackingHelp,
 } from '../../utils/copy';
 import { createRiderOrdersApi } from '../../api/orders.api';
 import type { ActiveRide } from '../../api/orders.api';
 import { activeOrderLabel } from '../../components/ActiveOrderCard/ActiveOrderCard';
-import { orderTrackingBack } from '../../utils/copy';
 import { DashboardScreen } from './DashboardScreen';
 
 const tall = {
@@ -197,11 +241,26 @@ describe('DashboardScreen', () => {
       arrive: jest.fn(async () => {
         throw new Error('unused');
       }),
+      onTheWay: jest.fn(async () => {
+        throw new Error('unused');
+      }),
+      parcelPhoto: jest.fn(async () => undefined),
     });
     const view = renderScreen(<DashboardScreen name="Imran Pasha" token="token" />);
     fireEvent.press(await view.findByLabelText(activeOrderLabel(ride.pharmacyName)));
     expect(await view.findByRole('header', { name: 'Go to pharmacy' })).toBeTruthy();
     expect(view.getByText(ride.pharmacyName)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(orderTrackingHelp));
+    expect(view.getByText(helpTitle)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(contactSupport));
+    expect(view.getByText(issuesTitle)).toBeTruthy();
+    fireEvent.press(await view.findByLabelText('Cannot see the drop, TKT-1'));
+    expect(await view.findByText('Picked up by Nia')).toBeTruthy();
+    fireEvent.press(view.getByLabelText(helpBack));
+    expect(view.getByText(issuesTitle)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(helpBack));
+    expect(view.getByText(helpTitle)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(helpBack));
     fireEvent.press(view.getByLabelText(orderTrackingBack));
     expect(await view.findByText('Hi, Imran')).toBeTruthy();
   });

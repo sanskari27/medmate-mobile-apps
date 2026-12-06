@@ -1,3 +1,4 @@
+import { ApiError } from '../../../services/api/problem';
 import { createRiderOrdersApi, parseActiveRide } from './orders.api';
 
 const orderId = '00000000-0000-4000-8000-0000000000ab';
@@ -8,6 +9,10 @@ function json(status: number, body: unknown): Response {
     status,
     text: async () => JSON.stringify(body),
   } as Response;
+}
+
+function asText(body: Uint8Array): string {
+  return Array.from(body, (byte) => String.fromCharCode(byte)).join('');
 }
 
 describe('createRiderOrdersApi', () => {
@@ -79,7 +84,10 @@ describe('createRiderOrdersApi', () => {
     const fetchImpl = jest
       .fn()
       .mockResolvedValueOnce(json(200, body))
-      .mockResolvedValueOnce(json(200, { ...body, status: 'RIDER_ARRIVED_PHARMACY' }));
+      .mockResolvedValueOnce(json(200, { ...body, status: 'RIDER_ARRIVED_PHARMACY' }))
+      .mockResolvedValueOnce(json(200, { ...body, status: 'RIDER_ON_THE_WAY' }))
+      .mockResolvedValueOnce(json(200, { saved: true }))
+      .mockResolvedValueOnce(json(200, { saved: true }));
     const api = createRiderOrdersApi('http://127.0.0.1:8080', fetchImpl);
     await expect(api.read('token', orderId)).resolves.toMatchObject({
       orderId,
@@ -89,6 +97,9 @@ describe('createRiderOrdersApi', () => {
     await expect(api.arrive('token', 'a b')).resolves.toMatchObject({
       status: 'RIDER_ARRIVED_PHARMACY',
     });
+    await expect(api.onTheWay('token', orderId)).resolves.toMatchObject({
+      status: 'RIDER_ON_THE_WAY',
+    });
     expect(String(fetchImpl.mock.calls[0]?.[0])).toBe(
       `http://127.0.0.1:8080/api/v1/rider/orders/${orderId}`,
     );
@@ -96,6 +107,26 @@ describe('createRiderOrdersApi', () => {
     expect(String(fetchImpl.mock.calls[1]?.[0])).toContain('/arrived');
     expect(fetchImpl.mock.calls[1]?.[1]?.method).toBe('POST');
     expect(String(fetchImpl.mock.calls[1]?.[0])).toContain('a%20b');
+    expect(String(fetchImpl.mock.calls[2]?.[0])).toContain('/on-the-way');
+    expect(fetchImpl.mock.calls[2]?.[1]?.method).toBe('POST');
+    await expect(api.parcelPhoto('token', orderId, 'AQID')).resolves.toBeUndefined();
+    expect(String(fetchImpl.mock.calls[3]?.[0])).toContain('/parcel-photo');
+    expect(fetchImpl.mock.calls[3]?.[1]?.method).toBe('POST');
+    const headers = fetchImpl.mock.calls[3]?.[1]?.headers as Record<string, string>;
+    expect(headers['Content-Type']).toBe('multipart/form-data; boundary=medmateparcel');
+    const jpeg = asText(fetchImpl.mock.calls[3]?.[1]?.body as Uint8Array);
+    expect(jpeg).toContain('name="photo"');
+    expect(jpeg).toContain('filename="parcel.jpg"');
+    expect(jpeg).toContain(String.fromCharCode(1, 2, 3));
+    await expect(api.parcelPhoto('token', orderId, 'AQI')).resolves.toBeUndefined();
+    expect(asText(fetchImpl.mock.calls[4]?.[1]?.body as Uint8Array)).toContain(
+      String.fromCharCode(1, 2),
+    );
+    await expect(api.parcelPhoto('token', orderId, ' \n ')).rejects.toBeInstanceOf(ApiError);
+    await expect(api.parcelPhoto('token', orderId, '####')).rejects.toMatchObject({
+      detail: 'Photo is required',
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(5);
   });
 
   it('rejects a refused or unusable list', async () => {

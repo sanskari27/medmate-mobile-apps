@@ -16,6 +16,8 @@ export const notificationsLabel = 'Notifications';
 
 export const sosLabel = 'SOS';
 
+export const sosUnavailable = 'Add an emergency number in your profile before using SOS';
+
 export const onlineTitle = 'Online · finding orders';
 
 export const findingOrdersMeta = 'Finding orders near you';
@@ -62,11 +64,113 @@ export const orderTrackingBack = 'Back';
 
 export const orderTrackingHelp = 'Help';
 
+export const helpBack = 'Back';
+
+export const helpTitle = 'Help and support';
+
+export const helpHeadlineLead = 'How can we ';
+
+export const helpHeadlineAccent = 'help you?';
+
+export const helpSearch = 'Search, for example seal or payout';
+
+export const browseLead = 'Browse by ';
+
+export const browseAccent = 'topic';
+
+export const faqLead = 'Frequently ';
+
+export const faqAccent = 'asked';
+
+export const stillNeedHelp = 'Still need help?';
+
+export const stillNeedHelpBody =
+  'Contact support opens your issues. A support person is assigned to each one.';
+
+export const helpEmergencyNote =
+  'SOS calls the emergency number you saved when you joined. In a medical emergency, call 112 or go to the nearest hospital.';
+
+export const contactSupport = 'Contact support';
+
+export const tryAgain = 'Try again';
+
+export const issuesTitle = 'Issues';
+
+export const issuesBody =
+  'You have no issues yet. Start a chat or raise one, and a support person is assigned to it.';
+
+export const issuesSignIn = 'Sign in to see your issues.';
+
+export const issuesLoading = 'Loading issues';
+
+export const issuesFailed = 'Issues could not be loaded';
+
+export const issuesStart = 'Start chat';
+
+export const issuesRaise = 'Raise an issue';
+
+export const issuesCancel = 'Cancel';
+
+export const issuesSubject = 'Subject';
+
+export const issuesSubjectPlaceholder = 'What do you need help with?';
+
+export const issuesDetails = 'Details';
+
+export const issuesDetailsPlaceholder = 'Tell us what happened';
+
+export const issuesOpen = 'Open chat';
+
+export const issuesSubmit = 'Submit issue';
+
+export const issuesSend = 'Send';
+
+export const issuesAttach = 'Attach a photo';
+
+export const issuesCamera = 'Take a photo';
+
+export const issuesPhoto = 'Photo';
+
+export const issuesRemovePhoto = 'Remove photo';
+
+export const issuesPhotoDenied = 'Photo access is off';
+
+export const issuesMessagePlaceholder = 'Write a message';
+
+export const issuesMarkResolved = 'Mark resolved';
+
+export const issuesResolved = 'This issue is resolved';
+
 export const orderTrackingCall = 'Call store';
 
 export const orderTrackingNavigate = 'Navigate';
 
 export const orderTrackingArrived = 'Arrived at pharmacy';
+
+export const orderTrackingChecks = 'Pickup checks';
+
+export function orderTrackingChecksProgress(done: number, total: number): string {
+  return `${done} of ${total} done`;
+}
+
+export const orderTrackingSeal = 'Seal is intact';
+
+export const orderTrackingSealHint = "Broken seal? Don't take it — tap Problem";
+
+export const orderTrackingPhoto = 'Photo of sealed parcel';
+
+export const orderTrackingPhotoHint = 'Seal and label visible';
+
+export const orderTrackingPhotoAction = 'Photo';
+
+export const orderTrackingRxCarry =
+  'Prescription order. The pharmacist has checked the prescription; you never see or carry it.';
+
+export const orderTrackingProblem = 'Problem? Tap here';
+
+export const orderTrackingPicked = 'Order picked';
+
+export const orderTrackingCameraDenied = 'Allow the camera to photograph the sealed parcel.';
 
 export const orderTrackingPharmacist = 'Order is for the pharmacist';
 

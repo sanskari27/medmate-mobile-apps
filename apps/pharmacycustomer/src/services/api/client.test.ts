@@ -1,5 +1,12 @@
+import { sessionFixture } from '../../../test/session-fixture';
 import { ApiError, errorDetail, problemDetail } from './problem';
 import { requestBytes, requestForm, requestJson } from './client';
+import {
+  installRefresh,
+  publishSession,
+  resetSessionBridge,
+  setSessionAcceptor,
+} from './session-bridge';
 
 function asFetch(
   impl: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>,
@@ -336,5 +343,56 @@ describe('multipart and file reads', () => {
       }),
     ).resolves.toMatchObject({ contentType: 'image/png' });
     globalThis.fetch = original;
+  });
+});
+
+describe('expired access token', () => {
+  afterEach(() => {
+    resetSessionBridge();
+  });
+
+  it('refreshes once and retries the call with the new access token', async () => {
+    publishSession(sessionFixture('access'));
+    const next = sessionFixture('next');
+    next.refreshToken = 'refresh-2';
+    const refresh = jest.fn(async () => next);
+    installRefresh(refresh);
+    const accepted: Array<string | null> = [];
+    setSessionAcceptor((session) => {
+      accepted.push(session ? session.accessToken : null);
+    });
+    const fetchImpl = asFetch(async (_input, init) => {
+      const headers = init?.headers as Record<string, string>;
+      if (headers.Authorization === 'Bearer access') {
+        return response(
+          401,
+          JSON.stringify({ title: 'Unauthorized', detail: 'Session was not accepted' }),
+        );
+      }
+      return response(200, JSON.stringify({ ok: true }));
+    });
+
+    const first = requestJson(
+      'http://127.0.0.1:8080',
+      { method: 'GET', path: '/api/v1/customer/profile', token: 'access', requestId: 'req-a' },
+      fetchImpl,
+    );
+    const second = requestJson(
+      'http://127.0.0.1:8080',
+      { method: 'GET', path: '/api/v1/customer/wallet', token: 'access', requestId: 'req-b' },
+      fetchImpl,
+    );
+    await expect(Promise.all([first, second])).resolves.toEqual([{ ok: true }, { ok: true }]);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(refresh).toHaveBeenCalledWith('refresh');
+    const refreshCall = fetchImpl.mock.calls.find((call) =>
+      String(call[0]).endsWith('/auth/refresh'),
+    );
+    expect(refreshCall).toBeUndefined();
+    const sent = fetchImpl.mock.calls.map(
+      (call) => (call[1]?.headers as Record<string, string>).Authorization,
+    );
+    expect(sent).toContain('Bearer next');
+    expect(accepted).toEqual(['next', 'next']);
   });
 });

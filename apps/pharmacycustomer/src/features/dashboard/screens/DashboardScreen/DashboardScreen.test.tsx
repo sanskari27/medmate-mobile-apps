@@ -27,6 +27,7 @@ jest.mock('../../../../services/notifications', () => {
 import { doseAlarmOpenedApp } from '../../../../services/notifications';
 import {
   cartTitle,
+  chatBack,
   categoryEmpty,
   categoryHome,
   chatTitle,
@@ -239,5 +240,44 @@ describe('DashboardScreen', () => {
     );
     expect(await view.findByText(everyoneLabel)).toBeTruthy();
     jest.mocked(doseAlarmOpenedApp).mockReturnValue(false);
+  });
+
+  it('opens a support thread from chat', async () => {
+    const detail = {
+      id: 'case-1',
+      ticketNumber: 'TKT-9',
+      subject: 'Late order',
+      category: 'Orders',
+      status: 'open',
+      assigneeName: null,
+      createdAt: '2026-12-06T10:00:00.000Z',
+      resolvedAt: null,
+      messages: [],
+    };
+    const original = globalThis.fetch;
+    globalThis.fetch = jest.fn(async (input: RequestInfo) => {
+      const url = String(input);
+      const body = url.includes('/support/cases/case-1')
+        ? detail
+        : { cases: [detail], page: 1, size: 25, total: 1 };
+      return {
+        ok: true,
+        status: 200,
+        text: async () => JSON.stringify(body),
+        headers: { get: () => null },
+        arrayBuffer: async () => new ArrayBuffer(0),
+      };
+    }) as typeof fetch;
+    const view = renderWithStore(
+      <NavigationContainer>
+        <DashboardScreen />
+      </NavigationContainer>,
+      { preloadedState: atHome() },
+    );
+    fireEvent.press(view.getByLabelText(`${chatTitle}, tab, 4 of 4`));
+    fireEvent.press(await view.findByLabelText('Late order, TKT-9'));
+    expect(await view.findByLabelText(chatBack)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(chatBack));
+    globalThis.fetch = original;
   });
 });

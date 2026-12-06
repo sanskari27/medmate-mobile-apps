@@ -2,7 +2,15 @@ import { Gradient, Icon, Text } from '@medmate/base-components';
 import { brand, mint, semantic, spacing } from '@medmate/theme';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  Alert,
+  Linking,
+  Pressable,
+  ScrollView,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { configuredApiBaseUrl } from '../../../../config/env';
@@ -50,6 +58,7 @@ import {
   searchingTitle,
   sosLabel,
 } from '../../utils/copy';
+import { dialEmergency } from '../../utils/sos';
 import { useMinuteNow } from '../../utils/useMinuteNow';
 import { headerContentInset, homeStyles as styles } from './HomeScreen.styles';
 import { homeMapCenter, OrderSearchMap } from './OrderSearchMap';
@@ -65,6 +74,8 @@ export type HomeScreenProps = {
   orders?: RiderOrdersApi;
   reload?: number;
   onOpenOrder?: (orderId: string) => void;
+  emergencyPhone?: string | null;
+  openUrl?: (url: string) => Promise<unknown>;
 };
 
 export function pressedFace(base: ViewStyle, pressed: boolean): StyleProp<ViewStyle> {
@@ -95,6 +106,8 @@ export function HomeScreen({
   orders,
   reload = 0,
   onOpenOrder,
+  emergencyPhone = null,
+  openUrl = (url: string) => Linking.openURL(url),
 }: HomeScreenProps) {
   const name = useRiderName();
   const insets = useSafeAreaInsets();
@@ -311,7 +324,9 @@ export function HomeScreen({
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={sosLabel}
-                onPress={() => undefined}
+                onPress={() => {
+                  void dialEmergency(emergencyPhone, openUrl);
+                }}
                 onPressIn={() => setHeld('sos')}
                 onPressOut={() => setHeld(null)}
               >

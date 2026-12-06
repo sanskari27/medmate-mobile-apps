@@ -1,3 +1,4 @@
+import * as ImagePicker from 'expo-image-picker';
 import { NavigationContainer, useNavigation } from '@react-navigation/native';
 import {
   createNativeStackNavigator,
@@ -16,22 +17,52 @@ import {
   orderTrackingArrived,
   orderTrackingBack,
   orderTrackingCall,
+  orderTrackingCameraDenied,
+  orderTrackingChecks,
   orderTrackingHelp,
   orderTrackingLoading,
   orderTrackingMissing,
   orderTrackingNavigate,
   orderTrackingPacked,
   orderTrackingPharmacist,
+  orderTrackingPhoto,
+  orderTrackingPicked,
+  orderTrackingProblem,
   orderTrackingRx,
+  orderTrackingRxCarry,
+  orderTrackingSeal,
   sosLabel,
+  contactSupport,
+  helpBack,
+  helpTitle,
+  issuesTitle,
 } from '../../utils/copy';
 import type { RiderStackParamList } from '../DashboardScreen/DashboardScreen';
+import { HelpScreen } from '../HelpScreen/HelpScreen';
+import { IssuesScreen } from '../HelpScreen/IssuesScreen';
 import { OrderTrackingScreen, trackingPressStyle, tripMapTestId } from './OrderTrackingScreen';
+import { trackingStyles } from './OrderTrackingScreen.styles';
+import { confirmPickup } from './PickupChecks';
 import { arrivalTravel, tripSteps, type PharmacyTrip } from './trip';
+
+jest.mock('expo-image-picker', () => ({
+  CameraType: { front: 'front', back: 'back' },
+  requestCameraPermissionsAsync: jest.fn(async () => ({ status: 'granted' })),
+  launchCameraAsync: jest.fn(async () => ({ canceled: true, assets: [] })),
+}));
 
 jest.mock('../../../../services/location/current-pin', () => ({
   readCurrentPin: jest.fn(async () => null),
 }));
+
+beforeEach(() => {
+  jest
+    .mocked(ImagePicker.requestCameraPermissionsAsync)
+    .mockResolvedValue({ status: 'granted' } as never);
+  jest
+    .mocked(ImagePicker.launchCameraAsync)
+    .mockResolvedValue({ canceled: true, assets: [] } as never);
+});
 
 const tall = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -70,6 +101,21 @@ function slide(slider: { props: object }, ratio: number): void {
   fireEvent(slider, 'responderRelease');
 }
 
+function HelpRoute() {
+  const navigation = useNavigation<NativeStackNavigationProp<RiderStackParamList>>();
+  return (
+    <HelpScreen
+      onBack={() => navigation.goBack()}
+      onSupport={() => navigation.navigate('Issues')}
+    />
+  );
+}
+
+function IssuesRoute() {
+  const navigation = useNavigation<NativeStackNavigationProp<RiderStackParamList>>();
+  return <IssuesScreen token="" onBack={() => navigation.goBack()} onOpen={() => undefined} />;
+}
+
 function Start({ target = orderId }: { target?: string }) {
   const navigation = useNavigation<NativeStackNavigationProp<RiderStackParamList>>();
   return (
@@ -90,6 +136,7 @@ function renderTrip(
     omitToken?: boolean;
     openUrl?: (url: string) => Promise<unknown>;
     target?: string;
+    emergencyPhone?: string;
   },
 ) {
   return render(
@@ -102,26 +149,36 @@ function renderTrip(
               <OrderTrackingScreen
                 {...(options?.omitToken ? {} : { token: options?.token ?? 'token' })}
                 orders={orders}
+                emergencyPhone={options?.emergencyPhone}
                 {...(options?.openUrl ? { openUrl: options.openUrl } : {})}
               />
             )}
           </Stack.Screen>
+          <Stack.Screen name="Help" component={HelpRoute} />
+          <Stack.Screen name="Issues" component={IssuesRoute} />
         </Stack.Navigator>
       </NavigationContainer>
     </SafeAreaProvider>,
   );
 }
 
-function orders(read: RiderOrdersApi['read'], arrive?: RiderOrdersApi['arrive']): RiderOrdersApi {
+function orders(
+  read: RiderOrdersApi['read'],
+  arrive?: RiderOrdersApi['arrive'],
+  onTheWay?: RiderOrdersApi['onTheWay'],
+): RiderOrdersApi {
   return {
     active: async () => null,
     read,
     arrive: arrive ?? (async () => trip),
+    onTheWay: onTheWay ?? (async () => ({ ...trip, status: 'RIDER_ON_THE_WAY' })),
+    parcelPhoto: jest.fn(async () => undefined),
   };
 }
 
 describe('OrderTrackingScreen', () => {
   it('shows the pharmacy step and returns home', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined as never);
     expect(trackingPressStyle({ opacity: 1 }, { pressed: false })).toEqual(
       expect.arrayContaining([{ opacity: 1 }]),
     );
@@ -135,7 +192,7 @@ describe('OrderTrackingScreen', () => {
           finish = resolve;
         }),
     );
-    const view = renderTrip(orders(read));
+    const view = renderTrip(orders(read), { emergencyPhone: '+919845012345' });
     fireEvent.press(view.getByLabelText('Open tracking'));
     expect(view.getByText(orderTrackingLoading)).toBeTruthy();
     await act(async () => {
@@ -154,9 +211,24 @@ describe('OrderTrackingScreen', () => {
     expect(view.getByText('1 parcel · 3 items')).toBeTruthy();
     expect(view.getByText(orderTrackingPacked)).toBeTruthy();
     expect(view.getByTestId(tripMapTestId)).toBeTruthy();
+    const pick = jest.fn();
+    confirmPickup(null, pick);
+    confirmPickup('', pick);
+    confirmPickup('AQID', pick);
+    expect(pick).toHaveBeenCalledTimes(1);
+    expect(pick).toHaveBeenCalledWith('AQID');
     fireEvent(view.getByLabelText(orderTrackingHelp), 'pressIn');
     fireEvent.press(view.getByLabelText(orderTrackingHelp));
+    expect(view.getByText(helpTitle)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(contactSupport));
+    expect(view.getByText(issuesTitle)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(helpBack));
+    expect(view.getByText(helpTitle)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(helpBack));
     fireEvent.press(view.getByLabelText(sosLabel));
+    await act(async () => undefined);
+    expect(openURL).toHaveBeenCalledWith('tel:%2B919845012345');
+    openURL.mockRestore();
     fireEvent.press(view.getByLabelText(orderTrackingBack));
     expect(view.getByText('Start')).toBeTruthy();
   });
@@ -264,6 +336,135 @@ describe('OrderTrackingScreen', () => {
     );
     fireEvent.press(signedOut.getByLabelText('Open tracking'));
     expect(signedOut.getByText(orderTrackingMissing)).toBeTruthy();
+  });
+
+  it('collects the parcel once the seal is confirmed and photographed', async () => {
+    const heard = jest.fn();
+    const stop = subscribeActiveRide(heard);
+    let finish: (value: PharmacyTrip) => void = () => undefined;
+    const onTheWay = jest.fn(
+      () =>
+        new Promise<PharmacyTrip>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const arrived: PharmacyTrip = { ...trip, status: 'RIDER_ARRIVED_PHARMACY' };
+    const api = orders(async () => arrived, undefined, onTheWay);
+    const view = renderTrip(api);
+    fireEvent.press(view.getByLabelText('Open tracking'));
+    expect(await view.findByRole('header', { name: tripSteps[1] })).toBeTruthy();
+    expect(view.getByText(orderTrackingChecks)).toBeTruthy();
+    expect(view.getByText('0 of 2 done')).toBeTruthy();
+    expect(view.getByText(orderTrackingRxCarry)).toBeTruthy();
+    expect(view.queryByText('Match order ID')).toBeNull();
+    expect(view.queryByText('Pharmacist confirms')).toBeNull();
+    expect(view.queryByTestId(tripMapTestId)).toBeNull();
+    expect(view.queryByLabelText(orderTrackingArrived)).toBeNull();
+    expect(view.getByTestId('trip-step-0').props.style).toEqual([
+      trackingStyles.step,
+      trackingStyles.stepDone,
+      null,
+    ]);
+    expect(view.getByTestId('trip-step-1').props.style).toEqual([
+      trackingStyles.step,
+      null,
+      trackingStyles.stepOn,
+    ]);
+    const slider = view.getByLabelText(orderTrackingPicked);
+    expect(slider.props.accessibilityState).toEqual({ disabled: true });
+    expect(slider.props.onStartShouldSetResponder()).toBe(false);
+    slide(slider, 1);
+    fireEvent.press(view.getByLabelText(orderTrackingProblem));
+    expect(view.getByText(helpTitle)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(helpBack));
+    expect(view.getByText(orderTrackingChecks)).toBeTruthy();
+    fireEvent(view.getByLabelText(orderTrackingProblem), 'pressIn');
+    expect(onTheWay).not.toHaveBeenCalled();
+
+    fireEvent.press(view.getByRole('checkbox', { name: orderTrackingSeal }));
+    expect(
+      view.getByRole('checkbox', { name: orderTrackingSeal }).props.accessibilityState,
+    ).toEqual({ checked: true });
+    expect(view.getByText('1 of 2 done')).toBeTruthy();
+    slide(view.getByLabelText(orderTrackingPicked), 1);
+    expect(onTheWay).not.toHaveBeenCalled();
+
+    fireEvent.press(view.getByLabelText(orderTrackingPhoto));
+    await act(async () => undefined);
+    expect(view.queryByText(orderTrackingCameraDenied)).toBeNull();
+    expect(onTheWay).not.toHaveBeenCalled();
+
+    jest
+      .mocked(ImagePicker.requestCameraPermissionsAsync)
+      .mockResolvedValueOnce({ status: 'denied' } as never);
+    fireEvent.press(view.getByLabelText(orderTrackingPhoto));
+    expect(await view.findByText(orderTrackingCameraDenied)).toBeTruthy();
+
+    jest.mocked(ImagePicker.launchCameraAsync).mockResolvedValueOnce({
+      canceled: false,
+      assets: [{ uri: 'file://parcel.jpg', base64: 'AQID' }],
+    } as never);
+    fireEvent.press(view.getByLabelText(orderTrackingPhoto));
+    expect(await view.findByText('2 of 2 done')).toBeTruthy();
+    expect(view.queryByText(orderTrackingCameraDenied)).toBeNull();
+    const open = view.getByLabelText(orderTrackingPicked);
+    expect(open.props.accessibilityState).toEqual({ disabled: false });
+    expect(open.props.onStartShouldSetResponder()).toBe(true);
+    slide(open, 0.2);
+    expect(onTheWay).not.toHaveBeenCalled();
+    await act(async () => {
+      slide(open, 1);
+    });
+    expect(api.parcelPhoto).toHaveBeenCalledWith('token', orderId, 'AQID');
+    expect(onTheWay).toHaveBeenCalledTimes(1);
+    expect(open.props.onStartShouldSetResponder()).toBe(false);
+    await act(async () => {
+      finish({ ...arrived, status: 'RIDER_ON_THE_WAY' });
+    });
+    expect(view.getByRole('header', { name: tripSteps[2] })).toBeTruthy();
+    expect(view.queryByLabelText(orderTrackingPicked)).toBeNull();
+    expect(view.getByTestId(tripMapTestId)).toBeTruthy();
+    expect(view.getByTestId('trip-step-1').props.style).toEqual([
+      trackingStyles.step,
+      trackingStyles.stepDone,
+      null,
+    ]);
+    expect(heard).toHaveBeenCalled();
+    stop();
+  });
+
+  it('hides the prescription note when the parcel is not an Rx order', async () => {
+    const arrived: PharmacyTrip = {
+      ...trip,
+      status: 'RIDER_ARRIVED_PHARMACY',
+      requiresPrescription: false,
+      paymentMethod: 'UPI',
+    };
+    const view = renderTrip(orders(async () => arrived));
+    fireEvent.press(view.getByLabelText('Open tracking'));
+    expect(await view.findByText(orderTrackingChecks)).toBeTruthy();
+    expect(view.queryByText(orderTrackingRxCarry)).toBeNull();
+    expect(view.queryByText(orderTrackingRx)).toBeNull();
+  });
+
+  it('shows a pickup failure', async () => {
+    const onTheWay = jest.fn(async () =>
+      Promise.reject(new ApiError(409, 'Conflict', 'Already on the way')),
+    );
+    const arrived: PharmacyTrip = { ...trip, status: 'RIDER_ARRIVED_PHARMACY' };
+    const view = renderTrip(orders(async () => arrived, undefined, onTheWay));
+    fireEvent.press(view.getByLabelText('Open tracking'));
+    fireEvent.press(await view.findByRole('checkbox', { name: orderTrackingSeal }));
+    jest.mocked(ImagePicker.launchCameraAsync).mockResolvedValueOnce({
+      canceled: false,
+      assets: [{ uri: 'file://parcel.jpg', base64: 'AQID' }],
+    } as never);
+    fireEvent.press(view.getByLabelText(orderTrackingPhoto));
+    expect(await view.findByText('2 of 2 done')).toBeTruthy();
+    await act(async () => {
+      slide(view.getByLabelText(orderTrackingPicked), 1);
+    });
+    expect(await view.findByText('Already on the way')).toBeTruthy();
   });
 
   it('draws a stop without a phone, a pin, or a prescription', async () => {

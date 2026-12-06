@@ -1,4 +1,5 @@
 import { ApiError, errorDetail, problemDetail } from './problem';
+import { presentedAccessToken, renewedToken } from './session-bridge';
 
 export type JsonMethod = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
@@ -15,6 +16,16 @@ export async function requestJson(
   baseUrl: string,
   request: JsonRequest,
   fetchImpl: typeof fetch = fetch,
+): Promise<unknown> {
+  return withSession(request.token, (token) =>
+    requestJsonOnce(baseUrl, { ...request, token }, fetchImpl),
+  );
+}
+
+async function requestJsonOnce(
+  baseUrl: string,
+  request: JsonRequest,
+  fetchImpl: typeof fetch,
 ): Promise<unknown> {
   const headers: Record<string, string> = {
     Accept: 'application/json',
@@ -61,19 +72,21 @@ export async function requestForm(
   request: FormRequest,
   fetchImpl: typeof fetch = fetch,
 ): Promise<unknown> {
-  return readResponse(
-    baseUrl,
-    request.path,
-    {
-      method: 'POST',
-      headers: {
-        Accept: 'application/json',
-        Authorization: `Bearer ${request.token}`,
-        'X-Request-Id': request.requestId,
+  return withSession(request.token, (token) =>
+    readResponse(
+      baseUrl,
+      request.path,
+      {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          Authorization: `Bearer ${token ?? ''}`,
+          'X-Request-Id': request.requestId,
+        },
+        body: request.body,
       },
-      body: request.body,
-    },
-    fetchImpl,
+      fetchImpl,
+    ),
   );
 }
 
@@ -86,6 +99,16 @@ export async function requestBytes(
   baseUrl: string,
   request: { path: string; token: string; requestId: string },
   fetchImpl: typeof fetch = fetch,
+): Promise<ByteBody> {
+  return withSession(request.token, (token) =>
+    requestBytesOnce(baseUrl, { ...request, token: token ?? '' }, fetchImpl),
+  );
+}
+
+async function requestBytesOnce(
+  baseUrl: string,
+  request: { path: string; token: string; requestId: string },
+  fetchImpl: typeof fetch,
 ): Promise<ByteBody> {
   const headers: Record<string, string> = {
     Accept: '*/*',
@@ -131,6 +154,19 @@ async function readResponse(
     throw new ApiError(response.status, problem.title, problem.detail);
   }
   return payload;
+}
+
+async function withSession<T>(
+  token: string | undefined,
+  run: (token: string | undefined) => Promise<T>,
+): Promise<T> {
+  try {
+    return await run(presentedAccessToken(token));
+  } catch (error) {
+    const next = await renewedToken(token, error);
+    if (!next) throw error;
+    return run(next);
+  }
 }
 
 async function readJson(response: Response): Promise<unknown> {

@@ -173,6 +173,7 @@ const blankBank: BankDraft = {
 
 export type OnboardingFlowProps = {
   token: string;
+  accountId?: string;
   api: ProfileApi;
   ratesApi: WorkRatesApi;
   today?: Date;
@@ -180,12 +181,19 @@ export type OnboardingFlowProps = {
 
 export function OnboardingScreen() {
   const token = useAppSelector((state) => state.auth.session?.accessToken ?? '');
+  const accountId = useAppSelector((state) => state.auth.session?.account.id ?? '');
   const api = useMemo(() => createProfileApi(configuredApiBaseUrl()), []);
   const ratesApi = useMemo(() => createWorkRatesApi(configuredApiBaseUrl()), []);
-  return <OnboardingFlow token={token} api={api} ratesApi={ratesApi} />;
+  return <OnboardingFlow token={token} accountId={accountId} api={api} ratesApi={ratesApi} />;
 }
 
-export function OnboardingFlow({ token, api, ratesApi, today }: OnboardingFlowProps) {
+export function OnboardingFlow({
+  token,
+  accountId = '',
+  api,
+  ratesApi,
+  today,
+}: OnboardingFlowProps) {
   const insets = useSafeAreaInsets();
   const clock = useMemo(() => today ?? new Date(), [today]);
   const [phase, setPhase] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -360,7 +368,15 @@ export function OnboardingFlow({ token, api, ratesApi, today }: OnboardingFlowPr
   }
 
   if (profile.verificationStatus === 'approved') {
-    return <DashboardScreen name={profile.name} online={profile.online} token={token} />;
+    return (
+      <DashboardScreen
+        name={profile.name}
+        online={profile.online}
+        token={token}
+        accountId={accountId}
+        emergencyPhone={profile.emergencyPhone}
+      />
+    );
   }
 
   if (profile.verificationStatus === 'pending' && gap === null) {

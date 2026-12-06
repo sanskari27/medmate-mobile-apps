@@ -113,6 +113,18 @@ const authSlice = createSlice({
       state.challenge = 'idle';
       state.error = null;
     },
+    sessionRenewed(state, action: PayloadAction<Session>) {
+      if (state.status !== 'signedIn') return;
+      state.session = action.payload;
+      state.error = null;
+    },
+    sessionDropped(state) {
+      if (state.status !== 'signedIn') return;
+      state.status = 'signedOut';
+      state.session = null;
+      state.challenge = 'idle';
+      state.error = null;
+    },
   },
   extraReducers(builder) {
     builder
@@ -164,5 +176,5 @@ const authSlice = createSlice({
   },
 });
 
-export const { phoneChanged, challengeReset } = authSlice.actions;
+export const { phoneChanged, challengeReset, sessionRenewed, sessionDropped } = authSlice.actions;
 export const authReducer = authSlice.reducer;

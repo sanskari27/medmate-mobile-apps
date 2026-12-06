@@ -1,3 +1,15 @@
+jest.mock('expo-image-picker', () => ({
+  CameraType: { front: 'front', back: 'back' },
+  getCameraPermissionsAsync: jest.fn(async () => ({ status: 'granted', canAskAgain: true })),
+  requestCameraPermissionsAsync: jest.fn(async () => ({ status: 'granted', canAskAgain: true })),
+  requestMediaLibraryPermissionsAsync: jest.fn(async () => ({
+    status: 'granted',
+    canAskAgain: true,
+  })),
+  launchCameraAsync: jest.fn(async () => ({ canceled: true, assets: [] })),
+  launchImageLibraryAsync: jest.fn(async () => ({ canceled: true, assets: [] })),
+}));
+
 jest.mock('react-native-maps', () => jest.requireActual('./maps-mock'));
 
 jest.mock('@react-native-firebase/app', () => ({
@@ -76,3 +88,23 @@ jest.mock('expo-secure-store', () => {
     },
   };
 });
+
+class SupportTestSocket {
+  static all: SupportTestSocket[] = [];
+  onopen: (() => void) | null = null;
+  onmessage: ((event: { data: unknown }) => void) | null = null;
+  onclose: (() => void) | null = null;
+  sent: string[] = [];
+  constructor(public url: string) {
+    SupportTestSocket.all.push(this);
+  }
+  send(data: string) {
+    this.sent.push(data);
+  }
+  close() {
+    this.onclose?.();
+  }
+}
+
+globalThis.WebSocket = SupportTestSocket as unknown as typeof WebSocket;
+(globalThis as { __supportSockets?: SupportTestSocket[] }).__supportSockets = SupportTestSocket.all;

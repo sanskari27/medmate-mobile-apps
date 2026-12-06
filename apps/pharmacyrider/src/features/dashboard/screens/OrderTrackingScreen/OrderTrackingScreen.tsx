@@ -3,18 +3,8 @@ import { brand, semantic, spacing } from '@medmate/theme';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import {
-  Linking,
-  Platform,
-  Pressable,
-  ScrollView,
-  View,
-  type GestureResponderEvent,
-  type LayoutChangeEvent,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
@@ -25,6 +15,8 @@ import { readCurrentPin, type CurrentPin } from '../../../../services/location/c
 import { publishActiveRide } from '../../active-ride';
 import { createRiderOrdersApi, type RiderOrdersApi } from '../../api/orders.api';
 import { offerMapRegion, pharmacyPin } from '../../components/RideOfferSheet/offer-map';
+import { SlideToConfirm } from '../../components/SlideToConfirm/SlideToConfirm';
+import { dialEmergency } from '../../utils/sos';
 import {
   activeOrderPharmacy,
   orderTrackingArrived,
@@ -42,12 +34,9 @@ import {
 import type { RiderStackParamList } from '../DashboardScreen/DashboardScreen';
 import { mapProvider } from '../HomeScreen/OrderSearchMap';
 import { trackingStyles as styles } from './OrderTrackingScreen.styles';
+import { PickupChecks } from './PickupChecks';
+import { trackingPressStyle } from './press';
 import {
-  arrivalConfirmed,
-  arrivalInset,
-  arrivalKnob,
-  arrivalOffset,
-  arrivalTravel,
   collectLabel,
   deliveryKind,
   mapsDestinationUrl,
@@ -64,12 +53,7 @@ import {
   type TripPharmacy,
 } from './trip';
 
-export function trackingPressStyle(
-  base: StyleProp<ViewStyle>,
-  state: { pressed: boolean },
-): StyleProp<ViewStyle> {
-  return [base, { opacity: state.pressed ? 0.72 : 1 }];
-}
+export { trackingPressStyle };
 
 export const tripMapTestId = 'trip-map';
 
@@ -77,12 +61,14 @@ type OpenUrl = (url: string) => Promise<unknown>;
 
 export function OrderTrackingScreen({
   token = '',
+  emergencyPhone = null,
   orders,
   // Call Linking.openURL as a method. A bare reference drops `this` and throws
   // "Cannot read property '_validateURL' of undefined".
   openUrl = (url: string) => Linking.openURL(url),
 }: {
   token?: string;
+  emergencyPhone?: string | null;
   orders?: RiderOrdersApi;
   openUrl?: OpenUrl;
 }) {
@@ -125,11 +111,14 @@ export function OrderTrackingScreen({
     if (problem) setError(problem);
   }
 
-  async function arrive(current: PharmacyTrip): Promise<void> {
+  async function move(
+    current: PharmacyTrip,
+    post: (token: string, orderId: string) => Promise<PharmacyTrip>,
+  ): Promise<void> {
     setBusy(true);
     setError(null);
     try {
-      const next = await api.arrive(token, current.orderId);
+      const next = await post(token, current.orderId);
       setTrip(next);
       publishActiveRide();
     } catch (caught) {
@@ -168,7 +157,7 @@ export function OrderTrackingScreen({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={orderTrackingHelp}
-            onPress={() => undefined}
+            onPress={() => navigation.navigate('Help')}
           >
             {(state) => (
               <View style={trackingPressStyle(styles.help, state)}>
@@ -179,7 +168,9 @@ export function OrderTrackingScreen({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={sosLabel}
-            onPress={() => undefined}
+            onPress={() => {
+              void dialEmergency(emergencyPhone, openUrl);
+            }}
           >
             {(state) => (
               <View style={trackingPressStyle(styles.sos, state)}>
@@ -193,7 +184,15 @@ export function OrderTrackingScreen({
       </View>
       <View accessibilityLabel={tripStepLabel(step)} style={styles.steps}>
         {tripSteps.map((name, index) => (
-          <View key={name} style={[styles.step, index === step ? styles.stepOn : null]} />
+          <View
+            key={name}
+            testID={`trip-step-${index}`}
+            style={[
+              styles.step,
+              index < step ? styles.stepDone : null,
+              index === step ? styles.stepOn : null,
+            ]}
+          />
         ))}
       </View>
       <ScrollView contentContainerStyle={styles.body}>
@@ -218,8 +217,16 @@ export function OrderTrackingScreen({
               void open(mapsDestinationUrl(trip.pharmacy));
             }}
             onArrive={() => {
-              void arrive(trip);
+              void move(trip, (session, id) => api.arrive(session, id));
             }}
+            onPick={(base64) => {
+              void move(trip, async (session, id) => {
+                await api.parcelPhoto(session, id, base64);
+                return api.onTheWay(session, id);
+              });
+            }}
+            onProblem={() => navigation.navigate('Help')}
+            onNotice={setError}
           />
         ) : null}
       </ScrollView>
@@ -233,20 +240,27 @@ function TripBody({
   onCall,
   onNavigate,
   onArrive,
+  onPick,
+  onProblem,
+  onNotice,
 }: {
   trip: PharmacyTrip;
   busy: boolean;
   onCall: () => void;
   onNavigate: () => void;
   onArrive: () => void;
+  onPick: (base64: string) => void;
+  onProblem: () => void;
+  onNotice: (message: string | null) => void;
 }) {
   const pharmacy = trip.pharmacy;
   const name = pharmacy.name || activeOrderPharmacy;
   const callUrl = pharmacyTel(pharmacy.phone);
   const mapsUrl = mapsDestinationUrl(pharmacy);
+  const collecting = trip.status === 'RIDER_ARRIVED_PHARMACY';
   return (
     <View>
-      <TripMap pharmacy={pharmacy} />
+      {collecting ? null : <TripMap pharmacy={pharmacy} />}
       <View style={styles.content}>
         <View style={styles.chips}>
           {trip.requiresPrescription ? (
@@ -342,93 +356,17 @@ function TripBody({
           </View>
         </View>
         {trip.status === 'RIDER_ASSIGNED' ? (
-          <ArrivalSlider busy={busy} onArrive={onArrive} />
+          <SlideToConfirm label={orderTrackingArrived} busy={busy} onConfirm={onArrive} />
         ) : null}
-      </View>
-    </View>
-  );
-}
-
-const chevronFade = [0.58, 0.75, 0.92] as const;
-
-function ArrivalSlider({ busy, onArrive }: { busy: boolean; onArrive: () => void }) {
-  const travel = useRef(0);
-  const origin = useRef(0);
-  const offset = useRef(0);
-  const busyRef = useRef(busy);
-  const [shown, setShown] = useState(0);
-  busyRef.current = busy;
-
-  function place(pageX: number): void {
-    const next = arrivalOffset(pageX, origin.current, travel.current);
-    offset.current = next;
-    setShown(next);
-  }
-
-  function grant(event: GestureResponderEvent): void {
-    origin.current = event.nativeEvent.pageX - offset.current;
-  }
-
-  function move(event: GestureResponderEvent): void {
-    place(event.nativeEvent.pageX);
-  }
-
-  function release(): void {
-    if (!busyRef.current && arrivalConfirmed(offset.current, travel.current)) onArrive();
-    offset.current = 0;
-    setShown(0);
-  }
-
-  function layout(event: LayoutChangeEvent): void {
-    travel.current = arrivalTravel(event.nativeEvent.layout.width);
-  }
-
-  return (
-    <View
-      accessibilityRole="adjustable"
-      accessibilityLabel={orderTrackingArrived}
-      accessibilityState={{ disabled: busy }}
-      accessibilityValue={{
-        min: 0,
-        max: 100,
-        now: travel.current ? Math.round((shown / travel.current) * 100) : 0,
-      }}
-      onLayout={layout}
-      onStartShouldSetResponder={() => !busyRef.current}
-      onStartShouldSetResponderCapture={() => !busyRef.current}
-      onMoveShouldSetResponder={() => !busyRef.current}
-      onMoveShouldSetResponderCapture={() => !busyRef.current}
-      onResponderTerminationRequest={() => false}
-      onResponderGrant={grant}
-      onResponderMove={move}
-      onResponderRelease={release}
-      onResponderTerminate={release}
-      style={[styles.arrived, busy ? styles.arrivedBusy : null]}
-    >
-      <View
-        style={[styles.arrivedLead, { width: arrivalInset + arrivalKnob + shown + spacing.md }]}
-      />
-      <View pointerEvents="none" style={styles.arrivedLabelRow}>
-        <Text color={semantic.textOnBrand} style={styles.arrivedLabel}>
-          {orderTrackingArrived}
-        </Text>
-        <View style={styles.chevrons}>
-          {chevronFade.map((opacity) => (
-            <Icon
-              key={opacity}
-              name="chev-r"
-              size={16}
-              color={semantic.textOnBrand}
-              style={[styles.chevron, { opacity }]}
-            />
-          ))}
-        </View>
-      </View>
-      <View
-        pointerEvents="none"
-        style={[styles.arrivedIcon, { transform: [{ translateX: shown }] }]}
-      >
-        <Icon name="chev-r" size={26} color={brand.forest} />
+        {collecting ? (
+          <PickupChecks
+            busy={busy}
+            requiresPrescription={trip.requiresPrescription}
+            onPick={onPick}
+            onProblem={onProblem}
+            onError={onNotice}
+          />
+        ) : null}
       </View>
     </View>
   );
