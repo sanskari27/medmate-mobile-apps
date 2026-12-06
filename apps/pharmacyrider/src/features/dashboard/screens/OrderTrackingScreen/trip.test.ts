@@ -7,6 +7,7 @@ import {
   deliveryKind,
   mapsDestinationUrl,
   openTripLink,
+  emptyDrop,
   parcelLine,
   parsePharmacyTrip,
   pharmacistCode,
@@ -129,6 +130,45 @@ describe('pharmacy trip', () => {
         latitude: 12.91,
         longitude: 77.61,
       },
+      drop: emptyDrop,
+    });
+    expect(
+      parsePharmacyTrip({
+        ...order,
+        deliveryInstructions: ' Ring the bell twice. ',
+        customer: { displayName: ' Other ', phone: ' +911111111111 ' },
+        address: {
+          line1: ' #42 ',
+          line2: '2nd Cross',
+          city: 'BTM',
+          pincode: '560076',
+          landmark: ' Opp. Ganesha temple ',
+          receiverName: ' Lakshmi R. ',
+          receiverPhone: ' +919800011122 ',
+          latitude: 12.95,
+          longitude: 77.62,
+        },
+      }).drop,
+    ).toEqual({
+      name: 'Lakshmi R.',
+      phone: '+919800011122',
+      address: '#42, 2nd Cross, BTM, 560076',
+      landmark: 'Opp. Ganesha temple',
+      note: 'Ring the bell twice.',
+      latitude: 12.95,
+      longitude: 77.62,
+    });
+    expect(
+      parsePharmacyTrip({
+        ...order,
+        deliveryInstructions: '   ',
+        customer: { displayName: 'Lakshmi R.', phone: '+919800011122' },
+        address: { receiverName: ' ', receiverPhone: 1, landmark: 2, line1: 3 },
+      }).drop,
+    ).toEqual({
+      ...emptyDrop,
+      name: 'Lakshmi R.',
+      phone: '+919800011122',
     });
     expect(parsePharmacyTrip({ ...order, lines: [], pharmacies: [null] }).pharmacy.name).toBe('');
     expect(
@@ -163,5 +203,17 @@ describe('pharmacy trip', () => {
     expect(() =>
       parsePharmacyTrip({ ...order, pharmacies: [{ latitude: 12, longitude: '77' }] }),
     ).toThrow(ApiError);
+    expect(
+      parsePharmacyTrip({ ...order, customer: { displayName: ' ', phone: ' ' } }).drop,
+    ).toEqual(emptyDrop);
+    expect(() => parsePharmacyTrip({ ...order, address: 'home' })).toThrow(ApiError);
+    expect(() => parsePharmacyTrip({ ...order, customer: 'home' })).toThrow(ApiError);
+    expect(() => parsePharmacyTrip({ ...order, deliveryInstructions: 1 })).toThrow(ApiError);
+    expect(() =>
+      parsePharmacyTrip({ ...order, address: { latitude: 12.9, longitude: null } }),
+    ).toThrow(ApiError);
+    expect(() => parsePharmacyTrip({ ...order, address: { latitude: 91, longitude: 77 } })).toThrow(
+      ApiError,
+    );
   });
 });

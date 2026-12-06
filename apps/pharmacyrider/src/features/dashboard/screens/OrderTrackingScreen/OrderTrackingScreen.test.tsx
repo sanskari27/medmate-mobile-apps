@@ -1,4 +1,5 @@
 import * as ImagePicker from 'expo-image-picker';
+import * as Location from 'expo-location';
 import { NavigationContainer, useNavigation } from '@react-navigation/native';
 import {
   createNativeStackNavigator,
@@ -16,7 +17,11 @@ import {
   activeOrderPharmacy,
   orderTrackingArrived,
   orderTrackingBack,
+  orderTrackingArrivedCustomer,
   orderTrackingCall,
+  orderTrackingCallCustomer,
+  orderTrackingCustomer,
+  orderTrackingCustomerNote,
   orderTrackingCameraDenied,
   orderTrackingChecks,
   orderTrackingHelp,
@@ -43,7 +48,7 @@ import { IssuesScreen } from '../HelpScreen/IssuesScreen';
 import { OrderTrackingScreen, trackingPressStyle, tripMapTestId } from './OrderTrackingScreen';
 import { trackingStyles } from './OrderTrackingScreen.styles';
 import { confirmPickup } from './PickupChecks';
-import { arrivalTravel, tripSteps, type PharmacyTrip } from './trip';
+import { arrivalTravel, emptyDrop, tripSteps, type PharmacyTrip, type TripDrop } from './trip';
 
 jest.mock('expo-image-picker', () => ({
   CameraType: { front: 'front', back: 'back' },
@@ -87,6 +92,7 @@ const trip: PharmacyTrip = {
     latitude: 12.91,
     longitude: 77.61,
   },
+  drop: emptyDrop,
 };
 
 const Stack = createNativeStackNavigator<RiderStackParamList>();
@@ -467,6 +473,25 @@ describe('OrderTrackingScreen', () => {
     expect(await view.findByText('Already on the way')).toBeTruthy();
   });
 
+  it('names a pharmacy that has not sent a store or an address', async () => {
+    const blank: PharmacyTrip = {
+      ...trip,
+      pharmacy: { name: '', phone: null, address: '', latitude: null, longitude: null },
+    };
+    const view = renderTrip(orders(async () => blank));
+    fireEvent.press(view.getByLabelText('Open tracking'));
+    expect(await view.findByText(activeOrderPharmacy)).toBeTruthy();
+    expect(view.queryByText('16th Main, Bengaluru')).toBeNull();
+    expect(view.getByLabelText(orderTrackingCall).props.accessibilityState).toEqual({
+      disabled: true,
+    });
+    expect(view.getByLabelText(orderTrackingNavigate).props.accessibilityState).toEqual({
+      disabled: true,
+    });
+    fireEvent.press(view.getByLabelText(orderTrackingCall));
+    fireEvent.press(view.getByLabelText(orderTrackingNavigate));
+  });
+
   it('draws a stop without a phone, a pin, or a prescription', async () => {
     const sparse: PharmacyTrip = {
       ...trip,
@@ -482,22 +507,26 @@ describe('OrderTrackingScreen', () => {
         longitude: null,
       },
     };
+    jest.mocked(readCurrentPin).mockResolvedValueOnce({ latitude: 12.9, longitude: 77.6 });
     const view = renderTrip(orders(async () => sparse));
     fireEvent.press(view.getByLabelText('Open tracking'));
-    expect(await view.findByText(activeOrderPharmacy)).toBeTruthy();
+    expect(await view.findByText(orderTrackingCustomer)).toBeTruthy();
+    expect(await view.findByLabelText('12.9,77.6')).toBeTruthy();
     expect(view.getByText('MM-0000AB · Standard')).toBeTruthy();
     expect(view.getByRole('header', { name: tripSteps[2] })).toBeTruthy();
     expect(view.queryByText(orderTrackingRx)).toBeNull();
     expect(view.queryByText('COLLECT ₹486')).toBeNull();
-    expect(view.queryByTestId(tripMapTestId)).toBeNull();
-    expect(view.getByLabelText(orderTrackingCall).props.accessibilityState).toEqual({
+    expect(view.getByLabelText(orderTrackingCallCustomer).props.accessibilityState).toEqual({
       disabled: true,
     });
     expect(view.getByLabelText(orderTrackingNavigate).props.accessibilityState).toEqual({
       disabled: true,
     });
-    fireEvent.press(view.getByLabelText(orderTrackingCall));
+    fireEvent.press(view.getByLabelText(orderTrackingCallCustomer));
     fireEvent.press(view.getByLabelText(orderTrackingNavigate));
+    const arrived = view.getByLabelText(orderTrackingArrivedCustomer);
+    slide(arrived, 1);
+    expect(view.getByLabelText(orderTrackingArrivedCustomer)).toBeTruthy();
   });
 
   it('draws the rider and the pharmacy when a fix is already known', async () => {
@@ -559,5 +588,87 @@ describe('OrderTrackingScreen', () => {
     fireEvent.press(partial.getByLabelText('Open tracking'));
     expect(await partial.findByText('HealthFirst Chemist')).toBeTruthy();
     expect(partial.queryByTestId(tripMapTestId)).toBeNull();
+  });
+
+  it('maps the rider to the customer and calls that drop', async () => {
+    const drop: TripDrop = {
+      name: 'Lakshmi R.',
+      phone: '+919800011122',
+      address: '#42, 2nd Cross, Kuvempu Nagar, BTM 2nd Stage',
+      landmark: 'Opp. Ganesha temple',
+      note: 'Ring the bell twice. Elderly parent at home.',
+      latitude: 12.95,
+      longitude: 77.62,
+    };
+    jest.mocked(readCurrentPin).mockResolvedValueOnce({ latitude: 12.9, longitude: 77.6 });
+    jest.mocked(Location.geocodeAsync).mockClear();
+    const openUrl = jest.fn(async () => undefined);
+    const view = renderTrip(
+      orders(async () => ({ ...trip, status: 'RIDER_ON_THE_WAY', drop })),
+      {
+        openUrl,
+      },
+    );
+    fireEvent.press(view.getByLabelText('Open tracking'));
+    expect(await view.findByLabelText('12.9,77.6 to 12.95,77.62')).toBeTruthy();
+    expect(Location.geocodeAsync).not.toHaveBeenCalled();
+    expect(view.getByText('Lakshmi R.')).toBeTruthy();
+    expect(view.getByText(drop.address)).toBeTruthy();
+    expect(view.getByText('Landmark: Opp. Ganesha temple')).toBeTruthy();
+    expect(view.getByText(orderTrackingCustomerNote)).toBeTruthy();
+    expect(view.getByText('Ring the bell twice. Elderly parent at home.')).toBeTruthy();
+    expect(view.getByText(orderTrackingRx)).toBeTruthy();
+    expect(view.getByText('COLLECT ₹486')).toBeTruthy();
+    fireEvent.press(view.getByLabelText(orderTrackingCallCustomer));
+    fireEvent.press(view.getByLabelText(orderTrackingNavigate));
+    await act(async () => undefined);
+    expect(openUrl).toHaveBeenCalledWith('tel:%2B919800011122');
+    expect(openUrl).toHaveBeenCalledWith(
+      'https://www.google.com/maps/dir/?api=1&destination=12.95,77.62',
+    );
+  });
+
+  it('geocodes the street address onto the map', async () => {
+    const drop: TripDrop = {
+      ...emptyDrop,
+      name: 'Lakshmi R.',
+      address: '#42, 2nd Cross, BTM',
+      landmark: 'Opp. Ganesha temple',
+    };
+    jest.mocked(readCurrentPin).mockResolvedValue(null);
+    jest
+      .mocked(Location.geocodeAsync)
+      .mockResolvedValueOnce([{ latitude: 12.92, longitude: 77.6 }] as never);
+    const view = renderTrip(orders(async () => ({ ...trip, status: 'RIDER_ON_THE_WAY', drop })));
+    fireEvent.press(view.getByLabelText('Open tracking'));
+    expect(await view.findByLabelText('12.92,77.6')).toBeTruthy();
+    expect(Location.geocodeAsync).toHaveBeenCalledWith('#42, 2nd Cross, BTM, Opp. Ganesha temple');
+    expect(view.queryByText(orderTrackingCustomerNote)).toBeNull();
+  });
+
+  it('ignores a customer pin that arrives after the screen closes', async () => {
+    let finishPin: (pin: { latitude: number; longitude: number } | null) => void = () => undefined;
+    jest.mocked(readCurrentPin).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finishPin = resolve;
+        }),
+    );
+    let finishGeo: (hits: { latitude: number; longitude: number }[]) => void = () => undefined;
+    jest.mocked(Location.geocodeAsync).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finishGeo = resolve as (hits: { latitude: number; longitude: number }[]) => void;
+        }),
+    );
+    const drop: TripDrop = { ...emptyDrop, address: 'BTM 2nd Stage' };
+    const view = renderTrip(orders(async () => ({ ...trip, status: 'RIDER_ON_THE_WAY', drop })));
+    fireEvent.press(view.getByLabelText('Open tracking'));
+    expect(await view.findByLabelText('12.9165,77.6101')).toBeTruthy();
+    view.unmount();
+    await act(async () => {
+      finishPin({ latitude: 12.9, longitude: 77.6 });
+      finishGeo([{ latitude: 12.92, longitude: 77.61 }]);
+    });
   });
 });

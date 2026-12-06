@@ -27,6 +27,26 @@ export type TripPharmacy = {
   longitude: number | null;
 };
 
+export type TripDrop = {
+  name: string;
+  phone: string | null;
+  address: string;
+  landmark: string | null;
+  note: string | null;
+  latitude: number | null;
+  longitude: number | null;
+};
+
+export const emptyDrop: TripDrop = {
+  name: '',
+  phone: null,
+  address: '',
+  landmark: null,
+  note: null,
+  latitude: null,
+  longitude: null,
+};
+
 export type PharmacyTrip = {
   orderId: string;
   status: string;
@@ -37,6 +57,7 @@ export type PharmacyTrip = {
   parcelCount: number;
   requiresPrescription: boolean;
   pharmacy: TripPharmacy;
+  drop: TripDrop;
 };
 
 const emptyPharmacy: TripPharmacy = {
@@ -112,11 +133,16 @@ export function pharmacyTel(phone: string | null): string | null {
   return phoneTel(phone);
 }
 
-export function mapsDestinationUrl(pharmacy: TripPharmacy): string | null {
-  if (pharmacy.latitude != null && pharmacy.longitude != null) {
-    return `https://www.google.com/maps/dir/?api=1&destination=${pharmacy.latitude},${pharmacy.longitude}`;
+export function mapsDestinationUrl(place: {
+  name: string;
+  address: string;
+  latitude: number | null;
+  longitude: number | null;
+}): string | null {
+  if (place.latitude != null && place.longitude != null) {
+    return `https://www.google.com/maps/dir/?api=1&destination=${place.latitude},${place.longitude}`;
   }
-  const query = [pharmacy.name, pharmacy.address].filter(Boolean).join(', ');
+  const query = [place.name, place.address].filter(Boolean).join(', ');
   if (!query) return null;
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(query)}`;
 }
@@ -163,6 +189,7 @@ export function parsePharmacyTrip(value: unknown): PharmacyTrip {
     parcelCount: pharmacies.length,
     requiresPrescription,
     pharmacy,
+    drop: readDrop(value.address, value.deliveryInstructions, value.customer),
   };
 }
 
@@ -178,6 +205,55 @@ function readPharmacy(value: unknown): TripPharmacy {
   const longitude = coordinate(value.longitude, 180);
   if ((latitude == null) !== (longitude == null)) throw rejected();
   return { name, phone, address, latitude, longitude };
+}
+
+function readDrop(address: unknown, instructions: unknown, customer: unknown): TripDrop {
+  const place = readAddress(address);
+  const person = readCustomer(customer);
+  return {
+    name: place.name || person.name,
+    phone: place.phone ?? person.phone,
+    address: place.address,
+    landmark: place.landmark,
+    note: readNote(instructions),
+    latitude: place.latitude,
+    longitude: place.longitude,
+  };
+}
+
+function readAddress(value: unknown): Omit<TripDrop, 'note'> {
+  if (value == null) return emptyDrop;
+  if (!isRecord(value)) throw rejected();
+  const address = [text(value.line1), text(value.line2), text(value.city), text(value.pincode)]
+    .filter(Boolean)
+    .join(', ');
+  const latitude = coordinate(value.latitude, 90);
+  const longitude = coordinate(value.longitude, 180);
+  if ((latitude == null) !== (longitude == null)) throw rejected();
+  return {
+    name: text(value.receiverName),
+    phone: text(value.receiverPhone) || null,
+    address,
+    landmark: text(value.landmark) || null,
+    latitude,
+    longitude,
+  };
+}
+
+function readCustomer(value: unknown): { name: string; phone: string | null } {
+  if (value == null) return { name: '', phone: null };
+  if (!isRecord(value)) throw rejected();
+  return { name: text(value.displayName), phone: text(value.phone) || null };
+}
+
+function readNote(value: unknown): string | null {
+  if (value == null) return null;
+  if (typeof value !== 'string') throw rejected();
+  return text(value) || null;
+}
+
+function text(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
 }
 
 function coordinate(value: unknown, limit: number): number | null {

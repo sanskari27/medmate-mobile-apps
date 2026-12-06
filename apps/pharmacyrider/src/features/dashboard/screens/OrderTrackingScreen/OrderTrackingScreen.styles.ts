@@ -1,4 +1,4 @@
-import { brand, elevation, fontFamily, mint, radii, semantic, spacing } from '@medmate/theme';
+import { brand, elevation, fontFamily, gold, mint, radii, semantic, spacing } from '@medmate/theme';
 import { StyleSheet } from 'react-native';
 
 export const trackingStyles = StyleSheet.create({
@@ -116,6 +116,43 @@ export const trackingStyles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 20,
   },
+  homeMark: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radii.lg,
+    backgroundColor: brand.forest,
+  },
+  landmark: {
+    fontFamily: fontFamily['500'],
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  noteBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    padding: spacing.md,
+    borderRadius: radii.card,
+    backgroundColor: gold[50],
+  },
+  noteIcon: {
+    marginTop: 3,
+  },
+  noteCopy: { flex: 1, minWidth: 0, gap: spacing.xxs },
+  noteTitle: {
+    fontFamily: fontFamily['600'],
+    fontSize: 16,
+    lineHeight: 21,
+  },
+  noteBody: {
+    fontFamily: fontFamily['400'],
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  door: { flexDirection: 'row', alignItems: 'stretch', gap: spacing.sm },
+  doorAction: { borderRadius: radii.card },
   storeCopy: { flex: 1, minWidth: 0 },
   storeName: {
     fontFamily: fontFamily['700'],

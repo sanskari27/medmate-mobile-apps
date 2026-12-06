@@ -33,6 +33,8 @@ import {
 } from '../../utils/copy';
 import type { RiderStackParamList } from '../DashboardScreen/DashboardScreen';
 import { mapProvider } from '../HomeScreen/OrderSearchMap';
+import { CustomerStop } from './CustomerStop';
+import { tripMapTestId } from './map-id';
 import { trackingStyles as styles } from './OrderTrackingScreen.styles';
 import { PickupChecks } from './PickupChecks';
 import { trackingPressStyle } from './press';
@@ -54,8 +56,7 @@ import {
 } from './trip';
 
 export { trackingPressStyle };
-
-export const tripMapTestId = 'trip-map';
+export { tripMapTestId };
 
 type OpenUrl = (url: string) => Promise<unknown>;
 
@@ -210,11 +211,8 @@ export function OrderTrackingScreen({
           <TripBody
             trip={trip}
             busy={busy}
-            onCall={() => {
-              void open(pharmacyTel(trip.pharmacy.phone));
-            }}
-            onNavigate={() => {
-              void open(mapsDestinationUrl(trip.pharmacy));
+            onOpen={(url) => {
+              void open(url);
             }}
             onArrive={() => {
               void move(trip, (session, id) => api.arrive(session, id));
@@ -237,8 +235,7 @@ export function OrderTrackingScreen({
 function TripBody({
   trip,
   busy,
-  onCall,
-  onNavigate,
+  onOpen,
   onArrive,
   onPick,
   onProblem,
@@ -246,13 +243,13 @@ function TripBody({
 }: {
   trip: PharmacyTrip;
   busy: boolean;
-  onCall: () => void;
-  onNavigate: () => void;
+  onOpen: (url: string | null) => void;
   onArrive: () => void;
   onPick: (base64: string) => void;
   onProblem: () => void;
   onNotice: (message: string | null) => void;
 }) {
+  if (trip.status === 'RIDER_ON_THE_WAY') return <CustomerStop trip={trip} onOpen={onOpen} />;
   const pharmacy = trip.pharmacy;
   const name = pharmacy.name || activeOrderPharmacy;
   const callUrl = pharmacyTel(pharmacy.phone);
@@ -303,7 +300,7 @@ function TripBody({
                 accessibilityLabel={orderTrackingCall}
                 accessibilityState={{ disabled: !callUrl }}
                 disabled={!callUrl}
-                onPress={onCall}
+                onPress={() => onOpen(callUrl)}
               >
                 {(state) => (
                   <View style={trackingPressStyle([styles.action, styles.call], state)}>
@@ -323,7 +320,7 @@ function TripBody({
                 accessibilityLabel={orderTrackingNavigate}
                 accessibilityState={{ disabled: !mapsUrl }}
                 disabled={!mapsUrl}
-                onPress={onNavigate}
+                onPress={() => onOpen(mapsUrl)}
               >
                 {(state) => (
                   <View style={trackingPressStyle([styles.action, styles.navigate], state)}>

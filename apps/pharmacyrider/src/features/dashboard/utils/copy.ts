@@ -143,9 +143,21 @@ export const issuesResolved = 'This issue is resolved';
 
 export const orderTrackingCall = 'Call store';
 
+export const orderTrackingCallCustomer = 'Call';
+
 export const orderTrackingNavigate = 'Navigate';
 
 export const orderTrackingArrived = 'Arrived at pharmacy';
+
+export const orderTrackingArrivedCustomer = 'Arrived at customer';
+
+export const orderTrackingCustomer = 'Customer';
+
+export const orderTrackingCustomerNote = 'Customer note';
+
+export function orderTrackingLandmark(landmark: string): string {
+  return `Landmark: ${landmark}`;
+}
 
 export const orderTrackingChecks = 'Pickup checks';
 

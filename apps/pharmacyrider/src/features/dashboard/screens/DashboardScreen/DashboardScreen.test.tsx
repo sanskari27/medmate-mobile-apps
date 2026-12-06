@@ -237,6 +237,15 @@ describe('DashboardScreen', () => {
           latitude: null,
           longitude: null,
         },
+        drop: {
+          name: '',
+          phone: null,
+          address: '',
+          landmark: null,
+          note: null,
+          latitude: null,
+          longitude: null,
+        },
       })),
       arrive: jest.fn(async () => {
         throw new Error('unused');

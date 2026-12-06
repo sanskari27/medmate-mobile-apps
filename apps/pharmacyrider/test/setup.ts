@@ -63,6 +63,7 @@ jest.mock('expo-location', () => ({
   hasServicesEnabledAsync: jest.fn(async () => false),
   getCurrentPositionAsync: jest.fn(async () => null),
   getLastKnownPositionAsync: jest.fn(async () => null),
+  geocodeAsync: jest.fn(async () => []),
 }));
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports

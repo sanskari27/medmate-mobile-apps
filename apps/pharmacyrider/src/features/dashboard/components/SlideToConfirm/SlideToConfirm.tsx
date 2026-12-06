@@ -83,7 +83,7 @@ export function SlideToConfirm({
       style={[styles.track, enabled ? null : styles.trackLocked, busy ? styles.trackBusy : null]}
     >
       {enabled ? (
-        <View style={[styles.lead, { width: slideInset + slideKnob + shown + spacing.md }]} />
+        <View style={[styles.lead, { width: slideInset + slideKnob + shown + spacing.xs }]} />
       ) : null}
       <View pointerEvents="none" style={styles.labelRow}>
         <Text color={ink} style={styles.label}>
