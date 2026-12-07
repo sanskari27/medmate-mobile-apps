@@ -238,7 +238,7 @@ describe('OrderTrackingScreen', () => {
       finish(trip);
     });
     expect(view.getByRole('header', { name: tripSteps[0] })).toBeTruthy();
-    expect(view.getByText('MM-0000AB · Express')).toBeTruthy();
+    expect(view.getByText('MM-000000 · Express')).toBeTruthy();
     expect(view.getByLabelText('Step 1 of 4, Go to pharmacy')).toBeTruthy();
     expect(view.getByText('HealthFirst Chemist')).toBeTruthy();
     expect(view.getByText('16th Main, Bengaluru')).toBeTruthy();
@@ -246,7 +246,7 @@ describe('OrderTrackingScreen', () => {
     expect(view.getByText(orderTrackingRx)).toBeTruthy();
     expect(view.getByText('COLLECT ₹486')).toBeTruthy();
     expect(view.getByText(orderTrackingPharmacist)).toBeTruthy();
-    expect(view.getByText('#0000AB')).toBeTruthy();
+    expect(view.getByText('#000000')).toBeTruthy();
     expect(view.getByText('1 parcel · 3 items')).toBeTruthy();
     expect(view.getByText(orderTrackingPacked)).toBeTruthy();
     expect(view.getByTestId(tripMapTestId)).toBeTruthy();
@@ -552,7 +552,7 @@ describe('OrderTrackingScreen', () => {
     fireEvent.press(view.getByLabelText('Open tracking'));
     expect(await view.findByText(orderTrackingCustomer)).toBeTruthy();
     expect(await view.findByLabelText('12.9,77.6')).toBeTruthy();
-    expect(view.getByText('MM-0000AB · Standard')).toBeTruthy();
+    expect(view.getByText('MM-000000 · Standard')).toBeTruthy();
     expect(view.getByRole('header', { name: tripSteps[2] })).toBeTruthy();
     expect(view.queryByText(orderTrackingRx)).toBeNull();
     expect(view.queryByText('COLLECT ₹486')).toBeNull();

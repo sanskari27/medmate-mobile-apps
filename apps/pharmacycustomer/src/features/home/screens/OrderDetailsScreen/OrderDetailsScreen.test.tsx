@@ -5,7 +5,7 @@ import { Text } from '@medmate/base-components';
 
 import { renderWithStore } from '../../../../../test/render';
 import { accountBack } from '../../../profile/utils/copy';
-import { orderDetailsStub, orderDetailsTitle } from '../../utils/copy';
+import { orderDetailsStub, orderDetailsTitle, orderPlacedShortId } from '../../utils/copy';
 import { OrderDetailsScreen } from './OrderDetailsScreen';
 
 const Stack = createNativeStackNavigator();
@@ -25,7 +25,7 @@ describe('OrderDetailsScreen', () => {
       </NavigationContainer>,
     );
     expect(view.getByText(orderDetailsTitle)).toBeTruthy();
-    expect(view.getByText('ord-42')).toBeTruthy();
+    expect(view.getByText(orderPlacedShortId('ord-42'))).toBeTruthy();
     expect(view.getByText(orderDetailsStub)).toBeTruthy();
     fireEvent.press(view.getByLabelText(accountBack));
   });

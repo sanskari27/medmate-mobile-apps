@@ -80,17 +80,17 @@ export function tripStepLabel(index: number): string {
   return `Step ${index + 1} of ${tripSteps.length}, ${step}`;
 }
 
-function orderTail(orderId: string): string {
+function orderHead(orderId: string): string {
   const compact = orderId.replace(/-/g, '').toUpperCase();
-  return compact.slice(-6) || 'ORDER';
+  return compact.slice(0, 6) || 'ORDER';
 }
 
 export function tripReference(orderId: string): string {
-  return `MM-${orderTail(orderId)}`;
+  return `MM-${orderHead(orderId)}`;
 }
 
 export function pharmacistCode(orderId: string): string {
-  return `#${orderTail(orderId)}`;
+  return `#${orderHead(orderId)}`;
 }
 
 export function deliveryKind(type: string): string {

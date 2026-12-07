@@ -59,10 +59,10 @@ describe('pharmacy trip', () => {
     expect(tripStepIndex('OTHER')).toBe(0);
     expect(tripStepLabel(0)).toBe('Step 1 of 4, Go to pharmacy');
     expect(tripStepLabel(9)).toBe('Step 10 of 4, Go to pharmacy');
-    expect(tripReference(order.id)).toBe('MM-0000AB');
+    expect(tripReference(order.id)).toBe('MM-000000');
     expect(tripReference('ab')).toBe('MM-AB');
     expect(tripReference('')).toBe('MM-ORDER');
-    expect(pharmacistCode(order.id)).toBe('#0000AB');
+    expect(pharmacistCode(order.id)).toBe('#000000');
     expect(pharmacistCode('')).toBe('#ORDER');
     expect(arrivalTravel(360)).toBe(298);
     expect(arrivalTravel(40)).toBe(0);

@@ -17,7 +17,6 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Text } from '@medmate/base-components';
 
 import { idleHomeApi, renderWithStore, signedInState } from '../../../../../test/render';
-import { accountBack } from '../../../profile/utils/copy';
 import type { CustomerOrder } from '../../types/order-detail';
 import {
   orderPlacedBadge,
@@ -33,7 +32,9 @@ import {
   orderPlacedRetry,
   orderPlacedSplit,
   orderPlacedTrack,
-  orderTrackingStub,
+  orderTrackingBack,
+  orderTrackingDeliveredTitle,
+  orderTrackingWaitingTitle,
 } from '../../utils/copy';
 import { OrderTrackingScreen } from '../OrderTrackingScreen';
 import { OrderPlacedScreen } from './OrderPlacedScreen';
@@ -151,8 +152,8 @@ describe('OrderPlacedScreen', () => {
     expect(view.queryByText(/Or upload a prescription instead/i)).toBeNull();
 
     fireEvent.press(view.getByLabelText(`${orderPlacedTrack} banner`));
-    expect(await view.findByText(orderTrackingStub)).toBeTruthy();
-    fireEvent.press(view.getByLabelText(accountBack));
+    expect(await view.findByText(orderTrackingWaitingTitle)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(orderTrackingBack));
     expect(await view.findByText(orderPlacedBadge)).toBeTruthy();
 
     fireEvent.press(view.getByLabelText(orderPlacedHelpCentre));
@@ -291,6 +292,6 @@ describe('OrderPlacedScreen', () => {
     expect(view.queryByLabelText(`${orderPlacedTrack} banner`)).toBeNull();
     expect(view.queryByText(/You earned/)).toBeNull();
     fireEvent.press(view.getByLabelText(orderPlacedTrack));
-    expect(await view.findByText(orderTrackingStub)).toBeTruthy();
+    expect(await view.findByText(orderTrackingDeliveredTitle)).toBeTruthy();
   });
 });

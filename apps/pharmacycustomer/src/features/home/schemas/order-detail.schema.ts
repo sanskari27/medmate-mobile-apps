@@ -10,6 +10,7 @@ import type {
   OrderPayment,
   OrderPharmacy,
   OrderReward,
+  OrderRider,
 } from '../types/order-detail';
 
 const rejected = 'Order could not be read';
@@ -84,6 +85,11 @@ function pharmacy(row: Record<string, unknown>): OrderPharmacy {
     delivery: text(row.delivery),
     discount: text(row.discount),
     payable: text(row.payable),
+    phone: textOrNull(row.phone),
+    address: textOrNull(row.address),
+    city: textOrNull(row.city),
+    latitude: numberOrNull(row.latitude),
+    longitude: numberOrNull(row.longitude),
   };
 }
 
@@ -106,6 +112,17 @@ function address(value: unknown): OrderAddress | null {
     pincode: text(value.pincode),
     receiverName: text(value.receiverName),
     receiverPhone: text(value.receiverPhone),
+    latitude: numberOrNull(value.latitude),
+    longitude: numberOrNull(value.longitude),
+  };
+}
+
+function rider(value: unknown): OrderRider | null {
+  if (value === null || value === undefined) return null;
+  if (!isRecord(value)) return fail();
+  return {
+    phone: textOrNull(value.phone),
+    displayName: textOrNull(value.displayName),
   };
 }
 
@@ -178,6 +195,7 @@ export function parseCustomerOrder(payload: unknown): CustomerOrder {
       events: records(payload.events).map(event),
       payment: payment(payload.payment),
       checkoutOrderIds: checkoutOrderIds(payload.checkoutOrderIds),
+      rider: rider(payload.rider),
     };
   } catch {
     return fail();

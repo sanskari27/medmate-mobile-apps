@@ -395,6 +395,62 @@ export const orderTrackingStub = 'Live tracking will show here.';
 export const orderTrackingDelivered = 'Delivered.';
 export const orderTrackingCancelled = 'This order was cancelled.';
 export const orderTrackingExpired = 'Sign in again to keep watching the rider.';
+export const orderTrackingBack = 'Back';
+export const orderTrackingHelp = 'Help';
+export const orderTrackingEyebrowPlaced = 'Order placed';
+export const orderTrackingEyebrowRider = 'Finding a rider';
+export const orderTrackingEyebrowWay = 'Out for delivery';
+export const orderTrackingEyebrowDelivered = 'Delivered';
+export const orderTrackingEyebrowCancelled = 'Cancelled';
+export const orderTrackingWaitingTitle = 'Waiting to confirm';
+export const orderTrackingRxTitle = 'Waiting on a prescription';
+export const orderTrackingFindingTitle = 'Finding a rider';
+export const orderTrackingConfirmHint = 'Usually within a few minutes during store hours.';
+export const orderTrackingRxCard = 'Waiting for a pharmacist to check your prescription';
+export const orderTrackingRxHint = 'This usually takes a few minutes during store hours.';
+export const orderTrackingFindingHint =
+  "You'll see them here once they're on the way to the store.";
+export const orderTrackingHeadingStore = 'Rider is heading to the store';
+export const orderTrackingCollecting = 'Collecting your order';
+export const orderTrackingArrivedTitle = 'Rider has arrived';
+export const orderTrackingLateTitle = 'Taking longer than usual';
+export const orderTrackingDeliveredTitle = 'Order delivered';
+export const orderTrackingCancelledTitle = 'Order cancelled';
+export const orderTrackingNothingCharged = 'Nothing was charged.';
+export const orderTrackingRefund = 'A refund is on the way.';
+export const orderTrackingStagePlaced = 'Placed';
+export const orderTrackingStagePacking = 'Finding Rider';
+export const orderTrackingStageWay = 'On the way';
+export const orderTrackingStageDelivered = 'Delivered';
+export const orderTrackingPartner = 'Your delivery partner';
+export const orderTrackingAtPharmacy = 'At the pharmacy';
+export const orderTrackingRunningLate = 'Running late';
+export const orderTrackingAtDoor = 'At your door';
+export const orderTrackingPickup = 'Pickup';
+export const orderTrackingStore = 'Store';
+export const orderTrackingCopy = 'Copy';
+export const orderTrackingCopied = 'Copied';
+export const orderTrackingWhen = 'When it arrives';
+export const orderTrackingSeal =
+  'The pharmacy packs and seals your order. Check the seal is unbroken before you accept it.';
+export const orderTrackingMatch =
+  'Match the medicines, strength and quantity with your bill, and check the expiry date on each pack.';
+export const orderTrackingRefuse =
+  "If the seal is broken or something is wrong, don't accept or use it. Tell us.";
+export const orderTrackingWrong = 'Something not right?';
+export const orderTrackingWrongBody = 'Missing or wrong item, broken seal, late order, payment';
+export const orderTrackingCancel = 'Cancel order';
+export const orderTrackingHome = 'Back to home';
+export const orderTrackingNeedHelp = 'Need help?';
+export const orderTrackingGetHelp = 'Get help';
+export const orderTrackingCallRider = 'Call rider';
+export const orderTrackingReorder = 'Reorder';
+export const orderTrackingFootnote =
+  'Status updates come from the pharmacy as it confirms, packs and hands over to a rider. You can cancel at no charge until packing starts.';
+export const orderTrackingLatePanel =
+  "This is past the store's estimate. We can check with the pharmacy and rider for you.";
+export const orderTrackingMinute = 'min';
+export const orderTrackingRetry = 'Try again';
 
 export function orderTrackingDistance(meters: number | null): string | null {
   if (meters == null || meters < 0) return null;
@@ -406,6 +462,116 @@ export function orderTrackingEta(seconds: number | null): string | null {
   if (seconds == null || seconds < 0) return null;
   const minutes = Math.max(1, Math.round(seconds / 60));
   return minutes === 1 ? 'About 1 min away' : `About ${minutes} min away`;
+}
+
+export function orderTrackingLive(orderId: string): string {
+  return `Live · ${orderId}`;
+}
+
+export function orderTrackingDonePill(orderId: string): string {
+  return `Delivered · ${orderId}`;
+}
+
+export function orderTrackingCancelledPill(orderId: string): string {
+  return `Cancelled · ${orderId}`;
+}
+
+export function orderTrackingConfirmBody(pharmacy: string): string {
+  return `Order placed · waiting for ${pharmacy} to confirm. Usually a few minutes during store hours.`;
+}
+
+export function orderTrackingRxBody(pharmacy: string): string {
+  return `A pharmacist checks your prescription before ${pharmacy} confirms the order.`;
+}
+
+export function orderTrackingFindingBody(pharmacy: string): string {
+  return `${pharmacy} accepted your order. We're assigning a rider.`;
+}
+
+export function orderTrackingConfirmCard(pharmacy: string): string {
+  return `Waiting for ${pharmacy} to confirm`;
+}
+
+export function orderTrackingFindingCard(pharmacy: string): string {
+  return `Looking for a rider near ${pharmacy}`;
+}
+
+export function orderTrackingEstimate(kind: string, low: number, high: number): string {
+  return `${kind} · store estimate ${low}–${high} min`;
+}
+
+export function orderTrackingHeadingStoreBody(pharmacy: string): string {
+  return `Your rider is on the way to ${pharmacy}.`;
+}
+
+export function orderTrackingHeadingTo(destination: string): string {
+  return `Heading to ${destination}`;
+}
+
+export function orderTrackingCollectingBody(pharmacy: string): string {
+  return `Your rider has reached ${pharmacy}.`;
+}
+
+export function orderTrackingArriving(minutes: number): string {
+  return `Arriving in ${minutes} min`;
+}
+
+export function orderTrackingArrivingBody(place: string): string {
+  return `Your rider is on the way to ${place}`;
+}
+
+export function orderTrackingArrivedBody(place: string): string {
+  return `Your rider is at ${place}.`;
+}
+
+export function orderTrackingLateBody(low: number | null, high: number): string {
+  const range = low == null ? `${high} min` : `${low}–${high} min`;
+  return `Past the store estimate of ${range}. Sorry for the wait. We can check with the pharmacy and rider for you.`;
+}
+
+export function orderTrackingDeliveredBody(clock: string): string {
+  return clock ? `Delivered ${clock}.` : 'Delivered.';
+}
+
+export function orderTrackingCancelledBody(clock: string, charge: string): string {
+  return clock ? `Cancelled ${clock}. ${charge}` : charge;
+}
+
+export function orderTrackingMinAway(minutes: number): string {
+  return `About ${minutes} min away`;
+}
+
+export function orderTrackingLicence(licence: string): string {
+  return `Drug licence ${licence}`;
+}
+
+export function orderTrackingPharmacist(name: string): string {
+  return `Registered pharmacist ${name}`;
+}
+
+export function orderTrackingDeliverTo(label: string): string {
+  return `Deliver to · ${label}`;
+}
+
+export function orderTrackingReceiver(name: string, phone: string): string {
+  return `${name} · ${phone}`;
+}
+
+export function orderTrackingPlacedAt(clock: string): string {
+  return clock ? `Order number · placed ${clock}` : 'Order number';
+}
+
+export function orderTrackingItems(count: number, amount: string): string {
+  const unit = count === 1 ? 'item' : 'items';
+  return `${count} ${unit} · ${amount}`;
+}
+
+export function orderTrackingPayLine(payment: string, delivery: string): string {
+  return `${payment} · ${delivery}`;
+}
+
+export function orderTrackingCallPharmacy(name: string): string {
+  return `Call ${name}`;
 }
 export function orderPlacedStatusLabel(status: string): string {
   switch (status) {
@@ -533,7 +699,7 @@ export function orderPlacedQty(qty: number): string {
   return `Qty ${qty}`;
 }
 export function orderPlacedShortId(orderId: string): string {
-  const compact = orderId.replace(/-/g, '').slice(0, 8).toUpperCase();
+  const compact = orderId.replace(/-/g, '').slice(0, 6).toUpperCase();
   return `#${compact}`;
 }
 export function orderPlacedLicenceLine(licence: string | null, pharmacist: string | null): string {

@@ -75,6 +75,51 @@ describe('parseCustomerOrder', () => {
     });
     expect(parsePlacedOrder(orderBody).id).toBe('ord-1');
     expect(parsePlacedOrder(orderBody).checkoutOrderIds).toEqual([]);
+    expect(parseCustomerOrder(orderBody).rider).toBeNull();
+    expect(parseCustomerOrder(orderBody).pharmacies[0]).toMatchObject({
+      phone: null,
+      address: null,
+      city: null,
+      latitude: null,
+      longitude: null,
+    });
+    expect(parseCustomerOrder(orderBody).address).toMatchObject({
+      latitude: null,
+      longitude: null,
+    });
+  });
+
+  it('reads the rider and the pharmacy place', () => {
+    expect(
+      parseCustomerOrder({
+        ...orderBody,
+        rider: { phone: '919800000001', displayName: 'Rae' },
+        pharmacies: [
+          {
+            ...orderBody.pharmacies[0],
+            phone: '918012345678',
+            address: '7th Cross',
+            city: 'Bengaluru',
+            latitude: 12.93,
+            longitude: 77.58,
+          },
+        ],
+        address: { ...orderBody.address, latitude: 12.97, longitude: 77.59 },
+      }),
+    ).toMatchObject({
+      rider: { phone: '919800000001', displayName: 'Rae' },
+      pharmacies: [{ phone: '918012345678', latitude: 12.93 }],
+      address: { latitude: 12.97 },
+    });
+    expect(() => parseCustomerOrder({ ...orderBody, rider: 'Rae' })).toThrow(
+      'Order could not be read',
+    );
+    expect(() =>
+      parseCustomerOrder({
+        ...orderBody,
+        pharmacies: [{ ...orderBody.pharmacies[0], latitude: 'south' }],
+      }),
+    ).toThrow('Order could not be read');
   });
 
   it('keeps every order from the same payment', () => {

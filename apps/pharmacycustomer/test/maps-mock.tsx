@@ -16,6 +16,14 @@ type MapViewProps = {
   onRegionChangeComplete?: (region: object) => void;
 };
 
+export function Marker(_props: { coordinate?: object; children?: unknown }) {
+  return null;
+}
+
+export function Polyline(_props: { coordinates?: object; strokeColor?: string }) {
+  return null;
+}
+
 export const MapView = forwardRef(function MapView(props: MapViewProps, ref: Ref<MapHandle>) {
   useImperativeHandle(ref, () => ({ animateToRegion: mapsAnimate }));
   const viewProps = {

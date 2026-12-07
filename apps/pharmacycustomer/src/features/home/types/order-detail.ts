@@ -19,6 +19,11 @@ export type OrderPharmacy = {
   delivery: string;
   discount: string;
   payable: string;
+  phone?: string | null;
+  address?: string | null;
+  city?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
 };
 
 export type OrderEvent = {
@@ -35,6 +40,13 @@ export type OrderAddress = {
   pincode: string;
   receiverName: string;
   receiverPhone: string;
+  latitude?: number | null;
+  longitude?: number | null;
+};
+
+export type OrderRider = {
+  phone: string | null;
+  displayName: string | null;
 };
 
 export type OrderEta = {
@@ -97,6 +109,8 @@ export type CustomerOrder = {
   payment: OrderPayment | null;
   /** Every order created from the same payment. Present when a checkout used more than one pharmacy. */
   checkoutOrderIds?: string[];
+  /** Set once a rider has claimed the order. */
+  rider?: OrderRider | null;
 };
 
 /** @deprecated Use CustomerOrder — kept as an alias for checkout thunk typing. */
