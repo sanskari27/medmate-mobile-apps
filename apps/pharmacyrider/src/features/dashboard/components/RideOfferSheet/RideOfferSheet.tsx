@@ -208,6 +208,7 @@ export const rideOfferMapTestId = 'ride-offer-map';
 
 function OfferMap({ offer }: { offer: RideOffer }) {
   const pharmacy = pharmacyPin(offer.pharmacyLatitude, offer.pharmacyLongitude);
+  const drop = pharmacyPin(offer.dropLatitude, offer.dropLongitude);
   const [rider, setRider] = useState<CurrentPin | null>(null);
 
   useEffect(() => {
@@ -221,10 +222,9 @@ function OfferMap({ offer }: { offer: RideOffer }) {
   }, [offer.orderId]);
 
   if (!pharmacy) return null;
-  const region = offerMapRegion(rider, pharmacy);
-  const label = rider
-    ? `${rider.latitude},${rider.longitude} to ${pharmacy.latitude},${pharmacy.longitude}`
-    : `${pharmacy.latitude},${pharmacy.longitude}`;
+  const route = [rider, pharmacy, drop].filter((pin): pin is CurrentPin => pin != null);
+  const region = offerMapRegion(rider, pharmacy, drop);
+  const label = route.map((pin) => `${pin.latitude},${pin.longitude}`).join(' to ');
 
   return (
     <View testID={rideOfferMapTestId} accessibilityLabel={label} style={styles.map}>
@@ -244,11 +244,10 @@ function OfferMap({ offer }: { offer: RideOffer }) {
         legalLabelInsets={{ top: 0, left: spacing.sm, bottom: spacing.sm, right: 0 }}
       >
         <Marker coordinate={pharmacy} pinColor={gold[300]} />
-        {rider ? (
-          <>
-            <Marker coordinate={rider} pinColor={brand.green} />
-            <Polyline coordinates={[rider, pharmacy]} strokeColor={brand.green} strokeWidth={4} />
-          </>
+        {drop ? <Marker coordinate={drop} pinColor={brand.forest} /> : null}
+        {rider ? <Marker coordinate={rider} pinColor={brand.green} /> : null}
+        {route.length > 1 ? (
+          <Polyline coordinates={route} strokeColor={brand.green} strokeWidth={4} />
         ) : null}
       </MapView>
     </View>

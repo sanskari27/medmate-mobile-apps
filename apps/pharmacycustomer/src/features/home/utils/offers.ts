@@ -10,11 +10,18 @@ export async function collectOffers(
   read: OfferRead,
 ): Promise<StoreCoupon[]> {
   const online = pharmacies.filter((pharmacy) => pharmacy.acceptOnlineOrders);
-  if (online.length === 0) return [];
+  return readCoupons(
+    online.map((pharmacy) => pharmacy.pharmacyId),
+    read,
+  );
+}
+
+export async function readCoupons(pharmacyIds: string[], read: OfferRead): Promise<StoreCoupon[]> {
+  if (pharmacyIds.length === 0) return [];
   const lists = await Promise.all(
-    online.map(async (pharmacy) => {
+    pharmacyIds.map(async (pharmacyId) => {
       try {
-        return await read(pharmacy.pharmacyId);
+        return await read(pharmacyId);
       } catch {
         return null;
       }

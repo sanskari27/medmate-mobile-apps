@@ -188,6 +188,8 @@ describe('duty task', () => {
           expiresAt: 'soon',
           pharmacyLatitude: null,
           pharmacyLongitude: null,
+          dropLatitude: null,
+          dropLongitude: null,
           cashOnDelivery: false,
         },
       };
@@ -245,6 +247,8 @@ describe('duty task', () => {
             expiresAt: 'soon',
             pharmacyLatitude: 12.97,
             pharmacyLongitude: 77.62,
+            dropLatitude: 28.4595,
+            dropLongitude: 77.0266,
             cashOnDelivery: true,
           },
         });

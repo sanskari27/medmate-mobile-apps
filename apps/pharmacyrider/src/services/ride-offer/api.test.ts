@@ -15,6 +15,8 @@ const offer = {
   expiresAt: '2026-03-01T12:00:45Z',
   pharmacyLatitude: 12.97,
   pharmacyLongitude: 77.62,
+  dropLatitude: 28.4595,
+  dropLongitude: 77.0266,
   cashOnDelivery: false,
 };
 
@@ -83,6 +85,10 @@ describe('createRideOfferApi', () => {
       { pharmacyLatitude: -91 },
       { pharmacyLongitude: 181 },
       { pharmacyLatitude: null },
+      { dropLatitude: 'north' },
+      { dropLatitude: 91 },
+      { dropLongitude: 181 },
+      { dropLatitude: null },
       { cashOnDelivery: 'yes' },
     ]) {
       expect(() => parseRideOfferPoll({ offer: { ...offer, ...patch } })).toThrow(
@@ -92,8 +98,21 @@ describe('createRideOfferApi', () => {
     expect(() => parseRideOfferPoll({ offer: [] })).toThrow('Ride offer was not accepted');
     expect(
       parseRideOfferPoll({
-        offer: { ...offer, pharmacyLatitude: null, pharmacyLongitude: null, cashOnDelivery: true },
+        offer: {
+          ...offer,
+          pharmacyLatitude: null,
+          pharmacyLongitude: null,
+          dropLatitude: null,
+          dropLongitude: null,
+          cashOnDelivery: true,
+        },
       }).offer,
-    ).toMatchObject({ pharmacyLatitude: null, pharmacyLongitude: null, cashOnDelivery: true });
+    ).toMatchObject({
+      pharmacyLatitude: null,
+      pharmacyLongitude: null,
+      dropLatitude: null,
+      dropLongitude: null,
+      cashOnDelivery: true,
+    });
   });
 });

@@ -33,6 +33,11 @@ export function stackIds(stack: CartStack): string[] {
   return stack.pharmacies.map((pharmacy) => pharmacy.pharmacyId);
 }
 
+export function selectedPharmacyIds(cart: CartDetail): string[] {
+  const stack = cart.stacks.find((item) => item.selected);
+  return stack ? stackIds(stack) : [];
+}
+
 export function stackTitle(stack: CartStack): string {
   return stack.pharmacies.map((pharmacy) => pharmacy.name).join(' + ');
 }

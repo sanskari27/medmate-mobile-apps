@@ -4,7 +4,7 @@ The Cart tab is the checkout screen. It loads `GET /api/v1/customer/cart` on foc
 
 UI is a sectioned checkout (medicines, address, pharmacy stacks, Rx, delivery speed, offers, bill, payment) with a sticky place-order bar. Quantity changes use the shared `QuantityStepper`. Each cart line shows the catalogue product image when the cart response includes `image` (pill icon fallback when null).
 
-Offers load nearby store coupons on focus into a horizontal dashed-ticket rail (best coupon highlighted). Tap a ticket to apply; tap the applied ticket to remove. View all opens the Offers screen.
+Offers on checkout load coupons for the selected pharmacy stack only (`GET /api/v1/customer/pharmacies/{pharmacyId}/coupons` for each pharmacy in that stack). A coupon from another pharmacy stays off the rail. Choosing a different stack reloads the rail. The rail is a horizontal set of dashed tickets, with the best coupon highlighted. Tap a ticket to apply; tap the applied ticket to remove. View all opens the Offers screen.
 
 ## Add from catalogue
 

@@ -14,6 +14,7 @@ import type { AppSection, HomeCoupon, NearbyPharmacy } from '../types/home';
 import {
   applyPharmacyCoupon,
   initialHomeState,
+  loadCheckoutOffers,
   loadHome,
   loadOffers,
   loadWallet,
@@ -214,6 +215,43 @@ describe('home slice', () => {
     );
     const rejected = await signedOut.dispatch(loadOffers());
     expect(loadOffers.rejected.match(rejected)).toBe(true);
+  });
+
+  it('loads checkout coupons for the selected pharmacies only', async () => {
+    const storeCoupons = jest.fn(async (_token: string, pharmacyId: string) => [
+      {
+        id: pharmacyId,
+        code: pharmacyId,
+        title: pharmacyId,
+        discountType: 'flat' as const,
+        discountValue: '10.00',
+      },
+    ]);
+    const homeApi = idleHomeApi({ storeCoupons });
+    const store = createAppStore(
+      testExtra(idleAuthApi(), createMemorySessionStore(), undefined, homeApi),
+      readyAddress(),
+    );
+    const loaded = await store.dispatch(loadCheckoutOffers(['ph-1']));
+    expect(loadCheckoutOffers.fulfilled.match(loaded)).toBe(true);
+    if (loadCheckoutOffers.fulfilled.match(loaded)) {
+      expect(loaded.payload.map((coupon) => coupon.code)).toEqual(['ph-1']);
+    }
+    expect(storeCoupons).toHaveBeenCalledWith('access', 'ph-1');
+
+    const empty = await store.dispatch(loadCheckoutOffers([]));
+    expect(loadCheckoutOffers.fulfilled.match(empty) && empty.payload).toEqual([]);
+
+    storeCoupons.mockRejectedValue(new Error('down'));
+    const failed = await store.dispatch(loadCheckoutOffers(['ph-1']));
+    expect(loadCheckoutOffers.fulfilled.match(failed) && failed.payload).toEqual([]);
+
+    const signedOut = createAppStore(
+      testExtra(idleAuthApi(), createMemorySessionStore()),
+      signedOutState(),
+    );
+    const anonymous = await signedOut.dispatch(loadCheckoutOffers(['ph-1']));
+    expect(loadCheckoutOffers.fulfilled.match(anonymous) && anonymous.payload).toEqual([]);
   });
 
   it('stores the wallet balance and clears it when the read fails', async () => {

@@ -6,7 +6,7 @@ import type { AddressState } from '../../address/store/address.slice';
 import type { CartSnapshot } from '../types/cart';
 import type { AppSection, HomeCoupon, NearbyPharmacy, WalletSnapshot } from '../types/home';
 import type { PharmacyShelf, ShelfRequest, StoreCoupon } from '../types/shelf';
-import { collectOffers } from '../utils/offers';
+import { collectOffers, readCoupons } from '../utils/offers';
 import type { HomeApi } from '../api/home.api';
 
 export type HomeStatus = 'idle' | 'loading' | 'ready' | 'failed';
@@ -157,6 +157,21 @@ export type OfferBoard = {
   cart: CartSnapshot;
   addressed: boolean;
 };
+
+export const loadCheckoutOffers = createAsyncThunk<StoreCoupon[], string[], ThunkConfig>(
+  'home/checkoutOffers',
+  async (pharmacyIds, api) => {
+    const token = api.getState().auth.session?.accessToken;
+    if (!token || pharmacyIds.length === 0) return [];
+    try {
+      return await readCoupons(pharmacyIds, (pharmacyId) =>
+        api.extra.homeApi.storeCoupons(token, pharmacyId),
+      );
+    } catch {
+      return [];
+    }
+  },
+);
 
 export const loadOffers = createAsyncThunk<OfferBoard, void, ThunkConfig>(
   'home/offers',

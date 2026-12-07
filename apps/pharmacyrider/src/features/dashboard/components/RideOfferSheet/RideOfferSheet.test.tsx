@@ -46,6 +46,8 @@ const offer: RideOffer = {
   expiresAt: '2026-03-01T12:00:45Z',
   pharmacyLatitude: 12.97,
   pharmacyLongitude: 77.62,
+  dropLatitude: null,
+  dropLongitude: null,
   cashOnDelivery: false,
 };
 
@@ -210,6 +212,12 @@ describe('RideOfferSheet', () => {
     });
     expect(view.getByLabelText(rideOfferSecondsLabel(26))).toBeTruthy();
     view.unmount();
+  });
+
+  it('draws the drop pin the rider will deliver to', async () => {
+    publishRideOffer({ ...offer, dropLatitude: 28.4595, dropLongitude: 77.0266 });
+    const view = render(<RideOfferSheet token="" offers={api({})} />);
+    expect(await view.findByLabelText('12.97,77.62 to 28.4595,77.0266')).toBeTruthy();
   });
 
   it('draws the ride from the rider to the pharmacy', async () => {

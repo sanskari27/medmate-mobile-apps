@@ -10,6 +10,7 @@ import {
   savings,
   stackDelivery,
   stackDistance,
+  selectedPharmacyIds,
   stackIds,
   stackInitials,
   stackTitle,
@@ -45,6 +46,14 @@ describe('cart-detail helpers', () => {
   it('formats stack labels and money', () => {
     expect(stackTitle(stack)).toBe('HealthFirst + Sri Sai');
     expect(stackIds(stack)).toEqual(['a', 'b']);
+    expect(selectedPharmacyIds({ ...emptyCartDetail, stacks: [stack] })).toEqual(['a', 'b']);
+    expect(
+      selectedPharmacyIds({
+        ...emptyCartDetail,
+        stacks: [{ ...stack, selected: false }],
+      }),
+    ).toEqual([]);
+    expect(selectedPharmacyIds(emptyCartDetail)).toEqual([]);
     expect(stackInitials(stack)).toBe('HS');
     expect(stackDistance(stack)).toBe(2.4);
     expect(stackDelivery(stack)).toBe(20);

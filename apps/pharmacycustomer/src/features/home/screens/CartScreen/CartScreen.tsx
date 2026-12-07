@@ -8,8 +8,7 @@ import { brand, gold, mint, semantic } from '@medmate/theme';
 
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
 import { selectSelectedAddress } from '../../../../store/selectors/address.selectors';
-import { selectHomeStoreCoupons } from '../../../../store/selectors/home.selectors';
-import { loadOffers } from '../../store/home.slice';
+import { loadCheckoutOffers } from '../../store/home.slice';
 import { placeOrder, runCartAction } from '../../store/cart.thunks';
 import type { CartDetail, DeliveryKind, PaymentType } from '../../types/cart-detail';
 import type { StoreCoupon } from '../../types/shelf';
@@ -21,6 +20,7 @@ import {
   money,
   placeOrderAllowed,
   savings,
+  selectedPharmacyIds,
   stackIds,
   stackTitle,
   stepsDone,
@@ -136,7 +136,6 @@ export function CartScreen() {
   const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
   const address = useAppSelector(selectSelectedAddress);
-  const storedOffers = useAppSelector(selectHomeStoreCoupons);
   const [cart, setCart] = useState<CartDetail>(emptyCartDetail);
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [error, setError] = useState(cartFailed);
@@ -147,7 +146,22 @@ export function CartScreen() {
   const [offers, setOffers] = useState<StoreCoupon[]>([]);
   const loaded = useRef(false);
   const mutating = useRef(false);
-  const couponRail = offers.length > 0 ? offers : storedOffers;
+  const offerKey = useRef('');
+
+  const refreshOffers = useCallback(
+    async (pharmacyIds: string[]) => {
+      const key = pharmacyIds.join('\n');
+      offerKey.current = key;
+      if (pharmacyIds.length === 0) {
+        setOffers([]);
+        return;
+      }
+      const coupons = await dispatch(loadCheckoutOffers(pharmacyIds)).unwrap();
+      if (offerKey.current !== key) return;
+      setOffers(coupons);
+    },
+    [dispatch],
+  );
 
   const refresh = useCallback(async () => {
     if (!loaded.current) setStatus('loading');
@@ -161,19 +175,13 @@ export function CartScreen() {
     setCart(result.payload);
     loaded.current = true;
     setStatus('ready');
-  }, [dispatch]);
-
-  const refreshOffers = useCallback(async () => {
-    const result = await dispatch(loadOffers());
-    if (!loadOffers.fulfilled.match(result)) return;
-    setOffers(result.payload.coupons);
-  }, [dispatch]);
+    void refreshOffers(selectedPharmacyIds(result.payload));
+  }, [dispatch, refreshOffers]);
 
   useFocusEffect(
     useCallback(() => {
       void refresh();
-      void refreshOffers();
-    }, [refresh, refreshOffers]),
+    }, [refresh]),
   );
 
   async function mutate(action: Parameters<typeof runCartAction>[0]) {
@@ -195,6 +203,7 @@ export function CartScreen() {
     }
     setCart(result.payload);
     setStatus('ready');
+    if (action.kind === 'pharmacies') void refreshOffers(selectedPharmacyIds(result.payload));
   }
 
   async function onPlace() {
@@ -441,7 +450,7 @@ export function CartScreen() {
           </View>
 
           <CartOffers
-            coupons={couponRail}
+            coupons={offers}
             appliedCode={cart.couponCode}
             appliedProblem={cart.couponProblem}
             discount={cart.totals.discount}

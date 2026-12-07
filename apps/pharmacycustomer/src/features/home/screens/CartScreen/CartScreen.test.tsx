@@ -1,4 +1,4 @@
-import { fireEvent, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, waitFor } from '@testing-library/react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Text } from '@medmate/base-components';
@@ -8,6 +8,7 @@ import { idleHomeApi, renderWithStore, signedInState } from '../../../../../test
 import { initialAddressState } from '../../../address/store/address.slice';
 import type { HomeApi } from '../../api/home.api';
 import type { CartDetail } from '../../types/cart-detail';
+import type { StoreCoupon } from '../../types/shelf';
 import { emptyCartDetail } from '../../utils/cart-detail';
 import {
   cartAddItems,
@@ -168,8 +169,13 @@ function detail(overrides: Partial<CartDetail> = {}): CartDetail {
   };
 }
 
-function renderCart(homeApi: Partial<HomeApi>, addressed = true) {
+function coupon(id: string, code: string): StoreCoupon {
+  return { id, code, title: code, discountType: 'pct', discountValue: '10.00' };
+}
+
+function renderCart(homeApi: Partial<HomeApi>, addressed = true, homeCoupons: StoreCoupon[] = []) {
   const state = signedInState();
+  state.home = { ...state.home, storeCoupons: homeCoupons };
   state.address = {
     ...initialAddressState,
     status: 'ready',
@@ -344,6 +350,73 @@ describe('CartScreen', () => {
     await view.findByText('Moov Cool Therapy Gel');
     fireEvent.press(view.getAllByLabelText(cartViewAllOffers)[0]!);
     expect(await view.findByText('offers-screen')).toBeTruthy();
+  });
+
+  it('shows coupons for the selected pharmacy and reloads when the stack changes', async () => {
+    const current = detail({ couponCode: null, couponProblem: null });
+    const switched = detail({
+      couponCode: null,
+      couponProblem: null,
+      stacks: current.stacks.map((stack) => ({ ...stack, selected: stack.rank === 2 })),
+    });
+    const storeCoupons = jest.fn(async (_token: string, pharmacyId: string) => {
+      if (pharmacyId === 'ph-1') return [coupon('c1', 'ONLY1')];
+      if (pharmacyId === 'ph-2') return [coupon('c2', 'ONLY2')];
+      if (pharmacyId === 'ph-3') return [coupon('c3', 'ONLY3')];
+      return [coupon('c4', 'ONLY4')];
+    });
+    const view = renderCart(
+      {
+        readCartDetail: jest.fn(async () => current),
+        choosePharmacies: jest.fn(async () => switched),
+        storeCoupons,
+      },
+      true,
+      [coupon('home', 'FROMHOME')],
+    );
+    expect(await view.findByText('ONLY1')).toBeTruthy();
+    expect(view.queryByText('ONLY2')).toBeNull();
+    expect(view.queryByText('ONLY4')).toBeNull();
+    expect(view.queryByText('FROMHOME')).toBeNull();
+    expect(storeCoupons).toHaveBeenCalledWith('access', 'ph-1');
+    expect(storeCoupons).not.toHaveBeenCalledWith('access', 'ph-4');
+
+    fireEvent.press(view.getByLabelText('Sri Sai + Lakshmi'));
+    expect(await view.findByText('ONLY2')).toBeTruthy();
+    expect(view.getByText('ONLY3')).toBeTruthy();
+    expect(view.queryByText('ONLY1')).toBeNull();
+  });
+
+  it('ignores a coupon list that arrives after the pharmacy changes', async () => {
+    let release: (coupons: StoreCoupon[]) => void = () => undefined;
+    const current = detail({ couponCode: null, couponProblem: null });
+    const switched = detail({
+      couponCode: null,
+      couponProblem: null,
+      stacks: current.stacks.map((stack) => ({ ...stack, selected: stack.rank === 2 })),
+    });
+    const storeCoupons = jest.fn((_token: string, pharmacyId: string) => {
+      if (pharmacyId === 'ph-1') {
+        return new Promise<StoreCoupon[]>((resolve) => {
+          release = resolve;
+        });
+      }
+      if (pharmacyId === 'ph-2') return Promise.resolve([coupon('c2', 'ONLY2')]);
+      return Promise.resolve<StoreCoupon[]>([]);
+    });
+    const view = renderCart({
+      readCartDetail: jest.fn(async () => current),
+      choosePharmacies: jest.fn(async () => switched),
+      storeCoupons,
+    });
+    await view.findByText('Moov Cool Therapy Gel');
+    fireEvent.press(view.getByLabelText('Sri Sai + Lakshmi'));
+    expect(await view.findByText('ONLY2')).toBeTruthy();
+    await act(async () => {
+      release([coupon('c1', 'ONLY1')]);
+    });
+    expect(view.queryByText('ONLY1')).toBeNull();
+    expect(view.getByText('ONLY2')).toBeTruthy();
   });
 
   it('applies a coupon ticket from the offers rail', async () => {

@@ -20,6 +20,8 @@ export type RideOffer = {
   expiresAt: string;
   pharmacyLatitude: number | null;
   pharmacyLongitude: number | null;
+  dropLatitude: number | null;
+  dropLongitude: number | null;
   cashOnDelivery: boolean;
 };
 
@@ -57,6 +59,8 @@ function parseOffer(value: unknown): RideOffer | null {
     expiresAt,
     pharmacyLatitude,
     pharmacyLongitude,
+    dropLatitude,
+    dropLongitude,
     cashOnDelivery,
   } = value;
   if (typeof orderId !== 'string' || !orderId) throw rejected();
@@ -68,6 +72,9 @@ function parseOffer(value: unknown): RideOffer | null {
   const latitude = coordinate(pharmacyLatitude, 90);
   const longitude = coordinate(pharmacyLongitude, 180);
   if ((latitude == null) !== (longitude == null)) throw rejected();
+  const dropLat = coordinate(dropLatitude, 90);
+  const dropLng = coordinate(dropLongitude, 180);
+  if ((dropLat == null) !== (dropLng == null)) throw rejected();
   if (typeof cashOnDelivery !== 'boolean') throw rejected();
   return {
     orderId,
@@ -84,6 +91,8 @@ function parseOffer(value: unknown): RideOffer | null {
     expiresAt,
     pharmacyLatitude: latitude,
     pharmacyLongitude: longitude,
+    dropLatitude: dropLat,
+    dropLongitude: dropLng,
     cashOnDelivery,
   };
 }

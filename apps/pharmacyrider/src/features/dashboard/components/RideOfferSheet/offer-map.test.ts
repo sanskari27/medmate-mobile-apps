@@ -22,5 +22,9 @@ describe('offer map', () => {
     expect(framed.longitude).toBe(77.62);
     expect(framed.latitudeDelta).toBeCloseTo(0.126);
     expect(framed.longitudeDelta).toBe(0.012);
+    const drop = { latitude: 28.4595, longitude: 77.0266 };
+    const withDrop = offerMapRegion(null, pharmacy, drop);
+    expect(withDrop.latitude).toBeCloseTo((12.97 + 28.4595) / 2);
+    expect(withDrop.longitude).toBeCloseTo((77.62 + 77.0266) / 2);
   });
 });

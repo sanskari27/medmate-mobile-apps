@@ -14,9 +14,14 @@ export function pharmacyPin(latitude: number | null, longitude: number | null): 
   return { latitude, longitude };
 }
 
-/** Frames the rider and the pharmacy. A missing rider stays on the pharmacy. */
-export function offerMapRegion(rider: CurrentPin | null, pharmacy: CurrentPin): OfferMapRegion {
-  if (!rider) {
+/** Frames the rider, the pharmacy, and the customer drop. A lone pharmacy stays centered. */
+export function offerMapRegion(
+  rider: CurrentPin | null,
+  pharmacy: CurrentPin,
+  drop: CurrentPin | null = null,
+): OfferMapRegion {
+  const points = [pharmacy, ...(rider ? [rider] : []), ...(drop ? [drop] : [])];
+  if (points.length === 1) {
     return {
       latitude: pharmacy.latitude,
       longitude: pharmacy.longitude,
@@ -24,10 +29,16 @@ export function offerMapRegion(rider: CurrentPin | null, pharmacy: CurrentPin): 
       longitudeDelta: singlePointDelta,
     };
   }
+  const latitudes = points.map((pin) => pin.latitude);
+  const longitudes = points.map((pin) => pin.longitude);
+  const minLatitude = Math.min(...latitudes);
+  const maxLatitude = Math.max(...latitudes);
+  const minLongitude = Math.min(...longitudes);
+  const maxLongitude = Math.max(...longitudes);
   return {
-    latitude: (rider.latitude + pharmacy.latitude) / 2,
-    longitude: (rider.longitude + pharmacy.longitude) / 2,
-    latitudeDelta: Math.max(Math.abs(rider.latitude - pharmacy.latitude) * spanPad, minSpan),
-    longitudeDelta: Math.max(Math.abs(rider.longitude - pharmacy.longitude) * spanPad, minSpan),
+    latitude: (minLatitude + maxLatitude) / 2,
+    longitude: (minLongitude + maxLongitude) / 2,
+    latitudeDelta: Math.max((maxLatitude - minLatitude) * spanPad, minSpan),
+    longitudeDelta: Math.max((maxLongitude - minLongitude) * spanPad, minSpan),
   };
 }

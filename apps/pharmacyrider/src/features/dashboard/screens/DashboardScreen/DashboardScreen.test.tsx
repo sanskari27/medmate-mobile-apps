@@ -208,6 +208,8 @@ describe('DashboardScreen', () => {
         expiresAt: 'soon',
         pharmacyLatitude: 12.97,
         pharmacyLongitude: 77.62,
+        dropLatitude: 28.4595,
+        dropLongitude: 77.0266,
         cashOnDelivery: false,
       });
     });

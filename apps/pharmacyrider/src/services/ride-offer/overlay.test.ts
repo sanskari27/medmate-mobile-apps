@@ -42,6 +42,8 @@ const offer: RideOffer = {
   expiresAt: '2026-03-01T12:00:45Z',
   pharmacyLatitude: 12.97,
   pharmacyLongitude: 77.62,
+  dropLatitude: null,
+  dropLongitude: null,
   cashOnDelivery: false,
 };
 
