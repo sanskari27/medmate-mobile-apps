@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppDispatch } from '../../../../hooks/use-store';
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
+import { DeliveryPinCard } from '../../components/DeliveryPinCard/DeliveryPinCard';
 import { loadOrder } from '../../store/cart.thunks';
 import type { CustomerOrder } from '../../types/order-detail';
 import { money } from '../../utils/cart-detail';
@@ -17,9 +18,7 @@ import { needsOnlinePayment } from '../../utils/payment';
 import {
   cartHandlingLabel,
   cartPlatformLabel,
-  orderPlacedBadge,
-  orderPlacedCancelBody,
-  orderPlacedCancelTitle,
+  orderPlacedBack,
   orderPlacedDeliverTo,
   orderPlacedDelivery,
   orderPlacedDetails,
@@ -29,12 +28,9 @@ import {
   orderPlacedItemsLine,
   orderPlacedKeepReady,
   orderPlacedLicenceLine,
-  orderPlacedNextAccent,
-  orderPlacedNextLead,
   orderPlacedNotifyAction,
   orderPlacedNotifyTitle,
   orderPlacedPayment,
-  orderPlacedPaymentLine,
   orderPlacedPharmacyOrder,
   orderPlacedQty,
   orderPlacedRefundPolicy,
@@ -43,8 +39,6 @@ import {
   orderPlacedShortId,
   orderPlacedSoldBy,
   orderPlacedSplit,
-  orderPlacedTitle,
-  orderPlacedToPay,
   orderPlacedTrack,
   orderPlacedTrackShort,
   orderPlacedWalletBalance,
@@ -55,9 +49,9 @@ import {
   etaLabel,
   etaSubtitle,
   formatOrderAddress,
-  formatPlacedAt,
   paymentMethodLabel,
   pharmacyInitials,
+  placedHeader,
   primaryPharmacy,
   statusBadge,
   timelineSteps,
@@ -135,7 +129,7 @@ export function OrderPlacedScreen() {
   const arrival = etaLabel(order);
   const arrivalSub = etaSubtitle(order);
   const steps = timelineSteps(order);
-  const placedAt = formatPlacedAt(order.createdAt);
+  const header = placedHeader(order);
   const itemCount = order.lines.reduce((sum, line) => sum + line.qty, 0);
   const family = familyOrders(order, related);
   const payable = money(order.payable);
@@ -156,17 +150,25 @@ export function OrderPlacedScreen() {
             { paddingTop: headerTop(insets.top) + 12, backgroundColor: brand.green700 },
           ]}
         >
-          <View style={styles.check} accessibilityLabel={orderPlacedTitle}>
-            <Icon name="check" size={28} color={brand.forest} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={orderPlacedBack}
+            onPress={() => navigation.goBack()}
+            style={[styles.back, { top: headerTop(insets.top) + 8 }]}
+          >
+            <Icon name="chev-l" size={18} color={semantic.textOnBrand} />
+          </Pressable>
+          <View style={styles.check} accessibilityLabel={header.title}>
+            <Icon name={header.icon} size={28} color={brand.forest} />
           </View>
           <Text variant="footnoteEmphasized" color={gold[300]}>
-            {orderPlacedBadge}
+            {header.badge}
           </Text>
           <Text variant="title1" color={semantic.textOnBrand} style={styles.amount}>
             {paidOnce}
           </Text>
           <Text variant="footnote" color={semantic.textOnBrand} style={styles.paymentLine}>
-            {orderPlacedPaymentLine(order.paymentMethod, placedAt)}
+            {header.subtitle}
           </Text>
         </Gradient>
 
@@ -207,7 +209,7 @@ export function OrderPlacedScreen() {
               ))}
             </View>
 
-            {arrival ? (
+            {header.showEta && arrival ? (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`${orderPlacedTrack} banner`}
@@ -266,43 +268,51 @@ export function OrderPlacedScreen() {
             </View>
           ) : null}
 
-          <View style={styles.card}>
-            <Text variant="title3">
-              {orderPlacedNextLead}{' '}
-              <Text variant="title3" color={brand.green}>
-                {orderPlacedNextAccent}
+          {header.showTimeline ? (
+            <View style={styles.card}>
+              <Text variant="title3">
+                {header.timelineLead}{' '}
+                <Text variant="title3" color={brand.green}>
+                  {header.timelineAccent}
+                </Text>
               </Text>
-            </Text>
-            <View style={styles.timeline}>
-              {steps.map((step) => (
-                <View key={step.key} style={styles.step}>
-                  <View
-                    style={[
-                      styles.stepIcon,
-                      step.done ? styles.stepIconDone : step.active ? styles.stepIconActive : null,
-                    ]}
-                  >
-                    <Icon
-                      name={step.done ? 'check' : step.icon}
-                      size={18}
-                      color={step.done ? semantic.textOnBrand : brand.forest}
-                    />
-                  </View>
-                  <View style={styles.stepCopy}>
-                    <Text
-                      variant={step.active || step.done ? 'footnoteEmphasized' : 'footnote'}
-                      color={step.active || step.done ? semantic.text : semantic.textMuted}
+              <View style={styles.timeline}>
+                {steps.map((step) => (
+                  <View key={step.key} style={styles.step}>
+                    <View
+                      style={[
+                        styles.stepIcon,
+                        step.done
+                          ? styles.stepIconDone
+                          : step.active
+                            ? styles.stepIconActive
+                            : null,
+                      ]}
                     >
-                      {step.title}
-                    </Text>
-                    <Text variant="caption1" color={semantic.textMuted}>
-                      {step.body}
-                    </Text>
+                      <Icon
+                        name={step.done ? 'check' : step.icon}
+                        size={18}
+                        color={step.done ? semantic.textOnBrand : brand.forest}
+                      />
+                    </View>
+                    <View style={styles.stepCopy}>
+                      <Text
+                        variant={step.active || step.done ? 'footnoteEmphasized' : 'footnote'}
+                        color={step.active || step.done ? semantic.text : semantic.textMuted}
+                      >
+                        {step.title}
+                      </Text>
+                      <Text variant="caption1" color={semantic.textMuted}>
+                        {step.body}
+                      </Text>
+                    </View>
                   </View>
-                </View>
-              ))}
+                ))}
+              </View>
             </View>
-          </View>
+          ) : null}
+
+          {header.stage === 'way' ? <DeliveryPinCard code={order.deliveryOtp} /> : null}
 
           <View style={styles.card}>
             <Text variant="title3">{orderPlacedDetails}</Text>
@@ -365,10 +375,10 @@ export function OrderPlacedScreen() {
               </View>
             ) : null}
             <View style={[styles.between, { alignItems: 'center' }]}>
-              <Text variant="headline">{orderPlacedToPay}</Text>
+              <Text variant="headline">{header.payableLabel}</Text>
               <Text variant="headline">{payable}</Text>
             </View>
-            {order.paymentMethod === 'COD' ? (
+            {header.showKeepReady ? (
               <View style={styles.keepReady}>
                 <Text variant="footnote">{orderPlacedKeepReady(payable)}</Text>
               </View>
@@ -422,9 +432,9 @@ export function OrderPlacedScreen() {
           ) : null}
 
           <View style={styles.card}>
-            <Text variant="title3">{orderPlacedCancelTitle}</Text>
+            <Text variant="title3">{header.helpTitle}</Text>
             <Text variant="footnote" color={semantic.textSecondary}>
-              {orderPlacedCancelBody}
+              {header.helpBody}
             </Text>
             <Pressable
               accessibilityRole="button"

@@ -1,4 +1,5 @@
 jest.mock('../../api/tracking', () => ({
+  ...jest.requireActual('../../api/tracking'),
   createTrackingApi: () => ({
     snapshot: async () => ({
       status: 'CONFIRMATION_PENDING',
@@ -7,20 +8,23 @@ jest.mock('../../api/tracking', () => ({
       distanceMeters: null,
       durationSeconds: null,
     }),
-    watch: () => () => undefined,
+    follow: () => () => undefined,
   }),
 }));
 
 import { act, fireEvent } from '@testing-library/react-native';
-import { Linking, Platform } from 'react-native';
+import { Image, Linking, Platform } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Text } from '@medmate/base-components';
 
 import { idleHomeApi, renderWithStore, signedInState } from '../../../../../test/render';
-import type { TrackingApi, TrackingEnd } from '../../api/tracking';
+import type { TrackingApi, TrackingSnapshot } from '../../api/tracking';
 import type { CustomerOrder } from '../../types/order-detail';
 import {
+  orderDeliveryPinTitle,
+  orderPlacedBack,
+  orderPlacedBadge,
   orderTrackingBack,
   orderTrackingCallRider,
   orderTrackingCancel,
@@ -33,10 +37,12 @@ import {
   orderTrackingNeedHelp,
   orderTrackingReorder,
   orderTrackingRetry,
+  orderTrackingStagePacking,
   orderTrackingStore,
   orderTrackingWaitingTitle,
   orderTrackingWrong,
 } from '../../utils/copy';
+import { OrderPlacedScreen } from '../OrderPlacedScreen';
 import { OrderTrackingScreen } from './OrderTrackingScreen';
 
 const Stack = createNativeStackNavigator();
@@ -136,6 +142,7 @@ function renderScreen(
         <Stack.Screen name="OrderTracking" initialParams={{ orderId: current.id }}>
           {() => <OrderTrackingScreen tracking={tracking} copyText={copyText} now={() => at} />}
         </Stack.Screen>
+        <Stack.Screen name="OrderPlaced" component={OrderPlacedScreen} />
       </Stack.Navigator>
     </NavigationContainer>,
     {
@@ -153,16 +160,19 @@ describe('OrderTrackingScreen', () => {
     const view = renderScreen(order, undefined, async () => true);
     expect(await view.findByText(orderTrackingWaitingTitle)).toBeTruthy();
     expect(view.getByText('Placed')).toBeTruthy();
-    expect(view.getByText('Packing')).toBeTruthy();
+    expect(view.getByText(orderTrackingStagePacking)).toBeTruthy();
     expect(view.getByLabelText(orderTrackingCancel)).toBeTruthy();
     fireEvent.press(view.getByLabelText(orderTrackingCancel));
     expect(view.getByText(orderTrackingWaitingTitle)).toBeTruthy();
     fireEvent.press(view.getByLabelText(orderTrackingCopy));
     expect(await view.findByText(orderTrackingCopied)).toBeTruthy();
+    expect(view.UNSAFE_getAllByType(Image)).toHaveLength(1);
     fireEvent.press(view.getByLabelText(/items/));
+    expect(await view.findByText(orderPlacedBadge)).toBeTruthy();
     expect(view.getByText('Moov')).toBeTruthy();
     expect(view.getByText('Telma')).toBeTruthy();
-    fireEvent.press(view.getByLabelText(/items/));
+    fireEvent.press(view.getByLabelText(orderPlacedBack));
+    expect(await view.findByText(orderTrackingWaitingTitle)).toBeTruthy();
     fireEvent.press(view.getByLabelText(orderTrackingStore));
     fireEvent.press(view.getByLabelText(orderTrackingWrong));
     expect(await view.findByText('help-screen')).toBeTruthy();
@@ -214,10 +224,11 @@ describe('OrderTrackingScreen', () => {
     fireEvent.press(packing.getByLabelText(orderTrackingCallRider));
 
     const moving = renderScreen(
-      orderAt('RIDER_ON_THE_WAY'),
+      orderAt('RIDER_ON_THE_WAY', { deliveryOtp: '4821' }),
       client('RIDER_ON_THE_WAY', { latitude: 12.95, longitude: 77.59, durationSeconds: 540 }),
     );
     expect(await moving.findByText('Arriving in 9 min')).toBeTruthy();
+    expect(moving.getByLabelText(`${orderDeliveryPinTitle} 4 8 2 1`)).toBeTruthy();
     expect(moving.getByLabelText(orderTrackingNeedHelp)).toBeTruthy();
     fireEvent.press(moving.getByLabelText(orderTrackingHelp));
     expect(await moving.findByText('help-screen')).toBeTruthy();
@@ -235,11 +246,13 @@ describe('OrderTrackingScreen', () => {
     fireEvent.press(late.getByLabelText(orderTrackingGetHelp));
     expect(await late.findByText('help-screen')).toBeTruthy();
 
-    const door = renderScreen(orderAt('RIDER_ARRIVED_CUSTOMER'));
+    const door = renderScreen(orderAt('RIDER_ARRIVED_CUSTOMER', { deliveryOtp: '4821' }));
     expect(await door.findByText('Rider has arrived')).toBeTruthy();
+    expect(door.getByLabelText(`${orderDeliveryPinTitle} 4 8 2 1`)).toBeTruthy();
 
-    const delivered = renderScreen(orderAt('DELIVERED'));
+    const delivered = renderScreen(orderAt('DELIVERED', { deliveryOtp: '4821' }));
     expect(await delivered.findByText('Order delivered')).toBeTruthy();
+    expect(delivered.queryByText(orderDeliveryPinTitle)).toBeNull();
 
     const cancelled = renderScreen(orderAt('CANCELLED'));
     expect(await cancelled.findByText('Order cancelled')).toBeTruthy();
@@ -305,13 +318,13 @@ describe('OrderTrackingScreen', () => {
 
   it('keeps the sheet when tracking drops and reloads after a status change', async () => {
     const calls = { n: 0 };
-    let report: ((status: string) => void) | null = null;
+    let report: ((snapshot: TrackingSnapshot) => void) | null = null;
     const tracking: TrackingApi = {
       snapshot: async () => {
         throw new Error('missing');
       },
-      watch(_token, _orderId, _fix, _end, onStatus) {
-        report = onStatus ?? null;
+      follow(_token, _orderId, onSnapshot) {
+        report = onSnapshot;
         return () => undefined;
       },
     };
@@ -340,7 +353,13 @@ describe('OrderTrackingScreen', () => {
     fireEvent.press(view.getByLabelText(orderTrackingCopy));
     expect(view.getByText(orderTrackingCopy)).toBeTruthy();
     await act(async () => {
-      report?.('RIDER_ASSIGNED');
+      report?.({
+        status: 'RIDER_ASSIGNED',
+        latitude: null,
+        longitude: null,
+        distanceMeters: null,
+        durationSeconds: null,
+      });
     });
     expect(await view.findByText('Rider is heading to the store')).toBeTruthy();
 
@@ -371,20 +390,22 @@ describe('OrderTrackingScreen', () => {
     const cancelledLive = renderScreen(order, client('CANCELLED'));
     expect(await cancelledLive.findByText('Order cancelled')).toBeTruthy();
 
-    const expired = renderScreen(order, client('CONFIRMATION_PENDING', undefined, 'expired'));
+    const expired = renderScreen(order, client('EXPIRED'));
     expect(await expired.findByText(orderTrackingExpired)).toBeTruthy();
 
-    let finish: (value: Awaited<ReturnType<TrackingApi['snapshot']>>) => void = () => undefined;
+    let finish: ((snapshot: TrackingSnapshot) => void) | null = null;
     const late = renderScreen(order, {
-      snapshot: () =>
-        new Promise((resolve) => {
-          finish = resolve;
-        }),
-      watch: () => () => undefined,
+      snapshot: async () => {
+        throw new Error('unused');
+      },
+      follow(_token, _orderId, onSnapshot) {
+        finish = onSnapshot;
+        return () => undefined;
+      },
     });
     late.unmount();
     await act(async () => {
-      finish({
+      finish?.({
         status: 'CONFIRMATION_PENDING',
         latitude: 1,
         longitude: 2,
@@ -402,28 +423,20 @@ function orderAt(status: string, patch: Partial<CustomerOrder> = {}): CustomerOr
 function client(
   status: string,
   pin?: { latitude: number; longitude: number; durationSeconds: number | null },
-  end?: TrackingEnd,
 ): TrackingApi {
+  const snapshot = {
+    status,
+    latitude: pin?.latitude ?? null,
+    longitude: pin?.longitude ?? null,
+    distanceMeters: null,
+    durationSeconds: pin?.durationSeconds ?? null,
+  };
   return {
     async snapshot() {
-      return {
-        status,
-        latitude: pin?.latitude ?? null,
-        longitude: pin?.longitude ?? null,
-        distanceMeters: null,
-        durationSeconds: pin?.durationSeconds ?? null,
-      };
+      return snapshot;
     },
-    watch(_token, _orderId, onFix, onEnd) {
-      if (pin) {
-        onFix({
-          latitude: pin.latitude,
-          longitude: pin.longitude,
-          distanceMeters: null,
-          durationSeconds: pin.durationSeconds,
-        });
-      }
-      if (end) onEnd(end);
+    follow(_token, _orderId, onSnapshot) {
+      onSnapshot(snapshot);
       return () => undefined;
     },
   };

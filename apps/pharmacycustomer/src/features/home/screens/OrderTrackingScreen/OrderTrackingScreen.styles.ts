@@ -170,7 +170,7 @@ export const trackingStyles = StyleSheet.create({
   tileHome: { backgroundColor: brand.forest },
   rowCopy: { flex: 1, gap: 0 },
   divider: { height: hairline, backgroundColor: semantic.border, marginLeft: 60 },
-  thumbs: { flexDirection: 'row', gap: spacing.xs + spacing.xxs },
+  thumbs: { flexDirection: 'row', flexShrink: 0, gap: spacing.xs + spacing.xxs },
   thumb: {
     width: 36,
     height: 36,
@@ -182,10 +182,7 @@ export const trackingStyles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  thumbImage: { width: 28, height: 28 },
-  lines: { gap: spacing.sm, paddingTop: spacing.sm },
-  line: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  lineCopy: { flex: 1 },
+  thumbImage: { width: '100%', height: '100%' },
   advice: {
     backgroundColor: semantic.surface,
     borderRadius: radii.xl,

@@ -1,4 +1,5 @@
 jest.mock('../../api/tracking', () => ({
+  ...jest.requireActual('../../api/tracking'),
   createTrackingApi: () => ({
     snapshot: async () => ({
       status: 'CONFIRMATION_PENDING',
@@ -7,7 +8,7 @@ jest.mock('../../api/tracking', () => ({
       distanceMeters: null,
       durationSeconds: null,
     }),
-    watch: () => () => undefined,
+    follow: () => () => undefined,
   }),
 }));
 
@@ -19,8 +20,16 @@ import { Text } from '@medmate/base-components';
 import { idleHomeApi, renderWithStore, signedInState } from '../../../../../test/render';
 import type { CustomerOrder } from '../../types/order-detail';
 import {
+  orderDeliveryPinTitle,
   orderPlacedBadge,
+  orderPlacedBadgeCancelled,
+  orderPlacedBadgeDelivered,
+  orderPlacedBadgePacking,
+  orderPlacedBadgeWay,
+  orderPlacedCancelledTitle,
+  orderPlacedHappenedAccent,
   orderPlacedHelpCentre,
+  orderPlacedHelpTitle,
   orderPlacedNextAccent,
   orderPlacedNextLead,
   orderPlacedNextPacked,
@@ -288,10 +297,71 @@ describe('OrderPlacedScreen', () => {
       lines: [{ ...order.lines[0]!, image: null, requiresPrescription: false }],
     };
     const view = renderOrder(idleHomeApi({ getOrder: jest.fn(async () => sparse) }));
-    expect(await view.findByText(orderPlacedBadge)).toBeTruthy();
+    expect(await view.findByText(orderPlacedBadgeDelivered)).toBeTruthy();
+    expect(view.getByText(orderPlacedHappenedAccent)).toBeTruthy();
+    expect(view.queryByText(orderPlacedNextAccent)).toBeNull();
     expect(view.queryByLabelText(`${orderPlacedTrack} banner`)).toBeNull();
     expect(view.queryByText(/You earned/)).toBeNull();
     fireEvent.press(view.getByLabelText(orderPlacedTrack));
     expect(await view.findByText(orderTrackingDeliveredTitle)).toBeTruthy();
+  });
+
+  it('follows packing, the trip, a missing estimate, and cancellation', async () => {
+    const packing = renderOrder(
+      idleHomeApi({
+        getOrder: jest.fn(async () => ({
+          ...order,
+          status: 'RIDER_ASSIGNED',
+          deliveryOtp: '4821',
+        })),
+      }),
+    );
+    expect(await packing.findByText(orderPlacedBadgePacking)).toBeTruthy();
+    expect(packing.queryByText(orderDeliveryPinTitle)).toBeNull();
+    expect(packing.getByText(orderPlacedHelpTitle)).toBeTruthy();
+    expect(packing.getByLabelText(`${orderPlacedTrack} banner`)).toBeTruthy();
+
+    const moving = renderOrder(
+      idleHomeApi({
+        getOrder: jest.fn(async () => ({
+          ...order,
+          status: 'RIDER_ON_THE_WAY',
+          deliveryOtp: '4821',
+        })),
+      }),
+    );
+    expect(await moving.findByText(orderPlacedBadgeWay)).toBeTruthy();
+    expect(moving.getByLabelText(`${orderDeliveryPinTitle} 4 8 2 1`)).toBeTruthy();
+
+    const quiet = renderOrder(
+      idleHomeApi({
+        getOrder: jest.fn(async () => ({
+          ...order,
+          eta: { distanceKm: null, minutesLow: null, minutesHigh: null },
+        })),
+      }),
+    );
+    expect(await quiet.findByText(orderPlacedBadge)).toBeTruthy();
+    expect(quiet.queryByLabelText(`${orderPlacedTrack} banner`)).toBeNull();
+
+    const cancelled = renderOrder(
+      idleHomeApi({
+        getOrder: jest.fn(async () => ({
+          ...order,
+          status: 'CANCELLED',
+          payment: {
+            provider: 'cashfree',
+            status: 'PAID',
+            environment: 'sandbox',
+            orderId: 'ord-42',
+            sessionId: null,
+          },
+        })),
+      }),
+    );
+    expect(await cancelled.findByText(orderPlacedBadgeCancelled)).toBeTruthy();
+    expect(cancelled.getByText(orderPlacedCancelledTitle)).toBeTruthy();
+    expect(cancelled.queryByText(orderPlacedNextLead)).toBeNull();
+    expect(cancelled.queryByLabelText(`${orderPlacedTrack} banner`)).toBeNull();
   });
 });

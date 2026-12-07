@@ -196,6 +196,7 @@ export function parseCustomerOrder(payload: unknown): CustomerOrder {
       payment: payment(payload.payment),
       checkoutOrderIds: checkoutOrderIds(payload.checkoutOrderIds),
       rider: rider(payload.rider),
+      deliveryOtp: textOrNull(payload.deliveryOtp),
     };
   } catch {
     return fail();

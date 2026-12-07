@@ -76,6 +76,8 @@ describe('parseCustomerOrder', () => {
     expect(parsePlacedOrder(orderBody).id).toBe('ord-1');
     expect(parsePlacedOrder(orderBody).checkoutOrderIds).toEqual([]);
     expect(parseCustomerOrder(orderBody).rider).toBeNull();
+    expect(parseCustomerOrder(orderBody).deliveryOtp).toBeNull();
+    expect(parseCustomerOrder({ ...orderBody, deliveryOtp: '4821' }).deliveryOtp).toBe('4821');
     expect(parseCustomerOrder(orderBody).pharmacies[0]).toMatchObject({
       phone: null,
       address: null,
@@ -221,6 +223,9 @@ describe('parseCustomerOrder', () => {
         payment: null,
       }),
     ).toThrow('Order could not be read');
+    expect(() => parseCustomerOrder({ ...orderBody, deliveryOtp: 4821 })).toThrow(
+      'Order could not be read',
+    );
     expect(() => parseCustomerOrder({ ...orderBody, address: [] })).toThrow(
       'Order could not be read',
     );

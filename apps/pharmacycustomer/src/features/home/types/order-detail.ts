@@ -111,6 +111,8 @@ export type CustomerOrder = {
   checkoutOrderIds?: string[];
   /** Set once a rider has claimed the order. */
   rider?: OrderRider | null;
+  /** Four-digit code the customer gives the rider at the door. */
+  deliveryOtp?: string | null;
 };
 
 /** @deprecated Use CustomerOrder — kept as an alias for checkout thunk typing. */

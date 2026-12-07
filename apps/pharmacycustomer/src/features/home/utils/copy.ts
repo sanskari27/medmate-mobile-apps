@@ -337,8 +337,17 @@ export const ordersEmpty = 'No orders yet';
 export const ordersFailed = 'Orders could not be loaded';
 export const ordersLoading = 'Loading orders';
 export const ordersRetry = 'Try again';
+export const orderPlacedBack = 'Back';
 export const orderPlacedTitle = 'Order placed';
+export const orderPlacedTitlePacking = 'Being packed';
+export const orderPlacedTitleWay = 'On the way';
+export const orderPlacedTitleDelivered = 'Delivered';
+export const orderPlacedTitleCancelled = 'Cancelled';
 export const orderPlacedBadge = 'ORDER PLACED';
+export const orderPlacedBadgePacking = 'BEING PACKED';
+export const orderPlacedBadgeWay = 'ON THE WAY';
+export const orderPlacedBadgeDelivered = 'DELIVERED';
+export const orderPlacedBadgeCancelled = 'CANCELLED';
 export const orderPlacedFailed = 'Order could not be loaded';
 export const orderPlacedRetry = 'Try again';
 export const paymentTitle = 'Pay for your order';
@@ -366,10 +375,23 @@ export const orderPlacedRefundPolicy = 'Refund policy';
 export const orderPlacedCancelTitle = 'Cancellation and help';
 export const orderPlacedCancelBody =
   'You can cancel while the pharmacy is still confirming. After that, open Help if something goes wrong.';
+export const orderPlacedHelpTitle = 'Need help?';
+export const orderPlacedHelpBody =
+  'Open Help if something is missing, late, or not what you ordered.';
+export const orderPlacedDeliveredHelpTitle = 'Something not right?';
+export const orderPlacedDeliveredHelpBody =
+  'If a medicine is missing, wrong, or the seal was broken, tell us from Help.';
+export const orderPlacedCancelledTitle = 'This order was cancelled';
+export const orderPlacedCancelledUnpaid =
+  'Nothing was charged. You can place the order again from Home.';
+export const orderPlacedCancelledPaid =
+  'A refund is on the way. Help can check the status if you need it.';
 export const orderPlacedNotifyTitle = 'Get live order updates';
 export const orderPlacedNotifyAction = 'Turn on';
 export const orderPlacedNextLead = 'What happens';
 export const orderPlacedNextAccent = 'next';
+export const orderPlacedHappenedLead = 'What';
+export const orderPlacedHappenedAccent = 'happened';
 export const orderPlacedNextTitle = 'What happens next';
 export const orderPlacedNextRx = 'Your prescription is verified';
 export const orderPlacedNextRxBody =
@@ -384,6 +406,8 @@ export const orderPlacedDetails = 'Order details';
 export const orderPlacedItemTotal = 'Item total';
 export const orderPlacedDelivery = 'Delivery';
 export const orderPlacedToPay = 'To pay on delivery';
+export const orderPlacedPaid = 'Paid';
+export const orderPlacedTotal = 'Order total';
 export const orderPlacedDeliverTo = 'Deliver to';
 export const orderPlacedInstructions = 'Instructions';
 export const orderPlacedSoldBy = 'Sold by';
@@ -421,6 +445,8 @@ export const orderTrackingRefund = 'A refund is on the way.';
 export const orderTrackingStagePlaced = 'Placed';
 export const orderTrackingStagePacking = 'Finding Rider';
 export const orderTrackingStageWay = 'On the way';
+export const orderDeliveryPinTitle = 'Delivery PIN';
+export const orderDeliveryPinBody = 'Share this code with your rider when they arrive.';
 export const orderTrackingStageDelivered = 'Delivered';
 export const orderTrackingPartner = 'Your delivery partner';
 export const orderTrackingAtPharmacy = 'At the pharmacy';
@@ -664,6 +690,9 @@ export function orderPlacedPaymentLine(method: string, placedAt: string): string
     return `Cash on Delivery · Pay when it arrives · Placed ${placedAt}`;
   }
   return `${method} · placed ${placedAt}`;
+}
+export function orderPlacedDeliveredLine(when: string): string {
+  return `Delivered ${when}`;
 }
 export function orderPlacedEtaBanner(low: number, high: number): string {
   return `Arriving in ${low}–${high} min`;

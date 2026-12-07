@@ -11,6 +11,16 @@ export const orderPlacedStyles = StyleSheet.create({
     zIndex: 2,
     backgroundColor: brand.forest,
   },
+  back: {
+    position: 'absolute',
+    left: spacing.lg,
+    zIndex: 1,
+    width: spacing.xxxl,
+    height: spacing.xxxl,
+    borderRadius: radii.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   header: {
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.xxl,

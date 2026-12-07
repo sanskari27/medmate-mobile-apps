@@ -3,8 +3,27 @@ import type { IconName } from '@medmate/base-components';
 import type { CustomerOrder, OrderAddress } from '../types/order-detail';
 import { money } from './cart-detail';
 import {
+  orderPlacedBadge,
+  orderPlacedBadgeCancelled,
+  orderPlacedBadgeDelivered,
+  orderPlacedBadgePacking,
+  orderPlacedBadgeWay,
+  orderPlacedCancelBody,
+  orderPlacedCancelTitle,
+  orderPlacedCancelledPaid,
+  orderPlacedCancelledTitle,
+  orderPlacedCancelledUnpaid,
+  orderPlacedDeliveredHelpBody,
+  orderPlacedDeliveredHelpTitle,
+  orderPlacedDeliveredLine,
   orderPlacedEtaBanner,
   orderPlacedEtaSub,
+  orderPlacedHappenedAccent,
+  orderPlacedHappenedLead,
+  orderPlacedHelpBody,
+  orderPlacedHelpTitle,
+  orderPlacedNextAccent,
+  orderPlacedNextLead,
   orderPlacedNextPacked,
   orderPlacedNextPackedBody,
   orderPlacedNextPackedBodyOtc,
@@ -12,7 +31,17 @@ import {
   orderPlacedNextRxBody,
   orderPlacedNextWay,
   orderPlacedNextWayBody,
+  orderPlacedPaid,
+  orderPlacedPaymentLine,
   orderPlacedStatusLabel,
+  orderPlacedTitle,
+  orderPlacedTitleCancelled,
+  orderPlacedTitleDelivered,
+  orderPlacedTitlePacking,
+  orderPlacedTitleWay,
+  orderPlacedToPay,
+  orderPlacedTotal,
+  orderStatusDetail,
 } from './copy';
 
 export type OrderTimelineStep = {
@@ -157,4 +186,126 @@ export function timelineSteps(order: CustomerOrder): OrderTimelineStep[] {
 
 export function statusBadge(order: CustomerOrder): string {
   return orderPlacedStatusLabel(order.status);
+}
+
+export type PlacedStage = 'placed' | 'packing' | 'way' | 'delivered' | 'cancelled';
+
+export type PlacedHeader = {
+  stage: PlacedStage;
+  icon: IconName;
+  badge: string;
+  title: string;
+  subtitle: string;
+  showEta: boolean;
+  showTimeline: boolean;
+  timelineLead: string;
+  timelineAccent: string;
+  payableLabel: string;
+  showKeepReady: boolean;
+  helpTitle: string;
+  helpBody: string;
+};
+
+export function placedStage(status: string): PlacedStage {
+  switch (status) {
+    case 'RIDER_ASSIGNED':
+    case 'RIDER_ARRIVED_PHARMACY':
+      return 'packing';
+    case 'RIDER_ON_THE_WAY':
+    case 'RIDER_ARRIVED_CUSTOMER':
+      return 'way';
+    case 'DELIVERED':
+      return 'delivered';
+    case 'CANCELLED':
+      return 'cancelled';
+    default:
+      return 'placed';
+  }
+}
+
+function statusMoment(order: CustomerOrder, status: string): string {
+  const match = [...order.events].reverse().find((event) => event.status === status);
+  return formatPlacedAt(match?.occurredAt ?? order.updatedAt);
+}
+
+function orderWasPaid(order: CustomerOrder): boolean {
+  return order.payment?.status === 'PAID' || order.paymentMethod !== 'COD';
+}
+
+function headerIcon(stage: PlacedStage): IconName {
+  if (stage === 'packing') return 'box';
+  if (stage === 'way') return 'scooter';
+  if (stage === 'cancelled') return 'x';
+  return 'check';
+}
+
+export function placedHeader(order: CustomerOrder): PlacedHeader {
+  const stage = placedStage(order.status);
+  const placedAt = formatPlacedAt(order.createdAt);
+  const openCod = order.paymentMethod === 'COD' && stage !== 'delivered' && stage !== 'cancelled';
+  const paid = orderWasPaid(order);
+  const canCancel =
+    order.status === 'PRESCRIPTION_PENDING' || order.status === 'CONFIRMATION_PENDING';
+  const detail = orderStatusDetail(order.status, needsPrescriptionStep(order), order.statusNote);
+  const subtitle =
+    stage === 'delivered'
+      ? orderPlacedDeliveredLine(statusMoment(order, 'DELIVERED'))
+      : stage === 'cancelled'
+        ? paid
+          ? orderPlacedCancelledPaid
+          : orderPlacedCancelledUnpaid
+        : stage === 'placed'
+          ? orderPlacedPaymentLine(order.paymentMethod, placedAt)
+          : detail;
+  const icon = headerIcon(stage);
+  const badge =
+    stage === 'packing'
+      ? orderPlacedBadgePacking
+      : stage === 'way'
+        ? orderPlacedBadgeWay
+        : stage === 'delivered'
+          ? orderPlacedBadgeDelivered
+          : stage === 'cancelled'
+            ? orderPlacedBadgeCancelled
+            : orderPlacedBadge;
+  const title =
+    stage === 'packing'
+      ? orderPlacedTitlePacking
+      : stage === 'way'
+        ? orderPlacedTitleWay
+        : stage === 'delivered'
+          ? orderPlacedTitleDelivered
+          : stage === 'cancelled'
+            ? orderPlacedTitleCancelled
+            : orderPlacedTitle;
+  const help = canCancel
+    ? { title: orderPlacedCancelTitle, body: orderPlacedCancelBody }
+    : stage === 'cancelled'
+      ? {
+          title: orderPlacedCancelledTitle,
+          body: paid ? orderPlacedCancelledPaid : orderPlacedCancelledUnpaid,
+        }
+      : stage === 'delivered'
+        ? { title: orderPlacedDeliveredHelpTitle, body: orderPlacedDeliveredHelpBody }
+        : { title: orderPlacedHelpTitle, body: orderPlacedHelpBody };
+
+  return {
+    stage,
+    icon,
+    badge,
+    title,
+    subtitle,
+    showEta: stage === 'placed' || stage === 'packing' || stage === 'way',
+    showTimeline: stage !== 'cancelled',
+    timelineLead: stage === 'delivered' ? orderPlacedHappenedLead : orderPlacedNextLead,
+    timelineAccent: stage === 'delivered' ? orderPlacedHappenedAccent : orderPlacedNextAccent,
+    payableLabel: openCod
+      ? orderPlacedToPay
+      : paid || stage === 'delivered'
+        ? orderPlacedPaid
+        : orderPlacedTotal,
+    showKeepReady: openCod,
+    helpTitle: help.title,
+    helpBody: help.body,
+  };
 }

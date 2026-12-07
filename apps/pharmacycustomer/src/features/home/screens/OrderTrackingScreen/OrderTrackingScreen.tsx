@@ -19,10 +19,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { configuredApiBaseUrl } from '../../../../config/env';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
-import { createTrackingApi, type TrackingApi, type TrackingEnd } from '../../api/tracking';
+import {
+  createTrackingApi,
+  trackingEnd,
+  type TrackingApi,
+  type TrackingEnd,
+} from '../../api/tracking';
+import { DeliveryPinCard } from '../../components/DeliveryPinCard/DeliveryPinCard';
 import { loadOrder } from '../../store/cart.thunks';
 import type { CustomerOrder } from '../../types/order-detail';
-import { money } from '../../utils/cart-detail';
 import {
   orderTrackingBack,
   orderTrackingCallRider,
@@ -49,7 +54,6 @@ import {
   orderTrackingWhen,
   orderTrackingWrong,
   orderTrackingWrongBody,
-  orderPlacedQty,
 } from '../../utils/copy';
 import {
   TRACK_STAGE_LABELS,
@@ -88,7 +92,6 @@ export function OrderTrackingScreen({
   const [durationSeconds, setDurationSeconds] = useState<number | null>(null);
   const [riderPin, setRiderPin] = useState<{ latitude: number; longitude: number } | null>(null);
   const [ended, setEnded] = useState<TrackingEnd | null>(null);
-  const [expanded, setExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
   const orderId = route.params.orderId;
 
@@ -112,38 +115,22 @@ export function OrderTrackingScreen({
   }, [load]);
 
   useEffect(() => {
-    if (!token) return undefined;
+    if (!token || ended) return undefined;
     let live = true;
-    void client
-      .snapshot(token, orderId)
-      .then((snapshot) => {
-        if (!live) return;
-        setLiveStatus(snapshot.status);
-        setDurationSeconds(snapshot.durationSeconds);
-        if (snapshot.latitude != null && snapshot.longitude != null) {
-          setRiderPin({ latitude: snapshot.latitude, longitude: snapshot.longitude });
-        }
-        if (snapshot.status === 'DELIVERED') setEnded('delivered');
-        if (snapshot.status === 'CANCELLED') setEnded('cancelled');
-      })
-      .catch(() => undefined);
+    const stop = client.follow(token, orderId, (snapshot) => {
+      if (!live) return;
+      setLiveStatus(snapshot.status);
+      setDurationSeconds(snapshot.durationSeconds);
+      if (snapshot.latitude != null && snapshot.longitude != null) {
+        setRiderPin({ latitude: snapshot.latitude, longitude: snapshot.longitude });
+      }
+      const end = trackingEnd(snapshot.status);
+      if (end) setEnded(end);
+    });
     return () => {
       live = false;
+      stop();
     };
-  }, [client, orderId, token]);
-
-  useEffect(() => {
-    if (!token || ended === 'delivered' || ended === 'cancelled') return undefined;
-    return client.watch(
-      token,
-      orderId,
-      (fix) => {
-        setRiderPin({ latitude: fix.latitude, longitude: fix.longitude });
-        setDurationSeconds(fix.durationSeconds);
-      },
-      setEnded,
-      setLiveStatus,
-    );
   }, [client, ended, orderId, token]);
 
   const refreshed = useRef<string | null>(null);
@@ -366,6 +353,8 @@ export function OrderTrackingScreen({
             </View>
           )}
 
+          {view.stage === 'way' ? <DeliveryPinCard code={order.deliveryOtp} /> : null}
+
           {view.late ? (
             <View style={styles.late}>
               <View style={styles.lateTitle}>
@@ -560,8 +549,7 @@ export function OrderTrackingScreen({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={view.itemsLine}
-            accessibilityState={{ expanded }}
-            onPress={() => setExpanded((openItems) => !openItems)}
+            onPress={() => navigation.navigate('OrderPlaced', { orderId: order.id })}
             style={styles.card}
           >
             <View style={styles.thumbs}>
@@ -581,23 +569,8 @@ export function OrderTrackingScreen({
                 {view.payLine}
               </Text>
             </View>
-            <Icon name={expanded ? 'chev-d' : 'chev-r'} size={16} color={semantic.textMuted} />
+            <Icon name="chev-r" size={16} color={semantic.textMuted} />
           </Pressable>
-          {expanded ? (
-            <View style={styles.lines}>
-              {order.lines.map((line) => (
-                <View key={line.productId} style={styles.line}>
-                  <Text variant="footnote" style={styles.lineCopy}>
-                    {line.name}
-                  </Text>
-                  <Text variant="caption1" color={semantic.textMuted}>
-                    {orderPlacedQty(line.qty)}
-                  </Text>
-                  <Text variant="footnoteEmphasized">{money(line.lineTotal)}</Text>
-                </View>
-              ))}
-            </View>
-          ) : null}
 
           {view.stage === 'cancelled' ? null : (
             <View style={styles.advice}>

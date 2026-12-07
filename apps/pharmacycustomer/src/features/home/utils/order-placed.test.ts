@@ -9,27 +9,53 @@ import {
   needsPrescriptionStep,
   paymentMethodLabel,
   pharmacyInitials,
+  placedHeader,
   primaryPharmacy,
   statusBadge,
   timelineSteps,
 } from './order-placed';
 import {
+  orderPlacedBadge,
+  orderPlacedBadgeCancelled,
+  orderPlacedBadgeDelivered,
+  orderPlacedBadgePacking,
+  orderPlacedBadgeWay,
+  orderPlacedCancelTitle,
+  orderPlacedCancelledPaid,
+  orderPlacedCancelledTitle,
+  orderPlacedCancelledUnpaid,
+  orderPlacedDeliveredHelpTitle,
+  orderPlacedDeliveredLine,
   orderPlacedEtaBanner,
   orderPlacedEtaSub,
+  orderPlacedHappenedAccent,
+  orderPlacedHappenedLead,
+  orderPlacedHelpTitle,
   orderPlacedItemsLine,
   orderPlacedKeepReady,
   orderPlacedLicenceLine,
+  orderPlacedNextAccent,
+  orderPlacedNextLead,
   orderPlacedNextPacked,
   orderPlacedNextPackedBody,
   orderPlacedNextPackedBodyOtc,
   orderPlacedNextRx,
   orderPlacedNextWay,
+  orderPlacedPaid,
   orderPlacedPaymentLine,
   orderPlacedQty,
   orderPlacedRewardEarned,
   orderPlacedShortId,
   orderPlacedStatusLabel,
+  orderPlacedTitle,
+  orderPlacedTitleCancelled,
+  orderPlacedTitleDelivered,
+  orderPlacedTitlePacking,
+  orderPlacedTitleWay,
+  orderPlacedToPay,
+  orderPlacedTotal,
   orderPlacedWalletBalance,
+  orderStatusDetail,
 } from './copy';
 
 const order: CustomerOrder = {
@@ -196,5 +222,98 @@ describe('order placed helpers', () => {
     expect(timelineSteps(otc)[0]?.active).toBe(true);
     expect(timelineSteps({ ...otc, status: 'ASSIGNING_RIDER' })[0]?.done).toBe(true);
     expect(timelineSteps({ ...otc, status: 'RIDER_ASSIGNED' })[0]?.done).toBe(true);
+  });
+
+  it('changes the placed header with the current status', () => {
+    const placed = placedHeader(order);
+    expect(placed.stage).toBe('placed');
+    expect(placed.icon).toBe('check');
+    expect(placed.badge).toBe(orderPlacedBadge);
+    expect(placed.title).toBe(orderPlacedTitle);
+    expect(placed.subtitle).toContain('Cash on Delivery');
+    expect(placed.showEta).toBe(true);
+    expect(placed.showTimeline).toBe(true);
+    expect(placed.timelineLead).toBe(orderPlacedNextLead);
+    expect(placed.timelineAccent).toBe(orderPlacedNextAccent);
+    expect(placed.payableLabel).toBe(orderPlacedToPay);
+    expect(placed.showKeepReady).toBe(true);
+    expect(placed.helpTitle).toBe(orderPlacedCancelTitle);
+
+    const waiting = placedHeader({ ...order, status: 'PRESCRIPTION_PENDING' });
+    expect(waiting.helpTitle).toBe(orderPlacedCancelTitle);
+    expect(waiting.badge).toBe(orderPlacedBadge);
+
+    const packing = placedHeader({ ...order, status: 'RIDER_ARRIVED_PHARMACY' });
+    expect(packing.stage).toBe('packing');
+    expect(packing.icon).toBe('box');
+    expect(packing.badge).toBe(orderPlacedBadgePacking);
+    expect(packing.title).toBe(orderPlacedTitlePacking);
+    expect(packing.subtitle).toBe(orderStatusDetail('RIDER_ARRIVED_PHARMACY', true, null));
+    expect(packing.helpTitle).toBe(orderPlacedHelpTitle);
+    expect(packing.showEta).toBe(true);
+
+    const way = placedHeader({ ...order, status: 'RIDER_ON_THE_WAY', paymentMethod: 'UPI' });
+    expect(way.stage).toBe('way');
+    expect(way.icon).toBe('scooter');
+    expect(way.badge).toBe(orderPlacedBadgeWay);
+    expect(way.title).toBe(orderPlacedTitleWay);
+    expect(way.payableLabel).toBe(orderPlacedPaid);
+    expect(way.showKeepReady).toBe(false);
+    expect(way.showEta).toBe(true);
+
+    const delivered = placedHeader({
+      ...order,
+      status: 'DELIVERED',
+      updatedAt: '2026-10-30T12:00:00Z',
+      events: [{ status: 'DELIVERED', occurredAt: '2026-10-30T11:15:00Z' }],
+    });
+    expect(delivered.badge).toBe(orderPlacedBadgeDelivered);
+    expect(delivered.title).toBe(orderPlacedTitleDelivered);
+    expect(delivered.subtitle).toBe(
+      orderPlacedDeliveredLine(formatPlacedAt('2026-10-30T11:15:00Z')),
+    );
+    expect(delivered.timelineLead).toBe(orderPlacedHappenedLead);
+    expect(delivered.timelineAccent).toBe(orderPlacedHappenedAccent);
+    expect(delivered.showEta).toBe(false);
+    expect(delivered.showTimeline).toBe(true);
+    expect(delivered.payableLabel).toBe(orderPlacedPaid);
+    expect(delivered.helpTitle).toBe(orderPlacedDeliveredHelpTitle);
+
+    const deliveredFallback = placedHeader({
+      ...order,
+      status: 'DELIVERED',
+      events: [],
+      updatedAt: '2026-10-30T12:00:00Z',
+    });
+    expect(deliveredFallback.subtitle).toBe(
+      orderPlacedDeliveredLine(formatPlacedAt('2026-10-30T12:00:00Z')),
+    );
+
+    const cancelled = placedHeader({ ...order, status: 'CANCELLED' });
+    expect(cancelled.stage).toBe('cancelled');
+    expect(cancelled.icon).toBe('x');
+    expect(cancelled.badge).toBe(orderPlacedBadgeCancelled);
+    expect(cancelled.title).toBe(orderPlacedTitleCancelled);
+    expect(cancelled.subtitle).toBe(orderPlacedCancelledUnpaid);
+    expect(cancelled.showTimeline).toBe(false);
+    expect(cancelled.showEta).toBe(false);
+    expect(cancelled.payableLabel).toBe(orderPlacedTotal);
+    expect(cancelled.helpTitle).toBe(orderPlacedCancelledTitle);
+    expect(cancelled.helpBody).toBe(orderPlacedCancelledUnpaid);
+
+    const refunded = placedHeader({
+      ...order,
+      status: 'CANCELLED',
+      payment: {
+        provider: 'cashfree',
+        status: 'PAID',
+        environment: 'sandbox',
+        orderId: order.id,
+        sessionId: null,
+      },
+    });
+    expect(refunded.subtitle).toBe(orderPlacedCancelledPaid);
+    expect(refunded.helpBody).toBe(orderPlacedCancelledPaid);
+    expect(refunded.payableLabel).toBe(orderPlacedPaid);
   });
 });
