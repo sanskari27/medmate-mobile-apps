@@ -170,14 +170,37 @@ describe('order tracking view', () => {
     ).toBeNull();
     expect(trackRegion([])).toMatchObject({ latitude: 12.9716 });
     const one: TrackPin = { kind: 'home', latitude: 1, longitude: 2, label: 'Home' };
-    expect(trackRegion([one])).toMatchObject({ latitude: 1, longitude: 2, latitudeDelta: 0.02 });
+    expect(trackRegion([one])).toMatchObject({ latitude: 1, longitude: 2, latitudeDelta: 0.004 });
     expect(
       trackRegion([one, { kind: 'pharmacy', latitude: 1, longitude: 2, label: 'HF' }])
         .latitudeDelta,
-    ).toBe(0.02);
+    ).toBe(0.004);
     expect(
       trackRegion([one, { kind: 'pharmacy', latitude: 3, longitude: 6, label: 'HF' }]),
     ).toMatchObject({ latitude: 2, longitude: 4 });
+    const rider: TrackPin = { kind: 'rider', latitude: 12.9722, longitude: 77.5952, label: '' };
+    const home: TrackPin = { kind: 'home', latitude: 12.9716, longitude: 77.5946, label: 'Home' };
+    const near = trackRegion([
+      { kind: 'pharmacy', latitude: 13.1, longitude: 77.8, label: 'HF' },
+      rider,
+      home,
+    ]);
+    expect(near.latitude).toBeCloseTo((rider.latitude + home.latitude) / 2);
+    expect(near.longitude).toBeCloseTo((rider.longitude + home.longitude) / 2);
+    expect(near.latitudeDelta).toBe(0.004);
+    expect(near.longitudeDelta).toBe(0.004);
+    const apart = trackRegion([
+      home,
+      { kind: 'rider', latitude: home.latitude + 0.0045, longitude: home.longitude, label: '' },
+    ]);
+    expect(apart.latitudeDelta).toBeCloseTo(0.009);
+    expect(apart.longitudeDelta).toBe(0.004);
+    expect(
+      trackRegion([
+        { kind: 'rider', latitude: 1, longitude: 2, label: '' },
+        { kind: 'pharmacy', latitude: 1.05, longitude: 2.05, label: 'HF' },
+      ]).latitude,
+    ).toBeCloseTo(1.025);
   });
 
   it('knows when the rider is late and how many minutes are left', () => {

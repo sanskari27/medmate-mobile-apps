@@ -1,7 +1,8 @@
 import type { CurrentPin } from '../../../../services/location/current-pin';
 
-const singlePointDelta = 0.02;
-const minSpan = 0.012;
+/** Street-level floor. About 450m, so a short hop zooms in instead of a neighbourhood. */
+const singlePointDelta = 0.004;
+const minSpan = 0.004;
 const spanPad = 1.8;
 
 export type OfferMapRegion = CurrentPin & {

@@ -275,18 +275,18 @@ export function storeMapUrl(pharmacy: OrderPharmacy | null): string | null {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query.join(', '))}`;
 }
 
+/** Street-level floor. About 450m, tight enough when the rider is near the door. */
+const closeDelta = 0.004;
+const spanPad = 2;
+
 export function trackRegion(pins: TrackPin[]): TrackRegion {
-  if (pins.length === 0) return FALLBACK_REGION;
-  if (pins.length === 1) {
-    return {
-      latitude: pins[0]!.latitude,
-      longitude: pins[0]!.longitude,
-      latitudeDelta: 0.02,
-      longitudeDelta: 0.02,
-    };
-  }
-  const lats = pins.map((pin) => pin.latitude);
-  const lngs = pins.map((pin) => pin.longitude);
+  const rider = pins.find((pin) => pin.kind === 'rider');
+  const home = pins.find((pin) => pin.kind === 'home');
+  // The pharmacy can sit across town. Once the rider is out, frame the live leg.
+  const focus = rider && home ? [rider, home] : pins;
+  if (focus.length === 0) return FALLBACK_REGION;
+  const lats = focus.map((pin) => pin.latitude);
+  const lngs = focus.map((pin) => pin.longitude);
   const minLat = Math.min(...lats);
   const maxLat = Math.max(...lats);
   const minLng = Math.min(...lngs);
@@ -294,8 +294,8 @@ export function trackRegion(pins: TrackPin[]): TrackRegion {
   return {
     latitude: (minLat + maxLat) / 2,
     longitude: (minLng + maxLng) / 2,
-    latitudeDelta: Math.max(0.02, (maxLat - minLat) * 1.6),
-    longitudeDelta: Math.max(0.02, (maxLng - minLng) * 1.6),
+    latitudeDelta: Math.max(closeDelta, (maxLat - minLat) * spanPad),
+    longitudeDelta: Math.max(closeDelta, (maxLng - minLng) * spanPad),
   };
 }
 
