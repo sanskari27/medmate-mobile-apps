@@ -166,6 +166,21 @@ describe('createRiderOrdersApi', () => {
     expect(fetchImpl.mock.calls[8]?.[1]?.method).toBe('POST');
     expect(JSON.parse(String(fetchImpl.mock.calls[8]?.[1]?.body))).toEqual({ otp: '0042' });
     expect(fetchImpl).toHaveBeenCalledTimes(9);
+    fetchImpl.mockResolvedValueOnce(
+      json(200, { status: 'PENDING', qrcode: 'data:image/png;base64,abc' }),
+    );
+    await expect(api.collect('token', orderId)).resolves.toEqual({
+      status: 'PENDING',
+      qrcode: 'data:image/png;base64,abc',
+    });
+    expect(String(fetchImpl.mock.calls[9]?.[0])).toContain('/payment');
+    expect(fetchImpl.mock.calls[9]?.[1]?.method).toBe('POST');
+    fetchImpl.mockResolvedValueOnce(json(200, { status: 'PAID', qrcode: null }));
+    await expect(api.collect('token', orderId)).resolves.toEqual({ status: 'PAID', qrcode: null });
+    fetchImpl.mockResolvedValueOnce(json(200, { status: 'NOPE' }));
+    await expect(api.collect('token', orderId)).rejects.toMatchObject({
+      detail: 'Payment was not accepted',
+    });
   });
 
   it('rejects a refused or unusable list', async () => {

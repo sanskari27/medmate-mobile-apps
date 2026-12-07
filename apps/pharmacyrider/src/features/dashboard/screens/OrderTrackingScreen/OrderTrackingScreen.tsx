@@ -33,6 +33,7 @@ import {
 import { dialEmergency } from '../../utils/sos';
 import type { RiderStackParamList } from '../DashboardScreen/DashboardScreen';
 import { mapProvider } from '../HomeScreen/OrderSearchMap';
+import type { DoorstepPayment } from './collection';
 import { CustomerStop } from './CustomerStop';
 import { HandoverStop } from './HandoverStop';
 import { tripMapTestId } from './map-id';
@@ -217,7 +218,12 @@ export function OrderTrackingScreen({
           />
         ))}
       </View>
-      <ScrollView contentContainerStyle={styles.body}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.body}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+      >
         {!token || error ? (
           <Text color={semantic.danger} style={styles.note}>
             {error ?? orderTrackingMissing}
@@ -251,6 +257,7 @@ export function OrderTrackingScreen({
             onNotice={setError}
             onVerify={(otp) => verifyOtp(trip, otp)}
             onDeliver={(otp, handover) => deliver(trip, otp, handover)}
+            onCollect={() => api.collect(token, trip.orderId)}
           />
         ) : null}
       </ScrollView>
@@ -269,6 +276,7 @@ function TripBody({
   onCustomerArrive,
   onVerify,
   onDeliver,
+  onCollect,
 }: {
   trip: PharmacyTrip;
   busy: boolean;
@@ -280,6 +288,7 @@ function TripBody({
   onCustomerArrive: () => void;
   onVerify: (otp: string) => Promise<void>;
   onDeliver: (otp: string, handover: DeliveryReceiver) => Promise<void>;
+  onCollect: () => Promise<DoorstepPayment>;
 }) {
   if (trip.status === 'RIDER_ARRIVED_CUSTOMER') {
     return (
@@ -291,6 +300,7 @@ function TripBody({
         onNotice={onNotice}
         onVerify={onVerify}
         onDeliver={onDeliver}
+        onCollect={onCollect}
       />
     );
   }

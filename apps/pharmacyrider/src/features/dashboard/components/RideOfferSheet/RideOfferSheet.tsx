@@ -1,7 +1,7 @@
 import { Icon, Text } from '@medmate/base-components';
 import { brand, elevation, fontFamily, gold, mint, radii, semantic, spacing } from '@medmate/theme';
-import { useEffect, useMemo, useState } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AppState, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 
 import { configuredApiBaseUrl } from '../../../../config/env';
@@ -18,6 +18,13 @@ import {
   publishRideOffer,
   subscribeRideOffer,
 } from '../../../../services/ride-offer/state';
+import {
+  dismissOfferOverlay,
+  presentOfferOverlay,
+  setOfferOverlayBusy,
+  subscribeOfferOverlay,
+  watchOfferOverlayDismissal,
+} from '../../../../services/ride-offer/overlay';
 import { watchRideOffers } from '../../../../services/ride-offer/wake';
 import { readCurrentPin, type CurrentPin } from '../../../../services/location/current-pin';
 import { mapProvider } from '../../screens/HomeScreen/OrderSearchMap';
@@ -49,6 +56,37 @@ export function RideOfferSheet({ token, offers }: { token: string; offers?: Ride
 
   useEffect(() => subscribeRideOffer(() => setOffer(currentRideOffer())), []);
 
+  const answer = useCallback(
+    async (kind: 'approve' | 'deny', target: RideOffer) => {
+      setBusy(true);
+      setError(null);
+      void setOfferOverlayBusy(true);
+      try {
+        if (kind === 'approve') {
+          await api.approve(token, target.orderId);
+          passRideOffer(target.orderId);
+          publishActiveRide();
+          await dismissOfferOverlay();
+          return;
+        }
+        const next = await api.deny(token, target.orderId);
+        passRideOffer(target.orderId);
+        publishRideOffer(next.offer);
+        if (next.offer && AppState.currentState !== 'active') {
+          await presentOfferOverlay(next.offer);
+          return;
+        }
+        await dismissOfferOverlay();
+      } catch (caught) {
+        setError(errorDetail(caught));
+        void setOfferOverlayBusy(false);
+      } finally {
+        setBusy(false);
+      }
+    },
+    [api, token],
+  );
+
   useEffect(() => {
     if (!token) return undefined;
     return watchRideOffers(() => {
@@ -59,28 +97,21 @@ export function RideOfferSheet({ token, offers }: { token: string; offers?: Ride
     });
   }, [api, token]);
 
-  if (!offer) return null;
-  const shown = offer;
-
-  async function answer(kind: 'approve' | 'deny'): Promise<void> {
-    setBusy(true);
-    setError(null);
-    try {
-      if (kind === 'approve') {
-        await api.approve(token, shown.orderId);
-        passRideOffer(shown.orderId);
-        publishActiveRide();
+  useEffect(() => {
+    return subscribeOfferOverlay((kind, orderId) => {
+      const current = currentRideOffer();
+      if (!current || current.orderId !== orderId) {
+        void setOfferOverlayBusy(false);
         return;
       }
-      const next = await api.deny(token, shown.orderId);
-      passRideOffer(shown.orderId);
-      publishRideOffer(next.offer);
-    } catch (caught) {
-      setError(errorDetail(caught));
-    } finally {
-      setBusy(false);
-    }
-  }
+      void answer(kind, current);
+    });
+  }, [answer]);
+
+  useEffect(() => watchOfferOverlayDismissal(), []);
+
+  if (!offer) return null;
+  const shown = offer;
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={() => undefined}>
@@ -97,7 +128,7 @@ export function RideOfferSheet({ token, offers }: { token: string; offers?: Ride
                 accessibilityState={{ disabled: busy }}
                 disabled={busy}
                 onPress={() => {
-                  void answer('deny');
+                  void answer('deny', shown);
                 }}
                 style={styles.decline}
               >
@@ -111,7 +142,7 @@ export function RideOfferSheet({ token, offers }: { token: string; offers?: Ride
                 accessibilityState={{ disabled: busy }}
                 disabled={busy}
                 onPress={() => {
-                  void answer('approve');
+                  void answer('approve', shown);
                 }}
                 style={styles.accept}
               >

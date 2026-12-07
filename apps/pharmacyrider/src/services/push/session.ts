@@ -18,6 +18,7 @@ import { publishOfferWake } from '../ride-offer/wake';
 import {
   publishOfferHint,
   publishOrderRefresh,
+  publishPaymentCollected,
   publishProfileReload,
   pushPlatform,
   riderPushTarget,
@@ -84,6 +85,7 @@ export function createRiderPushSession(options: {
         });
       });
     },
+    registered: () => current != null,
     async unregister(accessToken: string): Promise<void> {
       const token = current ?? (await transport.getToken().catch(() => ''));
       current = null;
@@ -96,6 +98,10 @@ export function createRiderPushSession(options: {
           publishOfferWake();
           return;
         }
+        if (data.type === 'payment_collected' && data.id) {
+          publishPaymentCollected(data.id);
+          return;
+        }
         const target = riderPushTarget(data);
         if (target === 'orders') publishOrderRefresh();
         if (target === 'verification') publishProfileReload();
@@ -105,6 +111,11 @@ export function createRiderPushSession(options: {
           if (message.data.type === 'order_available') {
             publishOfferHint(message.data);
             publishOfferWake();
+            return;
+          }
+          if (message.data.type === 'payment_collected' && message.data.id) {
+            publishPaymentCollected(message.data.id);
+            void notifications.schedule(message).catch(() => undefined);
             return;
           }
           void notifications.schedule(message).catch(() => undefined);
@@ -135,6 +146,10 @@ export function riderPushSession(baseUrl: string): RiderPushSession {
 
 export function setRiderPushSession(next: RiderPushSession | null): void {
   session = next;
+}
+
+export function riderPushRegistered(): boolean {
+  return session?.registered() ?? false;
 }
 
 function firebaseMessaging(): PushMessaging {

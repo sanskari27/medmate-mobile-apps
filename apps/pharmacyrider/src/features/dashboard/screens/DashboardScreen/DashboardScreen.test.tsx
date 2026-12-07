@@ -56,6 +56,7 @@ jest.mock('../../api/orders.api', () => {
       onTheWay: jest.fn(async () => null),
       arriveCustomer: jest.fn(async () => null),
       verifyOtp: jest.fn(async () => undefined),
+      collect: jest.fn(async () => ({ status: 'PAID' as const, qrcode: null })),
       deliver: jest.fn(async () => null),
       parcelPhoto: jest.fn(async () => undefined),
     })),
@@ -260,6 +261,7 @@ describe('DashboardScreen', () => {
         throw new Error('unused');
       }),
       verifyOtp: jest.fn(async () => undefined),
+      collect: jest.fn(async () => ({ status: 'PAID' as const, qrcode: null })),
       deliver: jest.fn(async () => {
         throw new Error('unused');
       }),

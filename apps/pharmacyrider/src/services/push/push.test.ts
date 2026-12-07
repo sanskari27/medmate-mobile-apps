@@ -7,6 +7,7 @@ import {
   orderRefreshGeneration,
   publishOrderRefresh,
   publishProfileReload,
+  subscribePaymentCollected,
   pushPlatform,
   resetOrderRefresh,
   riderPushTarget,
@@ -14,12 +15,18 @@ import {
   subscribeProfileReload,
 } from './target';
 import { offerWakeGeneration, resetOfferWake } from '../ride-offer/wake';
-import { createRiderPushSession, riderPushSession, setRiderPushSession } from './session';
+import {
+  createRiderPushSession,
+  riderPushRegistered,
+  riderPushSession,
+  setRiderPushSession,
+} from './session';
 
 describe('rider push targets', () => {
   it('routes orders and verification and resets the refresh bus', () => {
     expect(riderPushTarget({ type: 'order_available', id: '1' })).toBe('orders');
     expect(riderPushTarget({ type: 'order', id: '1' })).toBe('orders');
+    expect(riderPushTarget({ type: 'payment_collected', id: '1' })).toBe('orders');
     expect(riderPushTarget({ type: 'rider_verification', id: '1' })).toBe('verification');
     expect(riderPushTarget(undefined)).toBeNull();
     expect(riderPushTarget({ type: 'other' })).toBeNull();
@@ -76,7 +83,10 @@ describe('createRiderPushSession', () => {
           onMessage = listener;
           return () => undefined;
         },
-        onOpened: () => () => undefined,
+        onOpened: (listener) => {
+          listener({ data: { type: 'payment_collected', id: 'order-9' } });
+          return () => undefined;
+        },
         initial: async () => ({ data: { type: 'rider_verification', id: 'rider' } }),
       },
     });
@@ -96,6 +106,15 @@ describe('createRiderPushSession', () => {
       },
     });
     onMessage({ title: 'Updated', data: { type: 'order', id: 'order-2' } });
+    const paid = jest.fn();
+    const stopPaid = subscribePaymentCollected(paid);
+    onMessage({
+      title: 'Payment received',
+      body: '₹10.00 collected for this order.',
+      data: { type: 'payment_collected', id: 'order-9' },
+    });
+    expect(push.registered()).toBe(true);
+    expect(paid).toHaveBeenCalledWith('order-9');
     await Promise.resolve();
     expect(currentOfferHint()).toEqual({ distanceMeters: 800, durationSeconds: 240 });
     expect(offerWakeGeneration()).toBe(1);
@@ -107,7 +126,9 @@ describe('createRiderPushSession', () => {
     stop();
     stopWatch();
     stopReload();
+    stopPaid();
     await push.unregister('access');
+    expect(push.registered()).toBe(false);
     resetOrderRefresh();
     resetOfferWake();
   });
@@ -218,6 +239,7 @@ describe('createRiderPushSession', () => {
     jest.mocked(client.onNotificationOpenedApp).mockImplementation(() => () => undefined);
     resetOfferWake();
     setRiderPushSession(null);
+    expect(riderPushRegistered()).toBe(false);
   });
 
   it('ignores a notification that cannot be posted', async () => {
@@ -246,6 +268,7 @@ describe('createRiderPushSession', () => {
     });
     const stop = push.listen();
     onMessage({ title: 'Hi', data: { type: 'order', id: '1' } });
+    onMessage({ title: 'Paid', data: { type: 'payment_collected', id: 'order-9' } });
     await Promise.resolve();
     await Promise.resolve();
     stop();
@@ -253,6 +276,7 @@ describe('createRiderPushSession', () => {
     setRiderPushSession({
       register: async () => () => undefined,
       unregister: async () => undefined,
+      registered: () => false,
       listen: () => () => undefined,
     });
     expect(AuthorizationStatus.NOT_DETERMINED).toBe(-1);

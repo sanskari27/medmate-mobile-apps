@@ -278,6 +278,9 @@ importers:
       nativewind:
         specifier: 'catalog:'
         version: 4.2.7(react-native-reanimated@4.2.1(react-native-worklets@0.7.4(@babel/core@7.29.13)(react-native@0.83.10(@babel/core@7.29.13)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0))(react-native@0.83.10(@babel/core@7.29.13)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0))(react-native-safe-area-context@5.6.2(react-native@0.83.10(@babel/core@7.29.13)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0))(react-native-svg@15.15.3(react-native@0.83.10(@babel/core@7.29.13)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0))(react-native@0.83.10(@babel/core@7.29.13)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0)(tailwindcss@3.4.17)
+      offer-overlay:
+        specifier: file:./modules/offer-overlay
+        version: file:apps/pharmacyrider/modules/offer-overlay
       react:
         specifier: 'catalog:'
         version: 19.2.0
@@ -6656,6 +6659,9 @@ packages:
   obug@2.2.1:
     resolution: {integrity: sha512-XrsrhT5sybtKI6wakr2SPOlGZWWYbUXZ7a0jT8/QOeAPau+1X/bSegNe5YR75oJmEZQbKningirmGOEJCIk61Q==}
     engines: {node: '>=12.20.0'}
+
+  offer-overlay@file:apps/pharmacyrider/modules/offer-overlay:
+    resolution: {directory: apps/pharmacyrider/modules/offer-overlay, type: directory}
 
   on-finished@2.3.0:
     resolution: {integrity: sha512-ikqdkGAAyf/X/gPhXGvfgAytDZtDbr+bkNUJ0N9h5MI/dmdgCs3l6hoHrcUv41sRKew3jIwrp4qQDXiK99Utww==}
@@ -16658,6 +16664,8 @@ snapshots:
 
   obug@2.2.1:
     optional: true
+
+  offer-overlay@file:apps/pharmacyrider/modules/offer-overlay: {}
 
   on-finished@2.3.0:
     dependencies:

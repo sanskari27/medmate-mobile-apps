@@ -2,6 +2,10 @@ import { requestJson, requestRaw } from '../../../services/api/client';
 import { ApiError } from '../../../services/api/problem';
 import { createRequestId } from '../../../services/network/request-id';
 import { isRecord } from '../../../utils/record';
+import {
+  parseDoorstepPayment,
+  type DoorstepPayment,
+} from '../screens/OrderTrackingScreen/collection';
 import type { DeliveryReceiver } from '../screens/OrderTrackingScreen/handover';
 import { parsePharmacyTrip, type PharmacyTrip } from '../screens/OrderTrackingScreen/trip';
 
@@ -22,6 +26,7 @@ export type RiderOrdersApi = {
   onTheWay: (token: string, orderId: string) => Promise<PharmacyTrip>;
   arriveCustomer: (token: string, orderId: string) => Promise<PharmacyTrip>;
   verifyOtp: (token: string, orderId: string, otp: string) => Promise<void>;
+  collect: (token: string, orderId: string) => Promise<DoorstepPayment>;
   deliver: (
     token: string,
     orderId: string,
@@ -126,6 +131,20 @@ export function createRiderOrdersApi(baseUrl: string, fetchImpl?: typeof fetch):
           requestId: createRequestId(),
         },
         fetchImpl,
+      );
+    },
+    async collect(token, orderId) {
+      return parseDoorstepPayment(
+        await requestJson(
+          baseUrl,
+          {
+            path: `/api/v1/rider/orders/${encodeURIComponent(orderId)}/payment`,
+            method: 'POST',
+            token,
+            requestId: createRequestId(),
+          },
+          fetchImpl,
+        ),
       );
     },
     async deliver(token, orderId, otp, handover) {

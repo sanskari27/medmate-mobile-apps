@@ -3,6 +3,12 @@ import { AppState } from 'react-native';
 
 import type { RideOffer } from './api';
 import { announceBackgroundOffer, resetRideOfferAlert } from './alert';
+import { dismissOfferOverlay, presentOfferOverlay } from './overlay';
+
+jest.mock('./overlay', () => ({
+  presentOfferOverlay: jest.fn(async () => false),
+  dismissOfferOverlay: jest.fn(async () => undefined),
+}));
 
 const offer: RideOffer = {
   orderId: 'order-1',
@@ -32,6 +38,10 @@ describe('announceBackgroundOffer', () => {
     setState('background');
     jest.mocked(Notifications.scheduleNotificationAsync).mockReset();
     jest.mocked(Notifications.scheduleNotificationAsync).mockResolvedValue('id');
+    jest.mocked(presentOfferOverlay).mockReset();
+    jest.mocked(presentOfferOverlay).mockResolvedValue(false);
+    jest.mocked(dismissOfferOverlay).mockReset();
+    jest.mocked(dismissOfferOverlay).mockResolvedValue(undefined);
   });
 
   it('posts one alert for a background offer and skips it while the app is open', async () => {
@@ -60,14 +70,28 @@ describe('announceBackgroundOffer', () => {
       }),
     );
     await announceBackgroundOffer(null);
+    expect(dismissOfferOverlay).toHaveBeenCalledTimes(1);
     await announceBackgroundOffer(offer);
     expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(3);
   });
 
+  it('shows the Android overlay instead of a banner when the phone allows it', async () => {
+    jest.mocked(presentOfferOverlay).mockResolvedValueOnce(true);
+    await announceBackgroundOffer(offer);
+    await announceBackgroundOffer(offer);
+    expect(Notifications.scheduleNotificationAsync).not.toHaveBeenCalled();
+    expect(presentOfferOverlay).toHaveBeenCalledTimes(1);
+  });
+
   it('retries when the notification cannot be posted', async () => {
+    jest.mocked(Notifications.scheduleNotificationAsync).mockImplementationOnce(async () => {
+      await announceBackgroundOffer(null);
+      throw new Error('busy');
+    });
+    await announceBackgroundOffer(offer);
     jest.mocked(Notifications.scheduleNotificationAsync).mockRejectedValueOnce(new Error('busy'));
     await announceBackgroundOffer(offer);
     await announceBackgroundOffer(offer);
-    expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(2);
+    expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(3);
   });
 });

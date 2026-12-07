@@ -72,6 +72,7 @@ const { setRiderPushSession } =
 setRiderPushSession({
   register: async () => () => undefined,
   unregister: async () => undefined,
+  registered: () => false,
   listen: () => () => undefined,
 });
 

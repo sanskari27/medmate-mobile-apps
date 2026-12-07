@@ -54,6 +54,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         'android.permission.ACCESS_FINE_LOCATION',
         'android.permission.CAMERA',
         'android.permission.POST_NOTIFICATIONS',
+        'android.permission.SYSTEM_ALERT_WINDOW',
       ],
       ...(androidServices ? { googleServicesFile: androidServices } : {}),
     },
@@ -83,7 +84,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ],
       '@react-native-firebase/app',
       '@react-native-firebase/messaging',
-      stripLocalPush,
+      stripLocalPush as unknown as NonNullable<ExpoConfig['plugins']>[number],
       [
         'react-native-maps',
         {

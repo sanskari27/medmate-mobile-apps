@@ -88,6 +88,10 @@ const activeRide: ActiveRide = {
   dropArea: 'HSR',
 };
 
+function activeOnly(active: RiderOrdersApi['active']): RiderOrdersApi {
+  return { active } as RiderOrdersApi;
+}
+
 function renderHome(
   name: string | null,
   online: boolean,
@@ -96,7 +100,7 @@ function renderHome(
   dutySince: DutySinceStore = memoryClock(),
   locations?: { post: (token: string, body: unknown) => Promise<number> },
   rideOffers?: RideOfferApi,
-  orders: RiderOrdersApi = { active: async () => null },
+  orders: RiderOrdersApi = activeOnly(async () => null),
   onOpenOrder?: (orderId: string) => void,
   emergencyPhone: string | null = null,
 ) {
@@ -212,7 +216,7 @@ describe('HomeScreen', () => {
       memoryClock(),
       undefined,
       undefined,
-      { active: async () => null },
+      activeOnly(async () => null),
       undefined,
       '+919845012345',
     );
@@ -263,9 +267,16 @@ describe('HomeScreen', () => {
   it('stays on duty and alerts when a ride is in progress', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const api = presenceApi(false);
-    const view = renderHome('Imran', true, api, 'token', memoryClock(), undefined, undefined, {
-      active: async () => activeRide,
-    });
+    const view = renderHome(
+      'Imran',
+      true,
+      api,
+      'token',
+      memoryClock(),
+      undefined,
+      undefined,
+      activeOnly(async () => activeRide),
+    );
     expect(await view.findByLabelText(activeOrderLabel(activeRide.pharmacyName))).toBeTruthy();
     await act(async () => {
       fireEvent.press(view.getByLabelText(goOfflineLabel));
@@ -593,9 +604,7 @@ describe('HomeScreen', () => {
 
   it('shows the active order on home and opens it', async () => {
     const open = jest.fn();
-    const orders: RiderOrdersApi = {
-      active: jest.fn(async () => null),
-    };
+    const orders = activeOnly(jest.fn(async () => null));
     const view = renderHome(
       'Imran',
       true,
@@ -629,7 +638,7 @@ describe('HomeScreen', () => {
       memoryClock(),
       undefined,
       undefined,
-      { active: async () => activeRide },
+      activeOnly(async () => activeRide),
     );
     expect(await offline.findByLabelText(activeOrderLabel(activeRide.pharmacyName))).toBeTruthy();
     expect(offline.queryByText(searchingTitle)).toBeNull();
@@ -638,7 +647,7 @@ describe('HomeScreen', () => {
       offline.rerender(
         <SafeAreaProvider initialMetrics={tall}>
           <RiderNameProvider name="Imran">
-            <HomeScreen online={false} token="" orders={{ active: async () => activeRide }} />
+            <HomeScreen online={false} token="" orders={activeOnly(async () => activeRide)} />
           </RiderNameProvider>
         </SafeAreaProvider>,
       );
@@ -655,11 +664,9 @@ describe('HomeScreen', () => {
       memoryClock(),
       undefined,
       undefined,
-      {
-        active: async () => {
-          throw new Error('offline');
-        },
-      },
+      activeOnly(async () => {
+        throw new Error('offline');
+      }),
     );
     await act(async () => {
       await Promise.resolve();
@@ -675,12 +682,12 @@ describe('HomeScreen', () => {
       memoryClock(),
       undefined,
       undefined,
-      {
-        active: () =>
+      activeOnly(
+        () =>
           new Promise((resolve) => {
             resolveRide = resolve;
           }),
-      },
+      ),
     );
     late.unmount();
     await act(async () => {

@@ -18,7 +18,8 @@ describe('support labels', () => {
     expect(supportAssignee('')).toBeNull();
     expect(supportAssignee('Nia')).toBe('Picked up by Nia');
     expect(appendMessage(null, { id: 'm' })).toBeNull();
-    expect(appendMessage({}, { id: 'm' })?.messages).toEqual([{ id: 'm' }]);
+    const blank: { messages?: { id: string }[] } = {};
+    expect(appendMessage(blank, { id: 'm' })?.messages).toEqual([{ id: 'm' }]);
     expect(supportTimeAgo('not-a-date', now)).toBe('');
     expect(supportTimeAgo('2026-12-06T12:00:10.000Z', now)).toBe('just now');
     expect(supportTimeAgo('2026-12-06T11:55:00.000Z', now)).toBe('5 m ago');

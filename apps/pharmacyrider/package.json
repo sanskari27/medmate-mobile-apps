@@ -31,6 +31,7 @@
     "expo-status-bar": "~55.0.4",
     "expo-task-manager": "~55.0.20",
     "nativewind": "catalog:",
+    "offer-overlay": "file:./modules/offer-overlay",
     "react": "catalog:",
     "react-native": "catalog:",
     "react-native-css-interop": "0.2.7",

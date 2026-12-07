@@ -27,12 +27,12 @@ import { collectLabel, mapsDestinationUrl, pharmacyTel, type PharmacyTrip } from
 
 export function CustomerStop({
   trip,
-  busy = false,
+  busy,
   onOpen,
   onArrive,
 }: {
   trip: PharmacyTrip;
-  busy?: boolean;
+  busy: boolean;
   onOpen: (url: string | null) => void;
   onArrive: () => void;
 }) {

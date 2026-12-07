@@ -52,6 +52,10 @@ Check these once the first store build is uploaded. FCM matches the package name
 - Play App Signing uses Google's app signing key, which is different from the EAS upload key. After the first upload, open Play Console, App integrity, App signing, and copy the **App signing key certificate** SHA-1 and SHA-256 into Firebase project settings for that Android app. Do the same for the upload key if a local or internal build should also talk to Google. FCM delivery itself does not read the SHA. Google Sign-In and Play Integrity do.
 - On Android 13 and later the shopper or rider must allow notifications. The customer app also registers a token only when Privacy notifications are on. Confirm that permission is declared in the Play Console data and permission forms.
 
+## Rider order overlay
+
+While a rider is online, a new offer is drawn in the same bottom sheet used inside the app. On Android, if the app is not on screen, that sheet is also drawn over other apps. The rider allows this once from system settings (“Display over other apps”) the first time they go online. Accept brings MedMate forward. Decline leaves them in the app they were using, and shows the next offer on the same overlay when the server has one. Without that permission, Android falls back to a heads-up notification. Opening the app removes the overlay and shows the in-app sheet. iOS keeps the local notification until a paid Apple team can sign push.
+
 ### iOS, both apps
 
 - The App Store bundle id must stay the same as the Firebase iOS app.

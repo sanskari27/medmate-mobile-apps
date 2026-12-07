@@ -251,11 +251,23 @@ export const orderTrackingDelivered = 'Delivered';
 
 export const handoverCheckOtp = 'OTP';
 
-export const handoverCheckReceiver = 'RECEIVER';
+export const handoverCheckPayment = 'Payment';
 
-export const handoverCheckPhotoId = 'PHOTO ID';
+export const orderTrackingPayment = 'Collect with UPI';
 
-export const handoverCheckPhoto = 'PHOTO';
+export const orderTrackingPaymentHint = 'Ask the customer to scan this QR and pay.';
+
+export const orderTrackingPaymentQr = 'UPI QR';
+
+export const orderTrackingPaymentSuccess = 'Payment successful';
+
+export const orderTrackingPaymentSuccessHint = 'You can finish the hand-over.';
+
+export const handoverCheckReceiver = 'Receiver';
+
+export const handoverCheckPhotoId = 'Photo ID';
+
+export const handoverCheckPhoto = 'Photo';
 
 export const orderTrackingCameraDenied = 'Allow the camera to photograph the sealed parcel.';
 
@@ -312,6 +324,15 @@ export const rideOfferAddressLater = 'Full address shown after pickup';
 
 export const rideOfferDeclineNote =
   'Declining is fine. It never changes your pay per order; it only counts toward slot bonuses. A missed ring is not a decline.';
+
+export const offerOverlayTitle = 'Show new orders over other apps';
+
+export const offerOverlayBody =
+  'Allow MedMate to appear on top so a new order opens on the screen while you are online, even when you are in another app.';
+
+export const offerOverlayAllow = 'Allow';
+
+export const offerOverlayNotNow = 'Not now';
 
 export function rideOfferSecondsLeft(expiresAt: string, nowMs: number): number {
   const end = Date.parse(expiresAt);

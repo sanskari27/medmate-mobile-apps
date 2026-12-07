@@ -20,7 +20,7 @@ const denied = { status: 'denied', canAskAgain: false, expires: 'never', granted
 
 describe('pickSupportPhoto', () => {
   it('reads a library photo and a camera photo', async () => {
-    libraryAsk.mockResolvedValueOnce(granted);
+    libraryAsk.mockResolvedValueOnce(granted as never);
     library.mockResolvedValueOnce({
       canceled: false,
       assets: [
@@ -32,7 +32,7 @@ describe('pickSupportPhoto', () => {
       photo: { uri: 'file://a.png', name: 'a.png', type: 'image/png' },
     });
 
-    cameraAsk.mockResolvedValueOnce(granted);
+    cameraAsk.mockResolvedValueOnce(granted as never);
     camera.mockResolvedValueOnce({
       canceled: false,
       assets: [{ uri: 'file://b.jpg', width: 1, height: 1 }],
@@ -50,7 +50,7 @@ describe('pickSupportPhoto', () => {
   });
 
   it('fills a name and a jpeg type when the asset omits them', async () => {
-    libraryAsk.mockResolvedValueOnce(granted);
+    libraryAsk.mockResolvedValueOnce(granted as never);
     library.mockResolvedValueOnce({
       canceled: false,
       assets: [
@@ -64,21 +64,21 @@ describe('pickSupportPhoto', () => {
   });
 
   it('stops when access is denied, the picker is cancelled, or the asset has no uri', async () => {
-    libraryAsk.mockResolvedValueOnce(denied);
+    libraryAsk.mockResolvedValueOnce(denied as never);
     await expect(pickSupportPhoto('library')).resolves.toEqual({ kind: 'denied' });
 
-    cameraAsk.mockResolvedValueOnce(denied);
+    cameraAsk.mockResolvedValueOnce(denied as never);
     await expect(pickSupportPhoto('camera')).resolves.toEqual({ kind: 'denied' });
 
-    libraryAsk.mockResolvedValueOnce(granted);
+    libraryAsk.mockResolvedValueOnce(granted as never);
     library.mockResolvedValueOnce({ canceled: true, assets: null });
     await expect(pickSupportPhoto('library')).resolves.toEqual({ kind: 'cancelled' });
 
-    cameraAsk.mockResolvedValueOnce(granted);
+    cameraAsk.mockResolvedValueOnce(granted as never);
     camera.mockResolvedValueOnce({ canceled: false, assets: [] });
     await expect(pickSupportPhoto('camera')).resolves.toEqual({ kind: 'cancelled' });
 
-    libraryAsk.mockResolvedValueOnce(granted);
+    libraryAsk.mockResolvedValueOnce(granted as never);
     library.mockResolvedValueOnce({ canceled: false, assets: [{ uri: '', width: 0, height: 0 }] });
     await expect(pickSupportPhoto('library')).resolves.toEqual({ kind: 'cancelled' });
 

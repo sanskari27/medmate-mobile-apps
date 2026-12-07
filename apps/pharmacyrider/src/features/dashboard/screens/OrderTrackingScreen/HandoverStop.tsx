@@ -1,13 +1,16 @@
-import { Icon, Text } from '@medmate/base-components';
+import { Icon, Text, type IconName } from '@medmate/base-components';
 import { brand, gold, semantic } from '@medmate/theme';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { errorDetail } from '../../../../services/api/problem';
+import { subscribePaymentCollected } from '../../../../services/push/target';
+import { riderPushRegistered } from '../../../../services/push/session';
 import { SlideToConfirm } from '../../components/SlideToConfirm/SlideToConfirm';
 import {
   handoverCheckOtp,
+  handoverCheckPayment,
   handoverCheckPhoto,
   handoverCheckPhotoId,
   handoverCheckReceiver,
@@ -36,6 +39,11 @@ import {
   orderTrackingPaid,
   orderTrackingPaidChip,
   orderTrackingPaidHint,
+  orderTrackingPayment,
+  orderTrackingPaymentHint,
+  orderTrackingPaymentQr,
+  orderTrackingPaymentSuccess,
+  orderTrackingPaymentSuccessHint,
   orderTrackingPhotoId,
   orderTrackingPhotoIdHint,
   orderTrackingReceiver,
@@ -70,6 +78,7 @@ import {
 import { trackingStyles as styles } from './OrderTrackingScreen.styles';
 import { takeParcelPhoto } from './parcel-photo';
 import { trackingPressStyle } from './press';
+import { startCollectionWatch, type DoorstepPayment } from './collection';
 import { collectLabel, mapsDestinationUrl, pharmacyTel, type PharmacyTrip } from './trip';
 
 const otpLength = 4;
@@ -82,6 +91,7 @@ export function HandoverStop({
   onNotice,
   onVerify,
   onDeliver,
+  onCollect,
 }: {
   trip: PharmacyTrip;
   busy?: boolean;
@@ -90,8 +100,9 @@ export function HandoverStop({
   onNotice: (message: string | null) => void;
   onVerify: (otp: string) => Promise<void>;
   onDeliver: (otp: string, handover: DeliveryReceiver) => Promise<void>;
+  onCollect: () => Promise<DoorstepPayment>;
 }) {
-  const checks = handoverChecks(trip.requiresPrescription);
+  const checks = handoverChecks(trip.requiresPrescription, trip.paymentMethod === 'COD');
   const [code, setCode] = useState('');
   const [accepted, setAccepted] = useState<string | null>(null);
   const [refused, setRefused] = useState(false);
@@ -102,9 +113,11 @@ export function HandoverStop({
   const [idTail, setIdTail] = useState('');
   const [idMatch, setIdMatch] = useState(false);
   const [uri, setUri] = useState<string | null>(null);
+  const [paid, setPaid] = useState(false);
   const [opened, setOpened] = useState<HandoverCheck | null>(null);
   const progress = {
     otp: accepted === code && otpAccepted(code) && !refused,
+    payment: paid,
     receiver: receiverReady(receiver, familyName),
     photoId: idReady(idTail, idMatch),
     photo: uri != null,
@@ -191,7 +204,7 @@ export function HandoverStop({
             <Text style={[styles.chipLabel, { color: semantic.danger }]}>{orderTrackingRx}</Text>
           </View>
         ) : null}
-        {progress.otp && trip.paymentMethod === 'COD' ? (
+        {progress.otp && trip.paymentMethod === 'COD' && !paid ? (
           <View style={[styles.chip, { backgroundColor: semantic.savingsFill }]}>
             <Icon name="cash" size={12} color={semantic.savings} />
             <Text style={[styles.chipLabel, { color: semantic.savings }]}>
@@ -208,6 +221,21 @@ export function HandoverStop({
           </View>
         ) : null}
       </View>
+      {progress.otp && trip.paymentMethod === 'COD' && paid ? (
+        <View style={styles.paid}>
+          <View style={styles.paidMark}>
+            <Icon name="check" size={20} color={semantic.textOnBrand} />
+          </View>
+          <View style={styles.paidCopy}>
+            <Text color={brand.green700} style={styles.paidTitle}>
+              {orderTrackingPaymentSuccess}
+            </Text>
+            <Text color={semantic.textSecondary} style={styles.subtitle}>
+              {orderTrackingPaymentSuccessHint}
+            </Text>
+          </View>
+        </View>
+      ) : null}
       {progress.otp && trip.paymentMethod !== 'COD' ? (
         <View style={styles.paid}>
           <View style={styles.paidMark}>
@@ -236,51 +264,30 @@ export function HandoverStop({
             <View style={[styles.progressFill, { width: `${(done / checks.length) * 100}%` }]} />
           </View>
         </View>
-        <View style={styles.checksChips}>
-          {checks.map((check) => {
-            const finished = progress[check];
-            const allowed = finished || check === next;
-            return (
-              <Pressable
-                key={check}
-                accessibilityRole="button"
-                accessibilityLabel={checkLabel(check)}
-                accessibilityState={{ disabled: !allowed, selected: finished }}
-                disabled={!allowed}
-                onPress={() => openCheck(check)}
-              >
-                {(state) => (
-                  <View
-                    style={trackingPressStyle(
-                      [
-                        styles.chip,
-                        { backgroundColor: finished ? brand.green : semantic.surfaceSunken },
-                      ],
-                      state,
-                    )}
-                  >
-                    {finished ? (
-                      <Icon name="check" size={12} color={semantic.textOnBrand} />
-                    ) : (
-                      <View style={styles.checkDot} />
-                    )}
-                    <Text
-                      style={[
-                        styles.chipLabel,
-                        { color: finished ? semantic.textOnBrand : semantic.textSecondary },
-                      ]}
-                    >
-                      {checkLabel(check)}
-                    </Text>
-                  </View>
-                )}
-              </Pressable>
-            );
-          })}
+        <View style={styles.checkPills}>
+          {checks.map((check) => (
+            <CheckPill
+              key={check}
+              check={check}
+              finished={progress[check]}
+              selected={focus === check}
+              allowed={progress[check] || check === next}
+              onPress={() => openCheck(check)}
+            />
+          ))}
         </View>
       </View>
       {focus === 'otp' ? (
         <OtpCard code={code} refused={refused} onCode={enterCode} onMissing={onProblem} />
+      ) : null}
+      {focus === 'payment' ? (
+        <PaymentCard
+          orderId={trip.orderId}
+          amount={rupees(trip.payable)}
+          onCollect={onCollect}
+          onPaid={setPaid}
+          onNotice={onNotice}
+        />
       ) : null}
       {focus === 'receiver' ? (
         <ReceiverCard
@@ -748,8 +755,124 @@ function receivingName(
   return receiverName(trip);
 }
 
+function PaymentCard({
+  orderId,
+  amount,
+  onCollect,
+  onPaid,
+  onNotice,
+}: {
+  orderId: string;
+  amount: string;
+  onCollect: () => Promise<DoorstepPayment>;
+  onPaid: (paid: boolean) => void;
+  onNotice: (message: string | null) => void;
+}) {
+  const collectRef = useRef(onCollect);
+  const paidRef = useRef(onPaid);
+  const noticeRef = useRef(onNotice);
+  collectRef.current = onCollect;
+  paidRef.current = onPaid;
+  noticeRef.current = onNotice;
+  const [qr, setQr] = useState<string | null>(null);
+
+  useEffect(() => {
+    return startCollectionWatch({
+      orderId,
+      collect: () => collectRef.current(),
+      registered: riderPushRegistered,
+      subscribe: subscribePaymentCollected,
+      onPayment: (payment) => {
+        const settled = payment.status === 'PAID';
+        setQr(settled ? null : payment.qrcode);
+        paidRef.current(settled);
+        if (settled) noticeRef.current(null);
+      },
+      onError: (caught) => noticeRef.current(errorDetail(caught)),
+    });
+  }, [orderId]);
+
+  return (
+    <View style={styles.card}>
+      <Text style={styles.storeName}>{orderTrackingPayment}</Text>
+      <Text color={semantic.textSecondary} style={styles.subtitle}>
+        {`${orderTrackingPaymentHint} ${amount}`}
+      </Text>
+      {qr ? (
+        <Image accessibilityLabel={orderTrackingPaymentQr} source={{ uri: qr }} style={styles.qr} />
+      ) : null}
+    </View>
+  );
+}
+
+const checkIcons: Record<HandoverCheck, IconName> = {
+  otp: 'shield',
+  payment: 'upi',
+  receiver: 'user',
+  photoId: 'id',
+  photo: 'camera',
+};
+
+function CheckPill({
+  check,
+  finished,
+  selected,
+  allowed,
+  onPress,
+}: {
+  check: HandoverCheck;
+  finished: boolean;
+  selected: boolean;
+  allowed: boolean;
+  onPress: () => void;
+}) {
+  const current = selected && !finished;
+  const labelColor = finished ? brand.green700 : current ? brand.forest : semantic.textMuted;
+  const markColor = finished ? semantic.textOnBrand : current ? gold.ink : semantic.textFaint;
+  return (
+    <View style={styles.checkPillSlot}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={checkLabel(check)}
+        accessibilityState={{ disabled: !allowed, selected: finished }}
+        disabled={!allowed}
+        onPress={onPress}
+      >
+        {(state) => (
+          <View
+            style={trackingPressStyle(
+              [
+                styles.checkPill,
+                finished ? styles.checkPillDone : null,
+                current ? styles.checkPillOn : null,
+                selected && finished ? styles.checkPillOpen : null,
+                allowed ? null : styles.checkPillLocked,
+              ],
+              state,
+            )}
+          >
+            <View
+              style={[
+                styles.checkMark,
+                finished ? styles.checkMarkDone : null,
+                current ? styles.checkMarkOn : null,
+              ]}
+            >
+              <Icon name={finished ? 'check' : checkIcons[check]} size={14} color={markColor} />
+            </View>
+            <Text numberOfLines={1} color={labelColor} style={styles.checkPillLabel}>
+              {checkLabel(check)}
+            </Text>
+          </View>
+        )}
+      </Pressable>
+    </View>
+  );
+}
+
 function checkLabel(check: HandoverCheck): string {
   if (check === 'otp') return handoverCheckOtp;
+  if (check === 'payment') return handoverCheckPayment;
   if (check === 'receiver') return handoverCheckReceiver;
   if (check === 'photoId') return handoverCheckPhotoId;
   return handoverCheckPhoto;

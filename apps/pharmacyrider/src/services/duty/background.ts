@@ -2,6 +2,7 @@ import { brand } from '@medmate/theme';
 import * as Location from 'expo-location';
 
 import { readRiderFix } from '../location/current-pin';
+import { dismissOfferOverlay, promptOfferOverlay } from '../ride-offer/overlay';
 import { dutyTaskName, refreshDuty, rememberDutyToken, setDutyStop, type DutyFix } from './task';
 
 export { subscribeDutyOffline } from './task';
@@ -43,6 +44,7 @@ export async function startDutyBackground(accessToken: string): Promise<boolean>
     await Location.startLocationUpdatesAsync(dutyTaskName, updateOptions);
     const fix = await readRiderFix();
     await refreshDuty(fix ? [dutyFix(fix)] : []);
+    void promptOfferOverlay();
     return true;
   } catch {
     await stopDutyBackground();
@@ -52,6 +54,7 @@ export async function startDutyBackground(accessToken: string): Promise<boolean>
 
 export async function stopDutyBackground(): Promise<void> {
   rememberDutyToken(null);
+  void dismissOfferOverlay();
   try {
     const started = await Location.hasStartedLocationUpdatesAsync(dutyTaskName);
     if (!started) return;

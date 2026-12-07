@@ -19,6 +19,7 @@ describe('useRiderPush', () => {
     const push: RiderPushSession = {
       register: jest.fn(async () => () => undefined),
       unregister: jest.fn(async () => undefined),
+      registered: () => false,
       listen: jest.fn(() => () => undefined),
     };
     render(<Harness token="access" push={push} />);
@@ -30,6 +31,7 @@ describe('useRiderPush', () => {
     const push: RiderPushSession = {
       register: jest.fn(async () => () => undefined),
       unregister: jest.fn(async () => undefined),
+      registered: () => false,
       listen: jest.fn(() => () => undefined),
     };
     render(<Harness token="" push={push} />);
@@ -47,6 +49,7 @@ describe('useRiderPush', () => {
           }),
       ),
       unregister: jest.fn(async () => undefined),
+      registered: () => false,
       listen: jest.fn(() => () => undefined),
     };
     const early = render(<Harness token="access" push={push} />);
@@ -72,6 +75,7 @@ describe('useRiderPush', () => {
       unregister: jest.fn(async () => {
         throw new Error('offline');
       }),
+      registered: () => false,
       listen: jest.fn(() => () => undefined),
     };
     const view = render(<Harness token="access" push={push} />);
@@ -85,6 +89,7 @@ describe('useRiderPush', () => {
     installIdleRiderPush();
     render(<Harness token="" />);
     const idle = riderPushSession('http://api.test');
+    expect(idle.registered()).toBe(false);
     const idleStop = await idle.register('access');
     idleStop();
     await idle.unregister('access');

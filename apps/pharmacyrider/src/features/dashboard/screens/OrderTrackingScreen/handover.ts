@@ -2,7 +2,7 @@ export const deliveryOtpIncorrect = 'Delivery OTP is incorrect';
 
 export const deliveryOtpLocked = 'Delivery OTP is locked';
 
-export type HandoverCheck = 'otp' | 'receiver' | 'photoId' | 'photo';
+export type HandoverCheck = 'otp' | 'payment' | 'receiver' | 'photoId' | 'photo';
 
 export type HandoverProgress = Record<HandoverCheck, boolean>;
 
@@ -17,10 +17,14 @@ export type DeliveryReceiver = {
 
 export type PhotoIdKind = 'aadhaar' | 'licence' | 'voter';
 
-export function handoverChecks(requiresPrescription: boolean): HandoverCheck[] {
+export function handoverChecks(
+  requiresPrescription: boolean,
+  cashOnDelivery: boolean,
+): HandoverCheck[] {
   const checks: HandoverCheck[] = ['otp', 'receiver'];
   if (requiresPrescription) checks.push('photoId');
   checks.push('photo');
+  if (cashOnDelivery) checks.push('payment');
   return checks;
 }
 

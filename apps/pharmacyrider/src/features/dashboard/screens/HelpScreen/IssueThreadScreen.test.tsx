@@ -90,9 +90,10 @@ function api(overrides: Partial<SupportApi> = {}): SupportApi {
       authorId: 'rider-1',
       authorName: 'Imran',
       body: 'Thanks',
+      imageUrl: null,
       createdAt: '2026-12-06T10:03:00.000Z',
     })),
-    resolve: jest.fn(async () => ({ ...item, status: 'resolved' })),
+    resolve: jest.fn(async () => ({ ...item, status: 'resolved' as const })),
     ...overrides,
   };
 }
@@ -145,7 +146,7 @@ describe('IssueThreadScreen', () => {
     expect(await view.findByText('It is dark')).toBeTruthy();
     jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValueOnce({
       canceled: true,
-      assets: [],
+      assets: null,
     });
     fireEvent.press(view.getByLabelText(issuesAttach));
     expect(view.queryByLabelText(issuesRemovePhoto)).toBeNull();
@@ -189,7 +190,7 @@ describe('IssueThreadScreen', () => {
       expires: 'never',
       granted: false,
       canAskAgain: true,
-    });
+    } as never);
     fireEvent.press(view.getByLabelText(issuesCamera));
     expect(await view.findByText(issuesPhotoDenied)).toBeTruthy();
   });
@@ -211,7 +212,7 @@ describe('IssueThreadScreen', () => {
     expect(await view.findByText('Not found')).toBeTruthy();
     support.read = jest.fn(async () => ({
       ...item,
-      status: 'open',
+      status: 'open' as const,
       assigneeName: 'Nia',
       messages: undefined,
     }));

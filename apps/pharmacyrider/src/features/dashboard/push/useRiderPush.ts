@@ -39,6 +39,7 @@ export function installIdleRiderPush(): void {
   setRiderPushSession({
     register: async () => () => undefined,
     unregister: async () => undefined,
+    registered: () => false,
     listen: () => () => undefined,
   });
 }

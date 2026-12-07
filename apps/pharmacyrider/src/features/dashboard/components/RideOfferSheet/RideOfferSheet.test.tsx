@@ -1,5 +1,5 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
-import { AppState, Modal } from 'react-native';
+import { AppState, Modal, Platform } from 'react-native';
 
 import { ApiError } from '../../../../services/api/problem';
 import { readCurrentPin } from '../../../../services/location/current-pin';
@@ -7,6 +7,7 @@ import type { RideOffer, RideOfferApi } from '../../../../services/ride-offer/ap
 import { publishRideOffer, resetRideOffers } from '../../../../services/ride-offer/state';
 import { subscribeActiveRide } from '../../active-ride';
 import { publishOfferWake, resetOfferWake } from '../../../../services/ride-offer/wake';
+import { resetOfferOverlay, setOfferOverlayNative } from '../../../../services/ride-offer/overlay';
 import {
   rideOfferAccept,
   rideOfferAddressLater,
@@ -57,10 +58,29 @@ function api(partial: Partial<RideOfferApi>): RideOfferApi {
   };
 }
 
+function overlayNative() {
+  let emit: (event: { kind?: string; orderId?: string }) => void = () => undefined;
+  const mod = {
+    present: jest.fn(async () => true),
+    dismiss: jest.fn(async () => undefined),
+    setBusy: jest.fn(async () => undefined),
+    accessGranted: jest.fn(async () => true),
+    openAccessSettings: jest.fn(async () => undefined),
+    addListener: jest.fn((_event: string, listener: typeof emit) => {
+      emit = listener;
+      return { remove() {} };
+    }),
+  };
+  return { mod, emit: (kind: string, orderId: string) => emit({ kind, orderId }) };
+}
+
 describe('RideOfferSheet', () => {
+  const platform = Platform.OS;
+
   beforeEach(() => {
     resetRideOffers();
     resetOfferWake();
+    resetOfferOverlay();
     jest.mocked(readCurrentPin).mockReset();
     jest.mocked(readCurrentPin).mockResolvedValue(null);
     jest.spyOn(AppState, 'addEventListener').mockImplementation(() => {
@@ -71,6 +91,8 @@ describe('RideOfferSheet', () => {
   afterEach(() => {
     jest.useRealTimers();
     jest.mocked(AppState.addEventListener).mockRestore();
+    resetOfferOverlay();
+    Platform.OS = platform;
   });
 
   it('accepts the offered ride and hides the sheet', async () => {
@@ -142,6 +164,12 @@ describe('RideOfferSheet', () => {
     expect(view.getByText(rideOfferEarnLabel)).toBeTruthy();
   });
 
+  it('uses the live offer api when none is injected', () => {
+    publishRideOffer(offer);
+    const view = render(<RideOfferSheet token="" />);
+    expect(view.getByText(rideOfferEarnLabel)).toBeTruthy();
+  });
+
   it('shows a published offer without polling when there is no session', () => {
     const offers = api({});
     publishRideOffer(offer);
@@ -205,6 +233,80 @@ describe('RideOfferSheet', () => {
     await act(async () => {
       resolvePin({ latitude: 12.9, longitude: 77.6 });
     });
+  });
+
+  it('accepts and declines from the Android overlay', async () => {
+    Platform.OS = 'android';
+    Object.defineProperty(AppState, 'currentState', {
+      configurable: true,
+      get: () => 'background',
+    });
+    const overlay = overlayNative();
+    setOfferOverlayNative(overlay.mod);
+    const next = { ...offer, orderId: 'order-2', cashOnDelivery: true };
+    const offers = api({
+      deny: jest.fn(async () => ({ pollAfterSeconds: 10, offer: next })),
+    });
+    publishRideOffer(offer);
+    const view = render(<RideOfferSheet token="token" offers={offers} />);
+
+    await act(async () => {
+      overlay.emit('approve', 'someone-else');
+    });
+    expect(offers.approve).not.toHaveBeenCalled();
+    expect(overlay.mod.setBusy).toHaveBeenCalledWith(false);
+
+    await act(async () => {
+      overlay.emit('deny', 'order-1');
+    });
+    expect(overlay.mod.present).toHaveBeenCalledWith(
+      expect.objectContaining({ orderId: 'order-2' }),
+    );
+    expect(view.getByText(rideOfferCod)).toBeTruthy();
+
+    await act(async () => {
+      overlay.emit('approve', 'order-2');
+    });
+    expect(offers.approve).toHaveBeenCalledWith('token', 'order-2');
+    expect(overlay.mod.dismiss).toHaveBeenCalled();
+  });
+
+  it('closes the overlay when a decline leaves no replacement', async () => {
+    Platform.OS = 'android';
+    Object.defineProperty(AppState, 'currentState', {
+      configurable: true,
+      get: () => 'background',
+    });
+    const overlay = overlayNative();
+    setOfferOverlayNative(overlay.mod);
+    const offers = api({
+      deny: jest.fn(async () => ({ pollAfterSeconds: 10, offer: null })),
+    });
+    publishRideOffer(offer);
+    render(<RideOfferSheet token="token" offers={offers} />);
+    await act(async () => {
+      overlay.emit('deny', 'order-1');
+    });
+    expect(overlay.mod.present).not.toHaveBeenCalled();
+    expect(overlay.mod.dismiss).toHaveBeenCalled();
+  });
+
+  it('keeps the overlay buttons usable when the answer fails', async () => {
+    const overlay = overlayNative();
+    setOfferOverlayNative(overlay.mod);
+    const offers = api({
+      approve: jest.fn(async () => {
+        throw new ApiError(500, 'Error', 'Try again');
+      }),
+    });
+    publishRideOffer(offer);
+    const view = render(<RideOfferSheet token="token" offers={offers} />);
+    await act(async () => {
+      overlay.emit('approve', 'order-1');
+    });
+    expect(await view.findByText('Try again')).toBeTruthy();
+    expect(overlay.mod.setBusy).toHaveBeenCalledWith(false);
+    expect(overlay.mod.dismiss).not.toHaveBeenCalled();
   });
 
   it('hides the map when the pharmacy has no pin', () => {

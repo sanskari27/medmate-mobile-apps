@@ -6,7 +6,15 @@ import {
 import { createAppStore } from '../../../store/store';
 import { pinModeMessage } from '../utils/copy';
 import type { AuthApi } from '../api/auth.api';
-import { challengeReset, phoneChanged, restoreSession, sendOtp, verifyOtp } from './auth.slice';
+import {
+  challengeReset,
+  phoneChanged,
+  restoreSession,
+  sendOtp,
+  sessionDropped,
+  sessionRenewed,
+  verifyOtp,
+} from './auth.slice';
 
 function authApi(overrides: Partial<AuthApi> = {}): AuthApi {
   return {
@@ -198,6 +206,25 @@ describe('auth slice', () => {
     await unreadable.store.dispatch(restoreSession());
     expect(broken.clear).toHaveBeenCalled();
     expect(unreadable.store.getState().auth.status).toBe('signedOut');
+  });
+
+  it('renews or drops only a signed-in session', async () => {
+    const { store } = signedOut();
+    const next = sessionBody();
+    next.accessToken = 'renewed';
+    store.dispatch(sessionRenewed(next));
+    store.dispatch(sessionDropped());
+    expect(store.getState().auth.session).toBeNull();
+
+    store.dispatch(phoneChanged('9876543210'));
+    await store.dispatch(verifyOtp('123456'));
+    store.dispatch(sessionRenewed(next));
+    expect(store.getState().auth.session?.accessToken).toBe('renewed');
+    expect(store.getState().auth.error).toBeNull();
+    store.dispatch(sessionDropped());
+    expect(store.getState().auth.status).toBe('signedOut');
+    expect(store.getState().auth.session).toBeNull();
+    expect(store.getState().auth.challenge).toBe('idle');
   });
 });
 

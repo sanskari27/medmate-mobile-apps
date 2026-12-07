@@ -18,25 +18,39 @@ import {
   type HandoverProgress,
 } from './handover';
 
-const open: HandoverProgress = { otp: false, receiver: false, photoId: false, photo: false };
+const open: HandoverProgress = {
+  otp: false,
+  payment: false,
+  receiver: false,
+  photoId: false,
+  photo: false,
+};
 
 describe('hand-over checks', () => {
   it('keeps photo ID on a prescription and skips it otherwise', () => {
-    expect(handoverChecks(true)).toEqual(['otp', 'receiver', 'photoId', 'photo']);
-    expect(handoverChecks(false)).toEqual(['otp', 'receiver', 'photo']);
+    expect(handoverChecks(true, false)).toEqual(['otp', 'receiver', 'photoId', 'photo']);
+    expect(handoverChecks(false, false)).toEqual(['otp', 'receiver', 'photo']);
+    expect(handoverChecks(true, true)).toEqual(['otp', 'receiver', 'photoId', 'photo', 'payment']);
+    expect(handoverChecks(false, true)).toEqual(['otp', 'receiver', 'photo', 'payment']);
   });
 
   it('counts finished checks and opens the one the rider asked for', () => {
-    const checks = handoverChecks(true);
+    const checks = handoverChecks(true, false);
     expect(handoverDoneCount(checks, open)).toBe(0);
     expect(handoverDoneCount(checks, { ...open, otp: true, receiver: true })).toBe(2);
     expect(handoverFocus(checks, open, null)).toBe('otp');
     expect(handoverFocus(checks, { ...open, otp: true }, null)).toBe('receiver');
     expect(handoverFocus(checks, { ...open, otp: true }, 'otp')).toBe('otp');
-    expect(handoverFocus(handoverChecks(false), { ...open, photoId: false }, 'photoId')).toBe(
-      'otp',
-    );
-    const done: HandoverProgress = { otp: true, receiver: true, photoId: true, photo: true };
+    expect(
+      handoverFocus(handoverChecks(false, false), { ...open, photoId: false }, 'photoId'),
+    ).toBe('otp');
+    const done: HandoverProgress = {
+      otp: true,
+      payment: true,
+      receiver: true,
+      photoId: true,
+      photo: true,
+    };
     expect(handoverFocus(checks, done, null)).toBeNull();
     expect(handoverFocus([], open, null)).toBeNull();
   });

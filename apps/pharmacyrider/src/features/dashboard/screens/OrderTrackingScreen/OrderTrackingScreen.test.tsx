@@ -209,6 +209,7 @@ function orders(
     onTheWay: onTheWay ?? (async () => ({ ...trip, status: 'RIDER_ON_THE_WAY' })),
     arriveCustomer: arriveCustomer ?? (async () => ({ ...trip, status: 'RIDER_ARRIVED_CUSTOMER' })),
     verifyOtp: verifyOtp ?? jest.fn(async () => undefined),
+    collect: jest.fn(async () => ({ status: 'PAID' as const, qrcode: null })),
     deliver: deliver ?? jest.fn(async () => ({ ...trip, status: 'DELIVERED' })),
     parcelPhoto: jest.fn(async () => undefined),
   };
@@ -742,7 +743,7 @@ describe('OrderTrackingScreen', () => {
     let releaseVerify: () => void = () => undefined;
     let rejectVerify: (error: Error) => void = () => undefined;
     const verifyOtp = jest
-      .fn<RiderOrdersApi['verifyOtp']>()
+      .fn()
       .mockImplementationOnce(
         () =>
           new Promise((resolve) => {
@@ -761,7 +762,7 @@ describe('OrderTrackingScreen', () => {
       .mockRejectedValueOnce(new Error('Offline'))
       .mockResolvedValue(undefined);
     const deliver = jest
-      .fn<RiderOrdersApi['deliver']>()
+      .fn()
       .mockRejectedValueOnce(new ApiError(400, 'Bad request', 'Delivery OTP is incorrect'))
       .mockRejectedValueOnce(new ApiError(400, 'Bad request', 'Delivery OTP is locked'))
       .mockRejectedValueOnce(new Error('Offline'))
@@ -802,7 +803,7 @@ describe('OrderTrackingScreen', () => {
     expect(view.getByText(drop.address)).toBeTruthy();
     expect(view.getByText('Landmark: Opp. Ganesha temple')).toBeTruthy();
     expect(view.getByText(orderTrackingCustomerNote)).toBeTruthy();
-    expect(view.getByText(drop.note)).toBeTruthy();
+    expect(view.getByText(drop.note ?? '')).toBeTruthy();
     expect(view.getByText(orderTrackingHandover)).toBeTruthy();
     expect(view.getByText('0 of 4 done')).toBeTruthy();
     expect(view.getByText(orderTrackingOtpHint)).toBeTruthy();
@@ -1033,18 +1034,20 @@ describe('OrderTrackingScreen', () => {
     expect(view.queryByText(orderTrackingPaidHint)).toBeNull();
     expect(view.queryByText(orderTrackingCustomerNote)).toBeNull();
     expect(view.queryByLabelText(handoverCheckPhotoId)).toBeNull();
-    expect(view.getByText('0 of 3 done')).toBeTruthy();
+    expect(view.getByText('0 of 4 done')).toBeTruthy();
     fireEvent.changeText(view.getByLabelText(orderTrackingOtp), '4821');
     await act(async () => undefined);
     expect(view.getByText('COLLECT ₹486')).toBeTruthy();
+    expect(view.queryByText('Payment successful')).toBeNull();
+    expect(view.getByText('1 of 4 done')).toBeTruthy();
     expect(view.getByText(orderTrackingReceiverHint(orderTrackingCustomer, false))).toBeTruthy();
     expect(view.getAllByText(orderTrackingCustomer).length).toBeGreaterThan(0);
     fireEvent.press(view.getByRole('tab', { name: orderTrackingReceiverFamily }));
-    expect(view.getByText('1 of 3 done')).toBeTruthy();
+    expect(view.getByText('1 of 4 done')).toBeTruthy();
     expect(view.getByLabelText(orderTrackingReceiverName)).toBeTruthy();
     expect(view.queryByText(orderTrackingHandoverPhoto)).toBeNull();
     fireEvent.changeText(view.getByLabelText(orderTrackingReceiverName), 'Meera Nair');
-    expect(view.getByText('2 of 3 done')).toBeTruthy();
+    expect(view.getByText('2 of 4 done')).toBeTruthy();
     expect(view.queryByText(orderTrackingHandoverPhoto)).toBeNull();
     fireEvent.press(view.getByLabelText(handoverCheckPhoto));
     expect(view.getByText(orderTrackingHandoverPhoto)).toBeTruthy();
@@ -1054,5 +1057,14 @@ describe('OrderTrackingScreen', () => {
     fireEvent.press(view.getByLabelText(handoverCheckReceiver));
     expect(view.queryByText(orderTrackingOtp)).toBeNull();
     expect(view.getByText(orderTrackingReceiver)).toBeTruthy();
+    jest.mocked(ImagePicker.launchCameraAsync).mockResolvedValueOnce({
+      canceled: false,
+      assets: [{ uri: 'file://hand.jpg', base64: 'AQID' }],
+    } as never);
+    fireEvent.press(view.getByLabelText(handoverCheckPhoto));
+    fireEvent.press(view.getByLabelText(orderTrackingTake));
+    expect(await view.findByText('Payment successful')).toBeTruthy();
+    expect(view.getByText('4 of 4 done')).toBeTruthy();
+    expect(view.queryByText('COLLECT ₹486')).toBeNull();
   });
 });

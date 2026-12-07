@@ -11,18 +11,18 @@ const item = {
   resolvedAt: null,
 };
 
-function ok(body: unknown) {
+function ok(body: unknown): Response {
   return {
     ok: true,
     status: 200,
     headers: { get: () => 'application/json' },
     text: async () => JSON.stringify(body),
-  } as Response;
+  } as unknown as Response;
 }
 
 describe('createSupportApi', () => {
   it('lists, reads, opens, sends, and resolves', async () => {
-    const fetchImpl = jest.fn(async (url: string) => {
+    const fetchImpl = jest.fn(async (url: RequestInfo | URL, _init?: RequestInit) => {
       if (String(url).endsWith('/messages')) {
         return ok({
           id: 'm1',
@@ -53,7 +53,7 @@ describe('createSupportApi', () => {
   });
 
   it('sends a photo as multipart', async () => {
-    const fetchImpl = jest.fn(async () =>
+    const fetchImpl = jest.fn(async (_url: RequestInfo | URL, _init?: RequestInit) =>
       ok({
         id: 'm1',
         authorId: 'rider',

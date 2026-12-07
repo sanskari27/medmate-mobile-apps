@@ -4,8 +4,22 @@ export type RiderPushTarget = 'orders' | 'verification';
 
 export function riderPushTarget(data: PushData | undefined): RiderPushTarget | null {
   if (data?.type === 'order' || data?.type === 'order_available') return 'orders';
+  if (data?.type === 'payment_collected') return 'orders';
   if (data?.type === 'rider_verification') return 'verification';
   return null;
+}
+
+const paymentListeners = new Set<(orderId: string) => void>();
+
+export function subscribePaymentCollected(listener: (orderId: string) => void): () => void {
+  paymentListeners.add(listener);
+  return () => {
+    paymentListeners.delete(listener);
+  };
+}
+
+export function publishPaymentCollected(orderId: string): void {
+  for (const listener of paymentListeners) listener(orderId);
 }
 
 export function pushPlatform(os: string): 'IOS' | 'ANDROID' {
@@ -70,6 +84,7 @@ export function resetOrderRefresh(): void {
   refreshers.clear();
   hint = null;
   hintListeners.clear();
+  paymentListeners.clear();
 }
 
 const reloaders = new Set<() => void>();
