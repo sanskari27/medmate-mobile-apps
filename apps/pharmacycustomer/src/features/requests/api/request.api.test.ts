@@ -44,6 +44,7 @@ describe('medicine request api', () => {
     const api = createRequestApi('http://127.0.0.1:8080', fetchImpl);
     await expect(api.list('access')).resolves.toHaveLength(1);
     await expect(api.read('access', 'rq')).resolves.toMatchObject({ id: 'rq' });
+    await expect(api.read('access', 'missing')).rejects.toThrow('Request could not be read');
     await expect(api.create('access', { name: 'Thyronorm' })).resolves.toMatchObject({
       status: 'pending',
     });
@@ -51,5 +52,14 @@ describe('medicine request api', () => {
     await expect(api.addToCart('access', 'rq')).resolves.toBeUndefined();
     const cartCall = fetchImpl.mock.calls.find(([input]) => String(input).endsWith('/cart'));
     expect(cartCall?.[1]?.method).toBe('POST');
+    const broken = createRequestApi(
+      'http://127.0.0.1:8080',
+      jest.fn(async () => ({
+        status: 200,
+        ok: true,
+        text: async () => JSON.stringify({}),
+      })) as unknown as typeof fetch,
+    );
+    await expect(broken.read('access', 'rq')).rejects.toThrow('Request could not be read');
   });
 });

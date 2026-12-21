@@ -1,19 +1,21 @@
-import { Image, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 import { Icon, QuantityStepper, Text } from '@medmate/base-components';
 import { brand, semantic } from '@medmate/theme';
 
 import type { CartLine } from '../../types/cart-detail';
 import { money } from '../../utils/cart-detail';
 import { searchRxMark } from '../../utils/copy';
+import { openProductLabel, openProductPhotoLabel } from '../../utils/product';
 import { cartScreenStyles as styles } from './CartScreen.styles';
 
 export type CartLineCardProps = {
   line: CartLine;
   disabled: boolean;
+  onOpen: () => void;
   onQty: (qty: number) => void;
 };
 
-export function CartLineCard({ line, disabled, onQty }: CartLineCardProps) {
+export function CartLineCard({ line, disabled, onOpen, onQty }: CartLineCardProps) {
   const hasDiscount =
     line.onlineMrp !== null &&
     line.onlinePrice !== null &&
@@ -22,7 +24,12 @@ export function CartLineCard({ line, disabled, onQty }: CartLineCardProps) {
 
   return (
     <View style={styles.line}>
-      <View style={styles.thumb}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={openProductPhotoLabel(line.name)}
+        onPress={onOpen}
+        style={styles.thumb}
+      >
         {line.image !== null ? (
           <Image
             accessible={false}
@@ -33,11 +40,17 @@ export function CartLineCard({ line, disabled, onQty }: CartLineCardProps) {
         ) : (
           <Icon name="pill" size={16} color={brand.forest} />
         )}
-      </View>
+      </Pressable>
       <View style={styles.lineBody}>
         <View style={styles.lineTop}>
           <View style={styles.lineNameBlock}>
-            <Text variant="footnote">{line.name}</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={openProductLabel(line.name)}
+              onPress={onOpen}
+            >
+              <Text variant="footnote">{line.name}</Text>
+            </Pressable>
             {line.requiresPrescription ? (
               <View style={styles.rxPill}>
                 <Text variant="caption2" color={semantic.textOnBrand}>

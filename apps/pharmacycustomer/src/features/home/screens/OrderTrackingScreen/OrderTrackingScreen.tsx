@@ -63,6 +63,7 @@ import {
   trackingPresentation,
   type TrackStageKey,
 } from '../../utils/order-tracking';
+import { openProductPhotoLabel } from '../../utils/product';
 import { trackingStyles as styles } from './OrderTrackingScreen.styles';
 
 type Navigation = NativeStackNavigationProp<DashboardStackParamList>;
@@ -554,13 +555,19 @@ export function OrderTrackingScreen({
           >
             <View style={styles.thumbs}>
               {order.lines.slice(0, 3).map((line) => (
-                <View key={line.productId} style={styles.thumb}>
+                <Pressable
+                  key={line.productId}
+                  accessibilityRole="button"
+                  accessibilityLabel={openProductPhotoLabel(line.name)}
+                  onPress={() => navigation.navigate('Product', { productId: line.productId })}
+                  style={styles.thumb}
+                >
                   {line.image ? (
                     <Image source={{ uri: line.image }} style={styles.thumbImage} />
                   ) : (
                     <Icon name="pill" size={16} color={brand.green} />
                   )}
-                </View>
+                </Pressable>
               ))}
             </View>
             <View style={styles.cardCopy}>

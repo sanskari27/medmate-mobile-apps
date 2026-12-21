@@ -3,6 +3,7 @@ import {
   supportAssignee,
   supportClock,
   supportInitial,
+  supportPhotoSource,
   supportStatusLabel,
   supportTimeAgo,
 } from './support';
@@ -32,5 +33,32 @@ describe('support labels', () => {
     expect(supportClock('2026-12-06T00:05:00.000Z')).toBe('12:05 am');
     expect(supportClock('2026-12-06T12:15:00.000Z')).toBe('12:15 pm');
     expect(supportClock('2026-12-06T15:04:00.000Z')).toBe('3:04 pm');
+    expect(
+      supportPhotoSource(
+        'https://pharmacy-crm.medmate.in/api/v1/support/messages/m1/image',
+        'token',
+        'https://pharmacy-crm.medmate.in',
+      ),
+    ).toEqual({
+      uri: 'https://pharmacy-crm.medmate.in/api/v1/support/messages/m1/image',
+      headers: { Authorization: 'Bearer token' },
+    });
+    expect(supportPhotoSource('data:image/jpeg;base64,aa', 'token', 'https://api.example')).toEqual(
+      {
+        uri: 'data:image/jpeg;base64,aa',
+      },
+    );
+    expect(
+      supportPhotoSource('https://cdn.example/a.jpg', 'token', 'https://pharmacy-crm.medmate.in'),
+    ).toEqual({ uri: 'https://cdn.example/a.jpg' });
+    expect(
+      supportPhotoSource(
+        'https://pharmacy-crm.medmate.in/api/v1/support/messages/m1/image',
+        '',
+        'https://pharmacy-crm.medmate.in',
+      ),
+    ).toEqual({
+      uri: 'https://pharmacy-crm.medmate.in/api/v1/support/messages/m1/image',
+    });
   });
 });

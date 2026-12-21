@@ -13,6 +13,6 @@ Excluded from coverage: config files, docs, lockfiles, the process entry `tools/
 
 Theme tests assert that every token value is present on the NativeWind preset. Component tests render each control, including disabled and pressed states and accessibility labels. Tool tests create an app in a temp directory and bump version files there. They do not write into this repo's `apps/`.
 
-`pharmacycustomer` measures every file under `src/` except `index.ts` barrels, still at 100%. A generated app measures `src/app/App.tsx` until feature code is added. Widen `collectCoverageFrom` when that code lands, and keep the threshold.
+`pharmacycustomer`, `pharmacyrider`, and `@medmate/base-components` measure their source except `index.ts` barrels, still at 100%. A generated app measures `src/app/App.tsx` until feature code is added. Widen `collectCoverageFrom` when that code lands, and keep the threshold.
 
 `react-test-renderer` is pinned to React 19.2.0, the same version as `react`.

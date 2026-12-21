@@ -3,6 +3,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import type { CartLine } from '../../types/cart-detail';
 import { cartAddItems, cartMedicines } from '../../utils/copy';
+import { openProductLabel } from '../../utils/product';
 import { CartMedicinesCard } from './CartMedicinesCard';
 
 function wrap(node: React.ReactElement) {
@@ -28,6 +29,7 @@ function line(overrides: Partial<CartLine> = {}): CartLine {
 describe('CartMedicinesCard', () => {
   it('renders step header, lines, and add action', () => {
     const onAdd = jest.fn();
+    const onOpen = jest.fn();
     const onQty = jest.fn();
     const view = wrap(
       <CartMedicinesCard
@@ -35,6 +37,7 @@ describe('CartMedicinesCard', () => {
         unfulfillable={[]}
         disabled={false}
         onAdd={onAdd}
+        onOpen={onOpen}
         onQty={onQty}
       />,
     );
@@ -45,6 +48,8 @@ describe('CartMedicinesCard', () => {
     expect(view.getByText('Telma-H')).toBeTruthy();
     fireEvent.press(view.getByLabelText(cartAddItems));
     expect(onAdd).toHaveBeenCalledTimes(1);
+    fireEvent.press(view.getByLabelText(openProductLabel('Telma-H')));
+    expect(onOpen).toHaveBeenCalledWith('P2');
   });
 
   it('shows unfulfillable callout and qty changes', () => {
@@ -55,6 +60,7 @@ describe('CartMedicinesCard', () => {
         unfulfillable={['Rare drug']}
         disabled={false}
         onAdd={() => undefined}
+        onOpen={() => undefined}
         onQty={onQty}
       />,
     );

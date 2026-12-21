@@ -12,6 +12,7 @@ export type CartMedicinesCardProps = {
   unfulfillable: string[];
   disabled: boolean;
   onAdd: () => void;
+  onOpen: (productId: string) => void;
   onQty: (productId: string, qty: number) => void;
 };
 
@@ -20,6 +21,7 @@ export function CartMedicinesCard({
   unfulfillable,
   disabled,
   onAdd,
+  onOpen,
   onQty,
 }: CartMedicinesCardProps) {
   const [lead, accent] = cartMedicines.split(' ');
@@ -61,6 +63,7 @@ export function CartMedicinesCard({
           <CartLineCard
             line={line}
             disabled={disabled}
+            onOpen={() => onOpen(line.productId)}
             onQty={(qty) => onQty(line.productId, qty)}
           />
         </View>

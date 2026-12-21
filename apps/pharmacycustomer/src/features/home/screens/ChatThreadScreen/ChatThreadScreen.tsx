@@ -34,6 +34,7 @@ import {
   supportAssignee,
   supportClock,
   supportInitial,
+  supportPhotoSource,
   supportStatusLabel,
 } from '../../utils/support';
 import { threadStyles as styles } from './ChatThreadScreen.styles';
@@ -204,7 +205,7 @@ export function ChatThreadScreen({
                 {message.imageUrl ? (
                   <Image
                     accessibilityLabel={chatPhoto}
-                    source={{ uri: message.imageUrl }}
+                    source={supportPhotoSource(message.imageUrl, token, configuredApiBaseUrl())}
                     style={styles.photo}
                   />
                 ) : null}

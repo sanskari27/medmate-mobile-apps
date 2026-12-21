@@ -1,6 +1,6 @@
 import { spacing, storeAccents } from '@medmate/theme';
 
-import type { CatalogHit, CatalogPage } from '../../care/types/care';
+import type { CatalogHit } from '../../care/types/care';
 import type { AppSection } from '../types/home';
 import { sortHits } from './search';
 
@@ -107,21 +107,4 @@ export function listingOrder(hits: CatalogHit[], sort: CategorySort): CatalogHit
   if (sort === 'priceAsc') return sortHits(hits, 'priceAsc');
   if (sort === 'priceDesc') return sortHits(hits, 'priceDesc');
   return hits;
-}
-
-export async function collectCatalog(
-  load: (page: number) => Promise<CatalogPage | null>,
-): Promise<CatalogPage | null> {
-  const items: CatalogHit[] = [];
-  let page = 1;
-  let total = 0;
-  for (;;) {
-    const result = await load(page);
-    if (result === null) return null;
-    total = result.total;
-    if (result.items.length === 0) return { items, total };
-    items.push(...result.items);
-    if (items.length >= total) return { items, total };
-    page += 1;
-  }
 }

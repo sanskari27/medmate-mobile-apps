@@ -215,6 +215,7 @@ export function OrdersScreen() {
                           })
                         }
                         onHelp={() => navigation.navigate('Help')}
+                        onProduct={(productId) => navigation.navigate('Product', { productId })}
                       />
                     ));
                     if (!cluster.shared || cluster.orders.length < 2) return cards;

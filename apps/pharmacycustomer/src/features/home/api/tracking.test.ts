@@ -11,6 +11,25 @@ describe('order tracking', () => {
   it('reads a snapshot and spreads the next refetch across 7 to 12 seconds', () => {
     expect(
       parseTrackingSnapshot({
+        order: { status: 'RIDER_ASSIGNED' },
+        rider: { latitude: 12.98, longitude: 77.6, recordedAt: '2026-12-21T10:00:00Z' },
+      }),
+    ).toEqual({
+      status: 'RIDER_ASSIGNED',
+      latitude: 12.98,
+      longitude: 77.6,
+      distanceMeters: null,
+      durationSeconds: null,
+    });
+    expect(parseTrackingSnapshot({ order: { status: 'RIDER_ON_THE_WAY' }, rider: null })).toEqual({
+      status: 'RIDER_ON_THE_WAY',
+      latitude: null,
+      longitude: null,
+      distanceMeters: null,
+      durationSeconds: null,
+    });
+    expect(
+      parseTrackingSnapshot({
         status: 'RIDER_ASSIGNED',
         latitude: 12.98,
         longitude: 77.6,
@@ -25,6 +44,7 @@ describe('order tracking', () => {
       durationSeconds: 240,
     });
     expect(() => parseTrackingSnapshot(null)).toThrow('Tracking was not readable');
+    expect(() => parseTrackingSnapshot({ status: 1 })).toThrow('Tracking was not readable');
     expect(
       parseTrackingSnapshot({ status: 'RIDER_ON_THE_WAY', latitude: Number.NaN }).latitude,
     ).toBe(null);
@@ -48,7 +68,7 @@ describe('order tracking', () => {
 
   it('refetches until the order ends and ignores a read after stop', async () => {
     const waits: number[] = [];
-    let releaseWait: (() => void) | null = null;
+    let releaseWait: (() => void) | undefined;
     const statuses = ['RIDER_ON_THE_WAY', 'RIDER_ARRIVED_CUSTOMER', 'DELIVERED'];
     const seen: string[] = [];
     const stop = pollOrderTrack({
@@ -64,7 +84,7 @@ describe('order tracking', () => {
       sleep: (ms) => {
         waits.push(ms);
         return new Promise((resolve) => {
-          releaseWait = resolve;
+          releaseWait = () => resolve();
         });
       },
     });
@@ -79,7 +99,7 @@ describe('order tracking', () => {
     await flush();
     expect(seen).toEqual(['RIDER_ON_THE_WAY', 'RIDER_ARRIVED_CUSTOMER']);
 
-    let finishRead: ((status: string) => void) | null = null;
+    let finishRead: ((status: string) => void) | undefined;
     const late: string[] = [];
     const drop = pollOrderTrack({
       read: () =>
@@ -124,7 +144,7 @@ describe('order tracking', () => {
     expect(attempts).toBe(2);
     retry();
 
-    let rejectRead: ((error: Error) => void) | null = null;
+    let rejectRead: ((error: Error) => void) | undefined;
     const failed = pollOrderTrack({
       read: () =>
         new Promise((_resolve, reject) => {
@@ -138,7 +158,7 @@ describe('order tracking', () => {
     await flush();
 
     let slept = false;
-    let halt = () => undefined;
+    let halt = (): void => undefined;
     halt = pollOrderTrack({
       read: async () => ({
         status: 'RIDER_ON_THE_WAY',
@@ -163,13 +183,10 @@ describe('order tracking', () => {
       status: 200,
       text: async () =>
         JSON.stringify({
-          status: 'RIDER_ASSIGNED',
-          latitude: 1,
-          longitude: 2,
-          distanceMeters: null,
-          durationSeconds: null,
+          order: { status: 'RIDER_ASSIGNED' },
+          rider: { latitude: 1, longitude: 2, recordedAt: '2026-12-21T10:00:00Z' },
         }),
-    })) as jest.MockedFunction<typeof fetch>;
+    })) as unknown as jest.MockedFunction<typeof fetch>;
     const api = createTrackingApi('http://127.0.0.1:8080/', fetchImpl);
     await expect(api.snapshot('token', 'order 1')).resolves.toMatchObject({
       status: 'RIDER_ASSIGNED',
@@ -190,11 +207,8 @@ describe('order tracking', () => {
       status: 200,
       text: async () =>
         JSON.stringify({
-          status: 'RIDER_ON_THE_WAY',
-          latitude: 1,
-          longitude: 2,
-          distanceMeters: null,
-          durationSeconds: 30,
+          order: { status: 'RIDER_ON_THE_WAY' },
+          rider: { latitude: 1, longitude: 2, recordedAt: '2026-12-21T10:00:00Z' },
         }),
     } as Response);
     fetchImpl.mockResolvedValueOnce({
@@ -202,11 +216,8 @@ describe('order tracking', () => {
       status: 200,
       text: async () =>
         JSON.stringify({
-          status: 'DELIVERED',
-          latitude: null,
-          longitude: null,
-          distanceMeters: null,
-          durationSeconds: null,
+          order: { status: 'DELIVERED' },
+          rider: null,
         }),
     } as Response);
     const followed: string[] = [];

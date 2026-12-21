@@ -84,7 +84,7 @@ export const emergencyNamePlaceholder = 'For example Rahul (brother)';
 export const emergencyMobile = 'Mobile number';
 export const countryCode = '+91';
 export const savedSync =
-  'Saved to your account and synced to every device you sign in on. See the Privacy Policy.';
+  'Saved to your account and synced to every device you sign in. See the Privacy Policy.';
 export const noChangesYet = 'No changes yet';
 export const saveProfile = 'Save';
 export const privacyTitle = 'Privacy and permissions';

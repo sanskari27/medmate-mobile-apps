@@ -33,6 +33,7 @@ export type StoreCoupon = {
   title: string;
   discountType: CouponDiscount;
   discountValue: string;
+  banner?: { contentType: string; url: string } | null;
 };
 
 export type ShelfRequest = {

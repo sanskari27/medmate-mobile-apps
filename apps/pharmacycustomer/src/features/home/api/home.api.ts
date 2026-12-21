@@ -1,11 +1,6 @@
 import { requestJson } from '../../../services/api/client';
 import { createRequestId } from '../../../services/network/request-id';
-import {
-  parseAppSections,
-  parseCoupons,
-  parseNearbyPharmacies,
-  parseWallet,
-} from '../schemas/home.schema';
+import { parseAppSections, parseNearbyPharmacies, parseWallet } from '../schemas/home.schema';
 import { parseCart } from '../schemas/cart.schema';
 import { parseCartDetail } from '../schemas/cart-detail.schema';
 import {
@@ -19,7 +14,8 @@ import { parsePharmacyShelf, parseStoreCoupons } from '../schemas/shelf.schema';
 import type { CartSnapshot } from '../types/cart';
 import type { AppSection, HomeCoupon, NearbyPharmacy, WalletSnapshot } from '../types/home';
 import type { PharmacyShelf, ShelfRequest, StoreCoupon } from '../types/shelf';
-import { shelfPath } from '../utils/shelf';
+import { collectOffers } from '../utils/offers';
+import { filterShelf, shelfPath } from '../utils/shelf';
 
 export type HomeApi = {
   listSections: (token: string) => Promise<AppSection[]>;
@@ -50,30 +46,63 @@ export type HomeApi = {
 type Method = 'GET' | 'PUT' | 'POST' | 'DELETE';
 
 export function createHomeApi(baseUrl: string, fetchImpl?: typeof fetch): HomeApi {
-  const send = (path: string, token: string, method: Method = 'GET', body?: unknown) =>
-    requestJson(baseUrl, { method, path, token, body, requestId: createRequestId() }, fetchImpl);
+  const send = (
+    path: string,
+    token: string,
+    method: Method = 'GET',
+    body?: unknown,
+    headers?: Record<string, string>,
+  ) =>
+    requestJson(
+      baseUrl,
+      { method, path, token, body, requestId: createRequestId(), headers },
+      fetchImpl,
+    );
 
   return {
     async listSections(token) {
       return parseAppSections(await send('/api/v1/customer/app-sections', token));
     },
-    async listNearby(token, latitude, longitude) {
-      const query = new URLSearchParams({
-        latitude: String(latitude),
-        longitude: String(longitude),
-      });
-      return parseNearbyPharmacies(
-        await send(`/api/v1/customer/pharmacies/nearby?${query.toString()}`, token),
-      );
+    async listNearby(token, _latitude, _longitude) {
+      return parseNearbyPharmacies(await send('/api/v1/customer/pharmacies/nearby', token));
     },
     async listCoupons(token) {
-      return parseCoupons(await send('/api/v1/coupons', token));
+      const pharmacies = parseNearbyPharmacies(
+        await send('/api/v1/customer/pharmacies/nearby', token),
+      );
+      const coupons = await collectOffers(pharmacies, async (pharmacyId) =>
+        parseStoreCoupons(
+          await send(
+            `/api/v1/customer/pharmacies/${encodeURIComponent(pharmacyId)}/coupons`,
+            token,
+          ),
+        ),
+      );
+      return coupons.map((coupon) => ({
+        id: coupon.id,
+        title: coupon.title,
+        code: coupon.code,
+        banner: homeBanner(baseUrl, coupon.banner),
+      }));
     },
     async readWallet(token) {
       return parseWallet(await send('/api/v1/customer/wallet', token));
     },
     async shelf(token, request) {
-      return parsePharmacyShelf(await send(shelfPath(request), token));
+      const items: PharmacyShelf['items'] = [];
+      let page = 1;
+      let total = 0;
+      for (;;) {
+        const shelf = parsePharmacyShelf(await send(shelfPath({ ...request, page }), token));
+        items.push(...shelf.items);
+        total = shelf.total;
+        if (shelf.items.length === 0 || items.length >= total) break;
+        page += 1;
+      }
+      return filterShelf(
+        { categories: [], items, page: 1, size: items.length, total: items.length },
+        request,
+      );
     },
     async storeCoupons(token, pharmacyId) {
       return parseStoreCoupons(
@@ -129,7 +158,17 @@ export function createHomeApi(baseUrl: string, fetchImpl?: typeof fetch): HomeAp
       );
     },
     async checkout(token) {
-      return parsePlacedOrder(await send('/api/v1/customer/cart/checkout', token, 'POST', {}));
+      return parsePlacedOrder(
+        await send(
+          '/api/v1/customer/cart/checkout',
+          token,
+          'POST',
+          {},
+          {
+            'Idempotency-Key': createRequestId(),
+          },
+        ),
+      );
     },
     async listOrders(token) {
       return parseOrderList(await send('/api/v1/customer/orders', token));
@@ -160,4 +199,14 @@ export function createHomeApi(baseUrl: string, fetchImpl?: typeof fetch): HomeAp
       );
     },
   };
+}
+
+function homeBanner(
+  baseUrl: string,
+  banner: StoreCoupon['banner'],
+): { contentType: string; url: string } {
+  if (banner == null) return { contentType: 'image/jpeg', url: '' };
+  if (!banner.url.startsWith('/')) return banner;
+  const root = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
+  return { contentType: banner.contentType, url: `${root}${banner.url}` };
 }

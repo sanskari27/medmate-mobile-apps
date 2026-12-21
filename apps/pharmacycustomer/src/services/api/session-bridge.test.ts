@@ -1,6 +1,7 @@
 import { sessionFixture } from '../../../test/session-fixture';
 import { ApiError } from './problem';
 import {
+  installRefresh,
   noteRenewed,
   presentedAccessToken,
   publishSession,
@@ -56,5 +57,23 @@ describe('session bridge', () => {
     publishSession(sessionFixture());
     await expect(renewAccessToken()).resolves.toBeNull();
     await expect(renewedToken('access', rejected)).resolves.toBeNull();
+  });
+
+  it('clears the session when refresh is refused', async () => {
+    publishSession(sessionFixture());
+    installRefresh(async () => {
+      throw rejected;
+    });
+    await expect(renewAccessToken()).resolves.toBeNull();
+    expect(presentedAccessToken('access')).toBe('access');
+  });
+
+  it('keeps the session when refresh fails without a 401', async () => {
+    publishSession(sessionFixture());
+    installRefresh(async () => {
+      throw new Error('offline');
+    });
+    await expect(renewAccessToken()).resolves.toBeNull();
+    expect(presentedAccessToken('access')).toBe('access');
   });
 });

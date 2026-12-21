@@ -93,7 +93,7 @@ export type NearbyPharmacy = {
   openingHours: OpeningHour[];
   closed: boolean;
   closesOn: string | null;
-  deliveryCharge: DeliveryCharge;
+  deliveryCharge: DeliveryCharge | null;
   image: PharmacyImage | null;
   banner: PharmacyImage | null;
   openAllHours: boolean;

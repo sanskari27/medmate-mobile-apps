@@ -65,8 +65,9 @@ describe('prescription file rules', () => {
     expect(headlineAccent('pending')).toBe('is under review');
     expect(lineTitle('Crocin', 1)).toBe('Crocin');
     expect(lineTitle('Crocin', 2)).toBe('Crocin · 2');
-    expect(uploadReference('UP-482913')).toBe('#UP-482913');
-    expect(uploadReference('#UP-1')).toBe('#UP-1');
+    expect(uploadReference('UP-482913')).toBe('#U4');
+    expect(uploadReference('#UP-1')).toBe('#U1');
+    expect(uploadReference('550e8400-e29b-41d4-a716-446655440000')).toBe('#5e4a4');
     expect(reviewNotice('pending', null)).toBe(pendingNotice);
     expect(reviewNotice('approved', null)).toBe(approvedNotice);
     expect(reviewNotice('rejected', 'Blurry')).toBe('Blurry');

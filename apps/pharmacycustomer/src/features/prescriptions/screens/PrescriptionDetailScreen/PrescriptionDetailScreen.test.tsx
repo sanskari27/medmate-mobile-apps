@@ -60,6 +60,9 @@ function renderDetail(api: Record<string, jest.Mock>, signedIn = true) {
           initialParams={{ uploadId: 'up' }}
         />
         <Stack.Screen name="Tabs" component={Tabs} />
+        <Stack.Screen name="Product">
+          {({ navigation }) => <Text onPress={() => navigation.goBack()}>product-screen</Text>}
+        </Stack.Screen>
       </Stack.Navigator>
     </NavigationContainer>,
     { preloadedState: signedIn ? signedInState() : signedOutState() },
@@ -85,10 +88,13 @@ describe('PrescriptionDetailScreen', () => {
     const view = renderDetail({ read: jest.fn(async () => approved), file, addToCart: add });
     expect(await view.findByText('Crocin · 2')).toBeTruthy();
     expect(view.getByText('Telma-R 5 Tablet')).toBeTruthy();
-    expect(view.getByText('2 medicines covered')).toBeTruthy();
+    fireEvent.press(view.getByLabelText('Crocin · 2'));
+    expect(await view.findByText('product-screen')).toBeTruthy();
+    fireEvent.press(view.getByText('product-screen'));
+    expect(await view.findByText('2 medicines covered')).toBeTruthy();
     expect(view.getByText(issuedAfterCall)).toBeTruthy();
     expect(view.getByText('Your prescription is verified')).toBeTruthy();
-    expect(view.getByText('#up')).toBeTruthy();
+    expect(view.getByText('#u')).toBeTruthy();
     expect(view.getAllByText(writtenByDoctor)).toHaveLength(2);
     expect(view.getByText(validityNote)).toBeTruthy();
     expect(view.getByText(dispenseNote)).toBeTruthy();

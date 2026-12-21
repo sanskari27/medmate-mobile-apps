@@ -53,6 +53,10 @@ export function openProductLabel(name: string): string {
   return `Open ${name}`;
 }
 
+export function openProductPhotoLabel(name: string): string {
+  return `Open ${name} photo`;
+}
+
 export function photoLabel(name: string, index: number, total: number): string {
   return `${name} photo ${index + 1} of ${total}`;
 }

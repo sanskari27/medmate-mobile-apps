@@ -41,6 +41,12 @@ describe('problem details', () => {
     expect(problemDetail({ detail: 12 }, 400).detail).toBe('Request failed (400)');
     expect(problemDetail(null, 500).detail).toBe('Request failed (500)');
     expect(problemDetail(['nope'], 500).detail).toBe('Request failed (500)');
+    expect(
+      problemDetail({ success: false, message: 'Card and UPI need a reference number.' }, 400),
+    ).toEqual({
+      title: 'Request failed',
+      detail: 'Card and UPI need a reference number.',
+    });
   });
 
   it('describes thrown values', () => {
@@ -114,6 +120,23 @@ describe('requestJson', () => {
         fetchImpl,
       ),
     ).resolves.toBeUndefined();
+    const ok = asFetch(async () =>
+      response(200, JSON.stringify({ success: true, data: null, message: null })),
+    );
+    await expect(
+      requestJson(
+        'http://127.0.0.1:8080',
+        {
+          path: '/auth/sign-out',
+          body: { refreshToken: 'refresh' },
+          requestId: 'req-2b',
+          empty: true,
+          headers: { 'Idempotency-Key': 'once' },
+        },
+        ok,
+      ),
+    ).resolves.toBeUndefined();
+    expect(ok.mock.calls[0]?.[1]?.headers).toMatchObject({ 'Idempotency-Key': 'once' });
   });
 
   it('throws the problem detail for a failed call', async () => {
@@ -148,6 +171,12 @@ describe('requestJson', () => {
     await expect(
       requestJson('http://127.0.0.1:8080', { path: '/health', body: {}, requestId: 'req-0' }),
     ).resolves.toEqual({ ok: true });
+    globalThis.fetch = jest.fn(async () =>
+      response(200, JSON.stringify({ success: true, data: { id: 'ord-1' }, message: null })),
+    ) as typeof fetch;
+    await expect(
+      requestJson('http://127.0.0.1:8080', { path: '/orders', requestId: 'req-env' }),
+    ).resolves.toEqual({ id: 'ord-1' });
     globalThis.fetch = original;
   });
 
@@ -196,6 +225,21 @@ describe('multipart and file reads', () => {
     expect(init?.method).toBe('POST');
     expect(init?.body).toBe(body);
     expect((init?.headers as Record<string, string>)['Content-Type']).toBeUndefined();
+    await expect(
+      requestForm(
+        'http://127.0.0.1:8080/',
+        {
+          path: '/api/v1/customer/prescription-uploads',
+          body,
+          token: undefined as unknown as string,
+          requestId: 'req-form-anon',
+        },
+        fetchImpl,
+      ),
+    ).resolves.toEqual({ id: 'up' });
+    expect((fetchImpl.mock.calls[1]?.[1]?.headers as Record<string, string>).Authorization).toBe(
+      'Bearer ',
+    );
   });
 
   it('reads file bytes and a problem response', async () => {
@@ -216,6 +260,13 @@ describe('multipart and file reads', () => {
       requestBytes(
         'http://127.0.0.1:8080',
         { path: '/file', token: 'access', requestId: 'req-file' },
+        ok,
+      ),
+    ).resolves.toBeDefined();
+    await expect(
+      requestBytes(
+        'http://127.0.0.1:8080',
+        { path: '/file', token: undefined as unknown as string, requestId: 'req-file-anon' },
         ok,
       ),
     ).resolves.toMatchObject({ contentType: 'application/pdf' });

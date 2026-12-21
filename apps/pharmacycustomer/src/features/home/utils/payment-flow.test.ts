@@ -84,9 +84,9 @@ describe('payment-flow', () => {
         null,
       ),
     ).toBe('failed');
-    expect(
-      classifyConfirmResult({ ...pending, status: 'CONFIRMATION_PENDING' }, null),
-    ).toBe('settled');
+    expect(classifyConfirmResult({ ...pending, status: 'CONFIRMATION_PENDING' }, null)).toBe(
+      'settled',
+    );
   });
 
   it('returns a checkout session only while payable', () => {

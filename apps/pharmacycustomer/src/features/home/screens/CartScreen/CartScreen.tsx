@@ -337,6 +337,7 @@ export function CartScreen() {
             unfulfillable={cart.unfulfillableItems}
             disabled={busy}
             onAdd={() => openStack('Search')(navigation)}
+            onOpen={(productId) => openStack('Product', { productId })(navigation)}
             onQty={(productId, qty) => {
               if (qty <= 0) void mutate({ kind: 'remove', productId });
               else void mutate({ kind: 'qty', productId, qty });

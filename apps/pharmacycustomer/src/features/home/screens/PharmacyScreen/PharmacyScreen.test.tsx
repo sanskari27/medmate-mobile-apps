@@ -278,6 +278,9 @@ describe('PharmacyScreen', () => {
     fireEvent.press(view.getByLabelText('Dolo 650'));
     expect(view.getByText('F1')).toBeTruthy();
     fireEvent.press(view.getByLabelText('Back to product'));
+    fireEvent.press(view.getByLabelText('Open Dolo 650 photo'));
+    expect(view.getByText('F1')).toBeTruthy();
+    fireEvent.press(view.getByLabelText('Back to product'));
     fireEvent.press(view.getByLabelText(searchAddLabel('Dolo 650')));
     expect(await view.findByText(cartBarAmount(rupeeAmount(170), zeroDelivery))).toBeTruthy();
     fireEvent.press(view.getByLabelText('25% off health products'));
@@ -386,7 +389,6 @@ describe('PharmacyScreen', () => {
     const view = renderStore(ready([pharmacy({ closesOn: null, address: '' })]), homeApi);
     fireEvent.press(view.getByLabelText('Open store'));
     expect(await view.findByText(storeEmpty)).toBeTruthy();
-    expect(view.getAllByText(closedLabel).length).toBeGreaterThan(0);
     jest.useFakeTimers();
     fireEvent.changeText(view.getByLabelText(storeSearchLabel('HealthFirst Chemist')), 'dolo');
     fireEvent.changeText(view.getByLabelText(storeSearchLabel('HealthFirst Chemist')), '');
@@ -436,5 +438,27 @@ describe('PharmacyScreen', () => {
     late.unmount();
     release(preview);
     expect(readPharmacyShelf.fulfilled).toBeTruthy();
+  });
+
+  it('hides hours and the fee when nearby omitted them', async () => {
+    const homeApi = idleHomeApi({
+      shelf: jest.fn(async () => preview),
+    });
+    const view = renderStore(
+      ready([
+        pharmacy({
+          closesOn: null,
+          openingHours: [],
+          closed: false,
+          deliveryCharge: null,
+        }),
+      ]),
+      homeApi,
+    );
+    fireEvent.press(view.getByLabelText('Open store'));
+    expect(await view.findByText('Everyday essentials (3)')).toBeTruthy();
+    expect(view.queryByText(closedLabel)).toBeNull();
+    expect(view.queryByText(noDeliveryFee)).toBeNull();
+    expect(view.getByText(cartBarAmount(rupeeAmount(0), null))).toBeTruthy();
   });
 });

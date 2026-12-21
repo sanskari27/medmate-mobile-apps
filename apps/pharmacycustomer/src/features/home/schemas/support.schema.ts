@@ -36,7 +36,12 @@ export function parseCase(payload: unknown): SupportCase {
 
 export function parseMessage(payload: unknown): SupportMessage {
   if (!isRecord(payload)) throw new Error(unread);
-  const imageUrl = image(payload.imageUrl);
+  const direct = image(payload.imageUrl);
+  const imageUrl =
+    direct ??
+    (payload.hasImage === true && typeof payload.id === 'string' && payload.id
+      ? `/api/v1/support/messages/${payload.id}/image`
+      : null);
   return {
     id: required(payload.id),
     authorId: required(payload.authorId),

@@ -91,4 +91,15 @@ describe('HomeHero', () => {
     fireEvent.press(handled.getByLabelText(coupon.title));
     expect(onCouponPress).toHaveBeenCalledTimes(1);
   });
+
+  it('shows the coupon title when the banner url is empty', () => {
+    const view = renderWithStore(
+      <HomeHero
+        coupons={[{ ...coupon, banner: { contentType: 'image/jpeg', url: '' } }]}
+        onSearchPress={jest.fn()}
+        onCategoryPress={jest.fn()}
+      />,
+    );
+    expect(view.getByText(coupon.title)).toBeTruthy();
+  });
 });

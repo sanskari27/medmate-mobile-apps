@@ -20,7 +20,20 @@ export function errorDetail(error: unknown): string {
   return 'Something went wrong';
 }
 
+export function responseData(body: unknown): unknown {
+  if (isRecord(body) && body.success === true && 'data' in body) return body.data;
+  return body;
+}
+
 export function problemDetail(body: unknown, status: number): { title: string; detail: string } {
+  if (
+    isRecord(body) &&
+    body.success === false &&
+    typeof body.message === 'string' &&
+    body.message
+  ) {
+    return { title: 'Request failed', detail: body.message };
+  }
   if (isRecord(body) && typeof body.detail === 'string' && body.detail) {
     const title = typeof body.title === 'string' && body.title ? body.title : 'Request failed';
     return { title, detail: body.detail };

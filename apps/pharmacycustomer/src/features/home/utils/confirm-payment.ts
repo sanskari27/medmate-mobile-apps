@@ -1,9 +1,7 @@
 import type { CustomerOrder } from '../types/order-detail';
 import { classifyConfirmResult, type ConfirmAttempt } from './payment-flow';
 
-export type ConfirmRound =
-  | { ok: true; order: CustomerOrder }
-  | { ok: false; error: string };
+export type ConfirmRound = { ok: true; order: CustomerOrder } | { ok: false; error: string };
 
 export type ConfirmOutcome = {
   kind: ConfirmAttempt;

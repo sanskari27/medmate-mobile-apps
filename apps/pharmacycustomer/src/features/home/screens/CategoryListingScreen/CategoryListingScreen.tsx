@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -23,6 +23,7 @@ import {
   categoryEyebrow,
   categoryHome,
   categoryLoading,
+  categoryMoreLabel,
   categoryPrescriptionLine,
   categoryRecommended,
   offLabel,
@@ -38,7 +39,6 @@ import {
   catalogPageSize,
   categoryArt,
   categoryHeaderFacts,
-  collectCatalog,
   listingOrder,
   otherStoreNames,
   headerTop,
@@ -68,37 +68,67 @@ export function CategoryListingScreen() {
   const [attempt, setAttempt] = useState(0);
   const [basket, setBasket] = useState<Record<string, number>>({});
   const [notice, setNotice] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [exhausted, setExhausted] = useState(false);
+  const requestId = useRef(0);
+  const loadingMoreRef = useRef(false);
   const stores = otherStoreNames(sections, category);
   const ordered = listingOrder(hits, sort);
   const cardWidth = productCardWidth(width);
   const facts = categoryHeaderFacts(hits);
   const art = categoryArt(sections, category, hits);
+  const remaining = Math.max(0, total - hits.length);
 
   useEffect(() => {
+    const id = requestId.current + 1;
+    requestId.current = id;
     setSort('recommended');
     setNotice(null);
-    let active = true;
+    setHits([]);
+    setTotal(0);
+    setPage(1);
+    loadingMoreRef.current = false;
+    setExhausted(false);
     setStatus('loading');
-    void collectCatalog(async (page) => {
-      const result = await dispatch(browseCatalog({ category, page, size: catalogPageSize }));
-      if (!browseCatalog.fulfilled.match(result)) return null;
-      return result.payload;
-    }).then((page) => {
-      if (!active) return;
-      if (page === null) {
+    void dispatch(browseCatalog({ category, page: 1, size: catalogPageSize })).then((result) => {
+      if (requestId.current !== id) return;
+      if (!browseCatalog.fulfilled.match(result)) {
         setHits([]);
         setTotal(0);
         setStatus('failed');
         return;
       }
-      setHits(page.items);
-      setTotal(page.total);
+      setHits(result.payload.items);
+      setTotal(result.payload.total);
+      setExhausted(result.payload.items.length === 0);
       setStatus('ready');
     });
     return () => {
-      active = false;
+      requestId.current += 1;
     };
   }, [attempt, category, dispatch]);
+
+  async function loadMore() {
+    if (loadingMoreRef.current) return;
+    const id = requestId.current;
+    const nextPage = page + 1;
+    loadingMoreRef.current = true;
+    const result = await dispatch(
+      browseCatalog({ category, page: nextPage, size: catalogPageSize }),
+    );
+    if (requestId.current !== id) return;
+    loadingMoreRef.current = false;
+    if (!browseCatalog.fulfilled.match(result)) {
+      setNotice(failureNotice(result.payload));
+      return;
+    }
+    const next = result.payload;
+    setHits((current) => [...current, ...next.items]);
+    setTotal(next.total);
+    setPage(nextPage);
+    setExhausted(next.items.length === 0);
+    setNotice(null);
+  }
 
   async function setQty(productId: string, qty: number) {
     const result = await dispatch(savePharmacyLine({ productId, qty }));
@@ -248,6 +278,13 @@ export function CategoryListingScreen() {
               />
             ))}
           </View>
+        ) : null}
+        {status === 'ready' && !exhausted && remaining > 0 ? (
+          <Button
+            label={categoryMoreLabel(remaining)}
+            tone="outline"
+            onPress={() => void loadMore()}
+          />
         ) : null}
         {status === 'ready' ? (
           <View style={styles.note}>

@@ -33,6 +33,9 @@ describe('support schema', () => {
     expect(parseMessage({ ...message, imageUrl: null }).imageUrl).toBeNull();
     expect(parseMessage({ ...message, imageUrl: '' }).imageUrl).toBeNull();
     expect(
+      parseMessage({ ...message, body: 'Photo', imageUrl: null, hasImage: true }).imageUrl,
+    ).toBe('/api/v1/support/messages/m1/image');
+    expect(
       parseCase({ ...item, assigneeName: 'Nia', resolvedAt: '2026-12-06T11:00:00.000Z' })
         .assigneeName,
     ).toBe('Nia');

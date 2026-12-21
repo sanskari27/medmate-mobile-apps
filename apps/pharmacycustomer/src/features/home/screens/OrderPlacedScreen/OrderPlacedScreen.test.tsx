@@ -137,6 +137,9 @@ function renderOrder(homeApi = idleHomeApi({ getOrder: jest.fn(async () => order
         />
         <Stack.Screen name="OrderTracking" component={OrderTrackingScreen} />
         <Stack.Screen name="Help">{() => <Stub label="help-screen" />}</Stack.Screen>
+        <Stack.Screen name="Product">
+          {({ navigation }) => <Text onPress={() => navigation.goBack()}>product-screen</Text>}
+        </Stack.Screen>
         <Stack.Screen name="Legal">{() => <Stub label="legal-screen" />}</Stack.Screen>
         <Stack.Screen name="Privacy">{() => <Stub label="privacy-screen" />}</Stack.Screen>
       </Stack.Navigator>
@@ -151,22 +154,38 @@ describe('OrderPlacedScreen', () => {
     expect(await view.findByText(orderPlacedBadge)).toBeTruthy();
     expect(view.getAllByText('HealthFirst Chemist').length).toBeGreaterThan(0);
     expect(view.getByText('Telma')).toBeTruthy();
-    expect(view.getByText('You earned ₹15 MedMate Money')).toBeTruthy();
-    expect(view.getByText(new RegExp(`${orderPlacedNextLead}`))).toBeTruthy();
-    expect(view.getByText(orderPlacedNextAccent)).toBeTruthy();
-    expect(view.getByText(orderPlacedNextRx)).toBeTruthy();
-    expect(view.getByText(orderPlacedNextPacked)).toBeTruthy();
-    expect(view.getByText(orderPlacedNextWay)).toBeTruthy();
-    expect(view.queryByText(/One more step: verify your prescription/i)).toBeNull();
-    expect(view.queryByText(/Or upload a prescription instead/i)).toBeNull();
+    fireEvent.press(view.getByLabelText('Open Telma'));
+    expect(await view.findByText('product-screen')).toBeTruthy();
+    view.unmount();
 
-    fireEvent.press(view.getByLabelText(`${orderPlacedTrack} banner`));
-    expect(await view.findByText(orderTrackingWaitingTitle)).toBeTruthy();
-    fireEvent.press(view.getByLabelText(orderTrackingBack));
-    expect(await view.findByText(orderPlacedBadge)).toBeTruthy();
+    const again = renderOrder();
+    expect(await again.findByText(orderPlacedBadge)).toBeTruthy();
+    fireEvent.press(again.getAllByLabelText('Open Telma photo')[1]!);
+    expect(await again.findByText('product-screen')).toBeTruthy();
+    again.unmount();
 
-    fireEvent.press(view.getByLabelText(orderPlacedHelpCentre));
-    expect(await view.findByText('help-screen')).toBeTruthy();
+    const loaded = renderOrder();
+    expect(await loaded.findByText(orderPlacedBadge)).toBeTruthy();
+    fireEvent.press(loaded.getAllByLabelText('Open Telma photo')[0]!);
+    expect(await loaded.findByText('product-screen')).toBeTruthy();
+    fireEvent.press(loaded.getByText('product-screen'));
+    expect(await loaded.findByText(orderPlacedBadge)).toBeTruthy();
+    expect(loaded.getByText('You earned ₹15 MedMate Money')).toBeTruthy();
+    expect(loaded.getByText(new RegExp(`${orderPlacedNextLead}`))).toBeTruthy();
+    expect(loaded.getByText(orderPlacedNextAccent)).toBeTruthy();
+    expect(loaded.getByText(orderPlacedNextRx)).toBeTruthy();
+    expect(loaded.getByText(orderPlacedNextPacked)).toBeTruthy();
+    expect(loaded.getByText(orderPlacedNextWay)).toBeTruthy();
+    expect(loaded.queryByText(/One more step: verify your prescription/i)).toBeNull();
+    expect(loaded.queryByText(/Or upload a prescription instead/i)).toBeNull();
+
+    fireEvent.press(loaded.getByLabelText(`${orderPlacedTrack} banner`));
+    expect(await loaded.findByText(orderTrackingWaitingTitle)).toBeTruthy();
+    fireEvent.press(loaded.getByLabelText(orderTrackingBack));
+    expect(await loaded.findByText(orderPlacedBadge)).toBeTruthy();
+
+    fireEvent.press(loaded.getByLabelText(orderPlacedHelpCentre));
+    expect(await loaded.findByText('help-screen')).toBeTruthy();
   });
 
   it('retries after a failed load and opens refund', async () => {
@@ -352,7 +371,7 @@ describe('OrderPlacedScreen', () => {
           payment: {
             provider: 'cashfree',
             status: 'PAID',
-            environment: 'sandbox',
+            environment: 'sandbox' as const,
             orderId: 'ord-42',
             sessionId: null,
           },

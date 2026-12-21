@@ -1,7 +1,7 @@
 import { act, fireEvent } from '@testing-library/react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { Text } from 'react-native';
+import { Modal, Text } from 'react-native';
 
 import { addressFixture } from '../../../../../test/address-fixture';
 import { renderWithStore, signedInState, signedOutState } from '../../../../../test/render';
@@ -13,7 +13,10 @@ import {
   asSoon,
   attachEmpty,
   attachFailed,
+  attachLoading,
+  attachMethodTitle,
   attachNone,
+  attachPrompt,
   attachSignedOut,
   changeAddress,
   changePhone,
@@ -21,10 +24,13 @@ import {
   increaseQuantity,
   medicineName,
   phoneLabel,
+  pickSent,
+  prescriptionNo,
   prescriptionYes,
   scheduleLater,
   sendRequest,
   tryAgain,
+  uploadOwn,
 } from '../../utils/copy';
 import { MedicineRequestScreen } from './MedicineRequestScreen';
 
@@ -91,9 +97,29 @@ describe('MedicineRequestScreen', () => {
     fireEvent.press(view.getByLabelText(decreaseQuantity));
     fireEvent.press(view.getByLabelText(increaseQuantity));
     fireEvent.press(view.getByLabelText(prescriptionYes));
+    fireEvent.press(view.getByLabelText(attachPrompt));
+    fireEvent.press(view.getByLabelText(pickSent));
+    fireEvent.press(view.getByLabelText('Back to choices'));
+    expect(view.getByText(attachMethodTitle)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(pickSent));
     fireEvent.press(await view.findByLabelText('rx.pdf'));
+    fireEvent.press(view.getByLabelText('rx.pdf'));
+    fireEvent.press(view.getByLabelText(pickSent));
     fireEvent.press(view.getByLabelText(attachNone));
-    fireEvent.press(view.getByLabelText('Upload a prescription'));
+    fireEvent.press(view.getByLabelText(attachPrompt));
+    fireEvent.press(view.getByLabelText('Dismiss dialog'));
+    expect(view.queryByText(attachMethodTitle)).toBeNull();
+    fireEvent.press(view.getByLabelText(attachPrompt));
+    fireEvent(view.UNSAFE_getByType(Modal), 'requestClose');
+    expect(view.queryByText(attachMethodTitle)).toBeNull();
+    fireEvent.press(view.getByLabelText(prescriptionNo));
+    expect(view.queryByLabelText(attachPrompt)).toBeNull();
+    fireEvent.press(view.getByLabelText(prescriptionYes));
+    fireEvent.press(view.getByLabelText(attachPrompt));
+    fireEvent.press(view.getByLabelText('Close'));
+    expect(view.queryByText(attachMethodTitle)).toBeNull();
+    fireEvent.press(view.getByLabelText(attachPrompt));
+    fireEvent.press(view.getByLabelText(uploadOwn));
     expect(view.getByText('upload')).toBeTruthy();
     view.unmount();
 
@@ -124,12 +150,17 @@ describe('MedicineRequestScreen', () => {
     fireEvent.press(signedOut.getByLabelText(sendRequest));
     expect(await signedOut.findByText('Sign in to continue')).toBeTruthy();
     expect(signedOut.getByText(attachSignedOut)).toBeTruthy();
+    fireEvent.press(signedOut.getByLabelText(attachPrompt));
+    fireEvent.press(signedOut.getByLabelText(pickSent));
+    expect(signedOut.getByText(attachSignedOut)).toBeTruthy();
     const empty = renderForm(
       jest.fn(),
       true,
       true,
       jest.fn(async () => []),
     );
+    fireEvent.press(empty.getByLabelText(attachPrompt));
+    fireEvent.press(empty.getByLabelText(pickSent));
     expect(await empty.findByText(attachEmpty)).toBeTruthy();
     const failedList = renderForm(
       jest.fn(),
@@ -137,6 +168,8 @@ describe('MedicineRequestScreen', () => {
       true,
       jest.fn(async () => Promise.reject(new ApiError(500, 'Error', 'No list'))),
     );
+    fireEvent.press(failedList.getByLabelText(attachPrompt));
+    fireEvent.press(failedList.getByLabelText(pickSent));
     expect(await failedList.findByText('No list')).toBeTruthy();
     fireEvent.press(failedList.getByLabelText(tryAgain));
     expect(await failedList.findByText('No list')).toBeTruthy();
@@ -146,6 +179,8 @@ describe('MedicineRequestScreen', () => {
       true,
       jest.fn(async () => Promise.reject(new Error('down'))),
     );
+    fireEvent.press(generic.getByLabelText(attachPrompt));
+    fireEvent.press(generic.getByLabelText(pickSent));
     expect(await generic.findByText(attachFailed)).toBeTruthy();
     let resolve: (rows: unknown[]) => void = () => undefined;
     const late = renderForm(
@@ -159,6 +194,9 @@ describe('MedicineRequestScreen', () => {
           }),
       ),
     );
+    fireEvent.press(late.getByLabelText(attachPrompt));
+    fireEvent.press(late.getByLabelText(pickSent));
+    expect(late.getByLabelText(attachLoading)).toBeTruthy();
     late.unmount();
     await act(async () => {
       resolve([]);

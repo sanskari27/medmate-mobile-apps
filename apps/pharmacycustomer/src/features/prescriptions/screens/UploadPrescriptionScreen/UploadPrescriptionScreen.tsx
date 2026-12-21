@@ -85,7 +85,8 @@ export function UploadPrescriptionScreen() {
         return;
       }
       if (purpose === 'request') {
-        navigation.navigate('MedicineRequest', { prescriptionUploadId: saved.id });
+        // navigate pushes a second form and drops what was already entered
+        navigation.popTo('MedicineRequest', { prescriptionUploadId: saved.id }, { merge: true });
         return;
       }
       navigation.replace('PrescriptionDetail', { uploadId: saved.id, purpose });

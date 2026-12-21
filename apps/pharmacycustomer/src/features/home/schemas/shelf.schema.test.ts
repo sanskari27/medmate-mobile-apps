@@ -60,10 +60,49 @@ describe('pharmacy shelf schema', () => {
             discountValue: '25.00',
             extra: true,
           },
+          {
+            id: 'c2',
+            code: 'FLAT',
+            title: 'Flat 50',
+            discountType: 'flat',
+            discountValue: '50.00',
+            banner: { contentType: 'image/png', url: '/pharmacies/p1/documents/coupon-abc' },
+          },
+          {
+            id: 'c3',
+            code: 'NONE',
+            title: 'No art',
+            discountType: 'flat',
+            discountValue: '10.00',
+            banner: null,
+          },
         ],
       }),
     ).toEqual([
-      { id: 'c1', code: 'SAVE', title: '25% off', discountType: 'pct', discountValue: '25.00' },
+      {
+        id: 'c1',
+        code: 'SAVE',
+        title: '25% off',
+        discountType: 'pct',
+        discountValue: '25.00',
+        banner: null,
+      },
+      {
+        id: 'c2',
+        code: 'FLAT',
+        title: 'Flat 50',
+        discountType: 'flat',
+        discountValue: '50.00',
+        banner: { contentType: 'image/png', url: '/pharmacies/p1/documents/coupon-abc' },
+      },
+      {
+        id: 'c3',
+        code: 'NONE',
+        title: 'No art',
+        discountType: 'flat',
+        discountValue: '10.00',
+        banner: null,
+      },
     ]);
   });
 
@@ -72,6 +111,15 @@ describe('pharmacy shelf schema', () => {
     expect(() => parsePharmacyShelf({ categories: [], items: 'nope' })).toThrow(
       'Pharmacy could not be read',
     );
+    const { category: _category, image: _image, ...bare } = item;
+    expect(
+      parsePharmacyShelf({
+        items: [bare],
+        page: 1,
+        size: 1,
+        total: 1,
+      }).items[0],
+    ).toMatchObject({ category: 'Other', image: null });
     expect(() => parsePharmacyShelf({ categories: [null], items: [] })).toThrow(
       'Pharmacy could not be read',
     );
@@ -161,5 +209,58 @@ describe('pharmacy shelf schema', () => {
         coupons: [{ id: 'c', code: 'A', title: 'B', discountType: 'flat', discountValue: '1' }],
       }),
     ).toThrow('Pharmacy could not be read');
+    expect(() =>
+      parseStoreCoupons({
+        coupons: [
+          {
+            id: 'c',
+            code: 'A',
+            title: 'B',
+            discountType: 'pct',
+            discountValue: '1.00',
+            banner: 'wide',
+          },
+        ],
+      }),
+    ).toThrow('Pharmacy could not be read');
+    expect(
+      parseStoreCoupons({
+        coupons: [
+          {
+            id: 'c',
+            code: 'A',
+            title: 'B',
+            discountType: 'pct',
+            discountValue: '1.00',
+            banner: { contentType: '', url: 'https://cdn.example/a.png' },
+          },
+          {
+            id: 'd',
+            code: 'C',
+            title: 'D',
+            discountType: 'pct',
+            discountValue: '1.00',
+            banner: { contentType: 'image/png', url: '' },
+          },
+        ],
+      }),
+    ).toEqual([
+      {
+        id: 'c',
+        code: 'A',
+        title: 'B',
+        discountType: 'pct',
+        discountValue: '1.00',
+        banner: null,
+      },
+      {
+        id: 'd',
+        code: 'C',
+        title: 'D',
+        discountType: 'pct',
+        discountValue: '1.00',
+        banner: null,
+      },
+    ]);
   });
 });

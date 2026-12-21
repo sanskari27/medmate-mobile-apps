@@ -119,6 +119,10 @@ export function showMoreLabel(total: number, shown: number): string {
   const more = Math.min(20, Math.max(0, total - shown));
   return `Show ${more} more of ${total}`;
 }
+
+export function categoryMoreLabel(remaining: number): string {
+  return remaining === 1 ? 'Show 1 more' : `Show ${remaining} more`;
+}
 export const profileLabel = 'Profile';
 export const profileMark = 'P';
 export const walletLabel = 'Wallet';
@@ -966,7 +970,8 @@ export function storeAddressLine(place: string, city: string, distance: string):
   return `${parts.join(', ')} · ${away}`;
 }
 
-export function cartBarAmount(total: string, delivery: string): string {
+export function cartBarAmount(total: string, delivery: string | null): string {
+  if (delivery === null) return `Add ${total}`;
   return `Add ${total} + ${delivery}`;
 }
 

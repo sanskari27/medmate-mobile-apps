@@ -34,6 +34,9 @@ describe('support schema', () => {
     );
     expect(parseMessage({ ...message, imageUrl: null }).imageUrl).toBeNull();
     expect(parseMessage({ ...message, imageUrl: '' }).imageUrl).toBeNull();
+    expect(
+      parseMessage({ ...message, body: 'Photo', imageUrl: null, hasImage: true }).imageUrl,
+    ).toBe('/api/v1/support/messages/m1/image');
   });
 
   it('rejects a case that cannot be read', () => {

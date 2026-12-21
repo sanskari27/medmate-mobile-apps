@@ -15,6 +15,7 @@ import {
   orderAgainReorderHint,
   orderAgainTitle,
 } from '../../utils/copy';
+import { openProductLabel } from '../../utils/product';
 import { orderAgainRailStyles as styles } from './OrderAgainRail.styles';
 
 export type OrderAgainRailProps = {
@@ -23,6 +24,7 @@ export type OrderAgainRailProps = {
   basket: Record<string, number>;
   onMyOrders: () => void;
   onReorder: () => void;
+  onOpen: (productId: string) => void;
   onQty: (productId: string, qty: number) => void;
 };
 
@@ -32,6 +34,7 @@ export function OrderAgainRail({
   basket,
   onMyOrders,
   onReorder,
+  onOpen,
   onQty,
 }: OrderAgainRailProps) {
   if (preview.length === 0) return null;
@@ -64,6 +67,7 @@ export function OrderAgainRail({
             <OrderAgainRow
               item={item}
               qty={basket[item.productId] ?? 0}
+              onOpen={() => onOpen(item.productId)}
               onQty={(qty) => onQty(item.productId, qty)}
             />
           </View>
@@ -95,34 +99,43 @@ export function OrderAgainRail({
 function OrderAgainRow({
   item,
   qty,
+  onOpen,
   onQty,
 }: {
   item: OrderAgainItem;
   qty: number;
+  onOpen: () => void;
   onQty: (qty: number) => void;
 }) {
   return (
     <View style={styles.row}>
-      <View style={styles.photo}>
-        {item.image === null ? (
-          <Icon name="pill" size={22} color={brand.green} />
-        ) : (
-          <Image accessible={false} source={{ uri: item.image }} style={styles.photoImage} />
-        )}
-      </View>
-      <View style={styles.copy}>
-        <Text variant="subheadlineEmphasized" color={semantic.text} numberOfLines={2}>
-          {item.name}
-        </Text>
-        <Text variant="caption1" color={semantic.textMuted}>
-          {orderAgainQtyLabel(item.qty)}
-        </Text>
-        <View style={styles.priceRow}>
-          <Text variant="subheadlineEmphasized" color={semantic.text}>
-            {money(item.unitPrice)}
-          </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={openProductLabel(item.name)}
+        onPress={onOpen}
+        style={styles.identity}
+      >
+        <View style={styles.photo}>
+          {item.image === null ? (
+            <Icon name="pill" size={22} color={brand.green} />
+          ) : (
+            <Image accessible={false} source={{ uri: item.image }} style={styles.photoImage} />
+          )}
         </View>
-      </View>
+        <View style={styles.copy}>
+          <Text variant="subheadlineEmphasized" color={semantic.text} numberOfLines={2}>
+            {item.name}
+          </Text>
+          <Text variant="caption1" color={semantic.textMuted}>
+            {orderAgainQtyLabel(item.qty)}
+          </Text>
+          <View style={styles.priceRow}>
+            <Text variant="subheadlineEmphasized" color={semantic.text}>
+              {money(item.unitPrice)}
+            </Text>
+          </View>
+        </View>
+      </Pressable>
       <View style={styles.addSlot}>
         <CartQtyControl name={item.name} qty={qty} addStyle={styles.add} onChange={onQty} />
       </View>

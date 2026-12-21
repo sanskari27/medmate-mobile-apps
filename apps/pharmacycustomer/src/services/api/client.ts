@@ -1,4 +1,4 @@
-import { ApiError, errorDetail, problemDetail } from './problem';
+import { ApiError, errorDetail, problemDetail, responseData } from './problem';
 import { presentedAccessToken, renewedToken } from './session-bridge';
 
 export type JsonMethod = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
@@ -10,6 +10,7 @@ export type JsonRequest = {
   token?: string;
   requestId: string;
   empty?: boolean;
+  headers?: Record<string, string>;
 };
 
 export async function requestJson(
@@ -33,6 +34,7 @@ async function requestJsonOnce(
     'X-Request-Id': request.requestId,
   };
   if (request.token) headers.Authorization = `Bearer ${request.token}`;
+  if (request.headers) Object.assign(headers, request.headers);
 
   const root = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
   const method = request.method ?? 'POST';
@@ -49,7 +51,7 @@ async function requestJsonOnce(
 
   const payload = await readJson(response);
   if (request.empty) {
-    if (response.status === 204) return undefined;
+    if (response.status === 204 || response.ok) return undefined;
     const problem = problemDetail(payload, response.status);
     throw new ApiError(response.status, problem.title, problem.detail);
   }
@@ -57,7 +59,7 @@ async function requestJsonOnce(
     const problem = problemDetail(payload, response.status);
     throw new ApiError(response.status, problem.title, problem.detail);
   }
-  return payload;
+  return responseData(payload);
 }
 
 export type FormRequest = {
@@ -153,7 +155,7 @@ async function readResponse(
     const problem = problemDetail(payload, response.status);
     throw new ApiError(response.status, problem.title, problem.detail);
   }
-  return payload;
+  return responseData(payload);
 }
 
 async function withSession<T>(

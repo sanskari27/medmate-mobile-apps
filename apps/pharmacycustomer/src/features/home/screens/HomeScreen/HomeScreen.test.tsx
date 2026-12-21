@@ -43,6 +43,7 @@ import {
   tryAgain,
 } from '../../utils/copy';
 import { couponOffLabel } from '../../utils/offers';
+import { openProductLabel } from '../../utils/product';
 import {
   failureCopy,
   headerEmail,
@@ -54,6 +55,7 @@ import {
   openOrders,
   openPharmacy,
   openPharmacies,
+  openProduct,
   openRequests,
   openSearch,
 } from './HomeScreen';
@@ -193,7 +195,9 @@ describe('HomeScreen', () => {
     openOffers({ getParent: () => ({ dispatch }) });
     openOrders({ getParent: () => undefined });
     openOrders({ getParent: () => ({ dispatch }) });
-    expect(dispatch).toHaveBeenCalledTimes(9);
+    openProduct({ getParent: () => undefined }, 'moov');
+    openProduct({ getParent: () => ({ dispatch }) }, 'moov');
+    expect(dispatch).toHaveBeenCalledTimes(10);
     const opened = dispatch.mock.calls[2]?.[0] as {
       payload?: { name?: string; params?: { query?: string } };
     };
@@ -262,6 +266,7 @@ describe('HomeScreen', () => {
     const onPharmacy = jest.fn();
     const onOffers = jest.fn();
     const onOrders = jest.fn();
+    const onProduct = jest.fn();
     const onCart = jest.fn();
     const onAddress = jest.fn();
     const view = renderWithStore(
@@ -270,6 +275,7 @@ describe('HomeScreen', () => {
         onPharmacy={onPharmacy}
         onOffers={onOffers}
         onOrders={onOrders}
+        onProduct={onProduct}
         onCart={onCart}
         onAddress={onAddress}
       />,
@@ -291,6 +297,8 @@ describe('HomeScreen', () => {
     expect(await view.findByText(orderAgainAccent)).toBeTruthy();
     fireEvent.press(view.getByLabelText(`${orderAgainMyOrders}. ${orderAgainTitle}`));
     expect(onOrders).toHaveBeenCalledTimes(1);
+    fireEvent.press(view.getByLabelText(openProductLabel('Moov Cool Therapy Gel')));
+    expect(onProduct).toHaveBeenCalledWith('moov');
     fireEvent.press(view.getByLabelText(searchAddLabel('Moov Cool Therapy Gel')));
     await waitFor(() => expect(homeApi.saveLine).toHaveBeenCalledWith('access', 'moov', 1));
     fireEvent.press(view.getByLabelText(`${orderAgainReorder}. Adds 1 item to your basket`));

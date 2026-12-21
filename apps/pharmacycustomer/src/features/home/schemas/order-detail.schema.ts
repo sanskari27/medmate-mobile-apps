@@ -3,6 +3,7 @@ import type {
   CustomerOrder,
   CustomerOrderList,
   OrderAddress,
+  OrderCustomer,
   OrderEta,
   OrderEvent,
   OrderLine,
@@ -61,8 +62,23 @@ function checkoutOrderIds(value: unknown): string[] {
   return value.map(text);
 }
 
+function money(row: Record<string, unknown>, key: string, alias: string): string {
+  const primary = row[key];
+  if (typeof primary === 'string') return primary;
+  const fallback = row[alias];
+  if (typeof fallback === 'string') return fallback;
+  return fail();
+}
+
+function moneyOr(row: Record<string, unknown>, key: string, fallback: string): string {
+  const value = row[key];
+  return typeof value === 'string' ? value : fallback;
+}
+
 function line(row: Record<string, unknown>): OrderLine {
   return {
+    id: textOrNull(row.id),
+    orderId: textOrNull(row.orderId),
     pharmacyId: text(row.pharmacyId),
     productId: text(row.productId),
     name: text(row.name),
@@ -75,16 +91,26 @@ function line(row: Record<string, unknown>): OrderLine {
 }
 
 function pharmacy(row: Record<string, unknown>): OrderPharmacy {
+  const delivery =
+    typeof row.deliveryFee === 'string'
+      ? row.deliveryFee
+      : typeof row.delivery === 'string'
+        ? row.delivery
+        : '0.00';
   return {
+    orderId: textOrNull(row.orderId),
     pharmacyId: text(row.pharmacyId),
     name: textOrNull(row.name),
     distanceKm: numberOrNull(row.distanceKm),
     drugLicenceNo: textOrNull(row.drugLicenceNo),
     pharmacistName: textOrNull(row.pharmacistName),
     merchandise: text(row.merchandise),
-    delivery: text(row.delivery),
+    delivery,
     discount: text(row.discount),
     payable: text(row.payable),
+    platformFee: moneyOr(row, 'platformFee', '0.00'),
+    extraFee: moneyOr(row, 'extraFee', '0.00'),
+    walletSpent: typeof row.walletSpent === 'number' ? row.walletSpent : 0,
     phone: textOrNull(row.phone),
     address: textOrNull(row.address),
     city: textOrNull(row.city),
@@ -106,7 +132,7 @@ function address(value: unknown): OrderAddress | null {
   return {
     label: text(value.label),
     line1: text(value.line1),
-    line2: text(value.line2),
+    line2: textOrNull(value.line2),
     landmark: textOrNull(value.landmark),
     city: text(value.city),
     pincode: text(value.pincode),
@@ -121,6 +147,17 @@ function rider(value: unknown): OrderRider | null {
   if (value === null || value === undefined) return null;
   if (!isRecord(value)) return fail();
   return {
+    accountId: textOrNull(value.accountId),
+    phone: textOrNull(value.phone),
+    displayName: textOrNull(value.displayName),
+  };
+}
+
+function customer(value: unknown): OrderCustomer | null {
+  if (value === null || value === undefined) return null;
+  if (!isRecord(value)) return fail();
+  return {
+    accountId: textOrNull(value.accountId),
     phone: textOrNull(value.phone),
     displayName: textOrNull(value.displayName),
   };
@@ -152,8 +189,8 @@ function reward(value: unknown): OrderReward {
 function payment(value: unknown): OrderPayment | null {
   if (value === null || value === undefined) return null;
   if (!isRecord(value)) return fail();
-  const environment = text(value.environment);
-  if (environment !== 'sandbox' && environment !== 'production') return fail();
+  const raw = value.environment;
+  const environment = raw === 'sandbox' || raw === 'production' ? raw : raw == null ? null : fail();
   return {
     provider: text(value.provider),
     status: text(value.status),
@@ -174,22 +211,29 @@ export function parseCustomerOrder(payload: unknown): CustomerOrder {
       deliveryType: text(payload.deliveryType),
       couponCode: textOrNull(payload.couponCode),
       prescriptionUploadId: textOrNull(payload.prescriptionUploadId),
+      prescriptionFileName: textOrNull(payload.prescriptionFileName),
+      prescriptionContentType: textOrNull(payload.prescriptionContentType),
+      paymentStatus: textOrNull(payload.paymentStatus),
       lines: records(payload.lines).map(line),
       pharmacies: records(payload.pharmacies).map(pharmacy),
       address: address(payload.address),
+      customer: customer(payload.customer),
       deliveryInstructions: textOrNull(payload.deliveryInstructions),
       eta: eta(payload.eta),
       reward: reward(payload.reward),
       currency: text(payload.currency),
       merchandise: text(payload.merchandise),
-      delivery: text(payload.delivery),
+      delivery: money(payload, 'deliveryFee', 'delivery'),
+      deliveryFee: money(payload, 'deliveryFee', 'delivery'),
       discount: text(payload.discount),
       taxTotal: text(payload.taxTotal),
       platformFee: text(payload.platformFee),
+      extraFee: moneyOr(payload, 'extraFee', '0.00'),
       handlingFee: text(payload.handlingFee),
       codFee: text(payload.codFee),
       instantFee: text(payload.instantFee),
       payable: text(payload.payable),
+      walletSpent: typeof payload.walletSpent === 'number' ? payload.walletSpent : 0,
       createdAt: instant(payload.createdAt),
       updatedAt: instant(payload.updatedAt),
       events: records(payload.events).map(event),
@@ -197,6 +241,9 @@ export function parseCustomerOrder(payload: unknown): CustomerOrder {
       checkoutOrderIds: checkoutOrderIds(payload.checkoutOrderIds),
       rider: rider(payload.rider),
       deliveryOtp: textOrNull(payload.deliveryOtp),
+      deliveryOtpMatched: payload.deliveryOtpMatched === true,
+      handedTo: textOrNull(payload.handedTo),
+      handedToName: textOrNull(payload.handedToName),
     };
   } catch {
     return fail();
@@ -221,5 +268,10 @@ export function parseOrderList(payload: unknown): CustomerOrderList {
 }
 
 export function parsePlacedOrder(payload: unknown): CustomerOrder {
+  if (isRecord(payload) && Array.isArray(payload.orders)) {
+    const first = payload.orders[0];
+    if (!first) return fail();
+    return parseCustomerOrder(first);
+  }
   return parseCustomerOrder(payload);
 }

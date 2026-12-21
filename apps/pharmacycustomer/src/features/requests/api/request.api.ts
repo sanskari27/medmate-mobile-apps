@@ -1,5 +1,6 @@
 import { requestJson } from '../../../services/api/client';
 import { createRequestId } from '../../../services/network/request-id';
+import { isRecord } from '../../../utils/record';
 import { parseRequest, parseRequests } from '../schemas/request.schema';
 import type { MedicineRequestDetail, MedicineRequestSummary } from '../types/request';
 
@@ -20,7 +21,13 @@ export function createRequestApi(baseUrl: string, fetchImpl?: typeof fetch): Req
       return parseRequests(await send('/api/v1/customer/medicine-requests', token));
     },
     async read(token, id) {
-      return parseRequest(await send(`/api/v1/customer/medicine-requests/${id}`, token));
+      const payload = await send('/api/v1/customer/medicine-requests', token);
+      if (!isRecord(payload) || !Array.isArray(payload.requests)) {
+        throw new Error('Request could not be read');
+      }
+      const match = payload.requests.find((row) => isRecord(row) && row.id === id);
+      if (match === undefined) throw new Error('Request could not be read');
+      return parseRequest(match);
     },
     async create(token, body) {
       return parseRequest(await send('/api/v1/customer/medicine-requests', token, 'POST', body));

@@ -1,4 +1,4 @@
-import { act, fireEvent } from '@testing-library/react-native';
+import { act, fireEvent, waitFor } from '@testing-library/react-native';
 import { NavigationContainer, useNavigation } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -25,6 +25,7 @@ import {
   categoryEyebrow,
   categoryHome,
   categoryLoading,
+  categoryMoreLabel,
   categoryPrescriptionLine,
   categoryRecommended,
   offLabel,
@@ -161,8 +162,8 @@ describe('CategoryListingScreen', () => {
     );
     fireEvent.press(view.getByLabelText('open category'));
     expect(view.getByLabelText(categoryLoading)).toBeTruthy();
-    expect(await view.findByText(categoryCatalogLine(2, 2))).toBeTruthy();
-    expect(view.getByText(categoryPrescriptionLine(1, 1))).toBeTruthy();
+    expect(await view.findByText(categoryCatalogLine(2, 1))).toBeTruthy();
+    expect(view.getByText(categoryPrescriptionLine(1, 0))).toBeTruthy();
     expect(view.getByText(categoryEyebrow)).toBeTruthy();
     expect(view.getByText(categoryCheckoutNote)).toBeTruthy();
     expect(view.getByText('Pain')).toBeTruthy();
@@ -170,7 +171,15 @@ describe('CategoryListingScreen', () => {
     expect(view.getByText(offLabel(15))).toBeTruthy();
     expect(view.getByText(rupeeAmount(740))).toBeTruthy();
     expect(view.getByText(rupeeAmount(870))).toBeTruthy();
+    expect(view.getAllByText(categoryArrival)).toHaveLength(1);
+    expect(view.queryByText('Volini Spray')).toBeNull();
+    expect(careApi.browse).toHaveBeenCalledTimes(1);
+    fireEvent.press(view.getByLabelText(categoryMoreLabel(1)));
+    expect(await view.findByText('Volini Spray')).toBeTruthy();
+    expect(view.getByText(categoryCatalogLine(2, 2))).toBeTruthy();
+    expect(view.getByText(categoryPrescriptionLine(1, 1))).toBeTruthy();
     expect(view.getAllByText(categoryArrival)).toHaveLength(2);
+    expect(view.queryByLabelText(categoryMoreLabel(1))).toBeNull();
     expect(view.getByText(categoryDisclaimer)).toBeTruthy();
     expect(view.getByText(otherStoresLabel)).toBeTruthy();
     expect(view.getAllByLabelText(/^Add /).map((node) => node.props.accessibilityLabel)).toEqual([
@@ -250,6 +259,88 @@ describe('CategoryListingScreen', () => {
     expect(view.getByText(categoryCatalogLine(0, 0))).toBeTruthy();
     expect(view.getByText(categoryPrescriptionLine(0, 0))).toBeTruthy();
     expect(view.queryByLabelText(categoryRecommended)).toBeNull();
+  });
+
+  it('loads the next catalog page only when asked', async () => {
+    let release: (page: CatalogPage) => void = () => undefined;
+    const careApi = idleCareApi({
+      browse: jest.fn((_token: string, _category: string, page: number) => {
+        if (page === 1) return Promise.resolve({ items: [belt], total: 2 });
+        return new Promise<CatalogPage>((resolve) => {
+          release = resolve;
+        });
+      }),
+    });
+    const view = renderListing(careApi, []);
+    fireEvent.press(view.getByLabelText('open category'));
+    expect(await view.findByText('Lumbo Belt')).toBeTruthy();
+    expect(view.queryByLabelText(categoryLoading)).toBeNull();
+    expect(view.queryByText('Volini Spray')).toBeNull();
+    expect(careApi.browse).toHaveBeenCalledTimes(1);
+    fireEvent.press(view.getByLabelText(categoryMoreLabel(1)));
+    fireEvent.press(view.getByLabelText(categoryMoreLabel(1)));
+    expect(careApi.browse).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      release({ items: [spray], total: 2 });
+    });
+    expect(await view.findByText('Volini Spray')).toBeTruthy();
+  });
+
+  it('keeps the first catalog page when a later page is refused', async () => {
+    const careApi = idleCareApi({
+      browse: jest.fn(async (_token: string, _category: string, page: number) => {
+        if (page === 1) return { items: [belt], total: 2 };
+        throw new Error('offline');
+      }),
+    });
+    const view = renderListing(careApi, []);
+    fireEvent.press(view.getByLabelText('open category'));
+    expect(await view.findByText('Lumbo Belt')).toBeTruthy();
+    fireEvent.press(view.getByLabelText(categoryMoreLabel(1)));
+    expect(await view.findByText('offline')).toBeTruthy();
+    expect(view.getByText('Lumbo Belt')).toBeTruthy();
+    expect(view.queryByText(searchFailed)).toBeNull();
+  });
+
+  it('stops asking for more when the next catalog page is empty', async () => {
+    const careApi = idleCareApi({
+      browse: jest.fn(async (_token: string, _category: string, page: number) => {
+        if (page === 1) return { items: [belt], total: 3 };
+        return { items: [], total: 3 };
+      }),
+    });
+    const view = renderListing(careApi, []);
+    fireEvent.press(view.getByLabelText('open category'));
+    expect(await view.findByText('Lumbo Belt')).toBeTruthy();
+    fireEvent.press(view.getByLabelText(categoryMoreLabel(2)));
+    await waitFor(() => {
+      expect(view.queryByLabelText(categoryMoreLabel(2))).toBeNull();
+    });
+    expect(view.getByText('Lumbo Belt')).toBeTruthy();
+  });
+
+  it('ignores a later catalog page that resolves after the category changes', async () => {
+    let release: (page: CatalogPage) => void = () => undefined;
+    const careApi = idleCareApi({
+      browse: jest.fn((_token: string, category: string, page: number) => {
+        if (category === 'Skin') return Promise.resolve({ items: [hit('Cream')], total: 1 });
+        if (page === 1) return Promise.resolve({ items: [belt], total: 2 });
+        return new Promise<CatalogPage>((resolve) => {
+          release = resolve;
+        });
+      }),
+    });
+    const view = renderListing(careApi, [section('Skin', 0)]);
+    fireEvent.press(view.getByLabelText('open category'));
+    expect(await view.findByText('Lumbo Belt')).toBeTruthy();
+    fireEvent.press(view.getByLabelText(categoryMoreLabel(1)));
+    fireEvent.press(view.getByLabelText('Skin'));
+    expect(await view.findByText('Cream')).toBeTruthy();
+    await act(async () => {
+      release({ items: [spray], total: 2 });
+    });
+    expect(view.queryByText('Volini Spray')).toBeNull();
+    expect(view.getByText('Cream')).toBeTruthy();
   });
 
   it('ignores a listing that resolves after the screen closes', async () => {

@@ -93,9 +93,7 @@ describe('cart.thunks', () => {
     expect(placeOrder.rejected.match(placed)).toBe(true);
     expect(listOrders.rejected.match(await store.dispatch(listOrders()))).toBe(true);
     expect(loadOrder.rejected.match(await store.dispatch(loadOrder('ord-1')))).toBe(true);
-    expect(confirmPayment.rejected.match(await store.dispatch(confirmPayment('ord-1')))).toBe(
-      true,
-    );
+    expect(confirmPayment.rejected.match(await store.dispatch(confirmPayment('ord-1')))).toBe(true);
     expect(reopenPayment.rejected.match(await store.dispatch(reopenPayment('ord-1')))).toBe(true);
   });
 

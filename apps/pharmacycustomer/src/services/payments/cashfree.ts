@@ -1,8 +1,5 @@
 import { CFEnvironment, CFSession } from 'cashfree-pg-api-contract';
-import {
-  CFPaymentGatewayService,
-  type CFErrorResponse,
-} from 'react-native-cashfree-pg-sdk';
+import { CFPaymentGatewayService, type CFErrorResponse } from 'react-native-cashfree-pg-sdk';
 
 import type { OrderPayment } from '../../features/home/types/order-detail';
 

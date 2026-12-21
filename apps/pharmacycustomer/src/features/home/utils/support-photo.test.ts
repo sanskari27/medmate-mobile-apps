@@ -4,6 +4,7 @@ import { pickSupportPhoto } from './support-photo';
 
 jest.mock('expo-image-picker', () => ({
   CameraType: { back: 'back', front: 'front' },
+  PermissionStatus: { GRANTED: 'granted', DENIED: 'denied', UNDETERMINED: 'undetermined' },
   requestCameraPermissionsAsync: jest.fn(),
   requestMediaLibraryPermissionsAsync: jest.fn(),
   launchCameraAsync: jest.fn(),
@@ -15,8 +16,18 @@ const libraryAsk = jest.mocked(ImagePicker.requestMediaLibraryPermissionsAsync);
 const camera = jest.mocked(ImagePicker.launchCameraAsync);
 const library = jest.mocked(ImagePicker.launchImageLibraryAsync);
 
-const granted = { status: 'granted', canAskAgain: true, expires: 'never', granted: true } as const;
-const denied = { status: 'denied', canAskAgain: false, expires: 'never', granted: false } as const;
+const granted = {
+  status: ImagePicker.PermissionStatus.GRANTED,
+  canAskAgain: true,
+  expires: 'never',
+  granted: true,
+} as const;
+const denied = {
+  status: ImagePicker.PermissionStatus.DENIED,
+  canAskAgain: false,
+  expires: 'never',
+  granted: false,
+} as const;
 
 describe('pickSupportPhoto', () => {
   it('reads a library photo and a camera photo', async () => {

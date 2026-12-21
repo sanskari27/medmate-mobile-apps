@@ -155,6 +155,17 @@ function renderOrders(
             </Pressable>
           )}
         </Stack.Screen>
+        <Stack.Screen name="Product">
+          {({ navigation }) => (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="back-product"
+              onPress={() => navigation.goBack()}
+            >
+              <Text>product-screen</Text>
+            </Pressable>
+          )}
+        </Stack.Screen>
         <Stack.Screen name="Help">
           {({ navigation }) => (
             <Pressable
@@ -181,8 +192,16 @@ describe('OrdersScreen', () => {
     expect(view.getByText(orderPlacedShortId(order.id), { exact: false })).toBeTruthy();
     expect(view.getByLabelText(ordersTabLabel('Active', 1))).toBeTruthy();
     expect(view.getByText(ordersTrust)).toBeTruthy();
+    fireEvent.press(view.getByLabelText('Open Moov Cool Therapy Gel'));
+    expect(await view.findByText('product-screen')).toBeTruthy();
+    fireEvent.press(view.getByLabelText('back-product'));
+    fireEvent.press(await view.findByLabelText('Open Moov Cool Therapy Gel photo'));
+    expect(await view.findByText('product-screen')).toBeTruthy();
+    fireEvent.press(view.getByLabelText('back-product'));
 
-    fireEvent.press(view.getByLabelText(`${orderPlacedStatusLabel(order.status)}. ${ordersTrack}`));
+    fireEvent.press(
+      await view.findByLabelText(`${orderPlacedStatusLabel(order.status)}. ${ordersTrack}`),
+    );
     expect(await view.findByText('tracking')).toBeTruthy();
     fireEvent.press(view.getByLabelText('back-track'));
 

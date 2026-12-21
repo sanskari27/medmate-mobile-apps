@@ -12,25 +12,25 @@ import { isAllergy, isBlood, isGender } from '../utils/profile';
 const rejected = 'Profile could not be read';
 
 export function parseProfile(payload: unknown): CustomerProfile {
-  if (!isRecord(payload)) throw new Error(rejected);
+  const profile = readBody(payload, 'profile');
   return {
-    displayName: readString(payload, 'displayName'),
-    email: readNullable(payload, 'email'),
-    birthday: readNullable(payload, 'birthday'),
-    gender: readChoice(payload, 'gender', isGender),
-    bloodGroup: readChoice(payload, 'bloodGroup', isBlood),
-    allergies: readAllergies(payload.allergies),
-    allergyNote: readNullable(payload, 'allergyNote'),
-    emergencyName: readNullable(payload, 'emergencyName'),
-    emergencyPhone: readNullable(payload, 'emergencyPhone'),
+    displayName: readName(profile),
+    email: readNullable(profile, 'email'),
+    birthday: readNullable(profile, 'birthday'),
+    gender: readChoice(profile, 'gender', isGender),
+    bloodGroup: readChoice(profile, 'bloodGroup', isBlood),
+    allergies: readAllergies(profile.allergies),
+    allergyNote: readNullable(profile, 'allergyNote'),
+    emergencyName: readNullable(profile, 'emergencyName'),
+    emergencyPhone: readNullable(profile, 'emergencyPhone'),
   };
 }
 
 export function parsePrivacy(payload: unknown): PrivacySettings {
-  if (!isRecord(payload)) throw new Error(rejected);
+  const privacy = readBody(payload, 'privacy');
   return {
-    permissions: readFlags(payload.permissions, devicePermissionIds),
-    consents: readFlags(payload.consents, consentIds),
+    permissions: readFlags(privacy.permissions, devicePermissionIds),
+    consents: readFlags(privacy.consents, consentIds),
   };
 }
 
@@ -52,8 +52,14 @@ export function parseInterest(payload: unknown): string {
   return payload.id;
 }
 
-function readString(payload: Record<string, unknown>, key: string): string {
-  const value = payload[key];
+function readBody(payload: unknown, key: string): Record<string, unknown> {
+  if (!isRecord(payload) || !isRecord(payload[key])) throw new Error(rejected);
+  return payload[key];
+}
+
+function readName(payload: Record<string, unknown>): string {
+  const value = payload.displayName;
+  if (value === null) return '';
   if (typeof value !== 'string') throw new Error(rejected);
   return value;
 }

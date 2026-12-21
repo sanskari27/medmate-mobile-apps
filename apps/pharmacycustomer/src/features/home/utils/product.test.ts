@@ -27,6 +27,8 @@ import {
   showAllPharmacies,
   tabLines,
   taxLabel,
+  openProductLabel,
+  openProductPhotoLabel,
   visibleOffers,
 } from './product';
 
@@ -238,6 +240,8 @@ describe('product page copy', () => {
     expect(offerMarked(offer({ onlineMrp: 'nope' }))).toBeNull();
     expect(offerDiscount(offer())).toBe(14);
     expect(offerDiscount(offer({ onlineMrp: '38.00' }))).toBeNull();
+    expect(openProductLabel('Moov')).toBe('Open Moov');
+    expect(openProductPhotoLabel('Moov')).toBe('Open Moov photo');
     expect(headline(detail({ offers: [nearer, cheaperOffer] }))).toEqual({
       selling: 30,
       marked: 44,

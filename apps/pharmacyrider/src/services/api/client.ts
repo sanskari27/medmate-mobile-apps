@@ -1,4 +1,4 @@
-import { ApiError, errorDetail, problemDetail } from './problem';
+import { ApiError, errorDetail, problemDetail, responseData } from './problem';
 import { presentedAccessToken, renewedToken } from './session-bridge';
 
 export type JsonMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
@@ -50,7 +50,7 @@ async function requestJsonOnce(
     const problem = problemDetail(payload, response.status);
     throw new ApiError(response.status, problem.title, problem.detail);
   }
-  return payload;
+  return responseData(payload);
 }
 
 export type FormRequest = {
@@ -116,7 +116,7 @@ async function requestFormOnce(
     const problem = problemDetail(payload, response.status);
     throw new ApiError(response.status, problem.title, problem.detail);
   }
-  return payload;
+  return responseData(payload);
 }
 
 async function requestRawOnce(
@@ -146,7 +146,7 @@ async function requestRawOnce(
     const problem = problemDetail(payload, response.status);
     throw new ApiError(response.status, problem.title, problem.detail);
   }
-  return payload;
+  return responseData(payload);
 }
 
 async function withSession<T>(

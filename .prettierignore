@@ -6,3 +6,5 @@ dist
 .expo
 ios
 android
+google-services.json
+GoogleService-Info.plist

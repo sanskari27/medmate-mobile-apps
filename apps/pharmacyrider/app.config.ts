@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import type { ConfigContext, ExpoConfig } from 'expo/config';
-import { withEntitlementsPlist, type ConfigPlugin } from 'expo/config-plugins';
+import { withEntitlementsPlist, type ConfigPlugin } from 'expo/config-plugins.js';
 
 import identity from './identity.json' with { type: 'json' };
 import version from './version.json' with { type: 'json' };

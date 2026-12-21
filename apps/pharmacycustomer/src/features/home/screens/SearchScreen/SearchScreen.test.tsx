@@ -77,8 +77,22 @@ function Origin() {
   );
 }
 
-function ShownProduct({ route }: { route: { params?: { productId?: string } } }) {
-  return <Text>{`opened ${route.params?.productId ?? ''}`}</Text>;
+function ShownProduct({
+  route,
+  navigation,
+}: {
+  route: { params?: { productId?: string } };
+  navigation: { goBack: () => void };
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="back from Product"
+      onPress={() => navigation.goBack()}
+    >
+      <Text>{`opened ${route.params?.productId ?? ''}`}</Text>
+    </Pressable>
+  );
 }
 
 function Place({ route }: { route: { name: string } }) {
@@ -247,6 +261,9 @@ describe('SearchScreen', () => {
       });
       expect(homeApi.removeLine).toHaveBeenCalledWith('access', 'CARE2');
       expect(view.getByLabelText(searchAddLabel('Calcium'))).toBeTruthy();
+      fireEvent.press(view.getByLabelText('Open Calcium photo'));
+      expect(view.getByText('opened CARE2')).toBeTruthy();
+      fireEvent.press(view.getByLabelText('back from Product'));
       fireEvent.press(view.getByLabelText(searchUpload));
       fireEvent.press(view.getByLabelText('back from Prescriptions'));
       fireEvent.press(view.getByText(searchRequest));

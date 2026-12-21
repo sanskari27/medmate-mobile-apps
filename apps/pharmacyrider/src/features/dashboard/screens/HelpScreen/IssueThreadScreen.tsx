@@ -34,6 +34,7 @@ import {
   supportAssignee,
   supportClock,
   supportInitial,
+  supportPhotoSource,
   supportStatusLabel,
 } from '../../utils/support';
 import { threadStyles as styles } from './IssueThreadScreen.styles';
@@ -207,7 +208,7 @@ export function IssueThreadScreen({
                 {message.imageUrl ? (
                   <Image
                     accessibilityLabel={issuesPhoto}
-                    source={{ uri: message.imageUrl }}
+                    source={supportPhotoSource(message.imageUrl, token, configuredApiBaseUrl())}
                     style={styles.photo}
                   />
                 ) : null}

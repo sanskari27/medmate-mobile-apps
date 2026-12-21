@@ -53,5 +53,9 @@ describe('createAddressApi', () => {
     expect(fetchImpl.mock.calls[0]?.[1]?.headers).toMatchObject({
       Authorization: 'Bearer token',
     });
+    expect(fetchImpl.mock.calls[3]?.[1]).toMatchObject({
+      method: 'PATCH',
+      body: JSON.stringify({ selected: true }),
+    });
   });
 });

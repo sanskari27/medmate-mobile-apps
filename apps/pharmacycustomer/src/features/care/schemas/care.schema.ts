@@ -102,6 +102,12 @@ export function parseScheduled(payload: unknown): number {
 
 export function parseCatalogHits(payload: unknown): CatalogHit[] {
   if (!isRecord(payload)) throw new Error(rejected);
+  if ('drug' in payload || 'fmcg' in payload) {
+    return [
+      ...readOptionalArray(payload, 'drug').map((row) => readCatalogHit(row, true)),
+      ...readOptionalArray(payload, 'fmcg').map((row) => readCatalogHit(row, false)),
+    ];
+  }
   return readArray(payload, 'items').map(readHit);
 }
 
@@ -115,6 +121,13 @@ export function parseCatalogPage(payload: unknown): CatalogPage {
 
 export function parseProduct(payload: unknown): ProductDetail {
   if (!isRecord(payload)) throw new Error(rejected);
+  if ('drug' in payload || 'fmcg' in payload) {
+    const drug = readOptionalArray(payload, 'drug')[0];
+    if (drug !== undefined) return readDrugProduct(drug);
+    const goods = readOptionalArray(payload, 'fmcg')[0];
+    if (goods !== undefined) return readFmcgProduct(goods);
+    throw new Error(rejected);
+  }
   const displayName = readNullableString(payload, 'displayName');
   const name =
     displayName !== null && displayName.length > 0 ? displayName : readString(payload, 'name');
@@ -140,6 +153,103 @@ export function parseProduct(payload: unknown): ProductDetail {
     questions: readArray(payload, 'questions').map(readQuestion),
     offers: readArray(payload, 'offers').map(readOffer),
     similar: readArray(payload, 'similar').map(readHit),
+  };
+}
+
+function readOptionalArray(record: Record<string, unknown>, key: string): unknown[] {
+  if (!(key in record) || record[key] === null) return [];
+  return readArray(record, key);
+}
+
+function readPack(record: Record<string, unknown>): string | null {
+  if ('package' in record) return readOptionalText(record, 'package');
+  return readOptionalText(record, 'pack');
+}
+
+function listedName(record: Record<string, unknown>): string {
+  const displayName = readOptionalText(record, 'displayName');
+  if (displayName !== null) return displayName;
+  if ('productName' in record) return readString(record, 'productName');
+  return readString(record, 'name');
+}
+
+function listedPrice(mrp: string | null): number {
+  if (mrp === null) return 0;
+  const amount = Number(mrp);
+  return Number.isFinite(amount) ? amount : 0;
+}
+
+function readCatalogHit(value: unknown, drug: boolean): CatalogHit {
+  if (!isRecord(value)) throw new Error(rejected);
+  const mrp = readOptionalText(value, 'mrp');
+  return {
+    productId: readString(value, 'productId'),
+    name: listedName(value),
+    price: listedPrice(mrp),
+    image: readOptionalText(value, 'image'),
+    rxRequired: drug ? readBoolean(value, 'prescriptionRequired') : false,
+    marketerName: readOptionalText(value, 'marketerName'),
+    pack: readPack(value),
+    productForm: readOptionalText(value, 'productForm'),
+    composition: null,
+    onlineMrp: mrp,
+    onlinePrice: null,
+  };
+}
+
+function readDrugProduct(value: unknown): ProductDetail {
+  if (!isRecord(value)) throw new Error(rejected);
+  return {
+    productId: readString(value, 'productId'),
+    name: listedName(value),
+    marketerName: readOptionalText(value, 'marketerName'),
+    pack: readPack(value),
+    productForm: readOptionalText(value, 'productForm'),
+    composition: null,
+    rxRequired: readBoolean(value, 'prescriptionRequired'),
+    categories: 'categories' in value ? readStrings(value, 'categories') : [],
+    images: 'images' in value ? readStrings(value, 'images') : [],
+    introduction: readOptionalText(value, 'introduction'),
+    benefits: readOptionalText(value, 'benefits'),
+    howToUse: readOptionalText(value, 'howToUse'),
+    ifMiss: readOptionalText(value, 'ifMiss'),
+    storage: readOptionalText(value, 'storage'),
+    mrp: readOptionalText(value, 'mrp'),
+    uses: 'uses' in value ? readStrings(value, 'uses') : [],
+    sideEffects: 'sideEffects' in value ? readStrings(value, 'sideEffects') : [],
+    safety: 'safety' in value ? readArray(value, 'safety').map(readSafety) : [],
+    questions: 'questions' in value ? readArray(value, 'questions').map(readQuestion) : [],
+    offers: [],
+    similar: [],
+  };
+}
+
+function readFmcgProduct(value: unknown): ProductDetail {
+  if (!isRecord(value)) throw new Error(rejected);
+  const benefits = 'benefits' in value ? readStrings(value, 'benefits') : [];
+  const safety = 'safety' in value ? readStrings(value, 'safety') : [];
+  return {
+    productId: readString(value, 'productId'),
+    name: listedName(value),
+    marketerName: readOptionalText(value, 'marketerName'),
+    pack: readPack(value),
+    productForm: readOptionalText(value, 'productForm'),
+    composition: null,
+    rxRequired: false,
+    categories: 'categories' in value ? readStrings(value, 'categories') : [],
+    images: 'images' in value ? readStrings(value, 'images') : [],
+    introduction: readOptionalText(value, 'information'),
+    benefits: benefits.length === 0 ? null : benefits.join('\n'),
+    howToUse: readOptionalText(value, 'directionsForUse'),
+    ifMiss: null,
+    storage: null,
+    mrp: readOptionalText(value, 'mrp'),
+    uses: [],
+    sideEffects: [],
+    safety: safety.map((detail) => ({ topic: null, level: null, detail })),
+    questions: [],
+    offers: [],
+    similar: [],
   };
 }
 

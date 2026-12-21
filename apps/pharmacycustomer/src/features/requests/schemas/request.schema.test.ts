@@ -59,6 +59,12 @@ describe('medicine request schema and form', () => {
         reviewedAt: '2026-11-28T12:00:00Z',
       }).addressLine,
     ).toBe('Home');
+    expect(parseRequest(summary)).toMatchObject({
+      id: 'rq',
+      accountId: '',
+      addressLine: '',
+      phone: '+919800000000',
+    });
   });
 
   it('rejects a body the server did not send', () => {

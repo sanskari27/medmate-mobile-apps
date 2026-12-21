@@ -177,6 +177,68 @@ describe('parseCustomerOrder', () => {
     );
   });
 
+  it('keeps the new server names and the checkout list', () => {
+    const { delivery: _delivery, ...rest } = orderBody;
+    const current = {
+      ...rest,
+      deliveryFee: '20.00',
+      extraFee: '5.00',
+      walletSpent: 15,
+      paymentStatus: 'PAID',
+      deliveryOtpMatched: true,
+      customer: { accountId: 'acc-1', phone: '9845012345', displayName: 'Priya' },
+      prescriptionFileName: 'rx.jpg',
+      prescriptionContentType: 'image/jpeg',
+      handedTo: 'customer',
+      handedToName: 'Priya',
+      pharmacies: [
+        {
+          orderId: 'ord-1',
+          pharmacyId: 'ph-1',
+          name: 'HealthFirst',
+          merchandise: '90.00',
+          discount: '0.00',
+          platformFee: '0.00',
+          extraFee: '5.00',
+          walletSpent: 15,
+          payable: '95.00',
+          deliveryFee: '1.00',
+        },
+      ],
+      lines: [{ ...orderBody.lines[0], id: 'line-1', orderId: 'ord-1' }],
+      payment: { provider: 'cashfree', status: 'PAID', orderId: 'cf-1', sessionId: 'sess-1' },
+    };
+    const parsed = parseCustomerOrder(current);
+    expect(parsed.delivery).toBe('20.00');
+    expect(parsed.deliveryFee).toBe('20.00');
+    expect(parsed.extraFee).toBe('5.00');
+    expect(parsed.walletSpent).toBe(15);
+    expect(parsed.customer).toEqual({
+      accountId: 'acc-1',
+      phone: '9845012345',
+      displayName: 'Priya',
+    });
+    expect(parsed.prescriptionFileName).toBe('rx.jpg');
+    expect(parsed.handedToName).toBe('Priya');
+    expect(parsed.pharmacies[0]).toMatchObject({ extraFee: '5.00', delivery: '1.00' });
+    expect(parsed.lines[0]).toMatchObject({ id: 'line-1', orderId: 'ord-1' });
+    expect(parsed.payment).toMatchObject({ environment: null, sessionId: 'sess-1' });
+    expect(parsePlacedOrder({ orders: [current] }).id).toBe('ord-1');
+    expect(() => parsePlacedOrder({ orders: [] })).toThrow('Order could not be read');
+    expect(
+      parseCustomerOrder({
+        ...orderBody,
+        pharmacies: [{ ...orderBody.pharmacies[0], delivery: undefined }],
+      }).pharmacies[0]?.delivery,
+    ).toBe('0.00');
+    expect(() => parseCustomerOrder({ ...orderBody, customer: 'Priya' })).toThrow(
+      'Order could not be read',
+    );
+    expect(() => parseCustomerOrder({ ...orderBody, delivery: 1 })).toThrow(
+      'Order could not be read',
+    );
+  });
+
   it('allows null address and empty eta/reward', () => {
     expect(
       parseCustomerOrder({

@@ -52,6 +52,7 @@ import {
 } from '../../../home/utils/copy';
 import { addressBack, addressHeadingLead, deliverTo, labelHome } from '../../../address/utils/copy';
 import { ordersTitle } from '../../../home/utils/copy';
+import { openProductLabel } from '../../../home/utils/product';
 import { accountBack, accountTitle, referTitle } from '../../../profile/utils/copy';
 import { requestsNav } from '../../../requests/utils/copy';
 import { DashboardScreen } from './DashboardScreen';
@@ -194,6 +195,9 @@ describe('DashboardScreen', () => {
         preloadedState: atHome(),
       },
     );
+    fireEvent.press(await view.findByLabelText(openProductLabel('Moov')));
+    expect(await view.findByText('Product details')).toBeTruthy();
+    fireEvent.press(view.getByLabelText(searchBack));
     fireEvent.press(await view.findByLabelText(`${orderAgainMyOrders}. ${orderAgainTitle}`));
     expect(await view.findByText(ordersTitle)).toBeTruthy();
     fireEvent.press(view.getByLabelText(accountBack));
@@ -267,7 +271,7 @@ describe('DashboardScreen', () => {
         headers: { get: () => null },
         arrayBuffer: async () => new ArrayBuffer(0),
       };
-    }) as typeof fetch;
+    }) as unknown as typeof fetch;
     const view = renderWithStore(
       <NavigationContainer>
         <DashboardScreen />

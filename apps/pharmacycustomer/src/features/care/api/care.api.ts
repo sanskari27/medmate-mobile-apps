@@ -1,5 +1,6 @@
 import { requestJson } from '../../../services/api/client';
 import { createRequestId } from '../../../services/network/request-id';
+import { isRecord } from '../../../utils/record';
 import {
   parseCatalogHits,
   parseCatalogPage,
@@ -52,12 +53,29 @@ export type CareApi = {
   refill: (token: string, productId: string) => Promise<void>;
 };
 
-export function catalogPath(category: string, page: number, size: number): string {
-  const query = new URLSearchParams();
-  query.set('category', category);
-  query.set('page', String(page));
-  query.set('size', String(size));
-  return `/api/v1/customer/catalog?${query.toString()}`;
+export function catalogPath(query: string, limit = 20): string {
+  const params = new URLSearchParams();
+  params.set('q', query);
+  params.set('limit', String(limit));
+  return `/api/search?${params.toString()}`;
+}
+
+export function catalogBrowsePath(category: string, page: number, size: number): string {
+  const params = new URLSearchParams();
+  params.set('category', category);
+  params.set('page', String(page));
+  params.set('size', String(size));
+  return `/api/search?${params.toString()}`;
+}
+
+function catalogPage(payload: unknown): CatalogPage {
+  if (isRecord(payload) && 'items' in payload) return parseCatalogPage(payload);
+  const items = parseCatalogHits(payload);
+  const total =
+    isRecord(payload) && typeof payload.total === 'number' && Number.isInteger(payload.total)
+      ? payload.total
+      : items.length;
+  return { items, total };
 }
 
 export function dosagePath(memberId: string | null, date: string | null): string {
@@ -122,16 +140,17 @@ export function createCareApi(baseUrl: string, fetchImpl?: typeof fetch): CareAp
       );
     },
     async search(token, query) {
-      const path = `/api/v1/customer/catalog?q=${encodeURIComponent(query)}`;
-      return parseCatalogHits(await send(path, token));
+      return parseCatalogHits(await send(catalogPath(query), token));
     },
     async browse(token, category, page, size) {
-      return parseCatalogPage(await send(catalogPath(category, page, size), token));
+      try {
+        return catalogPage(await send(catalogBrowsePath(category, page, size), token));
+      } catch {
+        return catalogPage(await send(catalogPath(category, Math.min(size, 50)), token));
+      }
     },
     async product(token, productId) {
-      return parseProduct(
-        await send(`/api/v1/customer/catalog/${encodeURIComponent(productId)}`, token),
-      );
+      return parseProduct(await send(`/api/products/${encodeURIComponent(productId)}`, token));
     },
     async refill(token, productId) {
       await send('/api/v1/customer/cart/lines', token, 'PUT', { productId, qty: 1 });

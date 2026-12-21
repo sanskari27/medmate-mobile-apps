@@ -5,6 +5,7 @@ import { act, fireEvent } from '@testing-library/react-native';
 import * as ImagePicker from 'expo-image-picker';
 
 import { renderWithStore, signedInState } from '../../../../../test/render';
+import { configuredApiBaseUrl } from '../../../../config/env';
 import { ApiError } from '../../../../services/api/problem';
 import type { SupportApi } from '../../api/support.api';
 import type { SupportCase, SupportMessage } from '../../types/support';
@@ -16,6 +17,7 @@ import {
   chatFailed,
   chatMarkResolved,
   chatMessagePlaceholder,
+  chatPhoto,
   chatPhotoDenied,
   chatRemovePhoto,
   chatResolved,
@@ -53,7 +55,7 @@ const item: SupportCase = {
       authorId: 'agent',
       authorName: 'Nia',
       body: '',
-      imageUrl: 'data:image/jpeg;base64,aa',
+      imageUrl: `${configuredApiBaseUrl()}/api/v1/support/messages/m-photo/image`,
       createdAt: '2026-12-06T15:04:00.000Z',
     },
   ],
@@ -80,9 +82,14 @@ function api(overrides: Partial<SupportApi> = {}): SupportApi {
       authorId: 'account-1',
       authorName: 'Priya',
       body: 'Thanks',
+      imageUrl: null,
       createdAt: '2026-12-06T10:02:00.000Z',
     })),
-    resolve: jest.fn(async () => ({ ...item, status: 'resolved', messages: item.messages })),
+    resolve: jest.fn(async () => ({
+      ...item,
+      status: 'resolved' as const,
+      messages: item.messages,
+    })),
     ...overrides,
   };
 }
@@ -99,6 +106,10 @@ describe('ChatThreadScreen', () => {
     const view = renderThread(<ChatThreadScreen caseId="case-1" api={support} onBack={onBack} />);
     expect(await view.findByText('Where is it?')).toBeTruthy();
     expect(view.getByText('On the way')).toBeTruthy();
+    expect(view.getByLabelText(chatPhoto).props.source).toEqual({
+      uri: `${configuredApiBaseUrl()}/api/v1/support/messages/m-photo/image`,
+      headers: { Authorization: 'Bearer access' },
+    });
     expect(view.getByText('Support')).toBeTruthy();
     expect(view.getByText('Waiting for support')).toBeTruthy();
     expect(view.getByLabelText(chatSend)).toBeDisabled();
@@ -120,7 +131,7 @@ describe('ChatThreadScreen', () => {
     expect(await view.findByText('Where is it?')).toBeTruthy();
     jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValueOnce({
       canceled: true,
-      assets: [],
+      assets: null,
     });
     fireEvent.press(view.getByLabelText(chatAttach));
     expect(view.queryByLabelText(chatRemovePhoto)).toBeNull();
@@ -164,7 +175,7 @@ describe('ChatThreadScreen', () => {
       expires: 'never',
       granted: false,
       canAskAgain: true,
-    });
+    } as ImagePicker.PermissionResponse);
     fireEvent.press(view.getByLabelText(chatCamera));
     expect(await view.findByText(chatPhotoDenied)).toBeTruthy();
   });
@@ -180,7 +191,7 @@ describe('ChatThreadScreen', () => {
     support.read = jest.fn(async () => Promise.reject(new ApiError(404, 'Missing', 'Not found')));
     fireEvent.press(view.getByLabelText(tryAgain));
     expect(await view.findByText('Not found')).toBeTruthy();
-    support.read = jest.fn(async () => ({ ...item, status: 'open', assigneeName: 'Nia' }));
+    support.read = jest.fn(async () => ({ ...item, status: 'open' as const, assigneeName: 'Nia' }));
     fireEvent.press(view.getByLabelText(tryAgain));
     expect(await view.findByText('Picked up by Nia')).toBeTruthy();
     support.send = jest.fn(async () => Promise.reject(new Error('down')));

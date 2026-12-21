@@ -12,7 +12,7 @@ Local and CI run the same checks.
 
 ESLint is flat config (`eslint.config.js`) with `typescript-eslint`, `eslint-plugin-react`, and `eslint-plugin-react-hooks`.
 
-Prettier uses `prettier-plugin-tailwindcss` 0.5 so class names stay sorted for Tailwind 3.
+Prettier uses `prettier-plugin-tailwindcss` 0.5 so class names stay sorted for Tailwind 3. Gitignored `google-services.json` and `GoogleService-Info.plist` files are outside `format:check`.
 
 ## Git hooks
 

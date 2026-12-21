@@ -44,6 +44,7 @@ import {
   orderPlacedWalletBalance,
 } from '../../utils/copy';
 import { headerTop } from '../../utils/listing';
+import { openProductLabel, openProductPhotoLabel } from '../../utils/product';
 import {
   deliveryFeeLabel,
   etaLabel,
@@ -199,13 +200,19 @@ export function OrderPlacedScreen() {
 
             <View style={styles.thumbs}>
               {order.lines.slice(0, 4).map((line) => (
-                <View key={line.productId} style={styles.thumb}>
+                <Pressable
+                  key={line.productId}
+                  accessibilityRole="button"
+                  accessibilityLabel={openProductPhotoLabel(line.name)}
+                  onPress={() => navigation.navigate('Product', { productId: line.productId })}
+                  style={styles.thumb}
+                >
                   {line.image ? (
                     <Image source={{ uri: line.image }} style={styles.thumbImage} />
                   ) : (
                     <Icon name="pill" size={18} color={brand.green} />
                   )}
-                </View>
+                </Pressable>
               ))}
             </View>
 
@@ -318,18 +325,28 @@ export function OrderPlacedScreen() {
             <Text variant="title3">{orderPlacedDetails}</Text>
             {order.lines.map((line) => (
               <View key={line.productId} style={styles.line}>
-                <View style={styles.thumb}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={openProductPhotoLabel(line.name)}
+                  onPress={() => navigation.navigate('Product', { productId: line.productId })}
+                  style={styles.thumb}
+                >
                   {line.image ? (
                     <Image source={{ uri: line.image }} style={styles.thumbImage} />
                   ) : (
                     <Icon name="pill" size={18} color={brand.green} />
                   )}
-                </View>
+                </Pressable>
                 <View style={styles.lineBody}>
                   <View style={styles.row}>
-                    <Text variant="bodySmallMedium" style={{ flex: 1 }}>
-                      {line.name}
-                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={openProductLabel(line.name)}
+                      onPress={() => navigation.navigate('Product', { productId: line.productId })}
+                      style={{ flex: 1 }}
+                    >
+                      <Text variant="bodySmallMedium">{line.name}</Text>
+                    </Pressable>
                     {line.requiresPrescription ? (
                       <View style={styles.rxMark}>
                         <Text variant="bodySmall" color={semantic.danger}>

@@ -140,6 +140,17 @@ describe('PharmacyRail', () => {
     expect(view.queryByText('Accepts online orders')).toBeNull();
     expect(view.queryByText('In-store only')).toBeNull();
   });
+
+  it('hides the delivery fee when nearby did not send one', () => {
+    const view = renderWithStore(
+      <PharmacyRail
+        pharmacies={[{ ...apollo, deliveryCharge: null }]}
+        onSeeAll={() => undefined}
+        onOpen={() => undefined}
+      />,
+    );
+    expect(view.queryByText(deliveryFeeLabel('0.00'))).toBeNull();
+  });
 });
 
 describe('pharmacy delivery copy', () => {

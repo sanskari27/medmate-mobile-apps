@@ -18,6 +18,13 @@ import {
   takePhoto,
   uploadFile,
 } from '../../utils/copy';
+import {
+  attachPrompt,
+  medicineDetails,
+  medicineName,
+  uploadOwn,
+} from '../../../requests/utils/copy';
+import { MedicineRequestScreen } from '../../../requests/screens/MedicineRequestScreen/MedicineRequestScreen';
 import { UploadPrescriptionScreen } from './UploadPrescriptionScreen';
 
 jest.mock('../../api/prescription.api', () => ({
@@ -143,5 +150,47 @@ describe('UploadPrescriptionScreen', () => {
     await view.findByText('rx.pdf');
     fireEvent.press(view.getByLabelText(sendPrescription));
     expect(await view.findByText('request-form')).toBeTruthy();
+  });
+
+  it('keeps the request form when the upload is attached', async () => {
+    const upload = jest.fn(async () => ({ id: 'rx-req' }));
+    const list = jest.fn(async () => [
+      {
+        id: 'rx-req',
+        customerPhone: '+919800000000',
+        fileName: 'rx.pdf',
+        contentType: 'application/pdf',
+        status: 'pending' as const,
+        createdAt: '2026-11-28T10:00:00Z',
+        reviewedAt: null,
+      },
+    ]);
+    jest.mocked(createPrescriptionApi).mockReturnValue({ upload, list } as never);
+    jest.mocked(pickPrescriptionDocument).mockResolvedValueOnce(file);
+    const view = renderWithStore(
+      <NavigationContainer>
+        <Stack.Navigator>
+          <Stack.Screen name="MedicineRequest" component={MedicineRequestScreen} />
+          <Stack.Screen name="UploadPrescription" component={UploadPrescriptionScreen} />
+        </Stack.Navigator>
+      </NavigationContainer>,
+      { preloadedState: signedInState() },
+    );
+    fireEvent.changeText(view.getByLabelText(medicineName), 'Thyronorm');
+    fireEvent.changeText(view.getByLabelText(medicineDetails), '50 mcg');
+    fireEvent.press(view.getByLabelText('+'));
+    fireEvent.press(view.getByLabelText(attachPrompt));
+    fireEvent.press(view.getByLabelText(uploadOwn));
+    fireEvent.press(view.getByLabelText(uploadFile));
+    await view.findByText('rx.pdf');
+    fireEvent.press(view.getByLabelText(sendPrescription));
+    await waitFor(() => {
+      const names = view.getAllByLabelText(medicineName);
+      expect(names).toHaveLength(1);
+      expect(names[0].props.value).toBe('Thyronorm');
+    });
+    expect(view.getByLabelText(medicineDetails).props.value).toBe('50 mcg');
+    expect(view.getByText('2')).toBeTruthy();
+    expect(view.getByLabelText('rx.pdf').props.accessibilityState?.selected).toBe(true);
   });
 });

@@ -29,10 +29,9 @@ describe('cashfree helpers', () => {
       orderId: 'ord-1',
       sessionId: 'session-1',
     });
-    expect(CFPaymentGatewayService.doWebPayment).toHaveBeenCalledWith(
-      expect.any(CFSession),
-    );
-    const session = (CFPaymentGatewayService.doWebPayment as jest.Mock).mock.calls[0][0] as CFSession;
+    expect(CFPaymentGatewayService.doWebPayment).toHaveBeenCalledWith(expect.any(CFSession));
+    const session = (CFPaymentGatewayService.doWebPayment as jest.Mock).mock
+      .calls[0][0] as CFSession;
     expect(session).toMatchObject({
       sessionId: 'session-1',
       orderId: 'ord-1',
@@ -48,7 +47,8 @@ describe('cashfree helpers', () => {
       orderId: 'ord-9',
       sessionId: 'session-9',
     });
-    const session = (CFPaymentGatewayService.doWebPayment as jest.Mock).mock.calls[0][0] as CFSession;
+    const session = (CFPaymentGatewayService.doWebPayment as jest.Mock).mock
+      .calls[0][0] as CFSession;
     expect(session.environment).toBe(CFEnvironment.PRODUCTION);
   });
 
@@ -65,9 +65,9 @@ describe('cashfree helpers', () => {
   });
 
   it('reads the order id from the return URL', () => {
-    expect(
-      paymentReturnOrderId('medmate-pharmacycustomer://payment/return?order_id=ord-1'),
-    ).toBe('ord-1');
+    expect(paymentReturnOrderId('medmate-pharmacycustomer://payment/return?order_id=ord-1')).toBe(
+      'ord-1',
+    );
     expect(paymentReturnOrderId('https://example.com/payment/return?order_id=ord-1')).toBeNull();
     expect(paymentReturnOrderId('medmate-pharmacycustomer://other?order_id=ord-1')).toBeNull();
     expect(paymentReturnOrderId('medmate-pharmacycustomer://payment/return')).toBeNull();

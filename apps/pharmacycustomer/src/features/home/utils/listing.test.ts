@@ -1,11 +1,10 @@
 import { storeAccents } from '@medmate/theme';
 
-import type { CatalogHit, CatalogPage } from '../../care/types/care';
+import type { CatalogHit } from '../../care/types/care';
 import type { AppSection, SectionCategory } from '../types/home';
 import {
   categoryArt,
   categoryHeaderFacts,
-  collectCatalog,
   headerTop,
   listingOrder,
   otherStoreNames,
@@ -125,21 +124,5 @@ describe('category listing helpers', () => {
     expect(listingOrder(hits, 'recommended')).toBe(hits);
     expect(listingOrder(hits, 'priceAsc').map((item) => item.name)).toEqual(['Spray', 'Belt']);
     expect(listingOrder(hits, 'priceDesc').map((item) => item.name)).toEqual(['Belt', 'Spray']);
-  });
-
-  it('collects every catalog page and stops when a page is empty or refused', async () => {
-    const first: CatalogPage = { items: [hit('Belt', 30)], total: 2 };
-    const second: CatalogPage = { items: [hit('Spray', 10)], total: 2 };
-    await expect(collectCatalog(async (page) => (page === 1 ? first : second))).resolves.toEqual({
-      items: [first.items[0], second.items[0]],
-      total: 2,
-    });
-    await expect(
-      collectCatalog(async (page) =>
-        page === 1 ? { items: [hit('Belt', 30)], total: 5 } : { items: [], total: 5 },
-      ),
-    ).resolves.toEqual({ items: [hit('Belt', 30)], total: 5 });
-    await expect(collectCatalog(async () => null)).resolves.toBeNull();
-    await expect(collectCatalog(async (page) => (page === 1 ? first : null))).resolves.toBeNull();
   });
 });

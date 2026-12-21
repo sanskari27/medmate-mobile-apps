@@ -172,7 +172,12 @@ export function PrescriptionDetailScreen() {
             </View>
           ) : null}
           {phase === 'ready' && detail ? (
-            <PrescriptionCard detail={detail} busy={busy} onOpen={() => void open()} />
+            <PrescriptionCard
+              detail={detail}
+              busy={busy}
+              onOpen={() => void open()}
+              onProduct={(productId) => navigation.navigate('Product', { productId })}
+            />
           ) : null}
           {error && phase === 'ready' ? (
             <Text variant="footnote" color={semantic.danger}>
@@ -218,10 +223,12 @@ function PrescriptionCard({
   detail,
   busy,
   onOpen,
+  onProduct,
 }: {
   detail: UploadDetail;
   busy: boolean;
   onOpen: () => void;
+  onProduct: (productId: string) => void;
 }) {
   const tone = noticeTone(detail.status);
   const reviewedAt = detail.status === 'approved' ? detail.reviewedAt : null;
@@ -271,7 +278,12 @@ function PrescriptionCard({
         </Text>
       ) : (
         detail.lines.map((line, index) => (
-          <MedicineLine key={line.productId} line={line} index={index} />
+          <MedicineLine
+            key={line.productId}
+            line={line}
+            index={index}
+            onOpen={() => onProduct(line.productId)}
+          />
         ))
       )}
       <View style={styles.rule} />
@@ -295,9 +307,22 @@ function PrescriptionCard({
   );
 }
 
-function MedicineLine({ line, index }: { line: UploadLine; index: number }) {
+function MedicineLine({
+  line,
+  index,
+  onOpen,
+}: {
+  line: UploadLine;
+  index: number;
+  onOpen: () => void;
+}) {
   return (
-    <View style={styles.line}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={lineTitle(line.name, line.qty)}
+      onPress={onOpen}
+      style={styles.line}
+    >
       <View style={styles.index}>
         <Text variant="captionStrong" color={semantic.textOnBrand}>
           {index + 1}
@@ -321,7 +346,7 @@ function MedicineLine({ line, index }: { line: UploadLine; index: number }) {
           {writtenByDoctor}
         </Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 

@@ -4,6 +4,7 @@ import {
   basketTotal,
   categoryLine,
   collectShelfCategory,
+  filterShelf,
   itemTitle,
   shelfDiscount,
   shelfPath,
@@ -32,13 +33,21 @@ const everyday: ShelfItem = {
   onlinePrice: '10.00',
 };
 
+const prescribed: ShelfItem = {
+  ...fever,
+  productId: 'R1',
+  name: 'Telma',
+  displayName: 'Telma',
+  rxRequired: true,
+};
+
 const shelf: PharmacyShelf = {
   categories: [
     { name: 'Everyday essentials', total: 1 },
     { name: 'Fever & Pain', total: 2 },
     { name: 'Other', total: 0 },
   ],
-  items: [everyday, fever],
+  items: [everyday, fever, prescribed],
   page: 1,
   size: 2,
   total: 3,
@@ -55,12 +64,11 @@ const request = (overrides: Partial<ShelfRequest> = {}): ShelfRequest => ({
 
 describe('pharmacy shelf helpers', () => {
   it('builds the shelf path and groups the preview', () => {
-    expect(shelfPath(request())).toBe('/api/v1/customer/pharmacies/pharmacy%201/catalog');
-    expect(shelfPath(request({ query: ' dolo ', rx: 'otc' }))).toBe(
-      '/api/v1/customer/pharmacies/pharmacy%201/catalog?q=dolo&rx=otc',
+    expect(shelfPath(request())).toBe(
+      '/api/v1/customer/pharmacies/pharmacy%201/catalog?page=1&size=100',
     );
-    expect(shelfPath(request({ rx: 'required', category: 'Fever & Pain', page: 2 }))).toContain(
-      'category=Fever',
+    expect(shelfPath(request({ query: ' dolo ', rx: 'otc' }))).toBe(
+      '/api/v1/customer/pharmacies/pharmacy%201/catalog?page=1&size=100',
     );
     expect(shelfPath(request({ rx: 'required', category: 'Fever & Pain', page: 2 }))).toContain(
       'page=2',
@@ -68,6 +76,13 @@ describe('pharmacy shelf helpers', () => {
     expect(shelfPath(request({ rx: 'required', category: 'Fever & Pain', page: 2 }))).toContain(
       'size=100',
     );
+    expect(
+      filterShelf(shelf, request({ query: 'dolo', rx: 'otc', category: 'Fever & Pain' })).items,
+    ).toEqual([fever]);
+    expect(filterShelf(shelf, request({ rx: 'required' })).items).toEqual([prescribed]);
+    expect(filterShelf(shelf, request({ rx: 'otc' })).items).toEqual([everyday, fever]);
+    expect(filterShelf(shelf, request({ category: 'Other' })).items).toEqual([]);
+    expect(filterShelf(shelf, request({ query: 'zzz' })).items).toEqual([]);
     expect(categoryLine([])).toBeNull();
     expect(categoryLine(['Other'])).toBeNull();
     expect(categoryLine(['Everyday essentials', ' Other '])).toBe('Everyday essentials');
@@ -76,7 +91,7 @@ describe('pharmacy shelf helpers', () => {
       'Everyday essentials',
       'Other',
     ]);
-    expect(shelfSections(shelf, {})[0]?.items).toEqual([fever]);
+    expect(shelfSections(shelf, {})[0]?.items).toEqual([fever, prescribed]);
     expect(shelfSections(shelf, { 'Fever & Pain': [] })[0]?.items).toEqual([]);
     expect(
       shelfSections(

@@ -100,13 +100,17 @@ export function PharmacyRail({ pharmacies, onSeeAll, onOpen }: PharmacyRailProps
                     </Text>
                   ) : null}
                 </View>
-                <View style={styles.divider} />
-                <View style={styles.fee}>
-                  <Icon name="tag" size={14} color={gold.ink} />
-                  <Text variant="resultSub" color={gold.ink}>
-                    {deliveryFeeLabel(pharmacy.deliveryCharge.amount)}
-                  </Text>
-                </View>
+                {pharmacy.deliveryCharge === null ? null : (
+                  <>
+                    <View style={styles.divider} />
+                    <View style={styles.fee}>
+                      <Icon name="tag" size={14} color={gold.ink} />
+                      <Text variant="resultSub" color={gold.ink}>
+                        {deliveryFeeLabel(pharmacy.deliveryCharge.amount)}
+                      </Text>
+                    </View>
+                  </>
+                )}
               </Pressable>
             );
           })}

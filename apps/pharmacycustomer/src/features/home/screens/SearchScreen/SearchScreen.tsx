@@ -55,7 +55,7 @@ import {
   searchUpload,
   showMoreLabel,
 } from '../../utils/copy';
-import { openProductLabel } from '../../utils/product';
+import { openProductLabel, openProductPhotoLabel } from '../../utils/product';
 import {
   discountPercent,
   filterCounts,
@@ -742,7 +742,13 @@ function ProductLine({
         </View>
       </Pressable>
       <View style={styles.media}>
-        <ProductPhoto hit={hit} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={openProductPhotoLabel(hit.name)}
+          onPress={onOpen}
+        >
+          <ProductPhoto hit={hit} />
+        </Pressable>
         <CartQtyControl name={hit.name} qty={qty} addStyle={styles.add} onChange={onQty} />
       </View>
     </View>

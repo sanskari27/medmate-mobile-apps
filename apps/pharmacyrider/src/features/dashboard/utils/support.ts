@@ -34,6 +34,15 @@ export function supportClock(iso: string): string {
   return `${hour}:${match[5]} ${hours < 12 ? 'am' : 'pm'}`;
 }
 
+export function supportPhotoSource(
+  uri: string,
+  token: string | null,
+  apiBase: string,
+): { uri: string; headers?: { Authorization: string } } {
+  if (!token || !uri.startsWith(`${apiBase}/`)) return { uri };
+  return { uri, headers: { Authorization: `Bearer ${token}` } };
+}
+
 export function supportTimeAgo(iso: string, now = Date.now()): string {
   const then = Date.parse(iso);
   if (Number.isNaN(then)) return '';

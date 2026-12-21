@@ -16,7 +16,6 @@ import {
   orderCardA11y,
   orderCardPrimaryLabel,
   orderCardSummary,
-  orderItemNames,
   orderNeedsRx,
   orderPayableLabel,
   orderPharmacyLabel,
@@ -27,6 +26,7 @@ import {
   orderStatusSubcopy,
   isActiveStatus,
 } from '../../utils/orders';
+import { openProductLabel, openProductPhotoLabel } from '../../utils/product';
 import { ordersStyles as styles } from './OrdersScreen.styles';
 
 export type OrderCardProps = {
@@ -35,14 +35,14 @@ export type OrderCardProps = {
   onView: () => void;
   onHelp: () => void;
   onBill: () => void;
+  onProduct: (productId: string) => void;
 };
 
-export function OrderCard({ order, onTrack, onView, onHelp, onBill }: OrderCardProps) {
+export function OrderCard({ order, onTrack, onView, onHelp, onBill, onProduct }: OrderCardProps) {
   const filled = orderProgressFilled(order.status);
   const total = orderProgressTotal();
   const active = isActiveStatus(order.status);
   const primary = () => (active ? onTrack() : onView());
-  const names = orderItemNames(order);
   const rx = orderNeedsRx(order);
 
   return (
@@ -101,20 +101,37 @@ export function OrderCard({ order, onTrack, onView, onHelp, onBill }: OrderCardP
         <View style={styles.itemsRow}>
           <View style={styles.thumbs}>
             {order.lines.slice(0, 3).map((line) => (
-              <View key={line.productId} style={styles.thumb}>
+              <Pressable
+                key={line.productId}
+                accessibilityRole="button"
+                accessibilityLabel={openProductPhotoLabel(line.name)}
+                onPress={() => onProduct(line.productId)}
+                style={styles.thumb}
+              >
                 {line.image ? (
                   <Image source={{ uri: line.image }} style={styles.thumbImage} />
                 ) : (
                   <Icon name="pill" size={16} color={brand.green} />
                 )}
-              </View>
+              </Pressable>
             ))}
           </View>
           <View style={styles.itemsCopy}>
-            {names ? (
-              <Text variant="footnote" color={semantic.textSecondary} numberOfLines={2}>
-                {names}
-              </Text>
+            {order.lines.length > 0 ? (
+              <View>
+                {order.lines.map((line) => (
+                  <Pressable
+                    key={line.productId}
+                    accessibilityRole="button"
+                    accessibilityLabel={openProductLabel(line.name)}
+                    onPress={() => onProduct(line.productId)}
+                  >
+                    <Text variant="footnote" color={semantic.textSecondary} numberOfLines={1}>
+                      {line.name}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
             ) : null}
             {rx ? (
               <View style={styles.rx}>

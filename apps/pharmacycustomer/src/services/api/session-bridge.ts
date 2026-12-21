@@ -56,7 +56,7 @@ export function presentedAccessToken(token: string | undefined): string | undefi
 export function singleFlightRefresh(refreshToken: string, refresh: Refresh): Promise<Session> {
   if (flight) return flight;
   const pending = refresh(refreshToken).finally(() => {
-    if (flight === pending) flight = null;
+    flight = null;
   });
   flight = pending;
   return pending;

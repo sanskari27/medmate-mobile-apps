@@ -51,6 +51,7 @@ import {
   matchesQuery,
   nearestAllHoursPharmacy,
   nearestFreePharmacy,
+  nearbyHoursKnown,
   onlinePharmacies,
   openFilters,
   openStoreCount,
@@ -336,8 +337,13 @@ function PharmacyCard({
   const title = pharmacyTitle(pharmacy.name?.trim() || null, pharmacyFallback);
   const place = pharmacy.address || pharmacy.city || '';
   const licence = licenceLine(pharmacy.licenceNumber, pharmacy.pharmacistName);
-  const hours = placeHours(place, pharmacy.closed, pharmacy.closesOn);
-  const tag = storeHoursTag(pharmacy.closed, pharmacy.closesOn, clock);
+  const hoursKnown = nearbyHoursKnown(pharmacy);
+  const hours = hoursKnown
+    ? placeHours(place, pharmacy.closed, pharmacy.closesOn)
+    : place.length === 0
+      ? null
+      : place;
+  const tag = hoursKnown ? storeHoursTag(pharmacy.closed, pharmacy.closesOn, clock) : null;
 
   return (
     <Pressable
@@ -375,21 +381,27 @@ function PharmacyCard({
           </Text>
           <Icon name="shield" size={16} color={semantic.action} />
         </View>
-        <Text variant="caption1" color={pharmacy.closed ? semantic.textMuted : brand.green700}>
-          {hours}
-        </Text>
+        {hours === null ? null : (
+          <Text variant="caption1" color={pharmacy.closed ? semantic.textMuted : brand.green700}>
+            {hours}
+          </Text>
+        )}
         {licence === null ? null : (
           <Text variant="caption1" color={semantic.textMuted}>
             {licence}
           </Text>
         )}
-        <View style={styles.divider} />
-        <View style={styles.fee}>
-          <Icon name="tag" size={14} color={gold.ink} />
-          <Text variant="caption1" color={gold.ink}>
-            {deliveryFeeLabel(pharmacy.deliveryCharge.amount)}
-          </Text>
-        </View>
+        {pharmacy.deliveryCharge === null ? null : (
+          <>
+            <View style={styles.divider} />
+            <View style={styles.fee}>
+              <Icon name="tag" size={14} color={gold.ink} />
+              <Text variant="caption1" color={gold.ink}>
+                {deliveryFeeLabel(pharmacy.deliveryCharge.amount)}
+              </Text>
+            </View>
+          </>
+        )}
       </View>
     </Pressable>
   );

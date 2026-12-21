@@ -20,20 +20,28 @@ export type SupportApi = {
 export function createSupportApi(baseUrl: string, fetchImpl?: typeof fetch): SupportApi {
   const send = (path: string, token: string, method: 'GET' | 'POST' = 'GET', body?: unknown) =>
     requestJson(baseUrl, { method, path, token, body, requestId: createRequestId() }, fetchImpl);
+  const place = (message: SupportMessage) => withImage(baseUrl, message);
+  const placeCase = (item: SupportCase) => ({
+    ...item,
+    messages: item.messages?.map(place),
+  });
 
   return {
     async list(token) {
-      return parseCasePage(await send('/support/cases?page=1&size=25', token));
+      const page = parseCasePage(await send('/api/v1/support/cases?page=1&size=25', token));
+      return { ...page, cases: page.cases.map(placeCase) };
     },
     async read(token, id) {
-      return parseCase(await send(`/support/cases/${id}`, token));
+      return placeCase(parseCase(await send(`/api/v1/support/cases/${id}`, token)));
     },
     async create(token, body) {
-      return parseCase(await send('/support/cases', token, 'POST', body));
+      return placeCase(parseCase(await send('/api/v1/support/cases', token, 'POST', body)));
     },
     async send(token, id, text, photo) {
       if (!photo) {
-        return parseMessage(await send(`/support/cases/${id}/messages`, token, 'POST', { text }));
+        return place(
+          parseMessage(await send(`/api/v1/support/cases/${id}/messages`, token, 'POST', { text })),
+        );
       }
       const form = new FormData();
       form.append('text', text);
@@ -42,22 +50,32 @@ export function createSupportApi(baseUrl: string, fetchImpl?: typeof fetch): Sup
         name: photo.name,
         type: photo.type,
       } as unknown as Blob);
-      return parseMessage(
-        await requestForm(
-          baseUrl,
-          {
-            path: `/support/cases/${id}/messages`,
-            body: form,
-            token,
-            requestId: createRequestId(),
-            method: 'POST',
-          },
-          fetchImpl,
+      return place(
+        parseMessage(
+          await requestForm(
+            baseUrl,
+            {
+              path: `/api/v1/support/cases/${id}/messages`,
+              body: form,
+              token,
+              requestId: createRequestId(),
+              method: 'POST',
+            },
+            fetchImpl,
+          ),
         ),
       );
     },
     async resolve(token, id) {
-      return parseCase(await send(`/support/cases/${id}/resolve`, token, 'POST', {}));
+      return placeCase(
+        parseCase(await send(`/api/v1/support/cases/${id}/resolve`, token, 'POST', {})),
+      );
     },
   };
+}
+
+function withImage(baseUrl: string, message: SupportMessage): SupportMessage {
+  if (!message.imageUrl?.startsWith('/')) return message;
+  const root = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
+  return { ...message, imageUrl: `${root}${message.imageUrl}` };
 }

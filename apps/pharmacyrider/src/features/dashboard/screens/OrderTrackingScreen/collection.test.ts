@@ -29,6 +29,18 @@ describe('doorstep collection', () => {
     );
     expect(() => parseDoorstepPayment({ status: 'NOPE' })).toThrow('Payment was not accepted');
     expect(() => parseDoorstepPayment(null)).toThrow('Payment was not accepted');
+    expect(parseDoorstepPayment({ paymentStatus: 'PAID' })).toEqual({
+      status: 'PAID',
+      qrcode: null,
+    });
+    expect(parseDoorstepPayment({ paymentStatus: 'PENDING' })).toEqual({
+      status: 'PENDING',
+      qrcode: null,
+    });
+    expect(parseDoorstepPayment({ paymentStatus: 'FAILED' })).toEqual({
+      status: 'PENDING',
+      qrcode: null,
+    });
   });
 
   it('polls every 10 seconds only when this phone has no push token', async () => {

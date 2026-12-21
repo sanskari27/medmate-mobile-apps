@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -9,7 +9,6 @@ import {
   Button,
   Icon,
   QuantityStepper,
-  RadioGroup,
   Spinner,
   Text,
   type IconName,
@@ -35,6 +34,9 @@ import {
   attachFailed,
   attachHint,
   attachLabel,
+  attachMethodTitle,
+  attachPrompt,
+  attachPromptBody,
   attachLoading,
   attachNone,
   attachSignedOut,
@@ -52,6 +54,7 @@ import {
   notePlaceholder,
   phoneLabel,
   phonePlaceholder,
+  pickSent,
   prescriptionNo,
   prescriptionSection,
   prescriptionUnsure,
@@ -69,8 +72,9 @@ import {
   teamCalls,
   tryAgain,
   timingSection,
-  uploadInstead,
   uploadLater,
+  uploadOwn,
+  uploadOwnBody,
 } from '../../utils/copy';
 import { requestBody, requestProblem } from '../../utils/form';
 
@@ -88,6 +92,11 @@ const statusTone: Record<UploadStatus, { fill: string; ink: string }> = {
   approved: { fill: mint[50], ink: brand.green },
   rejected: { fill: semantic.dangerMuted, ink: semantic.danger },
 };
+
+const dismissDialog = 'Dismiss dialog';
+const pickerBack = 'Back to choices';
+
+type PickerStep = 'method' | 'list';
 
 export function MedicineRequestScreen() {
   const navigation = useNavigation<Navigation>();
@@ -109,6 +118,8 @@ export function MedicineRequestScreen() {
   );
   const [uploadsError, setUploadsError] = useState<string | null>(null);
   const [uploadAttempt, setUploadAttempt] = useState(0);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerStep, setPickerStep] = useState<PickerStep>('method');
   const [timing, setTiming] = useState<RequestTiming>('asap');
   const [neededAt, setNeededAt] = useState<Date | null>(null);
   const [contact, setContact] = useState(storedNationalDigits(phone));
@@ -186,6 +197,17 @@ export function MedicineRequestScreen() {
   const delivery = address
     ? `${addressLabel(address.label)} · ${address.line1}, ${address.line2}`
     : chooseAddress;
+  const selectedUpload = uploads.find((upload) => upload.id === uploadId) ?? null;
+
+  function openPicker() {
+    setPickerStep('method');
+    setPickerOpen(true);
+  }
+
+  function closePicker() {
+    setPickerOpen(false);
+    setPickerStep('method');
+  }
 
   return (
     <View style={styles.root}>
@@ -225,92 +247,83 @@ export function MedicineRequestScreen() {
           />
           <View style={styles.qtyRow}>
             <Text variant="subheadline">{quantityLabel}</Text>
-            <View style={styles.stepper}>
-              <QuantityStepper value={qty} onChange={setQty} min={1} max={99} />
-            </View>
+            <QuantityStepper value={qty} onChange={setQty} min={1} max={99} />
           </View>
         </View>
         <View style={styles.block}>
           <Text variant="headline">{prescriptionSection}</Text>
-          <RadioGroup
-            label={prescriptionSection}
-            options={choices}
-            value={prescription}
-            onChange={(value) => setPrescription(value as RequestPrescription)}
-          />
-          <View style={styles.attachHead}>
-            <View style={styles.timingIcon}>
-              <Icon name="rx-doc" size={18} color={brand.green} />
-            </View>
-            <View style={styles.flex}>
-              <Text variant="subheadlineEmphasized">{attachLabel}</Text>
-              <Text variant="caption" color={semantic.textMuted}>
-                {attachHint}
-              </Text>
-            </View>
-          </View>
-          {uploadsPhase === 'loading' ? <Spinner label={attachLoading} /> : null}
-          {uploadsPhase === 'failed' ? (
-            <View style={styles.stack}>
-              <Text variant="footnote" color={semantic.danger}>
-                {uploadsError}
-              </Text>
-              <Button
-                label={tryAgain}
-                tone="outline"
-                onPress={() => setUploadAttempt((current) => current + 1)}
+          <View
+            accessibilityRole="radiogroup"
+            accessibilityLabel={prescriptionSection}
+            style={styles.stack}
+          >
+            {choices.map((choice) => (
+              <PrescriptionOption
+                key={choice.value}
+                label={choice.label}
+                selected={prescription === choice.value}
+                onPress={() => {
+                  const next = choice.value as RequestPrescription;
+                  setPrescription(next);
+                  if (next === 'not_required') {
+                    setUploadId(null);
+                    closePicker();
+                  }
+                }}
               />
-            </View>
-          ) : null}
-          {uploadsPhase === 'signedOut' ? (
-            <Text variant="footnote" color={semantic.textSecondary}>
-              {attachSignedOut}
-            </Text>
-          ) : null}
-          {uploadsPhase === 'ready' && uploads.length === 0 ? (
-            <View style={styles.empty}>
-              <Icon name="rx-doc" size={18} color={semantic.textMuted} />
-              <Text variant="footnote" color={semantic.textSecondary} style={styles.flex}>
-                {attachEmpty}
-              </Text>
-            </View>
-          ) : null}
-          {uploadsPhase === 'ready' && uploads.length > 0 ? (
-            <View
-              accessibilityRole="radiogroup"
-              accessibilityLabel={attachLabel}
-              style={styles.stack}
-            >
-              {uploads.map((upload) => (
-                <UploadChoice
-                  key={upload.id}
-                  upload={upload}
-                  selected={uploadId === upload.id}
-                  onPress={() => setUploadId(upload.id)}
-                />
-              ))}
+            ))}
+          </View>
+          {prescription === 'not_required' ? null : (
+            <>
               <Pressable
-                accessibilityRole="radio"
-                accessibilityLabel={attachNone}
-                accessibilityState={{ selected: uploadId === null }}
-                onPress={() => setUploadId(null)}
-                style={[styles.timing, uploadId === null ? styles.timingOn : styles.timingOff]}
+                accessibilityRole="button"
+                accessibilityLabel={selectedUpload ? selectedUpload.fileName : attachPrompt}
+                accessibilityState={{ selected: selectedUpload !== null }}
+                onPress={openPicker}
+                style={[styles.choice, selectedUpload ? styles.choiceOn : null]}
               >
-                <RadioMark selected={uploadId === null} />
-                <Text variant="subheadline">{attachNone}</Text>
+                <View style={styles.choiceIcon}>
+                  <Icon name="rx-up" size={22} color={brand.forest} />
+                </View>
+                <View style={styles.flex}>
+                  <Text variant="callout" numberOfLines={1}>
+                    {selectedUpload ? selectedUpload.fileName : attachPrompt}
+                  </Text>
+                  <Text variant="footnote" color={semantic.textMuted} numberOfLines={2}>
+                    {selectedUpload ? sentWhen(selectedUpload.createdAt) : attachPromptBody}
+                  </Text>
+                </View>
+                <Icon name="chev-r" size={16} color={semantic.textMuted} />
               </Pressable>
-            </View>
-          ) : null}
-          <Button
-            label={uploadInstead}
-            tone="outline"
-            icon="rx-up"
-            style={styles.full}
-            onPress={() => navigation.navigate('UploadPrescription', { purpose: 'request' })}
-          />
-          <Text variant="caption" color={semantic.textMuted}>
-            {uploadLater}
-          </Text>
+              {uploadsPhase === 'signedOut' && !pickerOpen ? (
+                <Text variant="footnote" color={semantic.textSecondary}>
+                  {attachSignedOut}
+                </Text>
+              ) : null}
+              <Text variant="caption" color={semantic.textMuted}>
+                {uploadLater}
+              </Text>
+              <PrescriptionDialog
+                open={pickerOpen}
+                step={pickerStep}
+                phase={uploadsPhase}
+                error={uploadsError}
+                uploads={uploads}
+                uploadId={uploadId}
+                onClose={closePicker}
+                onStep={setPickerStep}
+                onUpload={() => {
+                  closePicker();
+                  navigation.navigate('UploadPrescription', { purpose: 'request' });
+                }}
+                onSelect={(id) => {
+                  setUploadId(id);
+                  closePicker();
+                }}
+                onRetry={() => setUploadAttempt((current) => current + 1)}
+              />
+            </>
+          )}
         </View>
         <View style={styles.block}>
           <Text variant="headline">{timingSection}</Text>
@@ -423,6 +436,211 @@ export function MedicineRequestScreen() {
   );
 }
 
+function PrescriptionOption({
+  label,
+  selected,
+  onPress,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={[styles.timing, selected ? styles.timingOn : styles.timingOff]}
+    >
+      <RadioMark selected={selected} />
+      <Text variant="subheadline" style={styles.flex}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+function PrescriptionDialog({
+  open,
+  step,
+  phase,
+  error,
+  uploads,
+  uploadId,
+  onClose,
+  onStep,
+  onUpload,
+  onSelect,
+  onRetry,
+}: {
+  open: boolean;
+  step: PickerStep;
+  phase: 'loading' | 'ready' | 'failed' | 'signedOut';
+  error: string | null;
+  uploads: UploadSummary[];
+  uploadId: string | null;
+  onClose: () => void;
+  onStep: (step: PickerStep) => void;
+  onUpload: () => void;
+  onSelect: (id: string | null) => void;
+  onRetry: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const listing = step === 'list';
+  return (
+    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
+      <View style={dialog.scrim} accessibilityViewIsModal>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={dismissDialog}
+          onPress={onClose}
+          style={StyleSheet.absoluteFill}
+        />
+        <View style={[dialog.sheet, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}>
+          <View style={dialog.handle} />
+          <View style={dialog.heading}>
+            {listing ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={pickerBack}
+                onPress={() => onStep('method')}
+                style={dialog.iconButton}
+              >
+                <Icon name="chev-l" size={20} color={brand.forest} />
+              </Pressable>
+            ) : null}
+            <View style={styles.flex}>
+              <Text variant="title3">{listing ? attachLabel : attachMethodTitle}</Text>
+              <Text variant="footnote" color={semantic.textMuted}>
+                {listing ? attachHint : attachPromptBody}
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+              onPress={onClose}
+              style={dialog.iconButton}
+            >
+              <Icon name="x" size={18} color={semantic.textSecondary} />
+            </Pressable>
+          </View>
+          {listing ? (
+            <View style={dialog.listWrap}>
+              {phase === 'loading' ? (
+                <View style={dialog.status}>
+                  <Spinner label={attachLoading} />
+                </View>
+              ) : null}
+              {phase === 'failed' ? (
+                <View style={dialog.status}>
+                  <Text variant="footnote" color={semantic.danger} style={dialog.center}>
+                    {error}
+                  </Text>
+                  <Button label={tryAgain} tone="outline" onPress={onRetry} />
+                </View>
+              ) : null}
+              {phase === 'signedOut' ? (
+                <Text variant="footnote" color={semantic.textSecondary} style={dialog.center}>
+                  {attachSignedOut}
+                </Text>
+              ) : null}
+              {phase === 'ready' && uploads.length === 0 ? (
+                <View style={dialog.status}>
+                  <View style={styles.choiceIcon}>
+                    <Icon name="rx-doc" size={22} color={semantic.textMuted} />
+                  </View>
+                  <Text variant="footnote" color={semantic.textMuted} style={dialog.center}>
+                    {attachEmpty}
+                  </Text>
+                </View>
+              ) : null}
+              {phase === 'ready' && uploads.length > 0 ? (
+                <ScrollView
+                  style={dialog.list}
+                  contentContainerStyle={dialog.listContent}
+                  showsVerticalScrollIndicator={false}
+                >
+                  {uploads.map((upload) => (
+                    <UploadChoice
+                      key={upload.id}
+                      upload={upload}
+                      selected={uploadId === upload.id}
+                      onPress={() => onSelect(upload.id)}
+                    />
+                  ))}
+                  <Pressable
+                    accessibilityRole="radio"
+                    accessibilityLabel={attachNone}
+                    accessibilityState={{ selected: uploadId === null }}
+                    onPress={() => onSelect(null)}
+                    style={[dialog.row, uploadId === null ? dialog.rowOn : null]}
+                  >
+                    <View style={styles.choiceIcon}>
+                      <Icon name="minus" size={18} color={semantic.textMuted} />
+                    </View>
+                    <Text variant="callout" style={styles.flex}>
+                      {attachNone}
+                    </Text>
+                    {uploadId === null ? <Icon name="check" size={18} color={brand.green} /> : null}
+                  </Pressable>
+                </ScrollView>
+              ) : null}
+            </View>
+          ) : (
+            <View style={dialog.options}>
+              <MethodChoice
+                label={uploadOwn}
+                body={uploadOwnBody}
+                icon="rx-up"
+                onPress={onUpload}
+              />
+              <MethodChoice
+                label={pickSent}
+                body={attachHint}
+                icon="rx-doc"
+                onPress={() => onStep('list')}
+              />
+            </View>
+          )}
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+function MethodChoice({
+  label,
+  body,
+  icon,
+  onPress,
+}: {
+  label: string;
+  body: string;
+  icon: IconName;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={dialog.row}
+    >
+      <View style={styles.choiceIcon}>
+        <Icon name={icon} size={22} color={brand.forest} />
+      </View>
+      <View style={styles.choiceCopy}>
+        <Text variant="callout">{label}</Text>
+        <Text variant="footnote" color={semantic.textMuted}>
+          {body}
+        </Text>
+      </View>
+      <Icon name="chev-r" size={16} color={semantic.textMuted} />
+    </Pressable>
+  );
+}
+
 function RequestBar({ onBack }: { onBack: () => void }) {
   const insets = useSafeAreaInsets();
   return (
@@ -459,17 +677,16 @@ function UploadChoice({
       accessibilityLabel={upload.fileName}
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={[styles.timing, selected ? styles.timingOn : styles.timingOff]}
+      style={[dialog.row, selected ? dialog.rowOn : null]}
     >
-      <RadioMark selected={selected} />
-      <View style={styles.timingIcon}>
-        <Icon name="rx-doc" size={18} color={brand.green} />
+      <View style={styles.choiceIcon}>
+        <Icon name="rx-doc" size={20} color={brand.forest} />
       </View>
-      <View style={styles.flex}>
-        <Text variant="subheadlineEmphasized" numberOfLines={1}>
+      <View style={styles.choiceCopy}>
+        <Text variant="callout" numberOfLines={1}>
           {upload.fileName}
         </Text>
-        <Text variant="caption" color={semantic.textMuted}>
+        <Text variant="footnote" color={semantic.textMuted}>
           {sentWhen(upload.createdAt)}
         </Text>
       </View>
@@ -478,6 +695,7 @@ function UploadChoice({
           {statusLabel(upload.status)}
         </Text>
       </View>
+      {selected ? <Icon name="check" size={18} color={brand.green} /> : null}
     </Pressable>
   );
 }
@@ -588,46 +806,47 @@ const styles = StyleSheet.create({
   },
   block: { gap: spacing.md },
   qtyRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  stepper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: hairline,
-    borderColor: semantic.borderStrong,
-    borderRadius: radii.pill,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    backgroundColor: semantic.surface,
-  },
-  attachHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   stack: { gap: spacing.sm },
-  empty: {
+  choice: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    backgroundColor: semantic.surfaceMuted,
     borderRadius: radii.xl,
-    padding: spacing.lg,
+    padding: spacing.md,
+    borderWidth: 1.5,
+    borderColor: brand.green,
+    backgroundColor: semantic.surface,
   },
+  choiceOn: { borderColor: brand.forest, backgroundColor: mint[50] },
+  choiceIcon: {
+    width: spacing.giant,
+    height: spacing.giant,
+    borderRadius: radii.xl,
+    backgroundColor: mint[50],
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  choiceCopy: { flex: 1, gap: spacing.xxs },
   pill: {
     borderRadius: radii.pill,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
   },
   radio: {
-    width: spacing.lg,
-    height: spacing.lg,
+    width: spacing.xxl,
+    height: spacing.xxl,
     borderRadius: radii.circle,
-    borderWidth: hairline,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  radioOn: { borderColor: brand.green, backgroundColor: brand.green },
+  radioOn: { borderColor: brand.green, backgroundColor: semantic.surface },
   radioOff: { borderColor: semantic.borderStrong, backgroundColor: semantic.surface },
   radioDot: {
-    width: spacing.sm,
-    height: spacing.sm,
+    width: spacing.md,
+    height: spacing.md,
     borderRadius: radii.circle,
-    backgroundColor: semantic.textOnBrand,
+    backgroundColor: brand.green,
   },
   full: { alignSelf: 'stretch' },
   timing: {
@@ -693,4 +912,50 @@ const styles = StyleSheet.create({
     borderTopWidth: hairline,
     borderTopColor: semantic.border,
   },
+});
+
+const dialog = StyleSheet.create({
+  scrim: { flex: 1, justifyContent: 'flex-end', backgroundColor: semantic.scrim },
+  sheet: {
+    backgroundColor: semantic.page,
+    borderTopLeftRadius: radii.huge,
+    borderTopRightRadius: radii.huge,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    gap: spacing.lg,
+    maxHeight: '85%',
+  },
+  handle: {
+    alignSelf: 'center',
+    width: spacing.huge,
+    height: spacing.xs,
+    borderRadius: radii.pill,
+    backgroundColor: semantic.borderStrong,
+  },
+  heading: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  iconButton: {
+    width: spacing.giant,
+    height: spacing.giant,
+    borderRadius: radii.circle,
+    backgroundColor: semantic.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  options: { gap: spacing.sm },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    borderRadius: radii.xl,
+    padding: spacing.lg,
+    borderWidth: hairline,
+    borderColor: semantic.border,
+    backgroundColor: semantic.surface,
+  },
+  rowOn: { borderColor: brand.green, backgroundColor: mint[50] },
+  listWrap: { gap: spacing.sm },
+  list: { maxHeight: spacing.giant * 8 },
+  listContent: { gap: spacing.sm },
+  status: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg },
+  center: { textAlign: 'center' },
 });

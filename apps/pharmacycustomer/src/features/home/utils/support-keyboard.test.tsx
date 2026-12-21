@@ -18,7 +18,7 @@ describe('support keyboard', () => {
     const remove = jest.fn();
     jest.spyOn(Keyboard, 'addListener').mockImplementation((type, handler) => {
       handlers.set(type, handler);
-      return { remove } as ReturnType<typeof Keyboard.addListener>;
+      return { remove } as unknown as ReturnType<typeof Keyboard.addListener>;
     });
     const view = renderHook(() => useKeyboardInset());
     expect(view.result.current).toBe(0);

@@ -76,6 +76,7 @@ import {
   shelfSections,
 } from '../../utils/shelf';
 import { headerTop } from '../../utils/listing';
+import { openProductPhotoLabel } from '../../utils/product';
 import { pharmacyScreenStyles as styles } from './PharmacyScreen.styles';
 
 export function PharmacyScreen() {
@@ -145,9 +146,11 @@ export function PharmacyScreen() {
   const known = sections.flatMap((section) => section.items);
   const total = basketTotal(known, basket);
   const delivery =
-    pharmacy.deliveryCharge.amount === '0.00'
-      ? zeroDelivery
-      : deliveryFeeLabel(pharmacy.deliveryCharge.amount);
+    pharmacy.deliveryCharge === null
+      ? null
+      : pharmacy.deliveryCharge.amount === '0.00'
+        ? zeroDelivery
+        : deliveryFeeLabel(pharmacy.deliveryCharge.amount);
 
   async function setQty(productId: string, qty: number) {
     const result = await dispatch(savePharmacyLine({ productId, qty }));
@@ -411,10 +414,14 @@ function StoreCard({
 }) {
   const place = pharmacy.address || pharmacy.city || '';
   const licence = licenceLine(pharmacy.licenceNumber, pharmacy.pharmacistName);
+  const hoursKnown =
+    pharmacy.closed || pharmacy.closesOn !== null || pharmacy.openingHours.length > 0;
   const fee =
-    pharmacy.deliveryCharge.amount === '0.00'
-      ? noDeliveryFee
-      : deliveryFeeLabel(pharmacy.deliveryCharge.amount);
+    pharmacy.deliveryCharge === null
+      ? null
+      : pharmacy.deliveryCharge.amount === '0.00'
+        ? noDeliveryFee
+        : deliveryFeeLabel(pharmacy.deliveryCharge.amount);
   return (
     <View style={styles.card}>
       <View style={styles.storeRow}>
@@ -439,18 +446,25 @@ function StoreCard({
             {storePlace(place, distanceLabel(pharmacy.distanceKm))}
           </Text>
         </View>
-        <View style={styles.open}>
-          <Text variant="captionStrong" color={pharmacy.closed ? semantic.danger : brand.green700}>
-            {pharmacy.closed ? closedLabel : storeOpen}
-          </Text>
-        </View>
+        {hoursKnown ? (
+          <View style={styles.open}>
+            <Text
+              variant="captionStrong"
+              color={pharmacy.closed ? semantic.danger : brand.green700}
+            >
+              {pharmacy.closed ? closedLabel : storeOpen}
+            </Text>
+          </View>
+        ) : null}
       </View>
       <View style={styles.delivery}>
         <Text variant="subheadlineEmphasized">{storeWindow}</Text>
-        <Text variant="caption1" color={semantic.textSecondary}>
-          {hoursLabel(pharmacy.closed, pharmacy.closesOn)}
-        </Text>
-        <Text variant="subheadlineEmphasized">{fee}</Text>
+        {hoursKnown ? (
+          <Text variant="caption1" color={semantic.textSecondary}>
+            {hoursLabel(pharmacy.closed, pharmacy.closesOn)}
+          </Text>
+        ) : null}
+        {fee === null ? null : <Text variant="subheadlineEmphasized">{fee}</Text>}
       </View>
       <View style={styles.dashed} />
       {licence === null ? null : (
@@ -479,14 +493,18 @@ function Details({ pharmacy, title }: { pharmacy: NearbyPharmacy; title: string 
       label: storeAddressLabel,
       value: storeAddressLine(place, city, distanceLabel(pharmacy.distanceKm)),
     },
-    { label: storeHours, value: hoursLabel(pharmacy.closed, pharmacy.closesOn) },
-    {
-      label: storeDelivery,
-      value:
-        pharmacy.deliveryCharge.amount === '0.00'
-          ? noDeliveryFee
-          : deliveryFeeLabel(pharmacy.deliveryCharge.amount),
-    },
+    pharmacy.closed || pharmacy.closesOn !== null || pharmacy.openingHours.length > 0
+      ? { label: storeHours, value: hoursLabel(pharmacy.closed, pharmacy.closesOn) }
+      : null,
+    pharmacy.deliveryCharge === null
+      ? null
+      : {
+          label: storeDelivery,
+          value:
+            pharmacy.deliveryCharge.amount === '0.00'
+              ? noDeliveryFee
+              : deliveryFeeLabel(pharmacy.deliveryCharge.amount),
+        },
   ].filter((row): row is { label: string; value: string } => row !== null);
   return (
     <View style={styles.details}>
@@ -559,7 +577,13 @@ function ProductLine({
         </View>
       </Pressable>
       <View style={styles.media}>
-        <ProductPhoto item={item} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={openProductPhotoLabel(title)}
+          onPress={onOpen}
+        >
+          <ProductPhoto item={item} />
+        </Pressable>
         <CartQtyControl name={title} qty={qty} addStyle={styles.add} onChange={onQty} />
       </View>
     </View>

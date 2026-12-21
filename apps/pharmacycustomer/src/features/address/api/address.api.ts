@@ -28,7 +28,7 @@ export function createAddressApi(baseUrl: string, fetchImpl?: typeof fetch): Add
     },
     async select(token, id) {
       return parseAddressResponse(
-        await send('POST', `/api/v1/customer/addresses/${id}/select`, token, {}),
+        await send('PATCH', `/api/v1/customer/addresses/${id}`, token, { selected: true }),
       );
     },
   };

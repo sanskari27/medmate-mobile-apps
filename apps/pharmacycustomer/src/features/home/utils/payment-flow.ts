@@ -1,10 +1,6 @@
 import type { CustomerOrder, OrderPayment } from '../types/order-detail';
 import { paymentReturnOrderId } from '../../../services/payments';
-import {
-  hasOpenPaymentSession,
-  isPaymentFailed,
-  isPaymentSettled,
-} from './payment';
+import { hasOpenPaymentSession, isPaymentFailed, isPaymentSettled } from './payment';
 
 export function orderDetailRoute(status: string): 'Payment' | 'OrderPlaced' {
   return status === 'PAYMENT_PENDING' ? 'Payment' : 'OrderPlaced';

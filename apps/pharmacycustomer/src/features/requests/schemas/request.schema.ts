@@ -22,12 +22,12 @@ export function parseRequest(payload: unknown): MedicineRequestDetail {
   const body = payload as Record<string, unknown>;
   return {
     ...summary,
-    accountId: requiredText(body.accountId),
+    accountId: optionalText(body.accountId) ?? '',
     details: optionalText(body.details),
     prescriptionUploadId: optionalText(body.prescriptionUploadId),
     addressId: optionalText(body.addressId),
-    addressLine: requiredText(body.addressLine),
-    phone: requiredText(body.phone),
+    addressLine: optionalText(body.addressLine) ?? '',
+    phone: optionalText(body.phone) ?? summary.customerPhone,
     note: optionalText(body.note),
     rejectionReason: optionalText(body.rejectionReason),
   };
@@ -65,7 +65,7 @@ function requiredText(value: unknown): string {
 }
 
 function optionalText(value: unknown): string | null {
-  if (value === null) return null;
+  if (value === null || value === undefined) return null;
   if (typeof value !== 'string') throw new Error(unread);
   return value;
 }

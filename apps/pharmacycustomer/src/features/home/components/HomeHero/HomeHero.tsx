@@ -175,11 +175,19 @@ export function HomeHero({
                 accessibilityLabel={coupon.title}
                 onPress={onCouponPress}
               >
-                <Image
-                  accessible={false}
-                  source={{ uri: coupon.banner.url }}
-                  style={styles.banner}
-                />
+                {coupon.banner.url.length > 0 ? (
+                  <Image
+                    accessible={false}
+                    source={{ uri: coupon.banner.url }}
+                    style={styles.banner}
+                  />
+                ) : (
+                  <View style={styles.banner}>
+                    <Text variant="title3" color={brand.forest}>
+                      {coupon.title}
+                    </Text>
+                  </View>
+                )}
               </Pressable>
             </View>
           ))}

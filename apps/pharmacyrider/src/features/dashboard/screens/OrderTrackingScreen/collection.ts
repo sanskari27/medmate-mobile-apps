@@ -9,14 +9,21 @@ export type DoorstepPayment = {
 };
 
 export function parseDoorstepPayment(value: unknown): DoorstepPayment {
-  if (!isRecord(value) || (value.status !== 'PAID' && value.status !== 'PENDING')) {
+  if (!isRecord(value)) {
     throw new ApiError(500, 'Unexpected response', 'Payment was not accepted');
   }
-  if (value.qrcode != null && typeof value.qrcode !== 'string') {
-    throw new ApiError(500, 'Unexpected response', 'Payment was not accepted');
+  if (value.paymentStatus === 'PAID' || value.status === 'PAID') {
+    return { status: 'PAID', qrcode: null };
   }
-  const qrcode = typeof value.qrcode === 'string' && value.qrcode.length > 0 ? value.qrcode : null;
-  return { status: value.status, qrcode };
+  if (value.paymentStatus === 'PENDING' || value.status === 'PENDING' || 'paymentStatus' in value) {
+    if (value.qrcode != null && typeof value.qrcode !== 'string') {
+      throw new ApiError(500, 'Unexpected response', 'Payment was not accepted');
+    }
+    const qrcode =
+      typeof value.qrcode === 'string' && value.qrcode.length > 0 ? value.qrcode : null;
+    return { status: 'PENDING', qrcode };
+  }
+  throw new ApiError(500, 'Unexpected response', 'Payment was not accepted');
 }
 
 /** How long to wait before asking again. A registered phone waits for the payment push. */

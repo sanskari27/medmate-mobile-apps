@@ -197,11 +197,23 @@ describe('home schema', () => {
     expect(() =>
       parseAppSections({ sections: [section({ categories: [category({ position: -1 })] })] }),
     ).toThrow(rejected);
-    expect(() =>
+    expect(
       parseAppSections({ sections: [section({ categories: [category({ images: [] })] })] }),
-    ).toThrow(rejected);
+    ).toEqual([
+      {
+        id: 'section-1',
+        title: 'Health and wellness',
+        position: 0,
+        image: { contentType: 'image/png', url: 'https://cdn.example/section.png' },
+        banner: { contentType: 'image/webp', url: 'https://cdn.example/section.webp' },
+        categories: [{ id: 'category-1', category: 'Pain', position: 0, images: [] }],
+      },
+    ]);
     expect(() =>
       parseAppSections({ sections: [section({ categories: [category({ images: [null] })] })] }),
+    ).toThrow(rejected);
+    expect(() =>
+      parseAppSections({ sections: [section({ categories: [category({ images: 'nope' })] })] }),
     ).toThrow(rejected);
     expect(() =>
       parseAppSections({
@@ -229,6 +241,58 @@ describe('home schema', () => {
         sections: [section({ banner: { contentType: 'image/webp', url: '' } })],
       }),
     ).toThrow(rejected);
+    expect(
+      parseAppSections({
+        sections: [
+          {
+            id: 'section-1',
+            title: 'Seasonal',
+            position: 0,
+            published: true,
+            categories: [
+              {
+                id: 'category-1',
+                name: 'Pain',
+                position: 0,
+                images: [{ id: 'image-1', url: 'https://cdn.example/pain.jpg' }],
+              },
+            ],
+          },
+        ],
+      }),
+    ).toEqual([
+      {
+        id: 'section-1',
+        title: 'Seasonal',
+        position: 0,
+        image: { contentType: 'image/jpeg', url: 'https://cdn.example/pain.jpg' },
+        banner: { contentType: 'image/jpeg', url: 'https://cdn.example/pain.jpg' },
+        categories: [
+          {
+            id: 'category-1',
+            category: 'Pain',
+            position: 0,
+            images: [
+              { id: 'image-1', contentType: 'image/jpeg', url: 'https://cdn.example/pain.jpg' },
+            ],
+          },
+        ],
+      },
+    ]);
+    expect(
+      parseAppSections({
+        sections: [{ id: 'section-1', title: 'Seasonal', position: 0, categories: [] }],
+      }),
+    ).toEqual([
+      {
+        id: 'section-1',
+        title: 'Seasonal',
+        position: 0,
+        image: { contentType: 'image/jpeg', url: '' },
+        banner: { contentType: 'image/jpeg', url: '' },
+        categories: [],
+      },
+    ]);
     expect(parseAppSections({ sections: [section({ categories: [] })] })).toEqual([
       {
         id: 'section-1',
@@ -253,6 +317,9 @@ describe('home schema', () => {
     expect(() =>
       parseNearbyPharmacies({ pharmacies: [pharmacy({ distanceKm: Number.NaN })] }),
     ).toThrow(rejected);
+    expect(() => parseNearbyPharmacies({ pharmacies: [pharmacy({ distanceKm: 'far' })] })).toThrow(
+      rejected,
+    );
     expect(() =>
       parseNearbyPharmacies({ pharmacies: [pharmacy({ acceptOnlineOrders: 'yes' })] }),
     ).toThrow(rejected);
@@ -313,9 +380,13 @@ describe('home schema', () => {
     expect(() => parseNearbyPharmacies({ pharmacies: [pharmacy({ closesOn: 21 })] })).toThrow(
       rejected,
     );
-    expect(() =>
-      parseNearbyPharmacies({ pharmacies: [pharmacy({ deliveryCharge: null })] }),
-    ).toThrow(rejected);
+    expect(
+      parseNearbyPharmacies({ pharmacies: [pharmacy({ deliveryCharge: null })] })[0]
+        ?.deliveryCharge,
+    ).toBeNull();
+    expect(() => parseNearbyPharmacies({ pharmacies: [pharmacy({ deliveryCharge: 1 })] })).toThrow(
+      rejected,
+    );
     expect(() =>
       parseNearbyPharmacies({
         pharmacies: [pharmacy({ deliveryCharge: { amount: '', distanceKm: 1 } })],
@@ -338,6 +409,43 @@ describe('home schema', () => {
     expect(() =>
       parseNearbyPharmacies({ pharmacies: [pharmacy({ openAllHours: 'yes' })] }),
     ).toThrow(rejected);
+    expect(
+      parseNearbyPharmacies({
+        pharmacies: [
+          {
+            pharmacyId: 'pharmacy-1',
+            name: 'Apollo',
+            address: '12 MG Road',
+            city: 'Bengaluru',
+            latitude: 12.97,
+            longitude: 77.59,
+            distanceKm: '1.234',
+          },
+        ],
+      }),
+    ).toEqual([
+      {
+        pharmacyId: 'pharmacy-1',
+        name: 'Apollo',
+        address: '12 MG Road',
+        city: 'Bengaluru',
+        state: null,
+        pincode: null,
+        latitude: 12.97,
+        longitude: 77.59,
+        distanceKm: 1.234,
+        acceptOnlineOrders: true,
+        licenceNumber: null,
+        pharmacistName: null,
+        openingHours: [],
+        closed: false,
+        closesOn: null,
+        deliveryCharge: null,
+        image: null,
+        banner: null,
+        openAllHours: false,
+      },
+    ]);
 
     expect(
       parseCoupons({
@@ -410,28 +518,35 @@ describe('home schema', () => {
       }),
     ).toThrow(rejected);
 
-    expect(parseWallet({ balance: 15, referralCode: 'ABCD2345', referrerCode: 'FRIEND' })).toEqual({
+    expect(
+      parseWallet({ wallet: { balance: 15, referralCode: 'ABCD2345', referrerCode: 'FRIEND' } }),
+    ).toEqual({
       balance: 15,
       referralCode: 'ABCD2345',
       referrerCode: 'FRIEND',
     });
-    expect(parseWallet({ balance: 0, referralCode: 'ABCD2345', referrerCode: null })).toEqual({
+    expect(
+      parseWallet({ wallet: { balance: 0, referralCode: 'ABCD2345', referrerCode: null } }),
+    ).toEqual({
       balance: 0,
       referralCode: 'ABCD2345',
       referrerCode: null,
     });
     expect(() => parseWallet(null)).toThrow(rejected);
     expect(() =>
-      parseWallet({ balance: '15', referralCode: 'ABCD2345', referrerCode: null }),
+      parseWallet({ balance: 15, referralCode: 'ABCD2345', referrerCode: null }),
     ).toThrow(rejected);
     expect(() =>
-      parseWallet({ balance: 1.5, referralCode: 'ABCD2345', referrerCode: null }),
+      parseWallet({ wallet: { balance: '15', referralCode: 'ABCD2345', referrerCode: null } }),
     ).toThrow(rejected);
-    expect(() => parseWallet({ balance: 15, referralCode: '', referrerCode: null })).toThrow(
-      rejected,
-    );
-    expect(() => parseWallet({ balance: 15, referralCode: 'ABCD2345', referrerCode: 1 })).toThrow(
-      rejected,
-    );
+    expect(() =>
+      parseWallet({ wallet: { balance: 1.5, referralCode: 'ABCD2345', referrerCode: null } }),
+    ).toThrow(rejected);
+    expect(() =>
+      parseWallet({ wallet: { balance: 15, referralCode: '', referrerCode: null } }),
+    ).toThrow(rejected);
+    expect(() =>
+      parseWallet({ wallet: { balance: 15, referralCode: 'ABCD2345', referrerCode: 1 } }),
+    ).toThrow(rejected);
   });
 });

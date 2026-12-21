@@ -143,6 +143,9 @@ function renderScreen(
           {() => <OrderTrackingScreen tracking={tracking} copyText={copyText} now={() => at} />}
         </Stack.Screen>
         <Stack.Screen name="OrderPlaced" component={OrderPlacedScreen} />
+        <Stack.Screen name="Product">
+          {({ navigation }) => <Text onPress={() => navigation.goBack()}>product-screen</Text>}
+        </Stack.Screen>
       </Stack.Navigator>
     </NavigationContainer>,
     {
@@ -167,6 +170,9 @@ describe('OrderTrackingScreen', () => {
     fireEvent.press(view.getByLabelText(orderTrackingCopy));
     expect(await view.findByText(orderTrackingCopied)).toBeTruthy();
     expect(view.UNSAFE_getAllByType(Image)).toHaveLength(1);
+    fireEvent.press(view.getByLabelText('Open Moov photo'));
+    expect(await view.findByText('product-screen')).toBeTruthy();
+    fireEvent.press(view.getByText('product-screen'));
     fireEvent.press(view.getByLabelText(/items/));
     expect(await view.findByText(orderPlacedBadge)).toBeTruthy();
     expect(view.getByText('Moov')).toBeTruthy();

@@ -75,7 +75,11 @@ export function PaymentScreen() {
   );
 
   const applyOutcome = useCallback(
-    (kind: ReturnType<typeof classifyConfirmResult>, next: CustomerOrder | null, error: string | null) => {
+    (
+      kind: ReturnType<typeof classifyConfirmResult>,
+      next: CustomerOrder | null,
+      error: string | null,
+    ) => {
       if (next) setOrder(next);
       if (kind === 'settled' && next) {
         goPlaced(next.id);
@@ -231,7 +235,10 @@ export function PaymentScreen() {
         ) : null}
       </View>
 
-      {phase === 'loading' || phase === 'opening' || phase === 'confirming' || phase === 'waiting' ? (
+      {phase === 'loading' ||
+      phase === 'opening' ||
+      phase === 'confirming' ||
+      phase === 'waiting' ? (
         <View style={styles.center}>
           <ActivityIndicator color={brand.green} />
           {statusCopy ? <Text variant="body">{statusCopy}</Text> : null}

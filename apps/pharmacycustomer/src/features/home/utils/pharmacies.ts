@@ -36,7 +36,7 @@ export function matchesFilters(pharmacy: NearbyPharmacy, filters: PharmacyFilter
   if (filters.openNow && pharmacy.closed) return false;
   if (filters.under20 && deliveryMinutes(pharmacy.distanceKm) >= 20) return false;
   if (filters.within1Km && pharmacy.distanceKm > 1) return false;
-  if (filters.freeDelivery && pharmacy.deliveryCharge.amount !== '0.00') return false;
+  if (filters.freeDelivery && pharmacy.deliveryCharge?.amount !== '0.00') return false;
   return true;
 }
 
@@ -45,7 +45,11 @@ export function openStoreCount(pharmacies: NearbyPharmacy[]): number {
 }
 
 export function nearestFreePharmacy(pharmacies: NearbyPharmacy[]): NearbyPharmacy | null {
-  return pharmacies.find((pharmacy) => pharmacy.deliveryCharge.amount === '0.00') ?? null;
+  return pharmacies.find((pharmacy) => pharmacy.deliveryCharge?.amount === '0.00') ?? null;
+}
+
+export function nearbyHoursKnown(pharmacy: NearbyPharmacy): boolean {
+  return pharmacy.closed || pharmacy.closesOn !== null || pharmacy.openingHours.length > 0;
 }
 
 export function nearestAllHoursPharmacy(pharmacies: NearbyPharmacy[]): NearbyPharmacy | null {

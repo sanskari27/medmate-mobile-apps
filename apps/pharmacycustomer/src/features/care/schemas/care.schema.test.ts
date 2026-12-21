@@ -162,6 +162,47 @@ describe('care schema', () => {
     expect(listed?.onlinePrice).toBe('25.50');
     expect(
       parseCatalogHits({
+        drug: [
+          {
+            productId: 'D1',
+            productName: 'Telma',
+            displayName: 'Telma-R',
+            marketerName: 'GSK',
+            productForm: 'Tablet',
+            mrp: '30.00',
+            prescriptionRequired: true,
+            package: '15 tablets',
+            image: 'https://img.example/telma.jpg',
+          },
+        ],
+        fmcg: [
+          {
+            productId: 'F1',
+            productName: 'Soap',
+            displayName: null,
+            mrp: null,
+            package: null,
+          },
+        ],
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        productId: 'D1',
+        name: 'Telma-R',
+        price: 30,
+        rxRequired: true,
+        image: 'https://img.example/telma.jpg',
+      }),
+      expect.objectContaining({
+        productId: 'F1',
+        name: 'Soap',
+        price: 0,
+        rxRequired: false,
+        image: null,
+      }),
+    ]);
+    expect(
+      parseCatalogHits({
         items: [
           {
             productId: 'CARE1',
@@ -327,6 +368,25 @@ describe('care schema', () => {
     ).toThrow('Care could not be read');
     expect(() => parseScheduled(null)).toThrow('Care could not be read');
     expect(() => parseScheduled({ scheduled: 1.5 })).toThrow('Care could not be read');
+    expect(parseCatalogHits({ drug: null, fmcg: null })).toEqual([]);
+    expect(
+      parseCatalogHits({
+        drug: [
+          {
+            productId: 'D2',
+            productName: 'Dolo',
+            displayName: null,
+            mrp: 'nope',
+            prescriptionRequired: true,
+          },
+        ],
+      })[0],
+    ).toMatchObject({ name: 'Dolo', price: 0 });
+    expect(
+      parseCatalogHits({
+        drug: [{ productId: 'D3', name: 'Crocin', prescriptionRequired: false }],
+      })[0]?.name,
+    ).toBe('Crocin');
     expect(() => parseCatalogHits(null)).toThrow('Care could not be read');
     expect(() => parseCatalogHits({ items: [null] })).toThrow('Care could not be read');
     expect(() =>
@@ -400,6 +460,49 @@ describe('care schema', () => {
     expect(product.pack).toBeNull();
     expect(product.offers[0]?.pharmacyName).toBe('HealthFirst Chemist');
     expect(product.similar[0]?.name).toBe('Volini');
+    expect(
+      parseProduct({
+        drug: [
+          {
+            productId: 'MOOV1',
+            productName: 'Moov Cool Therapy Gel',
+            displayName: 'Moov',
+            prescriptionRequired: false,
+            package: '50 g',
+            mrp: '44.00',
+          },
+        ],
+        fmcg: [],
+      }),
+    ).toMatchObject({ productId: 'MOOV1', name: 'Moov', pack: '50 g', offers: [], similar: [] });
+    expect(
+      parseProduct({
+        drug: [],
+        fmcg: [
+          {
+            productId: 'SOAP1',
+            productName: 'Savlon Soap',
+            displayName: '',
+            information: 'Cleans',
+            directionsForUse: 'Use daily',
+            benefits: ['Mild'],
+            safety: ['For external use'],
+            images: [],
+            categories: [],
+          },
+        ],
+      }).howToUse,
+    ).toBe('Use daily');
+    expect(
+      parseProduct({
+        drug: [],
+        fmcg: [{ productId: 'SOAP2', productName: 'Plain Soap' }],
+      }),
+    ).toMatchObject({ productId: 'SOAP2', benefits: null, safety: [], howToUse: null });
+    expect(() => parseCatalogHits({ drug: [null] })).toThrow('Care could not be read');
+    expect(() => parseProduct({ drug: [null], fmcg: [] })).toThrow('Care could not be read');
+    expect(() => parseProduct({ drug: [], fmcg: [null] })).toThrow('Care could not be read');
+    expect(() => parseProduct({ drug: [], fmcg: [] })).toThrow('Care could not be read');
     expect(
       parseProduct({
         productId: 'SOAP1',

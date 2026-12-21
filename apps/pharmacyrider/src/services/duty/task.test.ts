@@ -235,22 +235,19 @@ describe('duty task', () => {
           offer: {
             orderId: 'order-1',
             earnRupees: 20,
-            distanceMeters: 80,
-            durationSeconds: 60,
-            tripMeters: 800,
-            tripDurationSeconds: 60,
-            pickupCount: 1,
-            pharmacyName: 'CityCare Chemists',
-            pharmacyArea: '',
-            dropArea: 'HSR',
-            requiresPrescription: false,
+            distanceKm: 0.08,
             expiresAt: 'soon',
-            pharmacyLatitude: 12.97,
-            pharmacyLongitude: 77.62,
-            dropLatitude: 28.4595,
-            dropLongitude: 77.0266,
-            cashOnDelivery: true,
+            status: 'ASSIGNING_RIDER',
           },
+        });
+      }
+      if (url.includes('/api/v1/rider/orders/')) {
+        return json(200, {
+          id: 'order-1',
+          paymentMethod: 'COD',
+          lines: [],
+          pharmacies: [{ name: 'CityCare Chemists', city: '', latitude: 12.97, longitude: 77.62 }],
+          address: { city: 'HSR', latitude: 28.4595, longitude: 77.0266 },
         });
       }
       return json(200, { nextPingSeconds: 12 });

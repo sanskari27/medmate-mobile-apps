@@ -195,6 +195,7 @@ function renderCart(homeApi: Partial<HomeApi>, addressed = true, homeCoupons: St
         <Root.Screen name="Payment">{() => <Stub label="payment-screen" />}</Root.Screen>
         <Root.Screen name="Help">{() => <Stub label="help-screen" />}</Root.Screen>
         <Root.Screen name="Search">{() => <Stub label="search-screen" />}</Root.Screen>
+        <Root.Screen name="Product">{() => <Stub label="product-screen" />}</Root.Screen>
         <Root.Screen name="Offers">{() => <Stub label="offers-screen" />}</Root.Screen>
         <Root.Screen name="Pharmacies">{() => <Stub label="pharmacies-screen" />}</Root.Screen>
         <Root.Screen name="UploadPrescription">{() => <Stub label="rx-screen" />}</Root.Screen>
@@ -226,13 +227,22 @@ describe('CartScreen', () => {
     expect(await view.findByText(cartEmptyTitle)).toBeTruthy();
   });
 
-  it('renders a full cart and opens help', async () => {
+  it('renders a full cart and opens the product', async () => {
     const view = renderCart({
       readCartDetail: jest.fn(async () => detail()),
     });
     expect(await view.findByText('Moov Cool Therapy Gel')).toBeTruthy();
     expect(view.getByText('Telma-H')).toBeTruthy();
     expect(view.queryByText(cartLoading)).toBeNull();
+    fireEvent.press(view.getByLabelText('Open Moov Cool Therapy Gel'));
+    expect(await view.findByText('product-screen')).toBeTruthy();
+  });
+
+  it('opens help from a loaded cart', async () => {
+    const view = renderCart({
+      readCartDetail: jest.fn(async () => detail()),
+    });
+    expect(await view.findByText('Moov Cool Therapy Gel')).toBeTruthy();
     fireEvent.press(view.getByLabelText('Help'));
     expect(await view.findByText('help-screen')).toBeTruthy();
   });

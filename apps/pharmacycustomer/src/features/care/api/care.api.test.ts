@@ -1,4 +1,4 @@
-import { catalogPath, createCareApi, dosagePath } from './care.api';
+import { catalogBrowsePath, catalogPath, createCareApi, dosagePath } from './care.api';
 
 function json(body: unknown): Response {
   return { status: 200, ok: true, text: async () => JSON.stringify(body) } as Response;
@@ -59,8 +59,10 @@ describe('createCareApi', () => {
     expect(dosagePath('m', '2026-11-30')).toBe(
       '/api/v1/customer/dosage?memberId=m&date=2026-11-30',
     );
-    expect(catalogPath('Fever & pain', 1, 100)).toBe(
-      '/api/v1/customer/catalog?category=Fever+%26+pain&page=1&size=100',
+    expect(catalogPath('Fever & pain')).toBe('/api/search?q=Fever+%26+pain&limit=20');
+    expect(catalogPath('Te', 10)).toBe('/api/search?q=Te&limit=10');
+    expect(catalogBrowsePath('Fever & pain', 1, 100)).toBe(
+      '/api/search?category=Fever+%26+pain&page=1&size=100',
     );
 
     const urls: string[] = [];
@@ -82,24 +84,26 @@ describe('createCareApi', () => {
         });
       }
       if (url.endsWith('/prescriptions')) return json({ prescriptions: [] });
-      if (url.includes('/catalog/')) {
+      if (url.includes('/api/products/')) {
         return json({
-          productId: 'MOOV1',
-          name: 'Moov Cool Therapy Gel',
-          displayName: 'Moov',
-          rxRequired: false,
-          categories: [],
-          images: [],
-          uses: [],
-          sideEffects: [],
-          safety: [],
-          questions: [],
-          offers: [],
-          similar: [],
+          drug: [
+            {
+              productId: 'MOOV1',
+              productName: 'Moov Cool Therapy Gel',
+              displayName: 'Moov',
+              prescriptionRequired: false,
+              categories: [],
+              images: [],
+              uses: [],
+              sideEffects: [],
+              safety: [],
+              questions: [],
+            },
+          ],
+          fmcg: [],
         });
       }
-      if (url.includes('category=')) return json({ items: [], total: 0 });
-      if (url.includes('/catalog')) return json({ items: [] });
+      if (url.includes('/api/search')) return json({ drug: [], fmcg: [], total: 0 });
       return json({});
     });
     const api = createCareApi('http://127.0.0.1:8080', fetchImpl);
@@ -170,8 +174,67 @@ describe('createCareApi', () => {
     expect(urls.some((url) => url.includes('doses/d/taken'))).toBe(true);
     expect(urls.some((url) => url.includes('/medicines/med/complete'))).toBe(true);
     expect(urls.some((url) => url.endsWith('/cart/lines'))).toBe(true);
-    expect(urls.some((url) => url.includes('/catalog/MOOV%201'))).toBe(true);
-    expect(urls.some((url) => url.includes('q=Te'))).toBe(true);
-    expect(urls.some((url) => url.includes('category=Fever+%26+pain&page=1&size=100'))).toBe(true);
+    expect(urls.some((url) => url.includes('/api/products/MOOV%201'))).toBe(true);
+    expect(urls.some((url) => url.includes('/api/search?q=Te'))).toBe(true);
+    expect(urls.some((url) => url.includes('/api/search?category=Fever'))).toBe(true);
+  });
+
+  it('falls back to text search when category browse is rejected', async () => {
+    const fetchImpl = jest.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('category=')) {
+        return {
+          status: 400,
+          ok: false,
+          text: async () => JSON.stringify({ message: 'Query is not valid' }),
+        } as Response;
+      }
+      return json({
+        drug: [
+          {
+            productId: 'DR1',
+            productName: 'Crocin',
+            displayName: 'Crocin',
+            prescriptionRequired: false,
+            mrp: '20.00',
+          },
+        ],
+        fmcg: [],
+      });
+    });
+    const api = createCareApi('http://127.0.0.1:8080', fetchImpl);
+    await expect(api.browse('access', 'Fever & pain', 1, 100)).resolves.toMatchObject({
+      total: 1,
+      items: [{ productId: 'DR1', name: 'Crocin' }],
+    });
+  });
+
+  it('reads a legacy catalog page with items', async () => {
+    const fetchImpl = jest.fn(async () =>
+      json({
+        items: [
+          {
+            productId: 'DR1',
+            name: 'Crocin',
+            displayName: 'Crocin',
+            price: 20,
+            image: null,
+            rxRequired: false,
+            marketerName: null,
+            pack: null,
+            productForm: null,
+            composition: null,
+            onlineMrp: '20.00',
+            onlinePrice: null,
+          },
+        ],
+        total: 1,
+      }),
+    );
+    const api = createCareApi('http://127.0.0.1:8080', fetchImpl);
+    await expect(api.browse('access', 'Pain', 1, 25)).resolves.toMatchObject({
+      total: 1,
+      items: [{ productId: 'DR1', name: 'Crocin' }],
+    });
   });
 });

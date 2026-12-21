@@ -201,8 +201,11 @@ export function lineTitle(name: string, qty: number): string {
 }
 
 export function uploadReference(id: string): string {
-  if (id.startsWith('#')) return id;
-  return `#${id}`;
+  const raw = id.startsWith('#') ? id.slice(1) : id;
+  return `#${raw
+    .split('-')
+    .map((block) => block.charAt(0))
+    .join('')}`;
 }
 
 export function reviewNotice(status: string, reason: string | null): string {

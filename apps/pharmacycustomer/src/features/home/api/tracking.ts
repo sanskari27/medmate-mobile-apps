@@ -30,9 +30,18 @@ export function trackingEnd(status: string): TrackingEnd | null {
 }
 
 export function parseTrackingSnapshot(value: unknown): TrackingSnapshot {
-  if (!isRecord(value) || typeof value.status !== 'string') {
-    throw new Error('Tracking was not readable');
+  if (!isRecord(value)) throw new Error('Tracking was not readable');
+  if (isRecord(value.order) && typeof value.order.status === 'string') {
+    const rider = isRecord(value.rider) ? value.rider : null;
+    return {
+      status: value.order.status,
+      latitude: rider === null ? null : readNumber(rider.latitude),
+      longitude: rider === null ? null : readNumber(rider.longitude),
+      distanceMeters: null,
+      durationSeconds: null,
+    };
   }
+  if (typeof value.status !== 'string') throw new Error('Tracking was not readable');
   return {
     status: value.status,
     latitude: readNumber(value.latitude),
@@ -49,7 +58,7 @@ export function pollOrderTrack(input: {
   delay?: () => number;
 }): () => void {
   let stopped = false;
-  let cancelWait = () => undefined;
+  let cancelWait = (): void => undefined;
   const delay = input.delay ?? (() => trackingPollDelayMs());
   const stop = () => {
     stopped = true;

@@ -1,6 +1,7 @@
 import { requestJson, requestRaw } from '../../../services/api/client';
 import { ApiError } from '../../../services/api/problem';
 import { createRequestId } from '../../../services/network/request-id';
+import { secureActiveOrder, type ActiveOrderStore } from '../../../services/storage/active-order';
 import { isRecord } from '../../../utils/record';
 import {
   parseDoorstepPayment,
@@ -37,14 +38,17 @@ export type RiderOrdersApi = {
 };
 
 export function parseActiveRide(value: unknown): ActiveRide | null {
-  if (!isRecord(value) || !Array.isArray(value.orders)) {
-    throw new ApiError(500, 'Unexpected response', 'Orders were not accepted');
+  if (isRecord(value) && Array.isArray(value.orders)) {
+    for (const row of value.orders) {
+      const ride = readRide(row);
+      if (ride) return ride;
+    }
+    return null;
   }
-  for (const row of value.orders) {
-    const ride = readRide(row);
-    if (ride) return ride;
-  }
-  return null;
+  const ride = readRide(value);
+  if (ride) return ride;
+  if (isRecord(value) && typeof value.id === 'string' && value.id) return null;
+  throw new ApiError(500, 'Unexpected response', 'Orders were not accepted');
 }
 
 function readRide(value: unknown): ActiveRide | null {
@@ -82,7 +86,11 @@ function dropArea(value: unknown): string {
   return value.city.trim();
 }
 
-export function createRiderOrdersApi(baseUrl: string, fetchImpl?: typeof fetch): RiderOrdersApi {
+export function createRiderOrdersApi(
+  baseUrl: string,
+  fetchImpl?: typeof fetch,
+  orders: ActiveOrderStore = secureActiveOrder,
+): RiderOrdersApi {
   async function order(token: string, method: 'GET' | 'POST', path: string) {
     return parsePharmacyTrip(
       await requestJson(baseUrl, { path, method, token, requestId: createRequestId() }, fetchImpl),
@@ -91,18 +99,30 @@ export function createRiderOrdersApi(baseUrl: string, fetchImpl?: typeof fetch):
 
   return {
     async active(token) {
-      return parseActiveRide(
-        await requestJson(
-          baseUrl,
-          {
-            path: '/api/v1/rider/orders',
-            method: 'GET',
-            token,
-            requestId: createRequestId(),
-          },
-          fetchImpl,
-        ),
-      );
+      const orderId = await orders.read();
+      if (orderId === null) return null;
+      try {
+        const ride = parseActiveRide(
+          await requestJson(
+            baseUrl,
+            {
+              path: `/api/v1/rider/orders/${encodeURIComponent(orderId)}`,
+              method: 'GET',
+              token,
+              requestId: createRequestId(),
+            },
+            fetchImpl,
+          ),
+        );
+        if (ride === null) await orders.clear();
+        return ride;
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) {
+          await orders.clear();
+          return null;
+        }
+        throw error;
+      }
     },
     read(token, orderId) {
       return order(token, 'GET', `/api/v1/rider/orders/${encodeURIComponent(orderId)}`);
@@ -147,25 +167,21 @@ export function createRiderOrdersApi(baseUrl: string, fetchImpl?: typeof fetch):
         ),
       );
     },
-    async deliver(token, orderId, otp, handover) {
-      const body: { otp: string; receiver: string; receiverName?: string } = {
-        otp,
-        receiver: handover.receiver,
-      };
-      if (handover.receiverName) body.receiverName = handover.receiverName;
-      return parsePharmacyTrip(
+    async deliver(token, orderId, _otp, _handover) {
+      const trip = parsePharmacyTrip(
         await requestJson(
           baseUrl,
           {
             path: `/api/v1/rider/orders/${encodeURIComponent(orderId)}/deliver`,
             method: 'POST',
-            body,
             token,
             requestId: createRequestId(),
           },
           fetchImpl,
         ),
       );
+      if (trip.status === 'DELIVERED') await orders.clear();
+      return trip;
     },
     async parcelPhoto(token, orderId, base64) {
       const bytes = decodeBase64(base64);

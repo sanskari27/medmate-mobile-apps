@@ -5,11 +5,11 @@ export function needsOnlinePayment(order: CustomerOrder): boolean {
 }
 
 export function hasOpenPaymentSession(payment: OrderPayment | null | undefined): boolean {
-  return Boolean(payment?.sessionId && payment.orderId && payment.environment);
+  return Boolean(payment?.sessionId && payment.orderId);
 }
 
 export function cashfreeEnvironment(
-  value: OrderPayment['environment'],
+  value: OrderPayment['environment'] | null | undefined,
 ): 'SANDBOX' | 'PRODUCTION' {
   return value === 'production' ? 'PRODUCTION' : 'SANDBOX';
 }

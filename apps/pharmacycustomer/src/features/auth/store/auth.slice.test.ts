@@ -14,6 +14,8 @@ import {
   sendOtp,
   signOut,
   accountNamed,
+  sessionDropped,
+  sessionRenewed,
   termsAccepted,
   verifyOtp,
 } from './auth.slice';
@@ -264,5 +266,17 @@ describe('auth slice', () => {
     expect(await stale.read()).toBeNull();
     await ignored.dispatch(refreshSession.fulfilled(null, 'request', undefined));
     expect(ignored.getState().auth.status).toBe('unknown');
+
+    const signedIn = createAppStore(
+      testExtra(idleAuthApi(), createMemorySessionStore()),
+      signedInState(),
+    );
+    signedIn.dispatch(sessionRenewed(sessionFixture('renewed')));
+    expect(signedIn.getState().auth.session?.accessToken).toBe('renewed');
+    signedIn.dispatch(sessionDropped());
+    expect(signedIn.getState().auth.session).toBeNull();
+    signedIn.dispatch(sessionRenewed(sessionFixture('again')));
+    signedIn.dispatch(sessionDropped());
+    expect(signedIn.getState().auth.status).toBe('signedOut');
   });
 });

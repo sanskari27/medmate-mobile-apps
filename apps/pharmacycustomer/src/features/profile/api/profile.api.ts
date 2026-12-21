@@ -18,8 +18,12 @@ export type ProfileApi = {
 };
 
 export function createProfileApi(baseUrl: string, fetchImpl?: typeof fetch): ProfileApi {
-  const send = (path: string, token: string, method: 'GET' | 'PUT' | 'POST', body?: unknown) =>
-    requestJson(baseUrl, { method, path, token, body, requestId: createRequestId() }, fetchImpl);
+  const send = (
+    path: string,
+    token: string,
+    method: 'GET' | 'PUT' | 'POST' | 'DELETE',
+    body?: unknown,
+  ) => requestJson(baseUrl, { method, path, token, body, requestId: createRequestId() }, fetchImpl);
 
   return {
     async read(token) {
@@ -29,7 +33,7 @@ export function createProfileApi(baseUrl: string, fetchImpl?: typeof fetch): Pro
       return parseProfile(await send('/api/v1/customer/profile', token, 'PUT', input));
     },
     async remove(token) {
-      await send('/api/v1/customer/profile/delete', token, 'POST', {});
+      await send('/api/v1/customer/profile', token, 'DELETE');
     },
     async registerInterest(token, interest) {
       return parseInterest(

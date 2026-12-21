@@ -110,6 +110,17 @@ export function openSearch(
   parent.dispatch(CommonActions.navigate('Search', { query }));
 }
 
+export function openProduct(
+  navigation: {
+    getParent(): { dispatch(action: unknown): void } | undefined;
+  },
+  productId: string,
+): void {
+  const parent = navigation.getParent();
+  if (parent === undefined) return;
+  parent.dispatch(CommonActions.navigate('Product', { productId }));
+}
+
 export function openCategory(
   navigation: {
     getParent(): { dispatch(action: unknown): void } | undefined;
@@ -130,6 +141,7 @@ export type HomeScreenProps = {
   onProfile?: () => void;
   onOffers?: () => void;
   onOrders?: () => void;
+  onProduct?: (productId: string) => void;
   onCart?: () => void;
   onAddress?: () => void;
 };
@@ -147,6 +159,7 @@ export function HomeScreen({
   onProfile = noop,
   onOffers = noop,
   onOrders = noop,
+  onProduct = noop,
   onCart = noop,
   onAddress = noop,
 }: HomeScreenProps) {
@@ -263,6 +276,7 @@ export function HomeScreen({
                 basket={basket}
                 onMyOrders={onOrders}
                 onReorder={() => void reorderAll(againItems)}
+                onOpen={onProduct}
                 onQty={(productId, qty) => void setQty(productId, qty)}
               />
               <OffersRail coupons={storeCoupons} onSeeAll={onOffers} />

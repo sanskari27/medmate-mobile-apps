@@ -60,14 +60,20 @@ describe('createHomeApi', () => {
       const url = String(input);
       if (url.endsWith('/api/v1/customer/app-sections')) return json(200, { sections: [section] });
       if (url.endsWith('/api/v1/customer/wallet')) {
-        return json(200, { balance: 15, referralCode: 'ABCD2345', referrerCode: null });
+        return json(200, { wallet: { balance: 15, referralCode: 'ABCD2345', referrerCode: null } });
       }
-      if (url.endsWith('/api/v1/coupons')) {
+      if (url.endsWith('/coupons')) {
         return json(200, {
-          coupons: [{ ...coupon, active: true, discountType: 'percent' }],
-          page: 1,
-          size: 25,
-          total: 1,
+          coupons: [
+            {
+              id: coupon.id,
+              code: coupon.code,
+              title: coupon.title,
+              discountType: 'pct',
+              discountValue: '25.00',
+              banner: coupon.banner,
+            },
+          ],
         });
       }
       return json(200, { pharmacies: [pharmacy] });
@@ -86,10 +92,15 @@ describe('createHomeApi', () => {
       'http://127.0.0.1:8080/api/v1/customer/app-sections',
     );
     expect(String(fetchImpl.mock.calls[1]?.[0])).toBe(
-      'http://127.0.0.1:8080/api/v1/customer/pharmacies/nearby?latitude=12.9716&longitude=77.5946',
+      'http://127.0.0.1:8080/api/v1/customer/pharmacies/nearby',
     );
-    expect(String(fetchImpl.mock.calls[2]?.[0])).toBe('http://127.0.0.1:8080/api/v1/coupons');
+    expect(String(fetchImpl.mock.calls[2]?.[0])).toBe(
+      'http://127.0.0.1:8080/api/v1/customer/pharmacies/nearby',
+    );
     expect(String(fetchImpl.mock.calls[3]?.[0])).toBe(
+      'http://127.0.0.1:8080/api/v1/customer/pharmacies/pharmacy-1/coupons',
+    );
+    expect(String(fetchImpl.mock.calls[4]?.[0])).toBe(
       'http://127.0.0.1:8080/api/v1/customer/wallet',
     );
     expect(fetchImpl.mock.calls[0]?.[1]).toMatchObject({
@@ -115,16 +126,69 @@ describe('createHomeApi', () => {
     await expect(api.applyCoupon('token', 'SAVE')).rejects.toThrow('Cart could not be read');
   });
 
+  it('roots a relative coupon banner and skips a missing one', async () => {
+    const fetchImpl = jest.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith('/coupons')) {
+        return json(200, {
+          coupons: [
+            {
+              id: 'coupon-1',
+              code: 'SAVE25',
+              title: 'Flat 25% off',
+              discountType: 'pct',
+              discountValue: '25.00',
+              banner: {
+                contentType: 'image/png',
+                url: '/pharmacies/pharmacy-1/documents/coupon-abc',
+              },
+            },
+            {
+              id: 'coupon-2',
+              code: 'FLAT50',
+              title: 'Flat 50',
+              discountType: 'flat',
+              discountValue: '50.00',
+            },
+          ],
+        });
+      }
+      return json(200, { pharmacies: [pharmacy] });
+    }) as jest.MockedFunction<typeof fetch>;
+    const rooted = [
+      {
+        id: 'coupon-1',
+        title: 'Flat 25% off',
+        code: 'SAVE25',
+        banner: {
+          contentType: 'image/png',
+          url: 'http://127.0.0.1:8080/pharmacies/pharmacy-1/documents/coupon-abc',
+        },
+      },
+      {
+        id: 'coupon-2',
+        title: 'Flat 50',
+        code: 'FLAT50',
+        banner: { contentType: 'image/jpeg', url: '' },
+      },
+    ];
+    await expect(
+      createHomeApi('http://127.0.0.1:8080/', fetchImpl).listCoupons('token'),
+    ).resolves.toEqual(rooted);
+    await expect(
+      createHomeApi('http://127.0.0.1:8080', fetchImpl).listCoupons('token'),
+    ).resolves.toEqual(rooted);
+  });
+
   it('reads one pharmacy shelf and writes the cart', async () => {
     const fetchImpl = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.includes('/catalog')) {
         return json(200, {
-          categories: [{ name: 'Fever & Pain', total: 1 }],
           items: [],
           page: 1,
-          size: 0,
-          total: 1,
+          size: 100,
+          total: 0,
         });
       }
       if (url.includes('/coupons')) {
@@ -152,9 +216,16 @@ describe('createHomeApi', () => {
         category: null,
         page: 1,
       }),
-    ).resolves.toMatchObject({ total: 1 });
+    ).resolves.toMatchObject({ total: 0 });
     await expect(api.storeCoupons('token', 'pharmacy 1')).resolves.toEqual([
-      { id: 'c1', code: 'SAVE', title: 'Save', discountType: 'flat', discountValue: '50.00' },
+      {
+        id: 'c1',
+        code: 'SAVE',
+        title: 'Save',
+        discountType: 'flat',
+        discountValue: '50.00',
+        banner: null,
+      },
     ]);
     await expect(api.readCart('token')).resolves.toEqual({
       lineCount: 0,
@@ -168,8 +239,38 @@ describe('createHomeApi', () => {
       couponProblem: 'Order total is below the minimum',
     });
     expect(String(fetchImpl.mock.calls[0]?.[0])).toContain(
-      '/api/v1/customer/pharmacies/pharmacy%201/catalog?',
+      '/api/v1/customer/pharmacies/pharmacy%201/catalog?page=1&size=100',
     );
+    const paged = jest.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      const page = url.includes('page=2') ? 2 : 1;
+      return json(200, {
+        items: [
+          {
+            productId: page === 1 ? 'P1' : 'P2',
+            name: 'Dolo',
+            displayName: 'Dolo',
+            rxRequired: false,
+            pack: null,
+            onlineMrp: '10.00',
+            onlinePrice: '10.00',
+          },
+        ],
+        page,
+        size: 100,
+        total: 2,
+      });
+    }) as jest.MockedFunction<typeof fetch>;
+    await expect(
+      createHomeApi('http://127.0.0.1:8080', paged).shelf('token', {
+        pharmacyId: 'pharmacy-1',
+        query: '',
+        rx: 'all',
+        category: null,
+        page: 1,
+      }),
+    ).resolves.toMatchObject({ total: 2 });
+    expect(paged).toHaveBeenCalledTimes(2);
     expect(fetchImpl.mock.calls[3]?.[1]).toMatchObject({ method: 'PUT' });
   });
 
@@ -315,10 +416,14 @@ describe('createHomeApi', () => {
     await expect(api.getOrder('token', 'ord-1')).resolves.toMatchObject({ id: 'ord-1' });
     await expect(api.confirmPayment('token', 'ord-1')).resolves.toMatchObject({ id: 'ord-1' });
     await expect(api.reopenPayment('token', 'ord-1')).resolves.toMatchObject({ id: 'ord-1' });
-    expect(fetchImpl.mock.calls.some((call) => String(call[0]).endsWith('/checkout'))).toBe(true);
-    expect(
-      fetchImpl.mock.calls.some((call) => String(call[0]).endsWith('/payment/confirm')),
-    ).toBe(true);
+    const checkout = fetchImpl.mock.calls.find((call) => String(call[0]).endsWith('/checkout'));
+    expect(checkout).toBeDefined();
+    expect(checkout?.[1]?.headers).toMatchObject({
+      'Idempotency-Key': expect.stringMatching(/^req-/),
+    });
+    expect(fetchImpl.mock.calls.some((call) => String(call[0]).endsWith('/payment/confirm'))).toBe(
+      true,
+    );
     expect(
       fetchImpl.mock.calls.some(
         (call) => String(call[0]).endsWith('/payment') && !String(call[0]).endsWith('/confirm'),

@@ -5,6 +5,7 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { configuredApiBaseUrl } from '../../../../config/env';
 import { ApiError } from '../../../../services/api/problem';
 import type { SupportApi } from '../../api/support.api';
 import type { SupportCase } from '../../types/support';
@@ -16,6 +17,7 @@ import {
   issuesFailed,
   issuesMarkResolved,
   issuesMessagePlaceholder,
+  issuesPhoto,
   issuesPhotoDenied,
   issuesRemovePhoto,
   issuesResolved,
@@ -62,7 +64,7 @@ const item: SupportCase = {
       authorId: 'agent',
       authorName: 'Nia',
       body: '',
-      imageUrl: 'data:image/jpeg;base64,aa',
+      imageUrl: `${configuredApiBaseUrl()}/api/v1/support/messages/m-photo/image`,
       createdAt: '2026-12-06T15:04:00.000Z',
     },
   ],
@@ -120,6 +122,10 @@ describe('IssueThreadScreen', () => {
       />,
     );
     expect(await view.findByText('It is dark')).toBeTruthy();
+    expect(view.getByLabelText(issuesPhoto).props.source).toEqual({
+      uri: `${configuredApiBaseUrl()}/api/v1/support/messages/m-photo/image`,
+      headers: { Authorization: 'Bearer token' },
+    });
     expect(view.getByText('Support')).toBeTruthy();
     expect(view.getByText('Waiting for support')).toBeTruthy();
     expect(view.getByLabelText(issuesSend)).toBeDisabled();

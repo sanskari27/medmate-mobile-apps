@@ -5,18 +5,30 @@ import type { PharmacyShelf, ShelfItem, ShelfRequest } from '../types/shelf';
 
 export function shelfPath(request: ShelfRequest): string {
   const params = new URLSearchParams();
-  const query = request.query.trim();
-  if (query.length > 0) params.set('q', query);
-  if (request.rx !== 'all') params.set('rx', request.rx);
-  if (request.category !== null) {
-    params.set('category', request.category);
-    params.set('page', String(request.page));
-    params.set('size', String(catalogPageSize));
-  }
-  const text = params.toString();
-  const path = `/api/v1/customer/pharmacies/${encodeURIComponent(request.pharmacyId)}/catalog`;
-  if (text.length === 0) return path;
-  return `${path}?${text}`;
+  params.set('page', String(request.page));
+  params.set('size', String(catalogPageSize));
+  return `/api/v1/customer/pharmacies/${encodeURIComponent(request.pharmacyId)}/catalog?${params.toString()}`;
+}
+
+export function filterShelf(shelf: PharmacyShelf, request: ShelfRequest): PharmacyShelf {
+  const query = request.query.trim().toLowerCase();
+  const items = shelf.items.filter((item) => {
+    if (request.category !== null && item.category !== request.category) return false;
+    if (request.rx === 'otc' && item.rxRequired) return false;
+    if (request.rx === 'required' && !item.rxRequired) return false;
+    if (query.length === 0) return true;
+    const title = `${item.displayName ?? ''} ${item.name ?? ''}`.toLowerCase();
+    return title.includes(query);
+  });
+  const counts = new Map<string, number>();
+  for (const item of items) counts.set(item.category, (counts.get(item.category) ?? 0) + 1);
+  return {
+    categories: [...counts.entries()].map(([name, total]) => ({ name, total })),
+    items,
+    page: 1,
+    size: items.length,
+    total: items.length,
+  };
 }
 
 export type ShelfSection = {

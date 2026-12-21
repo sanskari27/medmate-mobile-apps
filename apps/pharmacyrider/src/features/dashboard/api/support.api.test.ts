@@ -29,6 +29,7 @@ describe('createSupportApi', () => {
           authorId: 'rider',
           authorName: 'Imran',
           body: 'Hello',
+          imageUrl: '/api/v1/support/messages/m1/image',
           createdAt: '2026-12-06T10:01:00.000Z',
         });
       }
@@ -48,7 +49,13 @@ describe('createSupportApi', () => {
         })
       ).id,
     ).toBe('case-1');
-    expect((await api.send('token', 'case-1', 'Hello')).body).toBe('Hello');
+    expect((await api.send('token', 'case-1', 'Hello')).imageUrl).toBe(
+      'http://127.0.0.1:8080/api/v1/support/messages/m1/image',
+    );
+    const plain = createSupportApi('http://127.0.0.1:8080', fetchImpl);
+    expect((await plain.send('token', 'case-1', 'Hello')).imageUrl).toBe(
+      'http://127.0.0.1:8080/api/v1/support/messages/m1/image',
+    );
     expect((await api.resolve('token', 'case-1')).ticketNumber).toBe('TKT-1');
   });
 

@@ -14,6 +14,7 @@ import {
   allHoursTag,
   allHoursTitle,
   arrivalLabel,
+  cartBarAmount,
   clockLabel,
   closedLabel,
   closesSoonLabel,
@@ -49,6 +50,7 @@ import {
   matchesQuery,
   nearestAllHoursPharmacy,
   nearestFreePharmacy,
+  nearbyHoursKnown,
   onlinePharmacies,
   openFilters,
   openStoreCount,
@@ -206,6 +208,7 @@ describe('pharmacy list copy', () => {
     expect(deliveryFeeLabel('0.00')).toBe(noDeliveryFee);
     expect(deliveryFeeLabel('20.00')).toBe('₹20 delivery');
     expect(deliveryFeeLabel('20.50')).toBe('₹20.50 delivery');
+    expect(cartBarAmount('₹45', null)).toBe('Add ₹45');
     expect(clockLabel('21:00')).toBe('9 pm');
     expect(clockLabel('09:00')).toBe('9 am');
     expect(clockLabel('00:00')).toBe('12 am');
@@ -254,8 +257,16 @@ describe('pharmacy list copy', () => {
     expect(fastestOpenMinutes([paid, near])).toBe(30);
     expect(nearestFreePharmacy([])).toBeNull();
     expect(nearestFreePharmacy([paid, near])?.pharmacyId).toBe(near.pharmacyId);
+    expect(nearestFreePharmacy([{ ...near, deliveryCharge: null }])).toBeNull();
+    expect(
+      matchesFilters({ ...near, deliveryCharge: null }, { ...openFilters, freeDelivery: true }),
+    ).toBe(false);
     expect(nearestAllHoursPharmacy([near])).toBeNull();
     expect(nearestAllHoursPharmacy([paid, night])?.pharmacyId).toBe(night.pharmacyId);
+    expect(nearbyHoursKnown(near)).toBe(true);
+    expect(nearbyHoursKnown({ ...near, closesOn: null, openingHours: [], closed: false })).toBe(
+      false,
+    );
     expect(namedPlace('Night Care', '')).toBe('Night Care');
     expect(namedPlace('Night Care', 'Indiranagar')).toBe('Night Care · Indiranagar');
     expect(storeHoursTag(true, '21:00', evening)).toBe('closed');
@@ -368,6 +379,41 @@ describe('PharmaciesScreen', () => {
     );
     fireEvent.press(unnamedHours.getByLabelText('Open list'));
     expect(unnamedHours.getAllByText(pharmacyFallback).length).toBeGreaterThan(0);
+  });
+
+  it('hides hours and the fee when nearby omitted them', () => {
+    const view = renderList(
+      ready([
+        pharmacy({
+          closesOn: null,
+          openingHours: [],
+          closed: false,
+          deliveryCharge: null,
+          licenceNumber: null,
+          pharmacistName: null,
+        }),
+      ]),
+    );
+    fireEvent.press(view.getByLabelText('Open list'));
+    expect(view.getByLabelText('Apollo')).toBeTruthy();
+    expect(view.queryByText(placeHours('12 MG Road', false, null))).toBeNull();
+    expect(view.getAllByText(noDeliveryFee)).toHaveLength(1);
+    expect(view.getByText('12 MG Road')).toBeTruthy();
+    const bare = renderList(
+      ready([
+        pharmacy({
+          address: null,
+          city: null,
+          closesOn: null,
+          openingHours: [],
+          closed: false,
+          deliveryCharge: null,
+        }),
+      ]),
+    );
+    fireEvent.press(bare.getByLabelText('Open list'));
+    expect(bare.getByLabelText('Apollo')).toBeTruthy();
+    expect(bare.queryByText('12 MG Road')).toBeNull();
   });
 
   it('opens a store from a card and from either highlight', () => {

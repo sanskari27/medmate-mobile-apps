@@ -1,4 +1,5 @@
 import { ApiError } from '../../../services/api/problem';
+import type { ActiveOrderStore } from '../../../services/storage/active-order';
 import { createRiderOrdersApi, parseActiveRide } from './orders.api';
 
 const orderId = '00000000-0000-4000-8000-0000000000ab';
@@ -15,39 +16,50 @@ function asText(body: Uint8Array): string {
   return Array.from(body, (byte) => String.fromCharCode(byte)).join('');
 }
 
+function memory(initial: string | null = orderId): ActiveOrderStore {
+  let current = initial;
+  return {
+    async read() {
+      return current;
+    },
+    async write(next) {
+      current = next;
+    },
+    async clear() {
+      current = null;
+    },
+  };
+}
+
 describe('createRiderOrdersApi', () => {
-  it('reads the first active delivery and skips the rest', async () => {
+  it('reads the stored active delivery', async () => {
+    const store = memory();
     const fetchImpl = jest.fn(async () =>
       json(200, {
-        orders: [
-          null,
-          { id: '', status: 'RIDER_ASSIGNED' },
-          { id: 1, status: 'RIDER_ASSIGNED' },
-          { id: 'assigning', status: 'ASSIGNING_RIDER' },
-          {
-            id: orderId,
-            status: 'RIDER_ASSIGNED',
-            pharmacies: [null, { name: 1 }, { name: '  ' }, { name: ' CityCare ' }],
-            address: { city: ' HSR ' },
-          },
-          { id: 'later', status: 'RIDER_ON_THE_WAY' },
-        ],
-        stats: { orders: 2, active: 1, spentOnDelivered: '0.00' },
+        id: orderId,
+        status: 'RIDER_ASSIGNED',
+        pharmacies: [null, { name: 1 }, { name: '  ' }, { name: ' CityCare ' }],
+        address: { city: ' HSR ' },
       }),
     ) as unknown as jest.MockedFunction<typeof fetch>;
-    const api = createRiderOrdersApi('http://127.0.0.1:8080/', fetchImpl);
+    const api = createRiderOrdersApi('http://127.0.0.1:8080/', fetchImpl, store);
     await expect(api.active('token')).resolves.toEqual({
       orderId,
       status: 'RIDER_ASSIGNED',
       pharmacyName: 'CityCare',
       dropArea: 'HSR',
     });
-    expect(String(fetchImpl.mock.calls[0]?.[0])).toBe('http://127.0.0.1:8080/api/v1/rider/orders');
+    expect(String(fetchImpl.mock.calls[0]?.[0])).toBe(
+      `http://127.0.0.1:8080/api/v1/rider/orders/${orderId}`,
+    );
     expect(fetchImpl.mock.calls[0]?.[1]?.method).toBe('GET');
     expect(parseActiveRide({ orders: [] })).toBeNull();
     expect(
       parseActiveRide({
-        orders: [{ id: 'way', status: 'RIDER_ON_THE_WAY', pharmacies: [], address: { city: 1 } }],
+        id: 'way',
+        status: 'RIDER_ON_THE_WAY',
+        pharmacies: [],
+        address: { city: 1 },
       }),
     ).toEqual({ orderId: 'way', status: 'RIDER_ON_THE_WAY', pharmacyName: '', dropArea: '' });
     expect(
@@ -55,16 +67,14 @@ describe('createRiderOrdersApi', () => {
         orders: [{ id: 'bare', status: 'RIDER_ASSIGNED', pharmacies: 'no', address: null }],
       })?.pharmacyName,
     ).toBe('');
-    expect(
-      parseActiveRide({
-        orders: [{ id: 'here', status: 'RIDER_ARRIVED_PHARMACY', pharmacies: [], address: null }],
-      })?.status,
-    ).toBe('RIDER_ARRIVED_PHARMACY');
-    expect(
-      parseActiveRide({
-        orders: [{ id: 'door', status: 'RIDER_ARRIVED_CUSTOMER', pharmacies: [], address: null }],
-      })?.status,
-    ).toBe('RIDER_ARRIVED_CUSTOMER');
+    expect(parseActiveRide({ id: 'here', status: 'RIDER_ARRIVED_PHARMACY' })?.status).toBe(
+      'RIDER_ARRIVED_PHARMACY',
+    );
+    expect(parseActiveRide({ id: 'door', status: 'RIDER_ARRIVED_CUSTOMER' })?.status).toBe(
+      'RIDER_ARRIVED_CUSTOMER',
+    );
+    expect(parseActiveRide({ id: 'done', status: 'DELIVERED' })).toBeNull();
+    expect(parseActiveRide({ orders: [{ id: 'wait', status: 'PLACED' }] })).toBeNull();
   });
 
   it('reads an order and marks arrival at the pharmacy', async () => {
@@ -86,6 +96,7 @@ describe('createRiderOrdersApi', () => {
         },
       ],
     };
+    const store = memory();
     const fetchImpl = jest
       .fn()
       .mockResolvedValueOnce(json(200, body))
@@ -95,9 +106,8 @@ describe('createRiderOrdersApi', () => {
       .mockResolvedValueOnce(json(200, { saved: true }))
       .mockResolvedValueOnce(json(200, { saved: true }))
       .mockResolvedValueOnce(json(200, { ...body, status: 'DELIVERED' }))
-      .mockResolvedValueOnce(json(200, { ...body, status: 'DELIVERED' }))
       .mockResolvedValueOnce(json(200, { ...body, status: 'RIDER_ARRIVED_CUSTOMER' }));
-    const api = createRiderOrdersApi('http://127.0.0.1:8080', fetchImpl);
+    const api = createRiderOrdersApi('http://127.0.0.1:8080', fetchImpl, store);
     await expect(api.read('token', orderId)).resolves.toMatchObject({
       orderId,
       status: 'RIDER_ASSIGNED',
@@ -147,46 +157,60 @@ describe('createRiderOrdersApi', () => {
     });
     expect(String(fetchImpl.mock.calls[6]?.[0])).toContain('/deliver');
     expect(fetchImpl.mock.calls[6]?.[1]?.method).toBe('POST');
-    expect(JSON.parse(String(fetchImpl.mock.calls[6]?.[1]?.body))).toEqual({
-      otp: '4821',
-      receiver: 'customer',
-    });
-    await expect(
-      api.deliver('token', orderId, '4821', { receiver: 'family', receiverName: 'Ravi Kumar' }),
-    ).resolves.toMatchObject({
-      status: 'DELIVERED',
-    });
-    expect(JSON.parse(String(fetchImpl.mock.calls[7]?.[1]?.body))).toEqual({
-      otp: '4821',
-      receiver: 'family',
-      receiverName: 'Ravi Kumar',
-    });
+    expect(fetchImpl.mock.calls[6]?.[1]?.body).toBeUndefined();
+    expect(await store.read()).toBeNull();
     await expect(api.verifyOtp('token', orderId, '0042')).resolves.toBeUndefined();
-    expect(String(fetchImpl.mock.calls[8]?.[0])).toContain('/delivery-otp');
-    expect(fetchImpl.mock.calls[8]?.[1]?.method).toBe('POST');
-    expect(JSON.parse(String(fetchImpl.mock.calls[8]?.[1]?.body))).toEqual({ otp: '0042' });
-    expect(fetchImpl).toHaveBeenCalledTimes(9);
-    fetchImpl.mockResolvedValueOnce(
-      json(200, { status: 'PENDING', qrcode: 'data:image/png;base64,abc' }),
-    );
+    expect(String(fetchImpl.mock.calls[7]?.[0])).toContain('/delivery-otp');
+    expect(fetchImpl.mock.calls[7]?.[1]?.method).toBe('POST');
+    expect(JSON.parse(String(fetchImpl.mock.calls[7]?.[1]?.body))).toEqual({ otp: '0042' });
+    expect(fetchImpl).toHaveBeenCalledTimes(8);
+    fetchImpl.mockResolvedValueOnce(json(200, { paymentStatus: 'PENDING' }));
     await expect(api.collect('token', orderId)).resolves.toEqual({
       status: 'PENDING',
-      qrcode: 'data:image/png;base64,abc',
+      qrcode: null,
     });
-    expect(String(fetchImpl.mock.calls[9]?.[0])).toContain('/payment');
-    expect(fetchImpl.mock.calls[9]?.[1]?.method).toBe('POST');
-    fetchImpl.mockResolvedValueOnce(json(200, { status: 'PAID', qrcode: null }));
+    expect(String(fetchImpl.mock.calls[8]?.[0])).toContain('/payment');
+    expect(fetchImpl.mock.calls[8]?.[1]?.method).toBe('POST');
+    fetchImpl.mockResolvedValueOnce(json(200, { paymentStatus: 'PAID' }));
     await expect(api.collect('token', orderId)).resolves.toEqual({ status: 'PAID', qrcode: null });
     fetchImpl.mockResolvedValueOnce(json(200, { status: 'NOPE' }));
     await expect(api.collect('token', orderId)).rejects.toMatchObject({
       detail: 'Payment was not accepted',
     });
+    fetchImpl.mockResolvedValueOnce(json(200, { ...body, status: 'RIDER_ARRIVED_CUSTOMER' }));
+    await expect(
+      api.deliver('token', orderId, '4821', { receiver: 'customer', receiverName: null }),
+    ).resolves.toMatchObject({ status: 'RIDER_ARRIVED_CUSTOMER' });
   });
 
   it('rejects a refused or unusable list', async () => {
+    const empty = createRiderOrdersApi(
+      'http://127.0.0.1:8080',
+      jest.fn() as unknown as typeof fetch,
+      memory(null),
+    );
+    await expect(empty.active('token')).resolves.toBeNull();
     const refused = jest.fn(async () => json(401, { title: 'Unauthorized', detail: 'Sign in' }));
-    const api = createRiderOrdersApi('http://127.0.0.1:8080', refused as unknown as typeof fetch);
+    const api = createRiderOrdersApi(
+      'http://127.0.0.1:8080',
+      refused as unknown as typeof fetch,
+      memory(),
+    );
     await expect(api.active('token')).rejects.toMatchObject({ detail: 'Sign in' });
+    const missing = jest.fn(async () => json(404, { title: 'Not found', detail: 'Gone' }));
+    const gone = createRiderOrdersApi(
+      'http://127.0.0.1:8080',
+      missing as unknown as typeof fetch,
+      memory(),
+    );
+    await expect(gone.active('token')).resolves.toBeNull();
+    const delivered = jest.fn(async () => json(200, { id: orderId, status: 'DELIVERED' }));
+    const done = createRiderOrdersApi(
+      'http://127.0.0.1:8080',
+      delivered as unknown as typeof fetch,
+      memory(),
+    );
+    await expect(done.active('token')).resolves.toBeNull();
     expect(() => parseActiveRide(null)).toThrow('Orders were not accepted');
     expect(() => parseActiveRide({})).toThrow('Orders were not accepted');
     expect(() => parseActiveRide({ orders: null })).toThrow('Orders were not accepted');

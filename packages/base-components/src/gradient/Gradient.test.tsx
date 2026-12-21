@@ -1,3 +1,6 @@
+import { View } from 'react-native';
+import { fireEvent } from '@testing-library/react-native';
+
 import { Text } from '../text/Text';
 import { renderUi } from '../../test/render';
 import { Gradient, gradientStops, stopOffset } from './Gradient';
@@ -17,5 +20,9 @@ describe('Gradient', () => {
       </>,
     );
     expect(view.getByText('Art')).toBeTruthy();
+    const frames = view.UNSAFE_getAllByType(View);
+    const layout = { nativeEvent: { layout: { x: 0, y: 0, width: 40, height: 20 } } };
+    fireEvent(frames[0]!, 'layout', layout);
+    fireEvent(frames[0]!, 'layout', layout);
   });
 });

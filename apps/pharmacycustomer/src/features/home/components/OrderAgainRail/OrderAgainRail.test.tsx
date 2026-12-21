@@ -12,6 +12,7 @@ import {
   searchAddLabel,
 } from '../../utils/copy';
 import type { OrderAgainItem } from '../../utils/order-again';
+import { openProductLabel } from '../../utils/product';
 import { OrderAgainRail } from './OrderAgainRail';
 
 const moov: OrderAgainItem = {
@@ -39,6 +40,7 @@ describe('OrderAgainRail', () => {
         basket={{}}
         onMyOrders={jest.fn()}
         onReorder={jest.fn()}
+        onOpen={jest.fn()}
         onQty={jest.fn()}
       />,
     );
@@ -48,6 +50,7 @@ describe('OrderAgainRail', () => {
   it('shows preview rows, opens orders, adds a line, and reorders', () => {
     const onMyOrders = jest.fn();
     const onReorder = jest.fn();
+    const onOpen = jest.fn();
     const onQty = jest.fn();
     const items = [moov, dolo, { ...moov, productId: 'crocin', name: 'Crocin', qty: 5 }];
     const view = renderWithStore(
@@ -57,6 +60,7 @@ describe('OrderAgainRail', () => {
         basket={{ dolo: 1 }}
         onMyOrders={onMyOrders}
         onReorder={onReorder}
+        onOpen={onOpen}
         onQty={onQty}
       />,
     );
@@ -70,6 +74,11 @@ describe('OrderAgainRail', () => {
 
     fireEvent.press(view.getByLabelText(`${orderAgainMyOrders}. ${orderAgainTitle}`));
     expect(onMyOrders).toHaveBeenCalledTimes(1);
+
+    fireEvent.press(view.getByLabelText(openProductLabel(moov.name)));
+    expect(onOpen).toHaveBeenCalledWith(moov.productId);
+    fireEvent.press(view.getByLabelText(openProductLabel(dolo.name)));
+    expect(onOpen).toHaveBeenCalledWith(dolo.productId);
 
     fireEvent.press(view.getByLabelText(searchAddLabel(moov.name)));
     expect(onQty).toHaveBeenCalledWith(moov.productId, 1);

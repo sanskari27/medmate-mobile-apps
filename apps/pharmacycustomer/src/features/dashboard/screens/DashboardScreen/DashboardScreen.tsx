@@ -38,6 +38,7 @@ import {
   openOrders,
   openPharmacies,
   openPharmacy,
+  openProduct,
   openRequests,
   openSearch,
 } from '../../../home/screens/HomeScreen/HomeScreen';
@@ -178,6 +179,7 @@ function HomeRoute() {
       onProfile={() => openAccount(navigation)}
       onOffers={() => openOffers(navigation)}
       onOrders={() => openOrders(navigation)}
+      onProduct={(productId) => openProduct(navigation, productId)}
       onCart={() => navigation.navigate('Tabs', { screen: 'Cart' })}
       onAddress={() => navigation.navigate('AddressPicker')}
     />

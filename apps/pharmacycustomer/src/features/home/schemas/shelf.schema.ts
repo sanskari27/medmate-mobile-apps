@@ -4,16 +4,24 @@ import type { PharmacyShelf, ShelfCategory, ShelfItem, StoreCoupon } from '../ty
 const rejected = 'Pharmacy could not be read';
 
 export function parsePharmacyShelf(payload: unknown): PharmacyShelf {
-  if (!isRecord(payload) || !Array.isArray(payload.categories) || !Array.isArray(payload.items)) {
-    throw new Error(rejected);
-  }
+  if (!isRecord(payload) || !Array.isArray(payload.items)) throw new Error(rejected);
+  const items = payload.items.map(readItem);
+  const categories = Array.isArray(payload.categories)
+    ? payload.categories.map(readCategory)
+    : categoriesFrom(items);
   return {
-    categories: payload.categories.map(readCategory),
-    items: payload.items.map(readItem),
+    categories,
+    items,
     page: readCount(payload.page, false),
     size: readCount(payload.size, true),
     total: readCount(payload.total, true),
   };
+}
+
+function categoriesFrom(items: ShelfItem[]): ShelfCategory[] {
+  const counts = new Map<string, number>();
+  for (const item of items) counts.set(item.category, (counts.get(item.category) ?? 0) + 1);
+  return [...counts.entries()].map(([name, total]) => ({ name, total }));
 }
 
 export function parseStoreCoupons(payload: unknown): StoreCoupon[] {
@@ -31,14 +39,14 @@ function readCategory(value: unknown): ShelfCategory {
 function readItem(value: unknown): ShelfItem {
   if (!isRecord(value)) throw new Error(rejected);
   const productId = readString(value, 'productId');
-  const category = readString(value, 'category');
+  const category = 'category' in value ? readString(value, 'category') : 'Other';
   if (productId.length === 0 || category.length === 0) throw new Error(rejected);
   if (typeof value.rxRequired !== 'boolean') throw new Error(rejected);
   return {
     productId,
     name: readNullable(value, 'name'),
     displayName: readNullable(value, 'displayName'),
-    image: readNullable(value, 'image'),
+    image: 'image' in value ? readNullable(value, 'image') : null,
     rxRequired: value.rxRequired,
     pack: readNullable(value, 'pack'),
     category,
@@ -55,7 +63,16 @@ function readCoupon(value: unknown): StoreCoupon {
   const discountType = readDiscount(value.discountType);
   const discountValue = readMoney(value, 'discountValue');
   if (id.length === 0 || code.length === 0 || title.length === 0) throw new Error(rejected);
-  return { id, code, title, discountType, discountValue };
+  return { id, code, title, discountType, discountValue, banner: readBanner(value.banner) };
+}
+
+function readBanner(value: unknown): StoreCoupon['banner'] {
+  if (value === undefined || value === null) return null;
+  if (!isRecord(value)) throw new Error(rejected);
+  const contentType = readString(value, 'contentType');
+  const url = readString(value, 'url');
+  if (contentType.length === 0 || url.length === 0) return null;
+  return { contentType, url };
 }
 
 function readDiscount(value: unknown): StoreCoupon['discountType'] {

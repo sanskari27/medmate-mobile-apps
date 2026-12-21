@@ -1,4 +1,6 @@
 export type OrderLine = {
+  id?: string | null;
+  orderId?: string | null;
   pharmacyId: string;
   productId: string;
   name: string;
@@ -10,15 +12,20 @@ export type OrderLine = {
 };
 
 export type OrderPharmacy = {
+  orderId?: string | null;
   pharmacyId: string;
   name: string | null;
   distanceKm: number | null;
   drugLicenceNo: string | null;
   pharmacistName: string | null;
   merchandise: string;
+  /** Delivery share. The server now sends this on the order as deliveryFee. */
   delivery: string;
   discount: string;
   payable: string;
+  platformFee?: string;
+  extraFee?: string;
+  walletSpent?: number;
   phone?: string | null;
   address?: string | null;
   city?: string | null;
@@ -34,7 +41,7 @@ export type OrderEvent = {
 export type OrderAddress = {
   label: string;
   line1: string;
-  line2: string;
+  line2: string | null;
   landmark: string | null;
   city: string;
   pincode: string;
@@ -45,6 +52,7 @@ export type OrderAddress = {
 };
 
 export type OrderRider = {
+  accountId?: string | null;
   phone: string | null;
   displayName: string | null;
 };
@@ -74,9 +82,15 @@ export type CustomerOrderList = {
 export type OrderPayment = {
   provider: string;
   status: string;
-  environment: 'sandbox' | 'production';
+  environment: 'sandbox' | 'production' | null;
   orderId: string;
   sessionId: string | null;
+};
+
+export type OrderCustomer = {
+  accountId: string | null;
+  phone: string | null;
+  displayName: string | null;
 };
 
 export type CustomerOrder = {
@@ -87,22 +101,30 @@ export type CustomerOrder = {
   deliveryType: string;
   couponCode: string | null;
   prescriptionUploadId: string | null;
+  prescriptionFileName?: string | null;
+  prescriptionContentType?: string | null;
+  paymentStatus?: string | null;
   lines: OrderLine[];
   pharmacies: OrderPharmacy[];
   address: OrderAddress | null;
+  customer?: OrderCustomer | null;
   deliveryInstructions: string | null;
   eta: OrderEta;
   reward: OrderReward;
   currency: string;
   merchandise: string;
+  /** Kept for the screens. Filled from deliveryFee when the server uses that name. */
   delivery: string;
+  deliveryFee?: string;
   discount: string;
   taxTotal: string;
   platformFee: string;
+  extraFee?: string;
   handlingFee: string;
   codFee: string;
   instantFee: string;
   payable: string;
+  walletSpent?: number;
   createdAt: string;
   updatedAt: string;
   events: OrderEvent[];
@@ -113,6 +135,9 @@ export type CustomerOrder = {
   rider?: OrderRider | null;
   /** Four-digit code the customer gives the rider at the door. */
   deliveryOtp?: string | null;
+  deliveryOtpMatched?: boolean;
+  handedTo?: string | null;
+  handedToName?: string | null;
 };
 
 /** @deprecated Use CustomerOrder — kept as an alias for checkout thunk typing. */

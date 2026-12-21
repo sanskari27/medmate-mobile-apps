@@ -56,7 +56,11 @@ function nativeMock() {
     setBusy: jest.fn(async () => undefined),
     accessGranted: jest.fn(async () => false),
     openAccessSettings: jest.fn(async () => undefined),
-    addListener: jest.fn(() => ({ remove: jest.fn() })),
+    addListener: jest.fn(
+      (_event: 'onAnswer', _listener: (event: { kind?: string; orderId?: string }) => void) => ({
+        remove: jest.fn(),
+      }),
+    ),
   };
 }
 
@@ -158,7 +162,7 @@ describe('offer overlay', () => {
     let emit: (event: { kind?: string; orderId?: string }) => void = () => undefined;
     const mod = nativeMock();
     mod.addListener.mockImplementation((_event, listener) => {
-      emit = listener as typeof emit;
+      emit = listener;
       return { remove: jest.fn() };
     });
     setOfferOverlayNative(mod);

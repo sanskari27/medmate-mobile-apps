@@ -11,7 +11,7 @@ function json(status: number, body: unknown): Response {
 describe('createWorkRatesApi', () => {
   it('reads the three rupee amounts', async () => {
     const fetchImpl = jest.fn(async () =>
-      json(200, { perOrderRupees: 25, perKmRupees: 6, dailyBonusRupees: null }),
+      json(200, { perOrderRupees: '25', perKmRupees: '6', dailyBonuses: [] }),
     ) as unknown as jest.MockedFunction<typeof fetch>;
     const api = createWorkRatesApi('http://127.0.0.1:8080/', fetchImpl);
     await expect(api.read('token')).resolves.toEqual({
@@ -30,7 +30,7 @@ describe('createWorkRatesApi', () => {
     await expect(api.read('token')).rejects.toMatchObject({ detail: 'Not allowed' });
     const invalid = createWorkRatesApi(
       'http://127.0.0.1:8080',
-      jest.fn(async () => json(200, { perOrderRupees: '25' })) as unknown as typeof fetch,
+      jest.fn(async () => json(200, { perOrderRupees: 'nope' })) as unknown as typeof fetch,
     );
     await expect(invalid.read('token')).rejects.toThrow('Work rates were not accepted');
   });
