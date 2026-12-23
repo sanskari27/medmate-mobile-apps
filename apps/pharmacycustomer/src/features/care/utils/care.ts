@@ -1,6 +1,13 @@
 import type { IconName } from '@medmate/base-components';
 
-import type { DoseSlot, DoseUnit, FamilyMember, FoodTiming, Relation } from '../types/care';
+import type {
+  DoseSlot,
+  DoseUnit,
+  FamilyMember,
+  FoodTiming,
+  Relation,
+  WeekDay,
+} from '../types/care';
 
 export const relations = [
   'mother',
@@ -123,8 +130,11 @@ export function nextDose(next: string | null): string | null {
   return `Next: ${next}`;
 }
 
-export function weekCount(days: { complete: boolean; today: boolean }[]): string {
-  const earlier = days.filter((day) => !day.today);
+export function weekCount(
+  days: { complete: boolean; today: boolean; total: number }[],
+): string | null {
+  const earlier = days.filter((day) => !day.today && day.total > 0);
+  if (earlier.length === 0) return null;
   const complete = earlier.filter((day) => day.complete).length;
   return `${complete} of ${earlier.length} days complete`;
 }
@@ -132,6 +142,13 @@ export function weekCount(days: { complete: boolean; today: boolean }[]): string
 export function dayHeading(day: { weekday: string; today: boolean }): string {
   if (day.today) return 'Today';
   return day.weekday;
+}
+
+export function dayStatus(day: WeekDay, today: string): string {
+  if (day.total === 0) return 'no doses';
+  if (day.complete) return 'all doses taken';
+  if (day.date < today && day.percent === 0) return 'missed';
+  return `${day.percent}% taken`;
 }
 
 export function choiceLabel(id: string, choices: readonly { id: string; label: string }[]): string {

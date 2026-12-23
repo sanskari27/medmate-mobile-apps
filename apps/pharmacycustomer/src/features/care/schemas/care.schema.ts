@@ -324,6 +324,7 @@ function readDay(value: unknown): WeekDay {
     today: readBoolean(value, 'today'),
     selected: readBoolean(value, 'selected'),
     percent: readInteger(value, 'percent'),
+    total: readInteger(value, 'total'),
   };
 }
 

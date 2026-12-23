@@ -89,6 +89,7 @@ const careBoard: DosageBoard = {
       today: true,
       selected: true,
       percent: 0,
+      total: 0,
     },
   ],
   lowStock: null,

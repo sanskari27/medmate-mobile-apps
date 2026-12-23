@@ -24,7 +24,7 @@ Controls use NativeWind classes for layout, colour, spacing, radius, and type. G
 | `TextField`     | `label`, `value`, `onChangeText`, optional `error`, `disabled`, `secureTextEntry`.                                                              |
 | `PasswordField` | Text field plus show/hide. `revealed`, `onToggleReveal`.                                                                                        |
 | `Checkbox`      | Empty square until checked. `checked`, `onChange`, `disabled`.                                                                                  |
-| `Switch`        | `value`, `onValueChange`, `disabled`.                                                                                                           |
+| `Switch`        | Settings row: label, then a sliding switch. `value`, `onValueChange`, `disabled`.                                                               |
 | `RadioGroup`    | `options` (`label`, `value`, optional `disabled`), `value`, `onChange`.                                                                         |
 | `Card`          | Surface with the card radius and medium elevation.                                                                                              |
 | `Badge`         | `tone`: `neutral`, `success`, `warning`, `danger`.                                                                                              |

@@ -139,7 +139,7 @@ export const styles = StyleSheet.create({
     borderStyle: 'dashed',
     borderColor: status.red,
   },
-  dayAhead: {
+  dayOpen: {
     backgroundColor: semantic.surface,
     borderWidth: hairline,
     borderColor: semantic.borderStrong,

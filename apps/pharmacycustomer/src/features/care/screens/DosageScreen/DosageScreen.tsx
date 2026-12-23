@@ -21,6 +21,7 @@ import type {
 import {
   chipInitial,
   dayHeading,
+  dayStatus,
   groupTaken,
   nextDose,
   progressSentence,
@@ -86,12 +87,13 @@ export function refillQuery(stock: LowStock, medicines: MedicineLine[]): string 
 export function dayMark(
   day: WeekDay,
   today: string,
-): 'done' | 'today' | 'missed' | 'partial' | 'ahead' {
+): 'done' | 'today' | 'missed' | 'partial' | 'open' {
   if (day.complete) return 'done';
   if (day.today) return 'today';
+  if (day.total === 0) return 'open';
   if (day.date < today && day.percent === 0) return 'missed';
   if (day.date < today) return 'partial';
-  return 'ahead';
+  return 'open';
 }
 
 export function DosageScreen() {
@@ -366,6 +368,7 @@ function DosageBody({
   onComplete,
   onAddMedicine,
 }: BodyProps) {
+  const complete = weekCount(board.week);
   return (
     <View>
       <View style={[styles.overlap, styles.overlapTall]}>
@@ -374,11 +377,13 @@ function DosageBody({
             <Text variant="resultName" style={{ flex: 1 }}>
               {thisWeek}
             </Text>
-            <View style={styles.weekTag}>
-              <Text variant="tag" color={brand.green700}>
-                {weekCount(board.week)}
-              </Text>
-            </View>
+            {complete === null ? null : (
+              <View style={styles.weekTag}>
+                <Text variant="tag" color={brand.green700}>
+                  {complete}
+                </Text>
+              </View>
+            )}
           </View>
           <View style={styles.week}>
             {board.week.map((day) => (
@@ -453,7 +458,7 @@ function DayCell({ day, today, onPress }: { day: WeekDay; today: string; onPress
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={dayHeading(day)}
+      accessibilityLabel={`${dayHeading(day)}, ${dayStatus(day, today)}`}
       accessibilityState={{ selected: day.selected }}
       onPress={onPress}
       style={styles.day}
@@ -465,7 +470,7 @@ function DayCell({ day, today, onPress }: { day: WeekDay; today: string; onPress
           mark === 'today' ? styles.dayToday : null,
           mark === 'partial' ? styles.dayPartial : null,
           mark === 'missed' ? styles.dayMissed : null,
-          mark === 'ahead' ? styles.dayAhead : null,
+          mark === 'open' ? styles.dayOpen : null,
         ]}
       >
         {mark === 'done' ? <Icon name="check" size={14} color={semantic.textOnBrand} /> : null}
