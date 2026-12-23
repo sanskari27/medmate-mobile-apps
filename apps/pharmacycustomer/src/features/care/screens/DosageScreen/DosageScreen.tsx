@@ -4,8 +4,8 @@ import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { Button, Dialog, Icon, Text } from '@medmate/base-components';
-import { brand, gold, mint, semantic, spacing } from '@medmate/theme';
+import { Button, Dialog, Icon, Text, useTheme } from '@medmate/base-components';
+import { brand, gold, mint, spacing } from '@medmate/theme';
 
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
@@ -60,7 +60,7 @@ import {
   weekHint,
 } from '../../utils/copy';
 import { CareHeader, CareScreen } from '../../components/CareHeader';
-import { styles } from './DosageScreen.styles';
+import { useDosageStyles } from './DosageScreen.styles';
 
 type Navigation = NativeStackNavigationProp<DashboardStackParamList>;
 
@@ -98,6 +98,7 @@ export function dayMark(
 }
 
 export function DosageScreen() {
+  const styles = useDosageStyles();
   const navigation = useNavigation<Navigation>();
   const insets = useSafeAreaInsets();
   const route = useRoute<RouteProp<DashboardStackParamList, 'Dosage'>>();
@@ -222,6 +223,8 @@ function ZoneBody({
   onPerson: (id: string | null) => void;
   onAddPerson: () => void;
 }) {
+  const styles = useDosageStyles();
+  const { semantic } = useTheme();
   const upcoming = nextDose(board.progress.next);
   return (
     <View>
@@ -288,6 +291,8 @@ function PersonChip({
   selected: boolean;
   onPress: () => void;
 }) {
+  const styles = useDosageStyles();
+  const { semantic } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -309,6 +314,8 @@ function PersonChip({
 }
 
 function DoseRing({ percent }: { percent: number }) {
+  const styles = useDosageStyles();
+  const { semantic } = useTheme();
   const size = 88;
   const stroke = 6;
   const radius = (size - stroke) / 2;
@@ -372,6 +379,8 @@ function DosageBody({
   onComplete,
   onAddMedicine,
 }: BodyProps) {
+  const styles = useDosageStyles();
+  const { semantic } = useTheme();
   const complete = weekCount(board.week);
   return (
     <View>
@@ -383,7 +392,7 @@ function DosageBody({
             </Text>
             {complete === null ? null : (
               <View style={styles.weekTag}>
-                <Text variant="tag" color={brand.green700}>
+                <Text variant="tag" color={semantic.textAccentStrong}>
                   {complete}
                 </Text>
               </View>
@@ -443,8 +452,8 @@ function DosageBody({
           }}
         />
         <View style={styles.note}>
-          <Icon name="info" size={16} color={brand.green700} />
-          <Text variant="caption" color={brand.green700} style={styles.noteCopy}>
+          <Icon name="info" size={16} color={semantic.textAccentStrong} />
+          <Text variant="caption" color={semantic.textAccentStrong} style={styles.noteCopy}>
             {dosageNote}
           </Text>
         </View>
@@ -457,6 +466,8 @@ function DosageBody({
 }
 
 function DayCell({ day, today, onPress }: { day: WeekDay; today: string; onPress: () => void }) {
+  const styles = useDosageStyles();
+  const { semantic } = useTheme();
   const mark = dayMark(day, today);
   const ink = day.today ? semantic.text : semantic.textMuted;
   return (
@@ -503,6 +514,8 @@ function LowStockCard({
   name: string;
   onRefill: (name: string) => void;
 }) {
+  const styles = useDosageStyles();
+  const { semantic } = useTheme();
   const wash = useId().replace(/:/g, '');
   const productId = stock.productId;
   return (
@@ -543,6 +556,8 @@ function LowStockCard({
 }
 
 function GroupCard({ group, onDose }: { group: DoseGroup; onDose: BodyProps['onDose'] }) {
+  const styles = useDosageStyles();
+  const { semantic } = useTheme();
   const complete = group.taken === group.total;
   return (
     <View style={styles.card}>
@@ -551,14 +566,14 @@ function GroupCard({ group, onDose }: { group: DoseGroup; onDose: BodyProps['onD
           <Icon
             name={slotIcon(group.slot)}
             size={18}
-            color={complete ? semantic.textOnBrand : brand.green}
+            color={complete ? semantic.textOnBrand : semantic.textAccent}
           />
         </View>
         <Text variant="resultName" style={{ flex: 1 }}>
           {slotTitle(group.slot)}
         </Text>
         <View style={[styles.weekTag, complete ? styles.weekTagOn : null]}>
-          <Text variant="tag" color={complete ? brand.gold : brand.green700}>
+          <Text variant="tag" color={complete ? brand.gold : semantic.textAccentStrong}>
             {groupTaken(group.taken, group.total)}
           </Text>
         </View>
@@ -571,6 +586,8 @@ function GroupCard({ group, onDose }: { group: DoseGroup; onDose: BodyProps['onD
 }
 
 function DoseRow({ dose, onDose }: { dose: Dose; onDose: BodyProps['onDose'] }) {
+  const styles = useDosageStyles();
+  const { semantic } = useTheme();
   const pending = dose.status === 'pending';
   const ink = pending ? semantic.text : semantic.textMuted;
   return (
@@ -595,7 +612,7 @@ function DoseRow({ dose, onDose }: { dose: Dose; onDose: BodyProps['onDose'] }) 
           {dose.detail}
         </Text>
         {dose.due ? (
-          <Text variant="captionStrong" color={brand.green}>
+          <Text variant="captionStrong" color={semantic.textAccent}>
             {dueNow}
           </Text>
         ) : null}
@@ -617,13 +634,16 @@ function DoseRow({ dose, onDose }: { dose: Dose; onDose: BodyProps['onDose'] }) 
           accessibilityLabel={undoName(dose.name)}
           onPress={() => onDose(dose, 'pending')}
         >
-          <Text variant="button" color={brand.green}>
+          <Text variant="button" color={semantic.textAccent}>
             {undoLabel}
           </Text>
         </Pressable>
       )}
       <View style={[styles.timeTag, pending ? styles.timeLive : styles.timeQuiet]}>
-        <Text variant="captionStrong" color={pending ? brand.green700 : semantic.textSecondary}>
+        <Text
+          variant="captionStrong"
+          color={pending ? semantic.textAccentStrong : semantic.textSecondary}
+        >
           {dose.timeLabel}
         </Text>
       </View>
@@ -644,6 +664,8 @@ function MedicineRow({
   onPress: () => void;
   onComplete: () => void;
 }) {
+  const styles = useDosageStyles();
+  const { semantic } = useTheme();
   return (
     <View>
       <View style={styles.medicine}>
@@ -654,7 +676,7 @@ function MedicineRow({
           style={styles.medicineMain}
         >
           <View style={[styles.iconTile, styles.tileOff]}>
-            <Icon name="pill" size={18} color={brand.green} />
+            <Icon name="pill" size={18} color={semantic.textAccent} />
           </View>
           <View style={styles.doseCopy}>
             <Text variant="filterLabel" numberOfLines={1}>
@@ -663,7 +685,10 @@ function MedicineRow({
             <Text variant="resultSub" color={semantic.textMuted}>
               {medicine.summary}
             </Text>
-            <Text variant="captionStrong" color={urgent ? semantic.danger : brand.green700}>
+            <Text
+              variant="captionStrong"
+              color={urgent ? semantic.danger : semantic.textAccentStrong}
+            >
               {medicine.stockLine}
             </Text>
           </View>
@@ -675,7 +700,7 @@ function MedicineRow({
           onPress={onComplete}
           style={styles.medicineDone}
         >
-          <Text variant="button" color={brand.green}>
+          <Text variant="button" color={semantic.textAccent}>
             {markCompleteLabel}
           </Text>
         </Pressable>

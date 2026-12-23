@@ -1,6 +1,6 @@
 import type { IconName } from '@medmate/base-components';
-import { Button, Icon, Spinner, Text } from '@medmate/base-components';
-import { brand, gold, mint, radii, semantic, spacing } from '@medmate/theme';
+import { Button, Icon, Spinner, Text, themedStyles, useTheme } from '@medmate/base-components';
+import { hairline, mint, radii, spacing, type Theme } from '@medmate/theme';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { configuredApiBaseUrl } from '../../../../config/env';
 import { useAppSelector } from '../../../../hooks/use-store';
+import { ScreenHeader } from '../../../../shared/components/ScreenHeader/ScreenHeader';
 import { ApiError } from '../../../../services/api/problem';
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { createPrescriptionApi } from '../../api/prescription.api';
@@ -54,13 +55,18 @@ const statusIcons: Record<UploadStatus, IconName> = {
   approved: 'check',
   rejected: 'x',
 };
-const noticeTones: Record<UploadStatus, { fill: string; ink: string }> = {
-  pending: { fill: gold[50], ink: gold.ink },
-  approved: { fill: mint[50], ink: brand.green },
+const noticeTones = ({
+  gold,
+  semantic,
+}: Theme): Record<UploadStatus, { fill: string; ink: string }> => ({
+  pending: { fill: gold[50], ink: semantic.savings },
+  approved: { fill: semantic.tint, ink: semantic.textAccent },
   rejected: { fill: semantic.dangerMuted, ink: semantic.danger },
-};
+});
 
 export function PrescriptionsScreen() {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const navigation = useNavigation<Navigation>();
   const insets = useSafeAreaInsets();
   const token = useAppSelector((state) => state.auth.session?.accessToken ?? null);
@@ -101,29 +107,22 @@ export function PrescriptionsScreen() {
   return (
     <View style={styles.root}>
       <StatusBar style="light" />
-      <View style={[styles.header, { paddingTop: insets.top }]}>
-        <View style={styles.nav}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={backLabel}
-            onPress={() => navigation.goBack()}
-            style={styles.back}
-          >
-            <Icon name="arrow-left" size={22} color={semantic.textOnBrand} />
-          </Pressable>
-          <Text variant="headline" color={semantic.textOnBrand} style={styles.navTitle}>
-            {prescriptionsNav}
+      <ScreenHeader
+        title={prescriptionsNav}
+        backLabel={backLabel}
+        onBack={() => navigation.goBack()}
+      >
+        <View style={styles.headerCopy}>
+          <Text variant="title1" color={semantic.textOnBrand}>
+            {prescriptionsTitle}
           </Text>
+          {phase === 'ready' ? (
+            <Text variant="footnote" color={mint[200]}>
+              {listLead(rows.length, latestUploadStatus(rows))}
+            </Text>
+          ) : null}
         </View>
-        <Text variant="title1" color={semantic.textOnBrand}>
-          {prescriptionsTitle}
-        </Text>
-        {phase === 'ready' ? (
-          <Text variant="footnote" color={mint[200]}>
-            {listLead(rows.length, latestUploadStatus(rows))}
-          </Text>
-        ) : null}
-      </View>
+      </ScreenHeader>
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxxl }]}
         showsVerticalScrollIndicator={false}
@@ -174,7 +173,7 @@ export function PrescriptionsScreen() {
           {howSteps.map((step, index) => (
             <View key={step.title} style={styles.step}>
               <View style={styles.tile}>
-                <Icon name={howIcons[index]} size={18} color={brand.green} />
+                <Icon name={howIcons[index]} size={18} color={semantic.textAccent} />
               </View>
               <View style={styles.stepCopy}>
                 <Text variant="subheadlineEmphasized">{step.title}</Text>
@@ -189,7 +188,7 @@ export function PrescriptionsScreen() {
           <Text variant="title3">{validTitle}</Text>
           {validLines.map((line, index) => (
             <View key={line} style={styles.step}>
-              <Icon name={validIcons[index]} size={18} color={brand.green} />
+              <Icon name={validIcons[index]} size={18} color={semantic.textAccent} />
               <Text variant="footnote" style={styles.stepCopy}>
                 {line}
               </Text>
@@ -208,12 +207,14 @@ export function PrescriptionsScreen() {
 }
 
 function PrescriptionCard({ row, onOpen }: { row: UploadSummary; onOpen: () => void }) {
-  const tone = noticeTones[row.status];
+  const styles = useStyles();
+  const { semantic } = useTheme();
+  const tone = noticeTones(useTheme())[row.status];
   return (
     <View style={styles.card}>
       <View style={styles.identity}>
         <View style={styles.tile}>
-          <Icon name="rx-doc" size={18} color={brand.green} />
+          <Icon name="rx-doc" size={18} color={semantic.textAccent} />
         </View>
         <Text variant="eyebrow" color={semantic.textMuted}>
           {uploadedByYou}
@@ -276,90 +277,73 @@ function PrescriptionCard({ row, onOpen }: { row: UploadSummary; onOpen: () => v
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: semantic.page },
-  header: {
-    backgroundColor: brand.forest,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xl,
-    gap: spacing.xs,
-  },
-  nav: { minHeight: 44, justifyContent: 'center' },
-  back: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    minHeight: 44,
-    alignSelf: 'flex-start',
-    zIndex: 1,
-  },
-  navTitle: {
-    position: 'absolute',
-    left: spacing.huge,
-    right: spacing.huge,
-    textAlign: 'center',
-    lineHeight: 44,
-  },
-  content: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxxl },
-  stack: { gap: spacing.sm },
-  card: {
-    backgroundColor: semantic.surface,
-    borderRadius: radii.xl,
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
-  identity: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  tile: {
-    width: spacing.huge,
-    height: spacing.huge,
-    borderRadius: radii.md,
-    backgroundColor: mint[100],
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  reference: { flex: 1 },
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    borderRadius: radii.pill,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-  },
-  notice: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    borderRadius: radii.lg,
-    padding: spacing.md,
-  },
-  meta: { flexDirection: 'row', gap: spacing.sm },
-  metaCell: {
-    flex: 1,
-    backgroundColor: semantic.surfaceMuted,
-    borderRadius: radii.lg,
-    padding: spacing.md,
-    gap: spacing.xxs,
-  },
-  fileRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    borderWidth: 1,
-    borderColor: semantic.border,
-    borderRadius: radii.lg,
-    padding: spacing.md,
-  },
-  upload: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    backgroundColor: brand.forest,
-    borderRadius: radii.xl,
-    padding: spacing.lg,
-  },
-  uploadCopy: { flex: 1, gap: spacing.xxs },
-  step: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
-  stepCopy: { flex: 1 },
-  note: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
-});
+const useStyles = themedStyles(({ mint, semantic }) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: semantic.page },
+    headerCopy: { paddingHorizontal: spacing.lg, gap: spacing.xs },
+    content: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxxl },
+    stack: { gap: spacing.sm },
+    card: {
+      backgroundColor: semantic.surface,
+      borderRadius: radii.xl,
+      borderWidth: hairline,
+      borderColor: semantic.border,
+      padding: spacing.lg,
+      gap: spacing.md,
+    },
+    identity: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    tile: {
+      width: spacing.huge,
+      height: spacing.huge,
+      borderRadius: radii.md,
+      backgroundColor: mint[100],
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    reference: { flex: 1 },
+    pill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+      borderRadius: radii.pill,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: spacing.xs,
+    },
+    notice: {
+      flexDirection: 'row',
+      gap: spacing.sm,
+      borderRadius: radii.lg,
+      padding: spacing.md,
+    },
+    meta: { flexDirection: 'row', gap: spacing.sm },
+    metaCell: {
+      flex: 1,
+      backgroundColor: semantic.surfaceMuted,
+      borderRadius: radii.lg,
+      padding: spacing.md,
+      gap: spacing.xxs,
+    },
+    fileRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      borderWidth: 1,
+      borderColor: semantic.border,
+      borderRadius: radii.lg,
+      padding: spacing.md,
+    },
+    upload: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      backgroundColor: semantic.anchor,
+      borderRadius: radii.xl,
+      padding: spacing.lg,
+    },
+    uploadCopy: { flex: 1, gap: spacing.xxs },
+    step: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
+    stepCopy: { flex: 1 },
+    note: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  }),
+);

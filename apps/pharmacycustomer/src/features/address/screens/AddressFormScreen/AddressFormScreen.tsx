@@ -1,11 +1,13 @@
-import { Button, FilterChip, Icon, Text, TextField } from '@medmate/base-components';
-import { brand, neutral, semantic, spacing } from '@medmate/theme';
+import { Button, Icon, Text, TextField, useTheme } from '@medmate/base-components';
+import { spacing } from '@medmate/theme';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Chip } from '../../../../shared/components/Chip/Chip';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
+import { ScreenHeader } from '../../../../shared/components/ScreenHeader/ScreenHeader';
 import { readCurrentPin, type CurrentPin } from '../../../../services/location';
 import { selectAddressError } from '../../../../store/selectors/address.selectors';
 import { selectAccountPhone } from '../../../../store/selectors/auth.selectors';
@@ -52,7 +54,7 @@ import {
   useMyNumber,
 } from '../../utils/copy';
 import { readPlace } from '../../utils/place';
-import { addressFormStyles as styles } from './AddressFormScreen.styles';
+import { useAddressFormStyles } from './AddressFormScreen.styles';
 import { KeyboardLift } from '../../../../shared/components/KeyboardLift/KeyboardLift';
 
 const labels: { value: AddressLabel; label: string }[] = [
@@ -70,6 +72,8 @@ export type AddressFormScreenProps = {
 };
 
 export function AddressFormScreen({ address, pin, onBack, onDelivered }: AddressFormScreenProps) {
+  const styles = useAddressFormStyles();
+  const { semantic } = useTheme();
   const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
   const accountPhone = useAppSelector(selectAccountPhone);
@@ -165,6 +169,11 @@ export function AddressFormScreen({ address, pin, onBack, onDelivered }: Address
   return (
     <KeyboardLift style={styles.root}>
       <StatusBar style="light" />
+      <ScreenHeader
+        title={address ? editAddressTitle : addAddressTitle}
+        backLabel={addressBack}
+        onBack={onBack}
+      />
       <ScrollView
         style={styles.form}
         scrollEnabled={scrollEnabled}
@@ -174,16 +183,6 @@ export function AddressFormScreen({ address, pin, onBack, onDelivered }: Address
         overScrollMode="never"
         bounces={false}
       >
-        <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-          <View style={styles.nav}>
-            <Pressable accessibilityRole="button" accessibilityLabel={addressBack} onPress={onBack}>
-              <Icon name="arrow-left" size={24} color={semantic.textOnBrand} />
-            </Pressable>
-            <Text variant="headline" color={semantic.textOnBrand}>
-              {address ? editAddressTitle : addAddressTitle}
-            </Text>
-          </View>
-        </View>
         <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.huge }]}>
           <PinMap
             center={draft.pin ?? BENGALURU_PIN}
@@ -197,8 +196,8 @@ export function AddressFormScreen({ address, pin, onBack, onDelivered }: Address
               onPress={() => void detect()}
               style={styles.detect}
             >
-              <Icon name="pin" size={16} color={brand.green} />
-              <Text variant="button" color={brand.green}>
+              <Icon name="pin" size={16} color={semantic.textAccent} />
+              <Text variant="button" color={semantic.textAccent}>
                 {detectLocationLabel}
               </Text>
             </Pressable>
@@ -221,7 +220,7 @@ export function AddressFormScreen({ address, pin, onBack, onDelivered }: Address
               </Text>
               <View style={styles.chips}>
                 {labels.map((option) => (
-                  <FilterChip
+                  <Chip
                     key={option.value}
                     label={option.label}
                     selected={draft.label === option.value}
@@ -277,7 +276,7 @@ export function AddressFormScreen({ address, pin, onBack, onDelivered }: Address
                 accessibilityLabel={useMyNumber}
                 onPress={() => patch({ receiverPhone: storedNationalDigits(accountPhone) })}
               >
-                <Text variant="footnoteEmphasized" color={brand.green}>
+                <Text variant="footnoteEmphasized" color={semantic.textAccent}>
                   {useMyNumber}
                 </Text>
               </Pressable>
@@ -289,22 +288,22 @@ export function AddressFormScreen({ address, pin, onBack, onDelivered }: Address
                 {instructionsOptional}
               </Text>
               <View style={styles.chips}>
-                <FilterChip
+                <Chip
                   label={callOnArrivalLabel}
                   selected={draft.callOnArrival}
                   onPress={() => patch({ callOnArrival: !draft.callOnArrival })}
                 />
-                <FilterChip
+                <Chip
                   label={leaveWithSecurityLabel}
                   selected={draft.leaveWithSecurity}
                   onPress={() => patch({ leaveWithSecurity: !draft.leaveWithSecurity })}
                 />
-                <FilterChip
+                <Chip
                   label={dontRingBellLabel}
                   selected={draft.dontRingBell}
                   onPress={() => patch({ dontRingBell: !draft.dontRingBell })}
                 />
-                <FilterChip
+                <Chip
                   label={liftNotWorkingLabel}
                   selected={draft.liftNotWorking}
                   onPress={() => patch({ liftNotWorking: !draft.liftNotWorking })}
@@ -317,7 +316,7 @@ export function AddressFormScreen({ address, pin, onBack, onDelivered }: Address
                 accessibilityLabel={noteLabel}
                 value={draft.riderNote}
                 placeholder={notePlaceholder}
-                placeholderTextColor={neutral.faint}
+                placeholderTextColor={semantic.textFaint}
                 multiline
                 onChangeText={(riderNote) => patch({ riderNote: riderNote.slice(0, NOTE_MAX) })}
                 style={styles.note}

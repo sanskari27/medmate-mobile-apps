@@ -1,10 +1,10 @@
-import { Icon, Text, TextField, type IconName } from '@medmate/base-components';
-import { brand, semantic } from '@medmate/theme';
+import { Icon, Text, type IconName, useTheme } from '@medmate/base-components';
+import { brand } from '@medmate/theme';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, TextInput } from 'react-native';
 
 import { AccountFrame } from '../../components/AccountFrame';
-import { accountStyles as styles } from '../../components/account.styles';
+import { useAccountStyles } from '../../components/account.styles';
 import {
   browseAccent,
   browseLead,
@@ -82,6 +82,8 @@ export function HelpScreen({
   onPolicy: () => void;
   onTerms: () => void;
 }) {
+  const styles = useAccountStyles();
+  const { semantic } = useTheme();
   const [query, setQuery] = useState('');
   const [topic, setTopic] = useState('Orders');
   const [open, setOpen] = useState<string | null>('How fast is delivery?');
@@ -101,13 +103,23 @@ export function HelpScreen({
               {helpHeadlineAccent}
             </Text>
           </Text>
-          <TextField label="" value={query} placeholder={helpSearch} onChangeText={setQuery} />
+          <View style={styles.search}>
+            <Icon name="search" size={20} color={semantic.textMuted} />
+            <TextInput
+              accessibilityLabel={helpSearch}
+              value={query}
+              placeholder={helpSearch}
+              placeholderTextColor={semantic.textMuted}
+              onChangeText={setQuery}
+              style={styles.searchInput}
+            />
+          </View>
         </View>
       }
     >
       <Text variant="headline">
         {browseLead}
-        <Text variant="headline" color={brand.green}>
+        <Text variant="headline" color={semantic.textAccent}>
           {browseAccent}
         </Text>
       </Text>
@@ -129,7 +141,7 @@ export function HelpScreen({
                     <Icon
                       name={item.icon}
                       size={18}
-                      color={selected ? semantic.textOnBrand : brand.forest}
+                      color={selected ? semantic.textOnBrand : semantic.textBrand}
                     />
                   </View>
                   <Text
@@ -148,7 +160,7 @@ export function HelpScreen({
       <View style={styles.card}>
         <Text variant="headline">
           {faqLead}
-          <Text variant="headline" color={brand.green}>
+          <Text variant="headline" color={semantic.textAccent}>
             {faqAccent}
           </Text>
         </Text>
@@ -168,12 +180,14 @@ export function HelpScreen({
                 <Text variant="subheadlineEmphasized" style={styles.faqQuestion}>
                   {item.question}
                 </Text>
-                <Icon
-                  name="chev-d"
-                  size={18}
-                  color={semantic.textMuted}
-                  style={{ transform: [{ rotate: expanded ? '180deg' : '0deg' }] }}
-                />
+                <View style={styles.faqMark}>
+                  <Icon
+                    name="chev-d"
+                    size={16}
+                    color={semantic.textAccent}
+                    style={{ transform: [{ rotate: expanded ? '180deg' : '0deg' }] }}
+                  />
+                </View>
               </Pressable>
               {expanded ? (
                 <Text variant="footnote" color={semantic.textMuted} style={styles.faqAnswer}>
@@ -190,14 +204,14 @@ export function HelpScreen({
       </View>
       <View style={styles.dangerNote}>
         <Icon name="alert" size={16} color={semantic.danger} />
-        <Text variant="footnote" color={semantic.danger}>
+        <Text variant="footnote" color={semantic.danger} style={styles.noteCopy}>
           {emergencyNote}
         </Text>
       </View>
       <View style={styles.card}>
         <Text variant="headline">
           {grievanceLead}
-          <Text variant="headline" color={brand.green}>
+          <Text variant="headline" color={semantic.textAccent}>
             {grievanceAccent}
           </Text>
         </Text>

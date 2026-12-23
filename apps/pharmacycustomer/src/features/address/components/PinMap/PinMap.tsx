@@ -7,7 +7,7 @@ import MapView, { PROVIDER_GOOGLE } from 'react-native-maps';
 import type { AddressPin } from '../../types/address';
 import { mapLabel } from '../../utils/copy';
 import { pinFromRegion, pinMapTestId, pinRegion, recenterMap } from './pin-map';
-import { pinMapStyles as styles } from './PinMap.styles';
+import { usePinMapStyles } from './PinMap.styles';
 
 export type PinMapProps = {
   center: AddressPin;
@@ -23,6 +23,7 @@ function mapProvider(): typeof PROVIDER_GOOGLE | undefined {
 }
 
 export function PinMap({ center, onMove, onGestureStart, onGestureEnd, children }: PinMapProps) {
+  const styles = usePinMapStyles();
   const mapRef = useRef<MapView>(null);
   const placed = useRef(center);
   const userGesture = useRef(false);

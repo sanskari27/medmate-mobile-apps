@@ -1,11 +1,11 @@
-import { Dialog, Icon, Text } from '@medmate/base-components';
-import { brand, gold, semantic } from '@medmate/theme';
+import { Dialog, Icon, Text, useTheme } from '@medmate/base-components';
+import { brand } from '@medmate/theme';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { AccountFrame } from '../../components/AccountFrame';
 import { AccountGroup, AccountRow, RowDivider } from '../../components/AccountRow';
-import { accountStyles as styles } from '../../components/account.styles';
+import { useAccountStyles } from '../../components/account.styles';
 import {
   deleteAccount,
   deleteMessage,
@@ -100,6 +100,8 @@ export function LegalScreen({
   onHelp: () => void;
   onDelete: () => void;
 }) {
+  const styles = useAccountStyles();
+  const { semantic } = useTheme();
   const page = documents[document];
   const [contents, setContents] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -128,9 +130,9 @@ export function LegalScreen({
         </View>
       }
     >
-      <View style={[styles.note, { backgroundColor: gold[50], borderColor: gold[100] }]}>
-        <Icon name="info" size={16} color={gold.ink} />
-        <Text variant="footnote" color={gold.ink}>
+      <View style={[styles.note, styles.noteGold]}>
+        <Icon name="info" size={16} color={semantic.savings} />
+        <Text variant="footnote" color={semantic.savings} style={styles.noteCopy}>
           {legalDraft}
         </Text>
       </View>
@@ -140,7 +142,7 @@ export function LegalScreen({
         onPress={() => setContents((open) => !open)}
         style={[styles.card, styles.row]}
       >
-        <Icon name="info" size={16} color={brand.green} />
+        <Icon name="info" size={16} color={semantic.textAccent} />
         <Text variant="subheadlineEmphasized" style={{ flex: 1 }}>
           {onThisPage}
         </Text>
@@ -155,7 +157,7 @@ export function LegalScreen({
         : null}
       {page.sections.map((section) => (
         <View key={section.id} style={styles.card}>
-          <Text variant="captionStrong" color={brand.green}>
+          <Text variant="captionStrong" color={semantic.textAccent}>
             {section.id}
           </Text>
           <Text variant="headline">{section.title}</Text>

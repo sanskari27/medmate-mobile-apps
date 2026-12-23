@@ -1,8 +1,7 @@
 import { Pressable } from 'react-native';
-import { Icon, Text } from '@medmate/base-components';
-import { semantic } from '@medmate/theme';
+import { Icon, Text, useTheme } from '@medmate/base-components';
 
-import { styles } from '../../screens/DosageScreen/DosageScreen.styles';
+import { useDosageStyles } from '../../screens/DosageScreen/DosageScreen.styles';
 
 type ChoiceChipProps = {
   label: string;
@@ -11,6 +10,8 @@ type ChoiceChipProps = {
 };
 
 export function ChoiceChip({ label, selected, onPress }: ChoiceChipProps) {
+  const styles = useDosageStyles();
+  const { semantic } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"

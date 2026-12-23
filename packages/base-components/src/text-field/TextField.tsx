@@ -27,7 +27,7 @@ export function TextField({
   keyboardType,
   autoCapitalize,
 }: TextFieldProps) {
-  const { semantic } = useTheme();
+  const { semantic, field } = useTheme();
   return (
     <View className="gap-xs">
       <Text variant="caption">{label}</Text>
@@ -41,7 +41,7 @@ export function TextField({
         autoCapitalize={autoCapitalize}
         onChangeText={disabled ? undefined : onChangeText}
         className={cn('px-md py-sm rounded-lg border', disabled ? 'opacity-40' : 'opacity-100')}
-        style={{ color: semantic.text, borderColor: error ? semantic.danger : semantic.border }}
+        style={[field, { color: semantic.text }, error ? { borderColor: semantic.danger } : null]}
         placeholderTextColor={semantic.textFaint}
       />
       {error ? (

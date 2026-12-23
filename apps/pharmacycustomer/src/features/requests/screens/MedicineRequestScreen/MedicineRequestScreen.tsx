@@ -12,14 +12,17 @@ import {
   Spinner,
   Text,
   type IconName,
+  themedStyles,
+  useTheme,
 } from '@medmate/base-components';
-import { brand, elevation, gold, hairline, mint, radii, semantic, spacing } from '@medmate/theme';
+import { hairline, mint, radii, spacing, type Theme, fontFamily } from '@medmate/theme';
 
 import { selectSelectedAddress } from '../../../../store/selectors/address.selectors';
 import { addressLabel } from '../../../address/utils/copy';
 import { configuredApiBaseUrl } from '../../../../config/env';
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { useAppSelector } from '../../../../hooks/use-store';
+import { ScreenHeader } from '../../../../shared/components/ScreenHeader/ScreenHeader';
 import { ApiError } from '../../../../services/api/problem';
 import { formatSignedInPhone, storedNationalDigits } from '../../../../utils/phone';
 import { backLabel, sentWhen, statusLabel } from '../../../prescriptions/utils/copy';
@@ -88,11 +91,14 @@ const choices = [
   { value: 'unsure', label: prescriptionUnsure },
 ];
 
-const statusTone: Record<UploadStatus, { fill: string; ink: string }> = {
-  pending: { fill: gold[50], ink: gold.ink },
-  approved: { fill: mint[50], ink: brand.green },
+const statusTone = ({
+  gold,
+  semantic,
+}: Theme): Record<UploadStatus, { fill: string; ink: string }> => ({
+  pending: { fill: gold[50], ink: semantic.savings },
+  approved: { fill: semantic.tint, ink: semantic.textAccent },
   rejected: { fill: semantic.dangerMuted, ink: semantic.danger },
-};
+});
 
 const dismissDialog = 'Dismiss dialog';
 const pickerBack = 'Back to choices';
@@ -100,6 +106,8 @@ const pickerBack = 'Back to choices';
 type PickerStep = 'method' | 'list';
 
 export function MedicineRequestScreen() {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const navigation = useNavigation<Navigation>();
   const route = useRoute<RequestRoute>();
   const insets = useSafeAreaInsets();
@@ -230,14 +238,17 @@ export function MedicineRequestScreen() {
   return (
     <KeyboardLift style={styles.root}>
       <StatusBar style="light" />
-      <RequestBar onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.intro}>
-          <Text variant="title2">{requestHeadline}</Text>
-          <Text variant="footnote" color={semantic.textSecondary}>
+      <ScreenHeader title={requestTitle} backLabel={backLabel} onBack={() => navigation.goBack()}>
+        <View style={styles.headerCopy}>
+          <Text variant="title1" color={semantic.textOnBrand}>
+            {requestHeadline}
+          </Text>
+          <Text variant="footnote" color={mint[200]}>
             {requestSubtitle}
           </Text>
         </View>
+      </ScreenHeader>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.example}>
           <View style={styles.exampleMark}>
             <Icon name="info" size={16} color={semantic.textOnBrand} />
@@ -303,7 +314,7 @@ export function MedicineRequestScreen() {
                 style={[styles.choice, selectedUpload ? styles.choiceOn : null]}
               >
                 <View style={styles.choiceIcon}>
-                  <Icon name="rx-up" size={22} color={brand.forest} />
+                  <Icon name="rx-up" size={22} color={semantic.textBrand} />
                 </View>
                 <View style={styles.flex}>
                   <Text variant="callout" numberOfLines={1}>
@@ -387,21 +398,21 @@ export function MedicineRequestScreen() {
               accessibilityLabel={changeAddress}
               onPress={() => navigation.navigate('AddressPicker')}
             >
-              <Text variant="linkLabel" color={brand.green}>
+              <Text variant="linkLabel" color={semantic.textAccent}>
                 {changeLabel}
               </Text>
             </Pressable>
           </View>
           <View style={styles.card}>
             <View style={styles.line}>
-              <Icon name="home" size={18} color={brand.green} />
+              <Icon name="home" size={18} color={semantic.textAccent} />
               <Text variant="footnote" style={styles.flex}>
                 {delivery}
               </Text>
             </View>
             <View style={styles.divider} />
             <View style={styles.line}>
-              <Icon name="phone" size={18} color={brand.green} />
+              <Icon name="phone" size={18} color={semantic.textAccent} />
               <Text variant="footnote" style={styles.flex}>
                 {contact.length > 0 ? teamCalls(formatSignedInPhone(contact)) : phoneLabel}
               </Text>
@@ -410,7 +421,7 @@ export function MedicineRequestScreen() {
                 accessibilityLabel={changePhone}
                 onPress={() => setEditingPhone(true)}
               >
-                <Text variant="linkLabel" color={brand.green}>
+                <Text variant="linkLabel" color={semantic.textAccent}>
                   {changeLabel}
                 </Text>
               </Pressable>
@@ -442,7 +453,7 @@ export function MedicineRequestScreen() {
         />
         <View style={styles.assurance}>
           <View style={styles.assuranceMark}>
-            <Icon name="phone" size={16} color={brand.green} />
+            <Icon name="phone" size={16} color={semantic.textAccent} />
           </View>
           <Text variant="caption" color={semantic.textSecondary} style={styles.flex}>
             {requestAssurance}
@@ -477,6 +488,7 @@ function PrescriptionOption({
   selected: boolean;
   onPress: () => void;
 }) {
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="radio"
@@ -518,6 +530,9 @@ function PrescriptionDialog({
   onSelect: (id: string | null) => void;
   onRetry: () => void;
 }) {
+  const dialog = useDialogStyles();
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const insets = useSafeAreaInsets();
   const listing = step === 'list';
   return (
@@ -539,7 +554,7 @@ function PrescriptionDialog({
                 onPress={() => onStep('method')}
                 style={dialog.iconButton}
               >
-                <Icon name="chev-l" size={20} color={brand.forest} />
+                <Icon name="chev-l" size={20} color={semantic.textBrand} />
               </Pressable>
             ) : null}
             <View style={styles.flex}>
@@ -614,7 +629,9 @@ function PrescriptionDialog({
                     <Text variant="callout" style={styles.flex}>
                       {attachNone}
                     </Text>
-                    {uploadId === null ? <Icon name="check" size={18} color={brand.green} /> : null}
+                    {uploadId === null ? (
+                      <Icon name="check" size={18} color={semantic.textAccent} />
+                    ) : null}
                   </Pressable>
                 </ScrollView>
               ) : null}
@@ -652,6 +669,9 @@ function MethodChoice({
   icon: IconName;
   onPress: () => void;
 }) {
+  const dialog = useDialogStyles();
+  const styles = useStyles();
+  const { semantic } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -660,7 +680,7 @@ function MethodChoice({
       style={dialog.row}
     >
       <View style={styles.choiceIcon}>
-        <Icon name={icon} size={22} color={brand.forest} />
+        <Icon name={icon} size={22} color={semantic.textBrand} />
       </View>
       <View style={styles.choiceCopy}>
         <Text variant="callout">{label}</Text>
@@ -673,26 +693,6 @@ function MethodChoice({
   );
 }
 
-function RequestBar({ onBack }: { onBack: () => void }) {
-  const insets = useSafeAreaInsets();
-  return (
-    <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={backLabel}
-        onPress={onBack}
-        style={styles.side}
-      >
-        <Icon name="arrow-left" size={22} color={semantic.textOnBrand} />
-      </Pressable>
-      <Text variant="storeNavTitle" color={semantic.textOnBrand} style={styles.headerTitle}>
-        {requestTitle}
-      </Text>
-      <View style={styles.side} />
-    </View>
-  );
-}
-
 function UploadChoice({
   upload,
   selected,
@@ -702,7 +702,10 @@ function UploadChoice({
   selected: boolean;
   onPress: () => void;
 }) {
-  const tone = statusTone[upload.status];
+  const dialog = useDialogStyles();
+  const styles = useStyles();
+  const { semantic } = useTheme();
+  const tone = statusTone(useTheme())[upload.status];
   return (
     <Pressable
       accessibilityRole="radio"
@@ -712,7 +715,7 @@ function UploadChoice({
       style={[dialog.row, selected ? dialog.rowOn : null]}
     >
       <View style={styles.choiceIcon}>
-        <Icon name="rx-doc" size={20} color={brand.forest} />
+        <Icon name="rx-doc" size={20} color={semantic.textBrand} />
       </View>
       <View style={styles.choiceCopy}>
         <Text variant="callout" numberOfLines={1}>
@@ -727,12 +730,13 @@ function UploadChoice({
           {statusLabel(upload.status)}
         </Text>
       </View>
-      {selected ? <Icon name="check" size={18} color={brand.green} /> : null}
+      {selected ? <Icon name="check" size={18} color={semantic.textAccent} /> : null}
     </Pressable>
   );
 }
 
 function RadioMark({ selected }: { selected: boolean }) {
+  const styles = useStyles();
   return (
     <View style={[styles.radio, selected ? styles.radioOn : styles.radioOff]}>
       {selected ? <View style={styles.radioDot} /> : null}
@@ -753,6 +757,8 @@ function TimingOption({
   selected: boolean;
   onPress: () => void;
 }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   return (
     <Pressable
       accessibilityRole="radio"
@@ -762,7 +768,7 @@ function TimingOption({
       style={[styles.timing, selected ? styles.timingOn : styles.timingOff]}
     >
       <View style={styles.timingIcon}>
-        <Icon name={icon} size={18} color={brand.green} />
+        <Icon name={icon} size={18} color={semantic.textAccent} />
       </View>
       <View style={styles.flex}>
         <Text variant="subheadlineEmphasized">{label}</Text>
@@ -789,6 +795,8 @@ function Field({
   multiline: boolean;
   error?: string;
 }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   return (
     <View style={styles.field}>
       <Text variant="caption" color={semantic.textSecondary}>
@@ -813,189 +821,187 @@ function Field({
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: semantic.page },
-  header: {
-    backgroundColor: brand.forest,
-    paddingHorizontal: spacing.sm,
-    paddingBottom: spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  side: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { flex: 1, textAlign: 'center' },
-  content: { padding: spacing.lg, gap: spacing.xxl },
-  intro: { gap: spacing.sm },
-  example: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    alignItems: 'flex-start',
-    backgroundColor: semantic.surface,
-    borderRadius: radii.xl,
-    padding: spacing.lg,
-    ...elevation.low,
-  },
-  exampleMark: {
-    width: spacing.xxxl,
-    height: spacing.xxxl,
-    borderRadius: radii.circle,
-    backgroundColor: brand.green,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  block: { gap: spacing.md },
-  qtyRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  stack: { gap: spacing.sm },
-  choice: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    borderRadius: radii.xl,
-    padding: spacing.md,
-    borderWidth: 1.5,
-    borderColor: brand.green,
-    backgroundColor: semantic.surface,
-  },
-  choiceOn: { borderColor: brand.forest, backgroundColor: mint[50] },
-  choiceIcon: {
-    width: spacing.giant,
-    height: spacing.giant,
-    borderRadius: radii.xl,
-    backgroundColor: mint[50],
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  choiceCopy: { flex: 1, gap: spacing.xxs },
-  pill: {
-    borderRadius: radii.pill,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-  },
-  radio: {
-    width: spacing.xxl,
-    height: spacing.xxl,
-    borderRadius: radii.circle,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  radioOn: { borderColor: brand.green, backgroundColor: semantic.surface },
-  radioOff: { borderColor: semantic.borderStrong, backgroundColor: semantic.surface },
-  radioDot: {
-    width: spacing.md,
-    height: spacing.md,
-    borderRadius: radii.circle,
-    backgroundColor: brand.green,
-  },
-  full: { alignSelf: 'stretch' },
-  timing: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    borderRadius: radii.xl,
-    borderWidth: hairline,
-    padding: spacing.lg,
-  },
-  timingOn: { borderColor: brand.green, backgroundColor: semantic.tint },
-  timingOff: { borderColor: semantic.border, backgroundColor: semantic.surface },
-  timingIcon: {
-    width: spacing.xxxl,
-    height: spacing.xxxl,
-    borderRadius: radii.circle,
-    backgroundColor: semantic.tintStrong,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  card: {
-    backgroundColor: semantic.surface,
-    borderRadius: radii.xl,
-    padding: spacing.lg,
-    gap: spacing.md,
-    ...elevation.low,
-  },
-  line: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  divider: { height: hairline, backgroundColor: semantic.border },
-  assurance: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    alignItems: 'flex-start',
-    backgroundColor: semantic.tint,
-    borderRadius: radii.xl,
-    padding: spacing.lg,
-  },
-  assuranceMark: {
-    width: spacing.xxxl,
-    height: spacing.xxxl,
-    borderRadius: radii.circle,
-    backgroundColor: semantic.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  field: { gap: spacing.xs },
-  input: {
-    backgroundColor: semantic.surface,
-    borderColor: semantic.border,
-    borderWidth: hairline,
-    borderRadius: radii.lg,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    color: semantic.text,
-    minHeight: 48,
-  },
-  inputError: { borderColor: semantic.danger },
-  note: { minHeight: spacing.giant * 2, paddingTop: spacing.md },
-  flex: { flex: 1 },
-  bar: {
-    padding: spacing.lg,
-    backgroundColor: semantic.surface,
-    borderTopWidth: hairline,
-    borderTopColor: semantic.border,
-  },
-});
+const useStyles = themedStyles(({ semantic }) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: semantic.page },
+    headerCopy: { paddingHorizontal: spacing.lg, gap: spacing.xs },
+    content: { padding: spacing.lg, gap: spacing.xxl },
+    example: {
+      flexDirection: 'row',
+      gap: spacing.md,
+      alignItems: 'flex-start',
+      backgroundColor: semantic.surface,
+      borderRadius: radii.xl,
+      padding: spacing.lg,
+      borderWidth: hairline,
+      borderColor: semantic.border,
+    },
+    exampleMark: {
+      width: spacing.xxxl,
+      height: spacing.xxxl,
+      borderRadius: radii.circle,
+      backgroundColor: semantic.action,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    block: { gap: spacing.md },
+    qtyRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    stack: { gap: spacing.sm },
+    choice: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      borderRadius: radii.xl,
+      padding: spacing.md,
+      borderWidth: 1.5,
+      borderColor: semantic.border,
+      backgroundColor: semantic.surface,
+    },
+    choiceOn: { borderColor: semantic.textAccent, backgroundColor: semantic.tint },
+    choiceIcon: {
+      width: spacing.giant,
+      height: spacing.giant,
+      borderRadius: radii.xl,
+      backgroundColor: semantic.tint,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    choiceCopy: { flex: 1, gap: spacing.xxs },
+    pill: {
+      borderRadius: radii.pill,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: spacing.xs,
+    },
+    radio: {
+      width: spacing.xxl,
+      height: spacing.xxl,
+      borderRadius: radii.circle,
+      borderWidth: 2,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    radioOn: { borderColor: semantic.textAccent, backgroundColor: semantic.surface },
+    radioOff: { borderColor: semantic.borderStrong, backgroundColor: semantic.surface },
+    radioDot: {
+      width: spacing.md,
+      height: spacing.md,
+      borderRadius: radii.circle,
+      backgroundColor: semantic.action,
+    },
+    full: { alignSelf: 'stretch' },
+    timing: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      borderRadius: radii.xl,
+      borderWidth: hairline,
+      padding: spacing.lg,
+    },
+    timingOn: { borderColor: semantic.textAccent, backgroundColor: semantic.tint },
+    timingOff: { borderColor: semantic.border, backgroundColor: semantic.surface },
+    timingIcon: {
+      width: spacing.xxxl,
+      height: spacing.xxxl,
+      borderRadius: radii.circle,
+      backgroundColor: semantic.tintStrong,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    card: {
+      backgroundColor: semantic.surface,
+      borderRadius: radii.xl,
+      padding: spacing.lg,
+      gap: spacing.md,
+      borderWidth: hairline,
+      borderColor: semantic.border,
+    },
+    line: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    divider: { height: hairline, backgroundColor: semantic.border },
+    assurance: {
+      flexDirection: 'row',
+      gap: spacing.md,
+      alignItems: 'flex-start',
+      backgroundColor: semantic.tint,
+      borderRadius: radii.xl,
+      padding: spacing.lg,
+    },
+    assuranceMark: {
+      width: spacing.xxxl,
+      height: spacing.xxxl,
+      borderRadius: radii.circle,
+      backgroundColor: semantic.surface,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    field: { gap: spacing.xs },
+    input: {
+      backgroundColor: semantic.surface,
+      borderColor: semantic.borderStrong,
+      borderWidth: hairline,
+      borderRadius: radii.lg,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
+      color: semantic.text,
+      fontFamily: fontFamily['500'],
+      minHeight: 48,
+    },
+    inputError: { borderColor: semantic.danger },
+    note: { minHeight: spacing.giant * 2, paddingTop: spacing.md },
+    flex: { flex: 1 },
+    bar: {
+      padding: spacing.lg,
+      backgroundColor: semantic.surface,
+      borderTopWidth: hairline,
+      borderTopColor: semantic.border,
+    },
+  }),
+);
 
-const dialog = StyleSheet.create({
-  scrim: { flex: 1, justifyContent: 'flex-end', backgroundColor: semantic.scrim },
-  sheet: {
-    backgroundColor: semantic.page,
-    borderTopLeftRadius: radii.huge,
-    borderTopRightRadius: radii.huge,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    gap: spacing.lg,
-    maxHeight: '85%',
-  },
-  handle: {
-    alignSelf: 'center',
-    width: spacing.huge,
-    height: spacing.xs,
-    borderRadius: radii.pill,
-    backgroundColor: semantic.borderStrong,
-  },
-  heading: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
-  iconButton: {
-    width: spacing.giant,
-    height: spacing.giant,
-    borderRadius: radii.circle,
-    backgroundColor: semantic.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  options: { gap: spacing.sm },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    borderRadius: radii.xl,
-    padding: spacing.lg,
-    borderWidth: hairline,
-    borderColor: semantic.border,
-    backgroundColor: semantic.surface,
-  },
-  rowOn: { borderColor: brand.green, backgroundColor: mint[50] },
-  listWrap: { gap: spacing.sm },
-  list: { maxHeight: spacing.giant * 8 },
-  listContent: { gap: spacing.sm },
-  status: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg },
-  center: { textAlign: 'center' },
-});
+const useDialogStyles = themedStyles(({ semantic }) =>
+  StyleSheet.create({
+    scrim: { flex: 1, justifyContent: 'flex-end', backgroundColor: semantic.scrim },
+    sheet: {
+      backgroundColor: semantic.page,
+      borderTopLeftRadius: radii.huge,
+      borderTopRightRadius: radii.huge,
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.md,
+      gap: spacing.lg,
+      maxHeight: '85%',
+    },
+    handle: {
+      alignSelf: 'center',
+      width: spacing.huge,
+      height: spacing.xs,
+      borderRadius: radii.pill,
+      backgroundColor: semantic.borderStrong,
+    },
+    heading: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+    iconButton: {
+      width: spacing.giant,
+      height: spacing.giant,
+      borderRadius: radii.circle,
+      backgroundColor: semantic.surface,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    options: { gap: spacing.sm },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      borderRadius: radii.xl,
+      padding: spacing.lg,
+      borderWidth: hairline,
+      borderColor: semantic.border,
+      backgroundColor: semantic.surface,
+    },
+    rowOn: { borderColor: semantic.textAccent, backgroundColor: semantic.tint },
+    listWrap: { gap: spacing.sm },
+    list: { maxHeight: spacing.giant * 8 },
+    listContent: { gap: spacing.sm },
+    status: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg },
+    center: { textAlign: 'center' },
+  }),
+);

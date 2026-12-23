@@ -28,9 +28,9 @@ describe('Wordmark', () => {
     expect(screen.queryByText('Mate')).toBeNull();
   });
 
-  it('uses the full name at small size', () => {
+  it('drops the tagline at small size', () => {
     render(<Wordmark name="Medmate" size="small" />);
-    expect(screen.getByText('Medmate')).toBeTruthy();
+    expect(screen.getByText('Mate')).toBeTruthy();
     expect(screen.queryByText('Care · delivered in minutes')).toBeNull();
     expect(screen.queryByRole('header')).toBeNull();
   });

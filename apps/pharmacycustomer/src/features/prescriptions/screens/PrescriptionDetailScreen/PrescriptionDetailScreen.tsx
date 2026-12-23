@@ -1,5 +1,13 @@
-import { Button, Icon, Spinner, Text, type IconName } from '@medmate/base-components';
-import { brand, elevation, gold, hairline, mint, radii, semantic, spacing } from '@medmate/theme';
+import {
+  Button,
+  Icon,
+  Spinner,
+  Text,
+  type IconName,
+  themedStyles,
+  useTheme,
+} from '@medmate/base-components';
+import { brand, hairline, radii, spacing, type Theme } from '@medmate/theme';
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
@@ -9,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { configuredApiBaseUrl } from '../../../../config/env';
 import { useAppSelector } from '../../../../hooks/use-store';
+import { ScreenHeader } from '../../../../shared/components/ScreenHeader/ScreenHeader';
 import { ApiError } from '../../../../services/api/problem';
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { createPrescriptionApi } from '../../api/prescription.api';
@@ -51,6 +60,8 @@ const statusIcons: Record<UploadStatus, IconName> = {
 };
 
 export function PrescriptionDetailScreen() {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const navigation = useNavigation<Navigation>();
   const route = useRoute<RouteProp<DashboardStackParamList, 'PrescriptionDetail'>>();
   const insets = useSafeAreaInsets();
@@ -108,20 +119,11 @@ export function PrescriptionDetailScreen() {
   return (
     <View style={styles.root}>
       <StatusBar style="light" />
-      <View style={[styles.header, { paddingTop: insets.top }]}>
-        <View style={styles.bar}>
-          <Text variant="headline" color={semantic.textOnBrand} style={styles.navTitle}>
-            {prescriptionsNav}
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={backLabel}
-            onPress={() => navigation.goBack()}
-            style={styles.back}
-          >
-            <Icon name="arrow-left" size={22} color={semantic.textOnBrand} />
-          </Pressable>
-        </View>
+      <ScreenHeader
+        title={prescriptionsNav}
+        backLabel={backLabel}
+        onBack={() => navigation.goBack()}
+      >
         {phase === 'ready' && detail ? (
           <View style={styles.hero}>
             <Text variant="eyebrow" color={brand.gold}>
@@ -135,7 +137,7 @@ export function PrescriptionDetailScreen() {
             </Text>
           </View>
         ) : null}
-      </View>
+      </ScreenHeader>
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={{
@@ -184,7 +186,7 @@ export function PrescriptionDetailScreen() {
                 </Text>
               </View>
               <View style={styles.note}>
-                <Icon name="shield" size={16} color={brand.green} />
+                <Icon name="shield" size={16} color={semantic.textAccent} />
                 <Text variant="footnote" color={semantic.textSecondary} style={styles.copy}>
                   {detail.status === 'approved' ? dispenseNote : shareNote}
                 </Text>
@@ -221,7 +223,9 @@ function PrescriptionCard({
   onOpen: () => void;
   onProduct: (productId: string) => void;
 }) {
-  const tone = noticeTone(detail.status);
+  const styles = useStyles();
+  const { semantic } = useTheme();
+  const tone = noticeTone(useTheme(), detail.status);
   const reviewedAt = detail.status === 'approved' ? detail.reviewedAt : null;
   return (
     <View style={styles.card}>
@@ -232,7 +236,7 @@ function PrescriptionCard({
           </Text>
         </View>
         <View style={styles.copy}>
-          <Text variant="eyebrow" color={brand.green}>
+          <Text variant="eyebrow" color={semantic.textAccent}>
             {uploadedByYou}
           </Text>
           <Text variant="title3">{uploadReference(detail.id)}</Text>
@@ -307,6 +311,8 @@ function MedicineLine({
   index: number;
   onOpen: () => void;
 }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -320,7 +326,7 @@ function MedicineLine({
         </Text>
       </View>
       <View style={styles.thumb}>
-        <Icon name="pill" size={18} color={brand.green} />
+        <Icon name="pill" size={18} color={semantic.textAccent} />
       </View>
       <View style={styles.copy}>
         <View style={styles.nameRow}>
@@ -341,13 +347,18 @@ function MedicineLine({
   );
 }
 
-function noticeTone(status: UploadStatus): { fill: string; ink: string } {
-  if (status === 'approved') return { fill: mint[50], ink: brand.green };
+function noticeTone(
+  { gold, semantic }: Theme,
+  status: UploadStatus,
+): { fill: string; ink: string } {
+  if (status === 'approved') return { fill: semantic.tint, ink: semantic.textAccent };
   if (status === 'rejected') return { fill: semantic.dangerMuted, ink: semantic.danger };
-  return { fill: gold[50], ink: gold.ink };
+  return { fill: gold[50], ink: semantic.savings };
 }
 
 function MetaCell({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   return (
     <View style={styles.metaCell}>
       <Text variant="caption1" color={semantic.textMuted}>
@@ -358,112 +369,102 @@ function MetaCell({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: semantic.page },
-  header: { backgroundColor: brand.forest, paddingBottom: spacing.xxl },
-  scroll: { flex: 1, marginTop: -spacing.lg },
-  bar: { height: 44, justifyContent: 'center' },
-  back: {
-    position: 'absolute',
-    left: spacing.sm,
-    top: 0,
-    bottom: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    zIndex: 1,
-  },
-  navTitle: { textAlign: 'center', marginHorizontal: spacing.huge + spacing.xxxl },
-  hero: { paddingHorizontal: spacing.lg, gap: spacing.sm, paddingBottom: spacing.sm },
-  sheet: {
-    paddingHorizontal: spacing.lg,
-    gap: spacing.lg,
-  },
-  stack: { gap: spacing.md },
-  card: {
-    backgroundColor: semantic.surface,
-    borderRadius: radii.huge,
-    padding: spacing.lg,
-    gap: spacing.md,
-    ...elevation.medium,
-  },
-  identity: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  rxTile: {
-    width: spacing.giant,
-    height: spacing.giant,
-    borderRadius: radii.card,
-    backgroundColor: brand.forest,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  status: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  rule: { height: hairline, backgroundColor: semantic.border },
-  meta: { flexDirection: 'row', gap: spacing.sm },
-  metaCell: {
-    flex: 1,
-    backgroundColor: mint[50],
-    borderRadius: radii.lg,
-    padding: spacing.md,
-    gap: spacing.xxs,
-  },
-  notice: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    borderRadius: radii.lg,
-    padding: spacing.md,
-  },
-  line: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  index: {
-    width: spacing.xxl,
-    height: spacing.xxl,
-    borderRadius: radii.pill,
-    backgroundColor: brand.forest,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  thumb: {
-    width: spacing.huge,
-    height: spacing.huge,
-    borderRadius: radii.md,
-    backgroundColor: semantic.surfaceMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  nameRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.xs },
-  lineName: { flexShrink: 1 },
-  rxChip: {
-    backgroundColor: semantic.dangerMuted,
-    borderRadius: radii.xs,
-    paddingHorizontal: spacing.xs,
-    paddingVertical: spacing.xxs,
-  },
-  fileRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  fileTile: {
-    width: spacing.xxxl,
-    height: spacing.xxxl,
-    borderRadius: radii.sm,
-    backgroundColor: semantic.surfaceMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  validity: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.sm,
-    backgroundColor: semantic.surface,
-    borderRadius: radii.xl,
-    borderWidth: hairline,
-    borderColor: semantic.border,
-    padding: spacing.md,
-  },
-  note: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
-  copy: { flex: 1 },
-  footer: {
-    backgroundColor: semantic.surface,
-    borderTopWidth: hairline,
-    borderTopColor: semantic.border,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-  },
-  cart: { width: '100%' },
-});
+const useStyles = themedStyles(({ semantic }) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: semantic.page },
+    scroll: { flex: 1 },
+    hero: { paddingHorizontal: spacing.lg, gap: spacing.xs },
+    sheet: {
+      padding: spacing.lg,
+      gap: spacing.lg,
+    },
+    stack: { gap: spacing.md },
+    card: {
+      backgroundColor: semantic.surface,
+      borderRadius: radii.xl,
+      borderWidth: hairline,
+      borderColor: semantic.border,
+      padding: spacing.lg,
+      gap: spacing.md,
+    },
+    identity: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    rxTile: {
+      width: spacing.giant,
+      height: spacing.giant,
+      borderRadius: radii.card,
+      backgroundColor: semantic.anchor,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    status: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+    rule: { height: hairline, backgroundColor: semantic.border },
+    meta: { flexDirection: 'row', gap: spacing.sm },
+    metaCell: {
+      flex: 1,
+      backgroundColor: semantic.tint,
+      borderRadius: radii.lg,
+      padding: spacing.md,
+      gap: spacing.xxs,
+    },
+    notice: {
+      flexDirection: 'row',
+      gap: spacing.sm,
+      borderRadius: radii.lg,
+      padding: spacing.md,
+    },
+    line: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    index: {
+      width: spacing.xxl,
+      height: spacing.xxl,
+      borderRadius: radii.pill,
+      backgroundColor: semantic.anchor,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    thumb: {
+      width: spacing.huge,
+      height: spacing.huge,
+      borderRadius: radii.md,
+      backgroundColor: semantic.surfaceMuted,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    nameRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.xs },
+    lineName: { flexShrink: 1 },
+    rxChip: {
+      backgroundColor: semantic.dangerMuted,
+      borderRadius: radii.xs,
+      paddingHorizontal: spacing.xs,
+      paddingVertical: spacing.xxs,
+    },
+    fileRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    fileTile: {
+      width: spacing.xxxl,
+      height: spacing.xxxl,
+      borderRadius: radii.sm,
+      backgroundColor: semantic.surfaceMuted,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    validity: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: spacing.sm,
+      backgroundColor: semantic.surface,
+      borderRadius: radii.xl,
+      borderWidth: hairline,
+      borderColor: semantic.border,
+      padding: spacing.md,
+    },
+    note: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+    copy: { flex: 1 },
+    footer: {
+      backgroundColor: semantic.surface,
+      borderTopWidth: hairline,
+      borderTopColor: semantic.border,
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.md,
+    },
+    cart: { width: '100%' },
+  }),
+);

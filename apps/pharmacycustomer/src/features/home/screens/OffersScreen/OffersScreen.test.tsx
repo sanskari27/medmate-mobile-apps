@@ -22,7 +22,7 @@ import {
   offersInviteTitle,
   offersLoading,
   offersRefer,
-  offersSaveTitle,
+  offersSaveAccent,
   offersTermsLabel,
   tryAgain,
 } from '../../utils/copy';
@@ -108,7 +108,7 @@ describe('OffersScreen', () => {
     );
 
     expect(view.getByLabelText(offersLoading)).toBeTruthy();
-    expect(await view.findByText(offersSaveTitle)).toBeTruthy();
+    expect(await view.findByText(offersSaveAccent)).toBeTruthy();
     expect(view.getByText(offersForYou)).toBeTruthy();
     expect(view.getByText(offersBest)).toBeTruthy();
     fireEvent.press(view.getByLabelText(offersTermsLabel(percent.code)));
