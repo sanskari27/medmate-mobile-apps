@@ -148,7 +148,10 @@ describe('medicine request schema and form', () => {
     expect(teamCalls('+91 98765 43210')).toBe('The team calls you at +91 98765 43210.');
     expect(requestReference('RQ-50317')).toBe('#RQ-50317');
     expect(requestReference('#RQ-50317')).toBe('#RQ-50317');
+    expect(requestReference('550e8400-e29b-41d4-a716-446655440000')).toBe('#5e4a4');
+    expect(requestReference('#550e8400-e29b-41d4-a716-446655440000')).toBe('#5e4a4');
     expect(requestSentTitle('RQ-50317')).toBe('Request #RQ-50317 sent');
+    expect(requestSentTitle('550e8400-e29b-41d4-a716-446655440000')).toBe('Request #5e4a4 sent');
     expect(requestWaiting('pending')).toBe('Waiting for the MedMate team to start checking.');
     expect(requestWaiting('completed')).toContain('arranged');
     expect(requestWaiting('rejected')).toContain('could not');

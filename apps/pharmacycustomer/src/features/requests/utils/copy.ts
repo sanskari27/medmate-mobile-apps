@@ -97,8 +97,13 @@ export function requestCount(open: number, total: number): string {
 }
 
 export function requestReference(id: string): string {
-  if (id.startsWith('#')) return id;
-  return `#${id}`;
+  const value = id.startsWith('#') ? id.slice(1) : id;
+  const blocks = value.split('-');
+  const short =
+    blocks.length === 5 && value.length === 36
+      ? blocks.map((block) => block.charAt(0)).join('')
+      : value;
+  return `#${short}`;
 }
 
 export function requestSentTitle(id: string): string {
