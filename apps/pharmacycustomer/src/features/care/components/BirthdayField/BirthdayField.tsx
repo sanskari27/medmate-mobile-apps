@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
-import { Icon, Text, useTheme } from '@medmate/base-components';
+import { Modal, StyleSheet, View } from 'react-native';
+import { Icon, Text, useTheme, Pressable } from '@medmate/base-components';
 
 import {
   canShowMonth,

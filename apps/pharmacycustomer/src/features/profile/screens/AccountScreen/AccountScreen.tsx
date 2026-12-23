@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AppState, Pressable, ScrollView, View } from 'react-native';
+import { AppState, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Dialog, Icon, Spinner, Text, useTheme } from '@medmate/base-components';
+import { Button, Dialog, Icon, Spinner, Text, useTheme, Pressable } from '@medmate/base-components';
 import { brand, mint, spacing } from '@medmate/theme';
 import { StatusBar } from 'expo-status-bar';
 

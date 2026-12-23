@@ -1,5 +1,5 @@
-import { Pressable, ScrollView, View } from 'react-native';
-import { Icon, Text, useTheme } from '@medmate/base-components';
+import { ScrollView, View } from 'react-native';
+import { Icon, Text, useTheme, Pressable } from '@medmate/base-components';
 import { brand } from '@medmate/theme';
 
 import type { StoreCoupon } from '../../types/shelf';

@@ -1,6 +1,6 @@
-import { Button, Icon, Text, useTheme } from '@medmate/base-components';
+import { Button, Icon, Text, useTheme, Pressable } from '@medmate/base-components';
 import { brand, radii } from '@medmate/theme';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { ProductPhoto } from '../../components/ProductCard';
 import type { CustomerOrder } from '../../types/order-detail';

@@ -1,6 +1,6 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Icon, Text } from '@medmate/base-components';
+import { Icon, Text, Pressable } from '@medmate/base-components';
 import { brand, gold, semantic, spacing } from '@medmate/theme';
 
 import identity from '../../../../../identity.json';

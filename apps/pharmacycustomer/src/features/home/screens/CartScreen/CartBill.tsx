@@ -1,5 +1,5 @@
-import { Pressable, View } from 'react-native';
-import { Icon, Text, useTheme } from '@medmate/base-components';
+import { View } from 'react-native';
+import { Icon, Text, useTheme, Pressable } from '@medmate/base-components';
 
 import type { CartTotals } from '../../types/cart-detail';
 import { isZero, money } from '../../utils/cart-detail';

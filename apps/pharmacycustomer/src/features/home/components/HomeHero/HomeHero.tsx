@@ -1,6 +1,15 @@
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { Button, Gradient, Icon, Text, useTheme, type IconName } from '@medmate/base-components';
+import { Image, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import {
+  Button,
+  Float,
+  Gradient,
+  Icon,
+  Text,
+  useTheme,
+  type IconName,
+  Pressable,
+} from '@medmate/base-components';
 import { brand, neutral, radii, semantic, spacing } from '@medmate/theme';
 
 import { Chip } from '../../../../shared/components/Chip/Chip';
@@ -30,6 +39,8 @@ export type HomeHeroProps = {
   onRequestPress?: () => void;
   onCouponPress?: () => void;
   onCategoryPress: (category: string) => void;
+  /** False while another screen covers Home, so the header icons rest. */
+  awake?: boolean;
 };
 
 const floats: { icon: IconName; size: number; top: number; left: `${number}%`; turn: string }[] = [
@@ -123,6 +134,7 @@ export function HomeHero({
   onRequestPress,
   onCouponPress = () => undefined,
   onCategoryPress,
+  awake = true,
 }: HomeHeroProps) {
   const { width } = useWindowDimensions();
   const styles = useHomeHeroStyles();
@@ -134,9 +146,11 @@ export function HomeHero({
     <View style={styles.mast}>
       <Gradient token="brand" style={styles.fill} />
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        {floats.map(({ icon, size, top, left, turn }) => (
+        {floats.map(({ icon, size, top, left, turn }, index) => (
           <View key={icon} style={[styles.float, { top, left, transform: [{ rotate: turn }] }]}>
-            <Icon name={icon} size={size} color={semantic.textOnBrand} />
+            <Float by={index % 2 === 0 ? 8 : -8} running={awake}>
+              <Icon name={icon} size={size} color={semantic.textOnBrand} />
+            </Float>
           </View>
         ))}
       </View>

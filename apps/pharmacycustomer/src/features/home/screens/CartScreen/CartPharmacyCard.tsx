@@ -1,6 +1,6 @@
-import { Icon, Text, useTheme } from '@medmate/base-components';
+import { Icon, Text, useTheme, Pressable } from '@medmate/base-components';
 import { brand } from '@medmate/theme';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import type { CartStack } from '../../types/cart-detail';
 import {

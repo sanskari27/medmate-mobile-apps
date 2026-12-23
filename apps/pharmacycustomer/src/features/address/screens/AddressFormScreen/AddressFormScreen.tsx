@@ -1,8 +1,8 @@
-import { Button, Icon, Text, TextField, useTheme } from '@medmate/base-components';
+import { Button, Icon, Text, TextField, useTheme, Pressable } from '@medmate/base-components';
 import { spacing } from '@medmate/theme';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Chip } from '../../../../shared/components/Chip/Chip';

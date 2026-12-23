@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { Button, Icon, Text, themedStyles, useTheme } from '@medmate/base-components';
+import { Button, Icon, Text, themedStyles, useTheme, Pressable } from '@medmate/base-components';
 import { radii, spacing } from '@medmate/theme';
 
 import { configuredApiBaseUrl } from '../../../../config/env';

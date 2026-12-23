@@ -1,5 +1,5 @@
-import { Image, Pressable, useWindowDimensions, View } from 'react-native';
-import { Gradient, SectionHeader, Text } from '@medmate/base-components';
+import { Image, useWindowDimensions, View } from 'react-native';
+import { Gradient, SectionHeader, Text, Pressable } from '@medmate/base-components';
 import { radii } from '@medmate/theme';
 
 import type { AppSection, SectionCategory } from '../../types/home';

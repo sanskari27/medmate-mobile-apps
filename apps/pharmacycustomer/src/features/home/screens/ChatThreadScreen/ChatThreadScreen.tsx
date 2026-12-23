@@ -1,8 +1,8 @@
-import { Button, Icon, Spinner, Text, useTheme } from '@medmate/base-components';
+import { Button, Icon, Spinner, Text, useTheme, Pressable } from '@medmate/base-components';
 import { useFocusEffect } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Image, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { configuredApiBaseUrl } from '../../../../config/env';

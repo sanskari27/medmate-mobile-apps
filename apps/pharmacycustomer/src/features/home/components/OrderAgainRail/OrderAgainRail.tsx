@@ -1,5 +1,5 @@
-import { Pressable, View } from 'react-native';
-import { Icon, SectionHeader, Text, useTheme } from '@medmate/base-components';
+import { View } from 'react-native';
+import { Icon, SectionHeader, Text, useTheme, Pressable } from '@medmate/base-components';
 import { radii } from '@medmate/theme';
 
 import { CartQtyControl } from '../CartQtyControl';

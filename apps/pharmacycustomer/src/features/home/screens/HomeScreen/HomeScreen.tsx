@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { AppState, ScrollView, View } from 'react-native';
 import { CommonActions } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
-import { Button, Text } from '@medmate/base-components';
+import { Button, Text, Rise } from '@medmate/base-components';
 
 import { addressLabel, deliverTo } from '../../../address/utils/copy';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
@@ -137,6 +137,8 @@ export function openCategory(
 }
 
 export type HomeScreenProps = {
+  /** False while another screen covers Home. */
+  awake?: boolean;
   onSeeAll?: () => void;
   onPharmacy?: (pharmacyId: string) => void;
   onSearch?: () => void;
@@ -168,6 +170,7 @@ export function HomeScreen({
   onProduct = noop,
   onCart = noop,
   onAddress = noop,
+  awake,
 }: HomeScreenProps) {
   const styles = useHomeScreenStyles();
   const dispatch = useAppDispatch();
@@ -262,6 +265,7 @@ export function HomeScreen({
           bounces={false}
         >
           <HomeHero
+            awake={awake}
             minutes={fastestOpenMinutes(online)}
             categories={categoryChips(sections)}
             coupons={coupons}
@@ -280,7 +284,7 @@ export function HomeScreen({
               </View>
             ) : null}
             {phase === 'ready' ? (
-              <View style={styles.sections}>
+              <Rise style={styles.sections}>
                 <CategoryGrid sections={sections} onCategoryPress={onCategory} />
                 <OrderAgainRail
                   items={againItems}
@@ -293,7 +297,7 @@ export function HomeScreen({
                 />
                 <OffersRail coupons={storeCoupons} onSeeAll={onOffers} />
                 <PharmacyRail pharmacies={pharmacies} onSeeAll={onSeeAll} onOpen={onPharmacy} />
-              </View>
+              </Rise>
             ) : null}
           </View>
         </ScrollView>
