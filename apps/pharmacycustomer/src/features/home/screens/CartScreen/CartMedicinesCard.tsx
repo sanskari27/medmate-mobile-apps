@@ -1,11 +1,12 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { Icon, Text } from '@medmate/base-components';
-import { brand, gold } from '@medmate/theme';
+import { gold } from '@medmate/theme';
 
 import type { CartLine } from '../../types/cart-detail';
 import { cartAddItems, cartMedicines, cartUnfulfillable } from '../../utils/copy';
 import { CartLineCard } from './CartLineCard';
-import { cartScreenStyles as styles } from './CartScreen.styles';
+import { CartSection } from './CartSection';
+import { useCartScreenStyles } from './CartScreen.styles';
 
 export type CartMedicinesCardProps = {
   lines: CartLine[];
@@ -24,31 +25,9 @@ export function CartMedicinesCard({
   onOpen,
   onQty,
 }: CartMedicinesCardProps) {
-  const [lead, accent] = cartMedicines.split(' ');
-
+  const styles = useCartScreenStyles();
   return (
-    <View style={styles.stepCard}>
-      <View style={styles.stepHead}>
-        <View style={styles.stepTitleRow}>
-          <View style={styles.stepBadge}>
-            <Text variant="caption2" color={gold[300]}>
-              1
-            </Text>
-          </View>
-          <Text variant="title3">
-            {lead}{' '}
-            <Text variant="title3" color={brand.green}>
-              {accent}
-            </Text>
-          </Text>
-        </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={cartAddItems} onPress={onAdd}>
-          <Text variant="callout" color={brand.green}>
-            {cartAddItems}
-          </Text>
-        </Pressable>
-      </View>
-
+    <CartSection title={cartMedicines} icon="pill" action={cartAddItems} onAction={onAdd}>
       {unfulfillable.length > 0 ? (
         <View style={styles.callout}>
           <Icon name="alert" size={16} color={gold[300]} />
@@ -68,6 +47,6 @@ export function CartMedicinesCard({
           />
         </View>
       ))}
-    </View>
+    </CartSection>
   );
 }

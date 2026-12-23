@@ -1,6 +1,5 @@
 import { Pressable, View } from 'react-native';
-import { Icon, Text, type IconName } from '@medmate/base-components';
-import { brand, gold, semantic } from '@medmate/theme';
+import { Icon, Text, type IconName, useTheme } from '@medmate/base-components';
 
 import type { Address, AddressLabel } from '../../../address/types/address';
 import { addressLabel } from '../../../address/utils/copy';
@@ -13,7 +12,8 @@ import {
   cartRiderNote,
   cartRiderNoteSet,
 } from '../../utils/copy';
-import { cartScreenStyles as styles } from './CartScreen.styles';
+import { CartSection } from './CartSection';
+import { useCartScreenStyles } from './CartScreen.styles';
 
 export type CartDeliverCardProps = {
   address: Address | null;
@@ -33,45 +33,21 @@ function addressLine(address: Address): string {
 }
 
 export function CartDeliverCard({ address, onChange, onNote }: CartDeliverCardProps) {
-  const [lead, accent] = cartDeliverTo.split(' ');
+  const styles = useCartScreenStyles();
+  const { semantic } = useTheme();
   const note = address?.riderNote?.trim() || '';
   const noteLabel = note ? cartRiderNoteSet : cartRiderNote;
 
   return (
-    <View style={styles.stepCard}>
-      <View style={styles.stepHead}>
-        <View style={styles.stepTitleRow}>
-          <View style={styles.stepBadge}>
-            <Text variant="caption2" color={gold[300]}>
-              2
-            </Text>
-          </View>
-          <Text variant="title3">
-            {lead}{' '}
-            <Text variant="title3" color={brand.green}>
-              {accent}
-            </Text>
-          </Text>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={cartChangeAddress}
-          onPress={onChange}
-        >
-          <Text variant="callout" color={brand.green}>
-            {cartChangeAddress}
-          </Text>
-        </Pressable>
-      </View>
-
+    <CartSection title={cartDeliverTo} icon="pin" action={cartChangeAddress} onAction={onChange}>
       {address ? (
         <>
           <View style={styles.addressRow}>
             <View style={styles.addressIcon}>
-              <Icon name={labelIcon(address.label)} size={18} color={brand.forest} />
+              <Icon name={labelIcon(address.label)} size={18} color={semantic.textBrand} />
             </View>
             <View style={styles.addressCopy}>
-              <Text variant="callout">{addressLabel(address.label)}</Text>
+              <Text variant="cardName">{addressLabel(address.label)}</Text>
               <Text variant="footnote" color={semantic.textMuted}>
                 {addressLine(address)}
               </Text>
@@ -93,16 +69,23 @@ export function CartDeliverCard({ address, onChange, onNote }: CartDeliverCardPr
             onPress={onNote}
             style={styles.noteRow}
           >
-            <Icon name="edit" size={14} color={brand.green} />
-            <Text variant="callout" color={brand.green} numberOfLines={1} style={{ flex: 1 }}>
+            <Icon name="edit" size={14} color={semantic.textAccent} />
+            <Text
+              variant="controlSmall"
+              color={semantic.textAccentStrong}
+              numberOfLines={1}
+              style={{ flex: 1 }}
+            >
               {note || cartRiderNote}
             </Text>
-            <Icon name="chev-d" size={14} color={brand.green} />
+            <Icon name="chev-d" size={14} color={semantic.textAccent} />
           </Pressable>
         </>
       ) : (
-        <Text>{cartNoAddress}</Text>
+        <Text variant="footnote" color={semantic.textMuted}>
+          {cartNoAddress}
+        </Text>
       )}
-    </View>
+    </CartSection>
   );
 }

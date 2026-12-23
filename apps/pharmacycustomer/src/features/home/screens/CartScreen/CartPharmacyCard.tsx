@@ -1,5 +1,5 @@
-import { Icon, Text } from '@medmate/base-components';
-import { brand, gold, semantic } from '@medmate/theme';
+import { Icon, Text, useTheme } from '@medmate/base-components';
+import { brand } from '@medmate/theme';
 import { Pressable, View } from 'react-native';
 
 import type { CartStack } from '../../types/cart-detail';
@@ -19,7 +19,7 @@ import {
   deliveryFeeLabel,
   distanceLabel,
 } from '../../utils/copy';
-import { cartScreenStyles as styles } from './CartScreen.styles';
+import { useCartScreenStyles } from './CartScreen.styles';
 
 export type CartPharmacyCardProps = {
   stack: CartStack;
@@ -29,6 +29,8 @@ export type CartPharmacyCardProps = {
 };
 
 export function CartPharmacyCard({ stack, lowest, disabled, onSelect }: CartPharmacyCardProps) {
+  const styles = useCartScreenStyles();
+  const { semantic } = useTheme();
   const distance = stackDistance(stack);
   const delivery = stackDelivery(stack);
   const meta = [
@@ -50,26 +52,23 @@ export function CartPharmacyCard({ stack, lowest, disabled, onSelect }: CartPhar
     >
       <View style={styles.stackHead}>
         <View style={styles.initials}>
-          <Text variant="footnote" color={gold[300]}>
+          <Text variant="headline" color={brand.gold}>
             {stackInitials(stack)}
           </Text>
         </View>
         <View style={styles.stackCopy}>
           {lowest ? (
             <View style={styles.badge}>
-              <Text variant="caption2">{stack.rank === 1 ? cartLowestPrice : cartBestChoice}</Text>
+              <Text variant="tag" color={brand.forest}>
+                {stack.rank === 1 ? cartLowestPrice : cartBestChoice}
+              </Text>
             </View>
           ) : null}
           <View style={styles.stackNames}>
             {stack.pharmacies.map((pharmacy) => (
-              <View
-                key={pharmacy.pharmacyId}
-                style={[styles.stackNamePill, stack.selected ? styles.stackNamePillOn : null]}
-              >
-                <Text variant="footnote" numberOfLines={2}>
-                  {pharmacy.name}
-                </Text>
-              </View>
+              <Text key={pharmacy.pharmacyId} variant="cardName" numberOfLines={2}>
+                {pharmacy.name}
+              </Text>
             ))}
           </View>
           <Text
@@ -83,7 +82,7 @@ export function CartPharmacyCard({ stack, lowest, disabled, onSelect }: CartPhar
         </View>
         {stack.selected ? (
           <View style={styles.stackCheck}>
-            <Icon name="check" size={10} color={semantic.textOnBrand} />
+            <Icon name="check" size={12} color={semantic.textOnBrand} />
           </View>
         ) : (
           <View style={styles.stackCheckIdle} />
@@ -91,12 +90,12 @@ export function CartPharmacyCard({ stack, lowest, disabled, onSelect }: CartPhar
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View style={styles.stock}>
-          <Icon name="check" size={10} color={brand.forest} />
-          <Text variant="caption1" color={brand.forest}>
+          <Icon name="check" size={12} color={semantic.textAccentStrong} />
+          <Text variant="caption1" color={semantic.textAccentStrong}>
             {cartAllInStock}
           </Text>
         </View>
-        <Text variant="callout">{money(stack.estimatedTotal)}</Text>
+        <Text variant="price">{money(stack.estimatedTotal)}</Text>
       </View>
     </Pressable>
   );

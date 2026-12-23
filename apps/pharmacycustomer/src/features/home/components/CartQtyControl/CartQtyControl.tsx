@@ -23,7 +23,7 @@ export function CartQtyControl({
   const { semantic } = useTheme();
   if (qty > 0) {
     return (
-      <View style={[styles.frame, style]}>
+      <View style={[styles.frame, styles.counting, style]}>
         <QuantityStepper
           value={qty}
           min={0}
@@ -62,5 +62,6 @@ const useCartQtyStyles = themedStyles(({ semantic }) =>
       borderRadius: radii.sm,
       backgroundColor: semantic.surface,
     },
+    counting: { borderColor: semantic.action, backgroundColor: semantic.action },
   }),
 );

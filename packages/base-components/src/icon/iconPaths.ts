@@ -140,11 +140,17 @@ export const iconGlyphs = {
     circles: [],
   },
   id: {
-    paths: ['M5 16c.5-1.5 1.7-2 3-2s2.5.5 3 2M14 10h4M14 14h4'],
+    paths: [
+      'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z',
+      'M5 16c.5-1.5 1.7-2 3-2s2.5.5 3 2M14 10h4M14 14h4',
+    ],
     circles: [{ cx: 8.0, cy: 11.0, r: 2.0 }],
   },
   image: {
-    paths: ['M21 15l-5-5L5 21'],
+    paths: [
+      'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z',
+      'M21 15l-5-5L5 21',
+    ],
     circles: [{ cx: 8.5, cy: 8.5, r: 1.5 }],
   },
   info: {
@@ -156,7 +162,11 @@ export const iconGlyphs = {
     circles: [],
   },
   mic: {
-    paths: ['M5 11a7 7 0 0 0 14 0', 'M12 18v4'],
+    paths: [
+      'M12 2a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3z',
+      'M5 11a7 7 0 0 0 14 0',
+      'M12 18v4',
+    ],
     circles: [],
   },
   minus: {
@@ -288,7 +298,10 @@ export const iconGlyphs = {
     circles: [{ cx: 12.0, cy: 7.0, r: 4.0 }],
   },
   video: {
-    paths: ['M23 7l-7 5 7 5V7z'],
+    paths: [
+      'M3 5h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z',
+      'M23 7l-7 5 7 5V7z',
+    ],
     circles: [],
   },
   wallet: {

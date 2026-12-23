@@ -1,13 +1,11 @@
 import { Pressable, View } from 'react-native';
-import { Icon, Text } from '@medmate/base-components';
-import { brand, semantic } from '@medmate/theme';
+import { Icon, Text, useTheme } from '@medmate/base-components';
 
 import type { CartTotals } from '../../types/cart-detail';
 import { isZero, money } from '../../utils/cart-detail';
 import {
-  cartBillAccent,
+  cartBill,
   cartBillDetail,
-  cartBillLead,
   cartChargesBody,
   cartChargesMean,
   cartCodFeeLabel,
@@ -23,7 +21,8 @@ import {
   cartTaxLabel,
   cartToPay,
 } from '../../utils/copy';
-import { cartScreenStyles as styles } from './CartScreen.styles';
+import { CartSection } from './CartSection';
+import { useCartScreenStyles } from './CartScreen.styles';
 
 export type CartBillProps = {
   totals: CartTotals;
@@ -34,14 +33,10 @@ export type CartBillProps = {
 };
 
 export function CartBill({ totals, count, saved, chargesOpen, onToggleCharges }: CartBillProps) {
+  const styles = useCartScreenStyles();
+  const { semantic } = useTheme();
   return (
-    <View style={styles.card}>
-      <Text variant="title3">
-        {cartBillLead}{' '}
-        <Text variant="title3" color={brand.green}>
-          {cartBillAccent}
-        </Text>
-      </Text>
+    <CartSection title={cartBill} icon="card">
       <BillRow label={`${cartMedicinesLabel} (${count})`} value={money(totals.merchandise)} />
       <BillRow
         label={cartDeliveryLabel}
@@ -66,13 +61,13 @@ export function CartBill({ totals, count, saved, chargesOpen, onToggleCharges }:
         <BillRow label={cartInstantFeeLabel} value={money(totals.instantFee)} />
       ) : null}
       <View style={styles.billTotal}>
-        <Text variant="callout">{cartToPay}</Text>
-        <Text variant="callout">{money(totals.payable)}</Text>
+        <Text variant="headline">{cartToPay}</Text>
+        <Text variant="price">{money(totals.payable)}</Text>
       </View>
       {saved > 0 ? (
         <View style={styles.savings}>
-          <Icon name="percent" size={14} color={brand.forest} />
-          <Text variant="footnote" color={brand.forest} style={{ flex: 1 }}>
+          <Icon name="percent" size={14} color={semantic.textBrand} />
+          <Text variant="footnote" color={semantic.textBrand} style={{ flex: 1 }}>
             {cartSavingsLead}
             {money(String(saved))}
             {cartSavingsTail}
@@ -95,11 +90,13 @@ export function CartBill({ totals, count, saved, chargesOpen, onToggleCharges }:
           {cartChargesBody}
         </Text>
       ) : null}
-    </View>
+    </CartSection>
   );
 }
 
 function BillRow({ label, value }: { label: string; value: string }) {
+  const styles = useCartScreenStyles();
+  const { semantic } = useTheme();
   return (
     <View style={styles.billRow}>
       <Text variant="footnote" color={semantic.textMuted}>

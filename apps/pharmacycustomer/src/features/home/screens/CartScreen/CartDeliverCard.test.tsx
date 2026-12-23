@@ -26,7 +26,6 @@ describe('CartDeliverCard', () => {
     });
     const view = wrap(<CartDeliverCard address={address} onChange={onChange} onNote={onNote} />);
 
-    expect(view.getByText('2')).toBeTruthy();
     expect(view.getByText('Work')).toBeTruthy();
     expect(
       view.getByText('Flat 302, Sri Sai Residency, 7th Cross, Jayanagar 4th Block · 560011'),
