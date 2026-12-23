@@ -3,6 +3,7 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Platform,
+  View,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
@@ -10,22 +11,41 @@ import {
 export type KeyboardLiftProps = { children: ReactNode; style?: StyleProp<ViewStyle> };
 
 /**
- * Keeps a screen above the keyboard. Edge to edge, Android reports the closed keyboard at a height
- * that leaves out the system bars, so KeyboardAvoidingView alone keeps a gap after it closes.
+ * Keeps a screen above the keyboard. On Android, KeyboardAvoidingView keeps a gap after the keyboard
+ * closes edge to edge, and misses a keyboard the previous screen left open, so the lift is measured
+ * here instead.
  */
 export function KeyboardLift({ children, style }: KeyboardLiftProps) {
-  const [open, setOpen] = useState(() => Keyboard.isVisible());
+  if (Platform.OS === 'ios') {
+    return (
+      <KeyboardAvoidingView behavior="padding" style={style}>
+        {children}
+      </KeyboardAvoidingView>
+    );
+  }
+  return <AndroidLift style={style}>{children}</AndroidLift>;
+}
+
+function AndroidLift({ children, style }: KeyboardLiftProps) {
+  const [keyboardTop, setKeyboardTop] = useState(() => Keyboard.metrics()?.screenY ?? Infinity);
+  const [bottom, setBottom] = useState(0);
   useEffect(() => {
-    const shown = Keyboard.addListener('keyboardDidShow', () => setOpen(true));
-    const hidden = Keyboard.addListener('keyboardDidHide', () => setOpen(false));
+    const shown = Keyboard.addListener('keyboardDidShow', (event) =>
+      setKeyboardTop(event.endCoordinates.screenY),
+    );
+    const hidden = Keyboard.addListener('keyboardDidHide', () => setKeyboardTop(Infinity));
     return () => {
       shown.remove();
       hidden.remove();
     };
   }, []);
   return (
-    <KeyboardAvoidingView behavior="padding" enabled={Platform.OS === 'ios' || open} style={style}>
+    <View
+      testID="keyboard-lift"
+      style={[style, { paddingBottom: Math.max(bottom - keyboardTop, 0) }]}
+      onLayout={({ nativeEvent: { layout } }) => setBottom(layout.y + layout.height)}
+    >
       {children}
-    </KeyboardAvoidingView>
+    </View>
   );
 }

@@ -3,6 +3,8 @@ import { brand, gold, mint, neutral, radii, spacing } from '@medmate/theme';
 
 export const otpScreenStyles = StyleSheet.create({
   root: { flex: 1, backgroundColor: brand.forest },
+  scroll: { flex: 1 },
+  scrollContent: { flexGrow: 1 },
   header: {
     alignItems: 'center',
     gap: spacing.md,
@@ -53,7 +55,7 @@ export const otpScreenStyles = StyleSheet.create({
     borderColor: gold[300],
   },
   sheet: {
-    flex: 1,
+    flexGrow: 1,
     gap: spacing.lg,
     paddingTop: spacing.xl,
     paddingHorizontal: spacing.lg,

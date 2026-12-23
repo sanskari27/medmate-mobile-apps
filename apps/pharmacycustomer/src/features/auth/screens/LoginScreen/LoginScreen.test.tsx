@@ -1,5 +1,5 @@
-import { fireEvent } from '@testing-library/react-native';
-import { Dimensions, ScrollView, StyleSheet } from 'react-native';
+import { act, fireEvent } from '@testing-library/react-native';
+import { Dimensions } from 'react-native';
 
 import { idleAuthApi, renderWithStore, signedOutState } from '../../../../../test/render';
 import { ApiError } from '../../../../services/api/problem';
@@ -48,24 +48,19 @@ describe('LoginScreen', () => {
     expect(await failed.findByText('OTP could not be sent')).toBeTruthy();
   });
 
-  it('keeps the full page height when the keyboard shrinks the viewport', () => {
+  it('drops the promises on a short phone so the mobile number fits', () => {
+    const { window, screen } = {
+      window: Dimensions.get('window'),
+      screen: Dimensions.get('screen'),
+    };
     const view = renderWithStore(<LoginScreen />, {
       authApi: idleAuthApi(),
       preloadedState: signedOutState(),
     });
-    const windowHeight = Dimensions.get('window').height;
-    const taller = windowHeight + 40;
-    const height = () =>
-      StyleSheet.flatten(view.UNSAFE_getByType(ScrollView).props.contentContainerStyle).minHeight;
-
-    expect(height()).toBe(windowHeight);
-    fireEvent(view.UNSAFE_getByType(ScrollView), 'layout', {
-      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: taller } },
-    });
-    expect(height()).toBe(taller);
-    fireEvent(view.UNSAFE_getByType(ScrollView), 'layout', {
-      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: windowHeight } },
-    });
-    expect(height()).toBe(taller);
+    expect(view.getByText('Delivery')).toBeTruthy();
+    act(() => Dimensions.set({ window: { ...window, height: 640 }, screen }));
+    expect(view.queryByText('Delivery')).toBeNull();
+    expect(view.getByLabelText('Mobile number')).toBeTruthy();
+    act(() => Dimensions.set({ window, screen }));
   });
 });

@@ -2,13 +2,18 @@ import { brand, iosType, neutral, radii, spacing } from '@medmate/theme';
 import { StyleSheet } from 'react-native';
 
 export const loginFormStyles = StyleSheet.create({
-  form: { flexGrow: 1 },
+  form: { flex: 1 },
+  scroll: { flex: 1 },
+  scrollContent: { flexGrow: 1 },
   body: {
     flexGrow: 1,
     gap: spacing.md,
     paddingTop: spacing.xl,
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.md,
+    borderTopLeftRadius: radii.huge,
+    borderTopRightRadius: radii.huge,
+    backgroundColor: neutral.surface,
   },
   field: { gap: spacing.xs },
   fieldBox: {
@@ -31,6 +36,10 @@ export const loginFormStyles = StyleSheet.create({
     color: neutral.ink,
     paddingVertical: 0,
   },
-  footer: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },
+  footer: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    backgroundColor: neutral.surface,
+  },
   submit: { alignSelf: 'stretch' },
 });
