@@ -29,6 +29,9 @@ export const line1Label = 'Flat, house or building';
 export const line2Label = 'Area and street';
 export const landmarkLabel = 'Landmark';
 export const placeUnread = 'Could not read this spot. Move the map and try again.';
+export const customerNameHeading = 'What should we call you?';
+export const customerNameLabel = 'Your name';
+export const customerNameHint = 'Shown on your profile and your orders';
 export const receiverHeading = 'Who receives it?';
 export const receiverNameLabel = 'Name';
 export const receiverPhoneLabel = 'Mobile number';
@@ -51,6 +54,10 @@ export const cityRequired = 'City is required';
 export const nameRequired = 'Name is required';
 export const phoneInvalid = 'Enter an Indian mobile number';
 
+export const customerNameUnsaved = 'Could not save your name. Try again.';
+export const customerNameRequired = 'Tell us your name';
+
+export const NAME_MAX = 80;
 export const NOTE_MAX = 140;
 
 const labelCopy: Record<AddressLabel, string> = {

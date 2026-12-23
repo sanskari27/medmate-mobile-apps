@@ -8,8 +8,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
 import { readCurrentPin, type CurrentPin } from '../../../../services/location';
 import { selectAddressError } from '../../../../store/selectors/address.selectors';
-import { selectAccountPhone } from '../../../../store/selectors/auth.selectors';
+import { selectAccountName, selectAccountPhone } from '../../../../store/selectors/auth.selectors';
 import { nationalDigits, storedNationalDigits } from '../../../../utils/phone';
+import { saveCustomerName } from '../../../profile/store/profile.slice';
 import { BENGALURU_PIN, PinMap } from '../../components/PinMap';
 import { saveAddress } from '../../store/address.slice';
 import type { Address, AddressLabel, AddressPin } from '../../types/address';
@@ -24,6 +25,11 @@ import {
   addressBack,
   addressDetails,
   callOnArrivalLabel,
+  customerNameHeading,
+  customerNameHint,
+  customerNameLabel,
+  customerNameRequired,
+  customerNameUnsaved,
   detectLocationLabel,
   dontRingBellLabel,
   editAddressTitle,
@@ -37,6 +43,7 @@ import {
   liftNotWorkingLabel,
   line1Label,
   line2Label,
+  NAME_MAX,
   NOTE_MAX,
   noteLabel,
   notePlaceholder,
@@ -73,8 +80,11 @@ export function AddressFormScreen({ address, pin, onBack, onDelivered }: Address
   const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
   const accountPhone = useAppSelector(selectAccountPhone);
+  const accountName = useAppSelector(selectAccountName);
   const saveError = useAppSelector(selectAddressError);
-  const [draft, setDraft] = useState(() => emptyDraft(address, pin));
+  const [customerName, setCustomerName] = useState(accountName);
+  const [nameError, setNameError] = useState(false);
+  const [draft, setDraft] = useState(() => emptyDraft(address, pin, accountName));
   const [errors, setErrors] = useState(validateAddress(draft));
   const [showErrors, setShowErrors] = useState(false);
   const [pinNote, setPinNote] = useState('');
@@ -110,6 +120,13 @@ export function AddressFormScreen({ address, pin, onBack, onDelivered }: Address
     setDraft((current) => ({ ...current, ...partial }));
   }
 
+  function rename(value: string) {
+    const next = value.slice(0, NAME_MAX);
+    setCustomerName(next);
+    // The receiver follows the customer until someone else is typed in.
+    if (draft.receiverName === customerName) patch({ receiverName: next });
+  }
+
   function place(next: AddressPin) {
     setDraft((current) => ({ ...current, pin: next, city: '', pincode: '', line2: '' }));
     setPinNote('');
@@ -140,14 +157,26 @@ export function AddressFormScreen({ address, pin, onBack, onDelivered }: Address
     place(next);
   }
 
+  const nameMissing = !address && customerName.trim() === '';
+
   async function submit() {
     const next = validateAddress(draft);
     setErrors(next);
     setShowErrors(true);
-    if (Object.keys(next).length > 0) return;
+    if (nameMissing || Object.keys(next).length > 0) return;
     const selected = address ? address.selected : true;
     const body = toAddressInput(draft, selected);
     setSaving(true);
+    setNameError(false);
+    const name = customerName.trim();
+    if (!address && name !== accountName) {
+      const named = await dispatch(saveCustomerName(name));
+      if (!saveCustomerName.fulfilled.match(named)) {
+        setSaving(false);
+        setNameError(true);
+        return;
+      }
+    }
     const result = await dispatch(saveAddress(address ? { id: address.id, body } : { body }));
     setSaving(false);
     if (!saveAddress.fulfilled.match(result)) return;
@@ -156,6 +185,7 @@ export function AddressFormScreen({ address, pin, onBack, onDelivered }: Address
   }
 
   const fieldError = (key: keyof typeof errors) => (showErrors ? errors[key] : undefined);
+  const failure = nameError ? customerNameUnsaved : saveError;
   const liveNote = pinNote === pinDenied || pinNote === placeUnread ? pinNote : null;
   const pinError = fieldError('pin');
   const placeError = pinError || deliversHere(draft.pincode) ? undefined : fieldError('pincode');
@@ -248,6 +278,22 @@ export function AddressFormScreen({ address, pin, onBack, onDelivered }: Address
               />
             </View>
 
+            {address ? null : (
+              <View style={styles.card}>
+                <Text variant="headline">{customerNameHeading}</Text>
+                <TextField
+                  label={customerNameLabel}
+                  value={customerName}
+                  autoCapitalize="words"
+                  error={showErrors && nameMissing ? customerNameRequired : undefined}
+                  onChangeText={rename}
+                />
+                <Text variant="caption1" color={semantic.textMuted}>
+                  {customerNameHint}
+                </Text>
+              </View>
+            )}
+
             <View style={styles.card}>
               <Text variant="headline">{receiverHeading}</Text>
               <TextField
@@ -327,9 +373,9 @@ export function AddressFormScreen({ address, pin, onBack, onDelivered }: Address
               </Text>
             </View>
 
-            {showErrors && saveError ? (
+            {showErrors && failure ? (
               <Text variant="footnote" color={semantic.danger} style={styles.error}>
-                {saveError}
+                {failure}
               </Text>
             ) : null}
             <Button

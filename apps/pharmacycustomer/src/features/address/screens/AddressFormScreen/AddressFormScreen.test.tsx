@@ -2,13 +2,22 @@ import { act, fireEvent, waitFor } from '@testing-library/react-native';
 import * as Location from 'expo-location';
 
 import { addressFixture } from '../../../../../test/address-fixture';
-import { idleAddressApi, renderWithStore, signedInState } from '../../../../../test/render';
+import {
+  idleAddressApi,
+  idleProfile,
+  idleProfileApi,
+  renderWithStore,
+  signedInState,
+} from '../../../../../test/render';
 import { ApiError } from '../../../../services/api/problem';
 import type { RootState } from '../../../../store/root.reducer';
 import {
   addAddressTitle,
   addressBack,
   callOnArrivalLabel,
+  customerNameLabel,
+  customerNameRequired,
+  customerNameUnsaved,
   detectLocationLabel,
   dontRingBellLabel,
   editAddressTitle,
@@ -44,6 +53,12 @@ const granted = { status: 'granted' } as Awaited<
 
 function sheet(): RootState {
   return signedInState();
+}
+
+function namedSheet(displayName: string): RootState {
+  const state = signedInState();
+  state.auth.session!.account.displayName = displayName;
+  return state;
 }
 
 function placeHit(
@@ -113,6 +128,7 @@ describe('AddressFormScreen', () => {
     fireEvent.changeText(view.getByLabelText(line2Label), '7th Cross');
     fireEvent.changeText(view.getByLabelText(landmarkLabel), 'Near Cool Joint');
     fireEvent.changeText(view.getByLabelText(receiverPhoneLabel), '9845012345');
+    fireEvent.changeText(view.getByLabelText(customerNameLabel), 'Asha Rao');
     fireEvent.changeText(view.getByLabelText(receiverNameLabel), 'Priya Sharma');
     fireEvent.press(view.getByLabelText(useMyNumber));
     fireEvent.press(view.getByLabelText(labelWork));
@@ -192,6 +208,7 @@ describe('AddressFormScreen', () => {
       { addressApi, preloadedState: sheet() },
     );
     expect(view.getByText(editAddressTitle)).toBeTruthy();
+    expect(view.queryByLabelText(customerNameLabel)).toBeNull();
     expect(view.queryByText(serviceNote)).toBeNull();
     fireEvent.press(view.getByLabelText(addressBack));
     expect(onBack).toHaveBeenCalledTimes(1);
@@ -253,6 +270,7 @@ describe('AddressFormScreen', () => {
     );
     fireEvent.changeText(view.getByLabelText(line1Label), 'Flat 302');
     fireEvent.changeText(view.getByLabelText(line2Label), 'Old street');
+    fireEvent.changeText(view.getByLabelText(customerNameLabel), 'Asha Rao');
     fireEvent.changeText(view.getByLabelText(receiverNameLabel), 'Priya Sharma');
     fireEvent.changeText(view.getByLabelText(receiverPhoneLabel), '9845012345');
     panMap(view, 12.95, 77.61);
@@ -287,6 +305,7 @@ describe('AddressFormScreen', () => {
     );
     fireEvent.changeText(view.getByLabelText(line1Label), 'Flat 302');
     fireEvent.changeText(view.getByLabelText(line2Label), '7th Cross');
+    fireEvent.changeText(view.getByLabelText(customerNameLabel), 'Asha Rao');
     fireEvent.changeText(view.getByLabelText(receiverNameLabel), 'Priya Sharma');
     fireEvent.changeText(view.getByLabelText(receiverPhoneLabel), '9845012345');
     panMap(view, 19.07, 72.87);
@@ -324,6 +343,7 @@ describe('AddressFormScreen', () => {
     fireEvent.changeText(view.getByLabelText(line1Label), 'Flat 302');
     fireEvent.changeText(view.getByLabelText(line2Label), 'Typed street');
     fireEvent.changeText(view.getByLabelText(landmarkLabel), 'Near Cool Joint');
+    fireEvent.changeText(view.getByLabelText(customerNameLabel), 'Asha Rao');
     fireEvent.changeText(view.getByLabelText(receiverNameLabel), 'Priya Sharma');
     fireEvent.changeText(view.getByLabelText(receiverPhoneLabel), '9845012345');
     reverse.mockResolvedValue([
@@ -374,10 +394,111 @@ describe('AddressFormScreen', () => {
     );
     fireEvent.changeText(view.getByLabelText(line1Label), 'Flat 302');
     fireEvent.changeText(view.getByLabelText(line2Label), '7th Cross');
+    fireEvent.changeText(view.getByLabelText(customerNameLabel), 'Asha Rao');
     fireEvent.changeText(view.getByLabelText(receiverNameLabel), 'Priya Sharma');
     fireEvent.changeText(view.getByLabelText(receiverPhoneLabel), '9845012345');
     fireEvent.press(view.getByLabelText(saveAndDeliver));
     expect(view.getByText(placeUnread)).toBeTruthy();
     expect(view.queryByText(serviceNote)).toBeNull();
+  });
+
+  it('asks for the customer name, copies it to the receiver, and keeps the rest of the profile', async () => {
+    const stored = {
+      ...idleProfile,
+      email: 'asha@medmate.in',
+      bloodGroup: 'O+' as const,
+      emergencyName: 'Rahul',
+      emergencyPhone: '+919845012345',
+    };
+    const profileApi = idleProfileApi({
+      read: jest.fn(async () => stored),
+      save: jest.fn(async () => ({ ...stored, displayName: 'Asha Rao' })),
+    });
+    const addressApi = idleAddressApi({ create: jest.fn(async () => addressFixture()) });
+    const view = renderWithStore(
+      <AddressFormScreen
+        address={null}
+        pin={{ latitude: 12.93, longitude: 77.58 }}
+        onBack={jest.fn()}
+      />,
+      { addressApi, profileApi, preloadedState: sheet() },
+    );
+    await waitFor(() => expect(view.getByLabelText(line2Label).props.value).not.toBe(''));
+    fireEvent.changeText(view.getByLabelText(line1Label), 'Flat 302');
+    fireEvent.press(view.getByLabelText(useMyNumber));
+    fireEvent.press(view.getByLabelText(saveAndDeliver));
+    expect(view.getByText(customerNameRequired)).toBeTruthy();
+    expect(profileApi.save).not.toHaveBeenCalled();
+
+    fireEvent.changeText(view.getByLabelText(customerNameLabel), 'x'.repeat(90));
+    expect(view.getByLabelText(customerNameLabel).props.value).toHaveLength(80);
+    fireEvent.changeText(view.getByLabelText(customerNameLabel), ' Asha Rao ');
+    expect(view.queryByText(customerNameRequired)).toBeNull();
+    expect(view.getByLabelText(receiverNameLabel).props.value).toBe(' Asha Rao ');
+    fireEvent.press(view.getByLabelText(saveAndDeliver));
+    await waitFor(() => expect(addressApi.create).toHaveBeenCalled());
+    expect(profileApi.save).toHaveBeenCalledWith('access', {
+      ...stored,
+      displayName: 'Asha Rao',
+      emergencyPhone: '9845012345',
+    });
+    expect(addressApi.create).toHaveBeenCalledWith(
+      'access',
+      expect.objectContaining({ receiverName: 'Asha Rao' }),
+    );
+    expect(view.store.getState().auth.session?.account.displayName).toBe('Asha Rao');
+  });
+
+  it('fills in a known name, keeps a different receiver, and does not save the name again', async () => {
+    const profileApi = idleProfileApi();
+    const addressApi = idleAddressApi({ create: jest.fn(async () => addressFixture()) });
+    const view = renderWithStore(
+      <AddressFormScreen
+        address={null}
+        pin={{ latitude: 12.93, longitude: 77.58 }}
+        onBack={jest.fn()}
+      />,
+      { addressApi, profileApi, preloadedState: namedSheet('Asha Rao') },
+    );
+    await waitFor(() => expect(view.getByLabelText(line2Label).props.value).not.toBe(''));
+    expect(view.getByLabelText(customerNameLabel).props.value).toBe('Asha Rao');
+    expect(view.getByLabelText(receiverNameLabel).props.value).toBe('Asha Rao');
+    fireEvent.changeText(view.getByLabelText(receiverNameLabel), 'Meera');
+    fireEvent.changeText(view.getByLabelText(customerNameLabel), 'Asha');
+    fireEvent.changeText(view.getByLabelText(customerNameLabel), 'Asha Rao');
+    fireEvent.changeText(view.getByLabelText(line1Label), 'Flat 302');
+    fireEvent.press(view.getByLabelText(useMyNumber));
+    fireEvent.press(view.getByLabelText(saveAndDeliver));
+    await waitFor(() => expect(addressApi.create).toHaveBeenCalled());
+    expect(addressApi.create).toHaveBeenCalledWith(
+      'access',
+      expect.objectContaining({ receiverName: 'Meera' }),
+    );
+    expect(profileApi.save).not.toHaveBeenCalled();
+  });
+
+  it('keeps the form and skips the address when the name cannot be saved', async () => {
+    const profileApi = idleProfileApi({
+      save: jest.fn(async () => {
+        throw new Error('');
+      }),
+    });
+    const addressApi = idleAddressApi();
+    const view = renderWithStore(
+      <AddressFormScreen
+        address={null}
+        pin={{ latitude: 12.93, longitude: 77.58 }}
+        onBack={jest.fn()}
+      />,
+      { addressApi, profileApi, preloadedState: sheet() },
+    );
+    await waitFor(() => expect(view.getByLabelText(line2Label).props.value).not.toBe(''));
+    fireEvent.changeText(view.getByLabelText(line1Label), 'Flat 302');
+    fireEvent.changeText(view.getByLabelText(customerNameLabel), 'Asha');
+    fireEvent.press(view.getByLabelText(useMyNumber));
+    fireEvent.press(view.getByLabelText(saveAndDeliver));
+    expect(await view.findByText(customerNameUnsaved)).toBeTruthy();
+    expect(view.getByLabelText(line1Label).props.value).toBe('Flat 302');
+    expect(addressApi.create).not.toHaveBeenCalled();
   });
 });

@@ -5,7 +5,6 @@ import {
   alertsLabel,
   placeSummary,
   profileLabel,
-  profileMark,
   rupee,
   walletAction,
   walletLabel,
@@ -13,11 +12,11 @@ import {
 import { HomeTopBar } from './HomeTopBar';
 
 describe('HomeTopBar', () => {
-  it('shows the wordmark, a blank wallet, and a fallback initial', () => {
+  it('shows the wordmark, a blank wallet, and no initials without a name', () => {
     const onAddressPress = jest.fn();
     const view = renderWithStore(
       <HomeTopBar
-        email={null}
+        name=""
         balance={null}
         addressLabel="Choose address"
         addressLine="   "
@@ -28,7 +27,7 @@ describe('HomeTopBar', () => {
     expect(view.getByText('MedMate')).toBeTruthy();
     expect(view.getByText('Choose address')).toBeTruthy();
     expect(view.queryByText(rupee(0))).toBeNull();
-    expect(view.getByText(profileMark)).toBeTruthy();
+    expect(view.queryByText('P')).toBeNull();
     fireEvent.press(view.getByLabelText(walletLabel));
     fireEvent.press(view.getByLabelText(alertsLabel));
     fireEvent.press(view.getByLabelText(profileLabel));
@@ -37,7 +36,7 @@ describe('HomeTopBar', () => {
 
     const blank = renderWithStore(
       <HomeTopBar
-        email="   "
+        name="   "
         balance={null}
         addressLabel="Home"
         addressLine="Flat 302"
@@ -45,16 +44,16 @@ describe('HomeTopBar', () => {
         onAddressPress={jest.fn()}
       />,
     );
-    expect(blank.getByText(profileMark)).toBeTruthy();
+    expect(blank.queryByText('P')).toBeNull();
   });
 
-  it('uses the first letter of the email and the wallet balance', () => {
+  it('uses the initials of the name and the wallet balance', () => {
     const onAddressPress = jest.fn();
     const onProfile = jest.fn();
     const onWallet = jest.fn();
     const view = renderWithStore(
       <HomeTopBar
-        email="  ada@medmate.in  "
+        name="Ada Rao"
         balance={15}
         onProfile={onProfile}
         onWallet={onWallet}
@@ -64,7 +63,7 @@ describe('HomeTopBar', () => {
         onAddressPress={onAddressPress}
       />,
     );
-    expect(view.getByText('A')).toBeTruthy();
+    expect(view.getByText('AR')).toBeTruthy();
     expect(view.getByText(rupee(15))).toBeTruthy();
     expect(view.getByText(placeSummary('Home', 'Flat 302, Sri Sai Residency'))).toBeTruthy();
     fireEvent.press(view.getByLabelText(walletAction(15)));

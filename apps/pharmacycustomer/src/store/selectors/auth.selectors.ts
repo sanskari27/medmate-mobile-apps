@@ -21,6 +21,11 @@ export function selectTermsAccepted(state: RootState) {
   return state.auth.termsAccepted;
 }
 
+export function selectAccountName(state: RootState): string {
+  if (!hasSession(state.auth.session)) return '';
+  return state.auth.session.account.displayName ?? '';
+}
+
 export function selectAccountPhone(state: RootState): string {
   if (!hasSession(state.auth.session)) return '';
   return state.auth.session.account.phone;

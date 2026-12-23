@@ -1,5 +1,6 @@
 export const accountTitle = 'My account';
 export const editProfile = 'Edit';
+export const addYourName = 'Add your name';
 export const editProfileTitle = 'Edit profile';
 export const accountBack = 'Account';
 export const verifiedLabel = 'verified';

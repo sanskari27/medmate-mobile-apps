@@ -7,6 +7,7 @@ import { Button, Spinner, Text } from '@medmate/base-components';
 import { addressLabel, deliverTo } from '../../../address/utils/copy';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
 import { selectSelectedAddress } from '../../../../store/selectors/address.selectors';
+import { selectAccountName } from '../../../../store/selectors/auth.selectors';
 import {
   selectHomeBalance,
   selectHomeCoupons,
@@ -16,7 +17,6 @@ import {
   selectHomeStatus,
   selectHomeStoreCoupons,
 } from '../../../../store/selectors/home.selectors';
-import type { Session } from '../../../../types/session';
 import { CategoryGrid } from '../../components/CategoryGrid/CategoryGrid';
 import { HomeHero } from '../../components/HomeHero/HomeHero';
 import { HomeTopBar } from '../../components/HomeTopBar/HomeTopBar';
@@ -32,11 +32,6 @@ import { latestOrder, orderAgainItems, orderAgainPreview } from '../../utils/ord
 import { chooseAddress, homeFailed, homeLoading, tryAgain } from '../../utils/copy';
 import { onlinePharmacies } from '../../utils/pharmacies';
 import { homeScreenStyles as styles } from './HomeScreen.styles';
-
-export function headerEmail(session: Session | null): string | null {
-  if (session === null) return null;
-  return session.account.email;
-}
 
 export type HomePhase = 'idle' | 'loading' | 'ready' | 'failed';
 
@@ -167,6 +162,7 @@ export function HomeScreen({
 }: HomeScreenProps) {
   const dispatch = useAppDispatch();
   const session = useAppSelector((state) => state.auth.session);
+  const name = useAppSelector(selectAccountName);
   const selected = useAppSelector(selectSelectedAddress);
   const status = useAppSelector(selectHomeStatus);
   const sections = useAppSelector(selectHomeSections);
@@ -237,7 +233,7 @@ export function HomeScreen({
     <View style={styles.root}>
       <StatusBar style="light" />
       <HomeTopBar
-        email={headerEmail(session)}
+        name={name}
         balance={balance}
         addressLabel={label}
         addressLine={selected?.line1 ?? ''}

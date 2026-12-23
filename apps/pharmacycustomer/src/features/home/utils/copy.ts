@@ -124,7 +124,6 @@ export function categoryMoreLabel(remaining: number): string {
   return remaining === 1 ? 'Show 1 more' : `Show ${remaining} more`;
 }
 export const profileLabel = 'Profile';
-export const profileMark = 'P';
 export const walletLabel = 'Wallet';
 export const offersTitle = 'Offers and coupons';
 export const offersRailLead = 'Offers';
@@ -216,13 +215,6 @@ export const sourceAction = 'Request it';
 
 export const homeCategories = ['All', 'Fever & pain', 'Devices', 'Baby', 'Women'] as const;
 export type HomeCategory = (typeof homeCategories)[number];
-
-export function emailInitial(email: string | null): string {
-  if (email === null) return profileMark;
-  const trimmed = email.trim();
-  if (trimmed.length === 0) return profileMark;
-  return trimmed.charAt(0).toUpperCase();
-}
 
 export function rupee(balance: number): string {
   return `₹${balance}`;

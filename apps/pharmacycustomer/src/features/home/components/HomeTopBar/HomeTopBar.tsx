@@ -5,18 +5,12 @@ import { brand, gold, semantic, spacing } from '@medmate/theme';
 
 import identity from '../../../../../identity.json';
 import { splitMark } from '../../../../shared/components/Wordmark/Wordmark';
-import {
-  alertsLabel,
-  emailInitial,
-  placeSummary,
-  profileLabel,
-  rupee,
-  walletAction,
-} from '../../utils/copy';
+import { alertsLabel, placeSummary, profileLabel, rupee, walletAction } from '../../utils/copy';
+import { ProfileMark } from '../../../profile/components/ProfileMark';
 import { homeTopBarStyles as styles } from './HomeTopBar.styles';
 
 export type HomeTopBarProps = {
-  email: string | null;
+  name: string;
   balance: number | null;
   addressLabel: string;
   addressLine: string;
@@ -27,7 +21,7 @@ export type HomeTopBarProps = {
 };
 
 export function HomeTopBar({
-  email,
+  name,
   balance,
   addressLabel,
   addressLine,
@@ -38,7 +32,6 @@ export function HomeTopBar({
 }: HomeTopBarProps) {
   const insets = useSafeAreaInsets();
   const { lead, accent } = splitMark(identity.displayName);
-  const initial = emailInitial(email);
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + spacing.sm }]}>
@@ -99,9 +92,7 @@ export function HomeTopBar({
             onPress={onProfile}
             style={styles.profile}
           >
-            <Text variant="headline" color={brand.forest}>
-              {initial}
-            </Text>
+            <ProfileMark name={name} variant="headline" iconSize={20} />
           </Pressable>
         </View>
       </View>

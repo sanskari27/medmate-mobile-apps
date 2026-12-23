@@ -37,7 +37,6 @@ import {
   seeAllOffers,
   seeAllPharmacies,
   placeSummary,
-  profileMark,
   rupee,
   searchAddLabel,
   searchLabel,
@@ -50,7 +49,6 @@ import { couponOffLabel } from '../../utils/offers';
 import { openProductLabel } from '../../utils/product';
 import {
   failureCopy,
-  headerEmail,
   homeBody,
   HomeScreen,
   openAccount,
@@ -183,11 +181,6 @@ describe('HomeScreen', () => {
     expect(homeBody(true, 'loading')).toBe('loading');
     expect(failureCopy(null)).toBe(homeFailed);
     expect(failureCopy('offline')).toBe('offline');
-    expect(headerEmail(null)).toBeNull();
-    const named = sessionFixture();
-    expect(headerEmail(named)).toBeNull();
-    named.account.email = 'ada@medmate.in';
-    expect(headerEmail(named)).toBe('ada@medmate.in');
     const dispatch = jest.fn();
     openPharmacies({ getParent: () => undefined });
     openPharmacies({ getParent: () => ({ dispatch }) });
@@ -233,7 +226,6 @@ describe('HomeScreen', () => {
     expect(view.getByText(deliveryWindow)).toBeTruthy();
     expect(await view.findByText(rupee(0))).toBeTruthy();
     fireEvent.press(view.getByLabelText(walletAction(0)));
-    expect(view.getByText(profileMark)).toBeTruthy();
     expect(view.getByText(sourceTitle)).toBeTruthy();
     expect(view.getByText(placeSummary(chooseAddress, ''))).toBeTruthy();
     expect(view.queryByLabelText(homeLoading)).toBeNull();
@@ -508,10 +500,10 @@ describe('HomeScreen', () => {
     expect(view.queryByLabelText(pharmaciesEmpty)).toBeNull();
   });
 
-  it('shows the profile initial from the account email and the wallet balance', async () => {
+  it('shows the initials of the account name and the wallet balance', async () => {
     const state = signedInState();
     const session = sessionFixture();
-    session.account.email = 'ada@medmate.in';
+    session.account.displayName = 'Ada Rao';
     state.auth.session = session;
     const homeApi = idleHomeApi({
       readWallet: jest.fn(async () => ({
@@ -521,7 +513,7 @@ describe('HomeScreen', () => {
       })),
     });
     const view = renderWithStore(<HomeScreen />, { homeApi, preloadedState: state });
-    expect(view.getByText('A')).toBeTruthy();
+    expect(view.getByText('AR')).toBeTruthy();
     expect(await view.findByText(rupee(15))).toBeTruthy();
   });
 });

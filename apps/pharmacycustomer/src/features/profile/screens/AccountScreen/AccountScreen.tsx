@@ -21,9 +21,11 @@ import { createPrescriptionApi } from '../../../prescriptions/api/prescription.a
 import { readPermission, type PermissionSnapshot } from '../../../../services/permissions';
 import { formatSignedInPhone } from '../../../../utils/phone';
 import { deleteProfile, loadPrivacy, loadProfile } from '../../store/profile.slice';
+import { ProfileMark } from '../../components/ProfileMark';
 import { accountStyles as styles } from '../../components/account.styles';
 import { AccountGroup, AccountRow, RowDivider } from '../../components/AccountRow';
 import {
+  addYourName,
   accountBack,
   accountGroup,
   accountTitle,
@@ -83,13 +85,7 @@ import {
   useAtCheckout,
   verifiedLabel,
 } from '../../utils/copy';
-import {
-  completion,
-  completionHint,
-  devicePermissionOn,
-  profileInitials,
-  shownError,
-} from '../../utils/profile';
+import { completion, completionHint, devicePermissionOn, shownError } from '../../utils/profile';
 
 const emptyStats: AccountStats = { orders: 0, delivered: 0, inProgress: 0, prescriptions: 0 };
 
@@ -215,16 +211,24 @@ export function AccountScreen({
           <View style={styles.headerCopy}>
             <View style={styles.identity}>
               <View style={styles.avatar}>
-                <Text variant="title2" color={brand.forest}>
-                  {profileInitials(name) || 'P'}
-                </Text>
+                <ProfileMark name={name} variant="title2" iconSize={28} />
               </View>
               <View style={styles.identityCopy}>
                 {name ? (
                   <Text variant="title2" color={semantic.textOnBrand}>
                     {name}
                   </Text>
-                ) : null}
+                ) : (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={addYourName}
+                    onPress={() => onOpen('edit')}
+                  >
+                    <Text variant="title2" color={semantic.textOnBrand}>
+                      {addYourName}
+                    </Text>
+                  </Pressable>
+                )}
                 <View style={styles.phoneRow}>
                   <Text variant="footnote" color={mint[200]}>
                     {formatSignedInPhone(phone)}

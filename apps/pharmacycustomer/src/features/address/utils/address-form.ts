@@ -35,7 +35,11 @@ export function deliversHere(pincode: string): boolean {
   return /^560\d{3}$/.test(pincode.replace(/\s/g, ''));
 }
 
-export function emptyDraft(address: Address | null, pin: AddressPin | null): AddressDraft {
+export function emptyDraft(
+  address: Address | null,
+  pin: AddressPin | null,
+  customerName = '',
+): AddressDraft {
   return {
     label: address?.label ?? 'home',
     line1: address?.line1 ?? '',
@@ -43,7 +47,7 @@ export function emptyDraft(address: Address | null, pin: AddressPin | null): Add
     landmark: address?.landmark ?? '',
     city: address?.city ?? 'Bengaluru',
     pincode: address?.pincode ?? '',
-    receiverName: address?.receiverName ?? '',
+    receiverName: address?.receiverName ?? customerName,
     receiverPhone: address ? storedNationalDigits(address.receiverPhone) : '',
     callOnArrival: address ? address.callOnArrival : true,
     leaveWithSecurity: address ? address.leaveWithSecurity : false,

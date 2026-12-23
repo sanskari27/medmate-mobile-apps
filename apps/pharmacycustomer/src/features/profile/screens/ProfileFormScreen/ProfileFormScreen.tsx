@@ -8,11 +8,13 @@ import { formatSignedInPhone } from '../../../../utils/phone';
 import { BirthdayField } from '../../../care/components/BirthdayField/BirthdayField';
 import { localToday } from '../../../care/utils/birthday';
 import { AccountFrame } from '../../components/AccountFrame';
+import { ProfileMark } from '../../components/ProfileMark';
 import { accountStyles as styles } from '../../components/account.styles';
 import { loadProfile, saveProfile } from '../../store/profile.slice';
 import type { CustomerProfile } from '../../types/profile';
 import { allergyChoices, bloodGroups, genders } from '../../types/profile';
 import {
+  addYourName,
   aboutYou,
   allergiesLabel,
   allergyPlaceholder,
@@ -49,7 +51,6 @@ import {
   draftsMatch,
   emergencyShown,
   genderLabel as genderName,
-  profileInitials,
   profileInput,
   toggleAllergy,
   toggleBlood,
@@ -93,16 +94,12 @@ export function ProfileFormScreen({
         <View style={styles.headerCopy}>
           <View style={styles.identity}>
             <View style={styles.avatar}>
-              <Text variant="title2" color={brand.forest}>
-                {profileInitials(name) || 'P'}
-              </Text>
+              <ProfileMark name={name} variant="title2" iconSize={28} />
             </View>
             <View style={styles.identityCopy}>
-              {name ? (
-                <Text variant="title2" color={semantic.textOnBrand}>
-                  {name}
-                </Text>
-              ) : null}
+              <Text variant="title2" color={semantic.textOnBrand}>
+                {name || addYourName}
+              </Text>
               <View style={styles.phoneRow}>
                 <Text variant="footnote" color={semantic.textOnBrand}>
                   {formatSignedInPhone(phone)}

@@ -21,6 +21,7 @@ import { deliveryWindow } from '../../features/home/utils/copy';
 import {
   addAddressLabel,
   addressHeadingAccent,
+  customerNameLabel,
   deliverTo,
   labelHome,
   line1Label,
@@ -108,6 +109,7 @@ describe('RootNavigator', () => {
     fireEvent.press(view.getByLabelText(addAddressLabel));
     fireEvent.changeText(view.getByLabelText(line1Label), 'Flat 302, Sri Sai Residency');
     fireEvent.changeText(view.getByLabelText(line2Label), '7th Cross, Jayanagar 4th Block');
+    fireEvent.changeText(view.getByLabelText(customerNameLabel), 'Asha Rao');
     fireEvent.changeText(view.getByLabelText(receiverNameLabel), 'Priya Sharma');
     fireEvent.press(view.getByLabelText(useMyNumber));
     fireEvent(view.getByTestId(pinMapTestId), 'panDrag');

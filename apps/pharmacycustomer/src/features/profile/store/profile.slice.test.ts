@@ -19,6 +19,7 @@ import {
   loadProfile,
   loadReferral,
   registerInterest,
+  saveCustomerName,
   savePrivacy,
   saveProfile,
 } from './profile.slice';
@@ -57,6 +58,9 @@ describe('profile slice', () => {
     expect(store.getState().profile.status).toBe('failed');
     expect(store.getState().profile.error).toBe('Sign in is required');
     await store.dispatch(saveProfile(input));
+    expect(saveCustomerName.rejected.match(await store.dispatch(saveCustomerName('Asha')))).toBe(
+      true,
+    );
     await store.dispatch(deleteProfile());
     await store.dispatch(loadReferral());
     await store.dispatch(

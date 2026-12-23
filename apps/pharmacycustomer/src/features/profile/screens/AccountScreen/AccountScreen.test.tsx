@@ -21,6 +21,7 @@ import type { CustomerProfile } from '../../types/profile';
 import { AccountFrame } from '../../components/AccountFrame';
 import { AccountRow } from '../../components/AccountRow';
 import {
+  addYourName,
   accountBack,
   accountTitle,
   allowedLabel,
@@ -275,6 +276,17 @@ describe('AccountScreen', () => {
       preloadedState: signedInState(),
     });
     expect(await blank.findByText('Something went wrong')).toBeTruthy();
+  });
+
+  it('asks for a missing name and shows the phone once', async () => {
+    const onOpen = jest.fn();
+    const view = renderWithStore(<AccountScreen onBack={jest.fn()} onOpen={onOpen} />, {
+      preloadedState: signedInState(),
+    });
+    fireEvent.press(await view.findByLabelText(addYourName));
+    expect(onOpen).toHaveBeenCalledWith('edit');
+    expect(view.getAllByText(/98765/)).toHaveLength(1);
+    expect(view.queryByText('P')).toBeNull();
   });
 
   it('shows Allowed when the phone has granted notifications', async () => {

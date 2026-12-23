@@ -14,6 +14,7 @@ import type {
   PrivacySettings,
   ProfileInput,
 } from '../types/profile';
+import { draftFrom, profileInput } from '../utils/profile';
 
 export type ProfileStatus = 'idle' | 'loading' | 'ready' | 'failed';
 
@@ -71,6 +72,25 @@ export const saveProfile = createAsyncThunk<CustomerProfile, ProfileInput, Thunk
   async (input, api) => {
     try {
       const saved = await api.extra.profileApi.save(accessToken(api), input);
+      api.dispatch(accountNamed({ displayName: saved.displayName, email: saved.email }));
+      return saved;
+    } catch (error) {
+      return api.rejectWithValue(errorDetail(error));
+    }
+  },
+);
+
+/** Saves replace the whole profile, so this reads it first and changes only the name. */
+export const saveCustomerName = createAsyncThunk<CustomerProfile, string, ThunkConfig>(
+  'profile/name',
+  async (displayName, api) => {
+    try {
+      const token = accessToken(api);
+      const current = await api.extra.profileApi.read(token);
+      const saved = await api.extra.profileApi.save(
+        token,
+        profileInput({ ...draftFrom(current), displayName }),
+      );
       api.dispatch(accountNamed({ displayName: saved.displayName, email: saved.email }));
       return saved;
     } catch (error) {
@@ -176,6 +196,11 @@ const profileSlice = createSlice({
       .addCase(saveProfile.rejected, (state, action) => {
         state.saving = false;
         state.saveError = action.payload ?? 'Something went wrong';
+      })
+      .addCase(saveCustomerName.fulfilled, (state, action) => {
+        state.status = 'ready';
+        state.profile = action.payload;
+        state.error = null;
       })
       .addCase(deleteProfile.rejected, (state, action) => {
         state.saveError = action.payload ?? 'Something went wrong';
