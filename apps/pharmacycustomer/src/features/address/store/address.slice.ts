@@ -132,9 +132,12 @@ const addressSlice = createSlice({
 });
 
 function upsert(items: Address[], next: Address): Address[] {
-  const others = items.filter((item) => item.id !== next.id);
-  const cleared = next.selected ? others.map((item) => ({ ...item, selected: false })) : others;
-  return [next, ...cleared];
+  // An address keeps its place. Android crashes when a card moves while the list is on screen.
+  if (!items.some((item) => item.id === next.id)) items = [next, ...items];
+  return items.map((item) => {
+    if (item.id === next.id) return next;
+    return next.selected ? { ...item, selected: false } : item;
+  });
 }
 
 export const { reopenAddressPicker, closeAddressPicker } = addressSlice.actions;

@@ -74,7 +74,11 @@ describe('address slice', () => {
 
     await store.dispatch(chooseAddress('home'));
     expect(store.getState().address).toMatchObject({ awaitingPick: false, dismissible: false });
-    expect(store.getState().address.items[0]).toMatchObject({ id: 'home', selected: true });
+    // The order is unchanged: moving a visible card crashes Android.
+    expect(store.getState().address.items).toMatchObject([
+      { id: 'work' },
+      { id: 'home', selected: true },
+    ]);
     expect(store.getState().address.items.find((item) => item.id === 'work')?.selected).toBe(false);
   });
 

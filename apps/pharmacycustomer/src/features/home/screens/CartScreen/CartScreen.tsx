@@ -242,7 +242,10 @@ export function CartScreen() {
   const canPlace = placeOrderAllowed(cart);
   const unavailable = cartUnavailable(blockers, cart.opensAt, new Date());
   const unreachable = unavailable !== null && cart.stacks.length === 0;
-  const shownNotice = notice ?? cart.notice;
+  // Above the button, so a refused order is explained wherever the page is scrolled.
+  const hint =
+    notice ??
+    (canPlace ? null : (unavailable ?? cartBlockerHint(blockers, cart.prescription.statuses)));
   const pendingRxPlace =
     canPlace &&
     cart.prescription.required &&
@@ -336,11 +339,11 @@ export function CartScreen() {
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
-          {shownNotice ? (
+          {cart.notice ? (
             <View style={styles.callout}>
               <Icon name="alert" size={16} color={gold[300]} />
               <Text variant="footnote" style={{ flex: 1 }}>
-                {shownNotice}
+                {cart.notice}
               </Text>
             </View>
           ) : null}
@@ -555,9 +558,9 @@ export function CartScreen() {
 
       {status === 'ready' && !empty ? (
         <View style={[styles.footerWrap, { paddingBottom: insets.bottom }]}>
-          {!canPlace ? (
+          {hint ? (
             <Text variant="caption1" color={semantic.textMuted} style={styles.hint}>
-              {unavailable ?? cartBlockerHint(blockers, cart.prescription.statuses)}
+              {hint}
             </Text>
           ) : null}
           {pendingRxPlace ? (

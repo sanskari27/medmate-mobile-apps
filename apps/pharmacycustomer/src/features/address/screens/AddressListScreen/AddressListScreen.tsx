@@ -45,7 +45,7 @@ export function AddressListScreen({ onCreate, onEdit, onBack, onDone }: AddressL
   const items = useAppSelector(selectAddresses);
   const error = useAppSelector(selectAddressError);
   const { lead, accent } = splitMark(identity.displayName);
-  const [chosenId, setChosenId] = useState(items[0]?.id ?? '');
+  const [chosenId, setChosenId] = useState(items.find((item) => item.selected)?.id ?? '');
   const chosen = items.find((item) => item.id === chosenId) ?? items[0];
 
   return (
