@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
-import { Icon, Text, type IconName } from '@medmate/base-components';
-import { brand, semantic } from '@medmate/theme';
+import { Icon, Text, type IconName, useTheme } from '@medmate/base-components';
 
-import { accountStyles as styles } from './account.styles';
+import { useAccountStyles } from './account.styles';
 
 export function AccountRow({
   title,
@@ -18,6 +17,8 @@ export function AccountRow({
   onPress?: () => void;
   danger?: boolean;
 }) {
+  const styles = useAccountStyles();
+  const { semantic } = useTheme();
   const color = danger ? semantic.danger : semantic.text;
   return (
     <Pressable
@@ -27,7 +28,7 @@ export function AccountRow({
       style={styles.accountRow}
     >
       <View style={styles.tile}>
-        <Icon name={icon} size={18} color={danger ? semantic.danger : brand.green} />
+        <Icon name={icon} size={18} color={danger ? semantic.danger : semantic.textAccent} />
       </View>
       <View style={styles.rowCopy}>
         <Text variant="callout" color={color}>
@@ -45,6 +46,8 @@ export function AccountRow({
 }
 
 export function AccountGroup({ title, children }: { title: string; children: ReactNode }) {
+  const styles = useAccountStyles();
+  const { semantic } = useTheme();
   return (
     <View style={styles.group}>
       <Text variant="footnote" color={semantic.textMuted}>
@@ -56,5 +59,6 @@ export function AccountGroup({ title, children }: { title: string; children: Rea
 }
 
 export function RowDivider() {
+  const styles = useAccountStyles();
   return <View style={styles.divider} />;
 }

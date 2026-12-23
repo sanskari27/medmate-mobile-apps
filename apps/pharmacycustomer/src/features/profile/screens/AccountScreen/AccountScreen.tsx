@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AppState, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Dialog, Icon, Spinner, Text } from '@medmate/base-components';
-import { brand, mint, semantic, spacing } from '@medmate/theme';
+import { Button, Dialog, Icon, Spinner, Text, useTheme } from '@medmate/base-components';
+import { brand, mint, spacing } from '@medmate/theme';
 import { StatusBar } from 'expo-status-bar';
 
 import { configuredApiBaseUrl } from '../../../../config/env';
@@ -22,7 +22,7 @@ import { readPermission, type PermissionSnapshot } from '../../../../services/pe
 import { formatSignedInPhone } from '../../../../utils/phone';
 import { ScreenHeader } from '../../../../shared/components/ScreenHeader/ScreenHeader';
 import { deleteProfile, loadPrivacy, loadProfile } from '../../store/profile.slice';
-import { accountStyles as styles } from '../../components/account.styles';
+import { useAccountStyles } from '../../components/account.styles';
 import { AccountGroup, AccountRow, RowDivider } from '../../components/AccountRow';
 import {
   accountBack,
@@ -121,6 +121,8 @@ export function AccountScreen({
   onBack: () => void;
   onOpen: (action: AccountAction) => void;
 }) {
+  const styles = useAccountStyles();
+  const { semantic } = useTheme();
   const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
   const session = useAppSelector((state) => state.auth.session);
@@ -272,7 +274,7 @@ export function AccountScreen({
           >
             <View style={styles.row}>
               <View style={styles.tile}>
-                <Icon name="user" size={18} color={brand.green} />
+                <Icon name="user" size={18} color={semantic.textAccent} />
               </View>
               <View style={styles.rowCopy}>
                 <Text variant="subheadlineEmphasized">{profileComplete(shown.percent)}</Text>
@@ -280,7 +282,7 @@ export function AccountScreen({
                   {completionHint(shown.missing)}
                 </Text>
               </View>
-              <Text variant="footnoteEmphasized" color={brand.green}>
+              <Text variant="footnoteEmphasized" color={semantic.textAccent}>
                 {editProfile}
               </Text>
             </View>
@@ -465,6 +467,8 @@ export function AccountScreen({
 }
 
 function Stat({ value, label, onPress }: { value: number; label: string; onPress?: () => void }) {
+  const styles = useAccountStyles();
+  const { semantic } = useTheme();
   const accessibilityLabel = `${value} ${label}`;
   const content = (
     <>

@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
 import { AppState, Pressable, Switch, View } from 'react-native';
-import { Dialog, Icon, Text, type IconName } from '@medmate/base-components';
-import { brand, semantic } from '@medmate/theme';
+import { Dialog, Icon, Text, type IconName, useTheme } from '@medmate/base-components';
 
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
 import { selectAddresses } from '../../../../store/selectors/address.selectors';
 import { formatSignedInPhone } from '../../../../utils/phone';
 import { AccountFrame } from '../../components/AccountFrame';
 import { AccountGroup, AccountRow, RowDivider } from '../../components/AccountRow';
-import { accountStyles as styles } from '../../components/account.styles';
+import { useAccountStyles } from '../../components/account.styles';
 import {
   applyPermissionChoice,
   readPermission,
@@ -109,6 +108,8 @@ export function PrivacyScreen({
   onPolicy: () => void;
   onTerms: () => void;
 }) {
+  const styles = useAccountStyles();
+  const { semantic } = useTheme();
   const dispatch = useAppDispatch();
   const session = useAppSelector((state) => state.auth.session);
   const profile = useAppSelector((state) => state.profile.profile);
@@ -180,7 +181,7 @@ export function PrivacyScreen({
               style={styles.accountRow}
             >
               <View style={styles.tile}>
-                <Icon name={item.icon} size={16} color={brand.green} />
+                <Icon name={item.icon} size={16} color={semantic.textAccent} />
               </View>
               <View style={styles.rowCopy}>
                 <Text variant="subheadlineEmphasized">{item.title}</Text>
@@ -192,7 +193,7 @@ export function PrivacyScreen({
                 variant="tag"
                 color={
                   devicePermissionOn(device[item.id], settings.permissions[item.id])
-                    ? brand.green
+                    ? semantic.textAccent
                     : semantic.text
                 }
               >
@@ -213,7 +214,7 @@ export function PrivacyScreen({
             {index > 0 ? <RowDivider /> : null}
             <View style={styles.accountRow}>
               <View style={styles.tile}>
-                <Icon name={item.icon} size={16} color={brand.green} />
+                <Icon name={item.icon} size={16} color={semantic.textAccent} />
               </View>
               <View style={styles.rowCopy}>
                 <Text variant="subheadlineEmphasized">{item.title}</Text>
@@ -232,8 +233,8 @@ export function PrivacyScreen({
                     }),
                   )
                 }
-                trackColor={{ false: semantic.surfaceSunken, true: brand.green }}
-                thumbColor={semantic.surface}
+                trackColor={{ false: semantic.borderStrong, true: semantic.action }}
+                thumbColor={semantic.textOnBrand}
               />
             </View>
           </View>
@@ -313,9 +314,11 @@ function countLabel(count: number, singular: string, plural: string): string {
 }
 
 function Held({ title, value, icon }: { title: string; value: string; icon: IconName }) {
+  const styles = useAccountStyles();
+  const { semantic } = useTheme();
   return (
     <View style={styles.accountRow}>
-      <Icon name={icon} size={18} color={brand.green} />
+      <Icon name={icon} size={18} color={semantic.textAccent} />
       <Text variant="subheadline" style={{ flex: 1 }}>
         {title}
       </Text>

@@ -1,5 +1,4 @@
-import { Button, Icon, Spinner, Text } from '@medmate/base-components';
-import { semantic } from '@medmate/theme';
+import { Button, Icon, Spinner, Text, useTheme } from '@medmate/base-components';
 import { useFocusEffect } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useMemo, useState } from 'react';
@@ -8,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { configuredApiBaseUrl } from '../../../../config/env';
 import { useAppSelector } from '../../../../hooks/use-store';
+import { ScreenHeader } from '../../../../shared/components/ScreenHeader/ScreenHeader';
 import { ApiError } from '../../../../services/api/problem';
 import { createSupportApi, type SupportApi } from '../../api/support.api';
 import type { SupportCase, SupportPhoto } from '../../types/support';
@@ -37,7 +37,7 @@ import {
   supportPhotoSource,
   supportStatusLabel,
 } from '../../utils/support';
-import { threadStyles as styles } from './ChatThreadScreen.styles';
+import { useThreadStyles } from './ChatThreadScreen.styles';
 
 export function ChatThreadScreen({
   caseId,
@@ -48,6 +48,8 @@ export function ChatThreadScreen({
   api?: SupportApi;
   onBack: () => void;
 }) {
+  const styles = useThreadStyles();
+  const { semantic } = useTheme();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardInset();
   const token = useAppSelector((state) => state.auth.session?.accessToken ?? null);
@@ -132,32 +134,30 @@ export function ChatThreadScreen({
   return (
     <View style={[styles.screen, { paddingBottom: keyboard }]}>
       <StatusBar style="light" />
-      <View style={[styles.header, { paddingTop: insets.top }]}>
-        <View style={styles.bar}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={chatBack}
-            onPress={onBack}
-            style={styles.back}
-          >
-            <Icon name="chev-l" size={22} color={semantic.textOnBrand} />
-          </Pressable>
-          <View style={styles.avatar}>
-            <Text variant="headline" color={semantic.textOnBrand}>
-              {supportInitial(item?.subject ?? 'S')}
-            </Text>
-          </View>
-          <View style={styles.titles}>
-            <Text variant="headline" color={semantic.textOnBrand} numberOfLines={1}>
-              {item?.subject ?? chatLoading}
-            </Text>
-            {item ? (
-              <Text variant="caption1" color={semantic.textOnBrand} numberOfLines={1}>
-                {assignee ?? supportStatusLabel(item.status)}
+      <ScreenHeader
+        title={
+          <View style={styles.bar}>
+            <View style={styles.avatar}>
+              <Text variant="headline" color={semantic.textOnBrand}>
+                {supportInitial(item?.subject ?? 'S')}
               </Text>
-            ) : null}
+            </View>
+            <View style={styles.titles}>
+              <Text variant="headline" color={semantic.textOnBrand} numberOfLines={1}>
+                {item?.subject ?? chatLoading}
+              </Text>
+              {item ? (
+                <Text variant="caption1" color={semantic.textOnBrand} numberOfLines={1}>
+                  {assignee ?? supportStatusLabel(item.status)}
+                </Text>
+              ) : null}
+            </View>
           </View>
-          {token && item && !resolved ? (
+        }
+        backLabel={chatBack}
+        onBack={onBack}
+        action={
+          token && item && !resolved ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={chatMarkResolved}
@@ -170,9 +170,9 @@ export function ChatThreadScreen({
                 {chatMarkResolved}
               </Text>
             </Pressable>
-          ) : null}
-        </View>
-      </View>
+          ) : null
+        }
+      />
       <ScrollView
         style={styles.threadScroll}
         contentContainerStyle={styles.thread}

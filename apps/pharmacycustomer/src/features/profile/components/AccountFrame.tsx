@@ -5,7 +5,7 @@ import { brand } from '@medmate/theme';
 import { StatusBar } from 'expo-status-bar';
 
 import { accountBack } from '../utils/copy';
-import { accountStyles as styles } from './account.styles';
+import { useAccountStyles } from './account.styles';
 import { KeyboardLift } from '../../../shared/components/KeyboardLift/KeyboardLift';
 import { ScreenHeader } from '../../../shared/components/ScreenHeader/ScreenHeader';
 
@@ -22,6 +22,7 @@ export function AccountFrame({
   footer?: ReactNode;
   header?: ReactNode;
 }) {
+  const styles = useAccountStyles();
   const insets = useSafeAreaInsets();
   return (
     <KeyboardLift style={styles.screen}>

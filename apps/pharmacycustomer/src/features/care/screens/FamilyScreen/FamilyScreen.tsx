@@ -3,8 +3,8 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Icon, Text } from '@medmate/base-components';
-import { brand, semantic, spacing } from '@medmate/theme';
+import { Button, Icon, Text, useTheme } from '@medmate/base-components';
+import { brand, spacing } from '@medmate/theme';
 
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
@@ -37,11 +37,13 @@ import {
 } from '../../utils/copy';
 import { CareHeader, CareScreen } from '../../components/CareHeader';
 import { leaveCare } from '../DosageScreen/DosageScreen';
-import { styles } from '../DosageScreen/DosageScreen.styles';
+import { useDosageStyles } from '../DosageScreen/DosageScreen.styles';
 
 type Navigation = NativeStackNavigationProp<DashboardStackParamList>;
 
 export function FamilyScreen() {
+  const styles = useDosageStyles();
+  const { semantic } = useTheme();
   const navigation = useNavigation<Navigation>();
   const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
@@ -141,6 +143,8 @@ function MemberCard({
   onSchedule: () => void;
   onEdit?: () => void;
 }) {
+  const styles = useDosageStyles();
+  const { semantic } = useTheme();
   const self = member.relation === 'self';
   return (
     <View style={raised ? styles.raised : styles.card}>
@@ -161,7 +165,7 @@ function MemberCard({
             <Text variant="filterLabel">{member.displayName}</Text>
             {self ? (
               <View style={styles.weekTag}>
-                <Text variant="tag" color={brand.green700}>
+                <Text variant="tag" color={semantic.textAccentStrong}>
                   {youTag}
                 </Text>
               </View>
@@ -187,7 +191,7 @@ function MemberCard({
           <View style={styles.chips}>
             {member.conditions.map((id) => (
               <View key={id} style={styles.weekTag}>
-                <Text variant="tag" color={brand.green700}>
+                <Text variant="tag" color={semantic.textAccentStrong}>
                   {choiceLabel(id, conditionChoices)}
                 </Text>
               </View>
@@ -207,8 +211,8 @@ function MemberCard({
           onPress={onSchedule}
           style={styles.scheduleBtn}
         >
-          <Icon name="pill" size={18} color={brand.green700} />
-          <Text variant="button" color={brand.green700}>
+          <Icon name="pill" size={18} color={semantic.textAccentStrong} />
+          <Text variant="button" color={semantic.textAccentStrong}>
             {scheduleLabel}
           </Text>
         </Pressable>

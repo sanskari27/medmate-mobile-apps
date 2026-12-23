@@ -1,14 +1,15 @@
-import { Button, FilterChip, Icon, Text, TextField } from '@medmate/base-components';
-import { brand, semantic } from '@medmate/theme';
+import { Button, Icon, Text, TextField, useTheme } from '@medmate/base-components';
+import { brand } from '@medmate/theme';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { Chip } from '../../../../shared/components/Chip/Chip';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
 import { formatSignedInPhone } from '../../../../utils/phone';
 import { BirthdayField } from '../../../care/components/BirthdayField/BirthdayField';
 import { localToday } from '../../../care/utils/birthday';
 import { AccountFrame } from '../../components/AccountFrame';
-import { accountStyles as styles } from '../../components/account.styles';
+import { useAccountStyles } from '../../components/account.styles';
 import { loadProfile, saveProfile } from '../../store/profile.slice';
 import type { CustomerProfile } from '../../types/profile';
 import { allergyChoices, bloodGroups, genders } from '../../types/profile';
@@ -63,6 +64,8 @@ export function ProfileFormScreen({
   onBack: () => void;
   onPrivacy: () => void;
 }) {
+  const styles = useAccountStyles();
+  const { semantic } = useTheme();
   const dispatch = useAppDispatch();
   const session = useAppSelector((state) => state.auth.session);
   const saved = useAppSelector((state) => state.profile.profile);
@@ -162,7 +165,7 @@ export function ProfileFormScreen({
         <Text variant="footnoteEmphasized">{genderLabel}</Text>
         <View style={styles.chips}>
           {genders.map((gender) => (
-            <FilterChip
+            <Chip
               key={gender}
               label={genderName(gender)}
               selected={draft.gender === gender}
@@ -171,8 +174,8 @@ export function ProfileFormScreen({
           ))}
         </View>
         <View style={styles.note}>
-          <Icon name="phone" size={16} color={brand.green700} />
-          <Text variant="footnote" color={brand.green700}>
+          <Icon name="phone" size={16} color={semantic.textAccentStrong} />
+          <Text variant="footnote" color={semantic.textAccentStrong} style={styles.noteCopy}>
             {mobileLocked(formatSignedInPhone(phone))}
           </Text>
         </View>
@@ -185,7 +188,7 @@ export function ProfileFormScreen({
         <Text variant="footnoteEmphasized">{bloodGroupLabel}</Text>
         <View style={styles.chips}>
           {bloodGroups.map((group) => (
-            <FilterChip
+            <Chip
               key={group}
               label={group}
               selected={draft.bloodGroup === group}
@@ -201,7 +204,7 @@ export function ProfileFormScreen({
         <Text variant="footnoteEmphasized">{allergiesLabel}</Text>
         <View style={styles.chips}>
           {allergyChoices.map((allergy) => (
-            <FilterChip
+            <Chip
               key={allergy}
               label={allergyLabel(allergy)}
               selected={draft.allergies.includes(allergy)}
