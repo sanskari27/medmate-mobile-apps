@@ -11,7 +11,7 @@ import {
   useTheme,
   Pressable,
 } from '@medmate/base-components';
-import { brand, mint, spacing } from '@medmate/theme';
+import { brand, mint } from '@medmate/theme';
 import { StatusBar } from 'expo-status-bar';
 
 import { configuredApiBaseUrl } from '../../../../config/env';
@@ -44,8 +44,6 @@ import {
   accountTitle,
   addressesGroup,
   addressCount,
-  consultation,
-  consultationDetail,
   deleteAccount,
   deleteDetail,
   deleteMessage,
@@ -122,7 +120,6 @@ export type AccountAction =
   | 'requests'
   | 'dosage'
   | 'family'
-  | 'consultation'
   | 'addresses'
   | 'notifications'
   | 'privacy'
@@ -209,22 +206,7 @@ export function AccountScreen({
         style={styles.scroll}
         contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
       >
-        <ScreenHeader
-          title={accountTitle}
-          backLabel={accountBack}
-          onBack={onBack}
-          action={
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={notificationsRow}
-              hitSlop={spacing.xs}
-              onPress={() => onOpen('notifications')}
-              style={styles.notifyOrb}
-            >
-              <Icon name="bell" size={18} color={semantic.textOnBrand} />
-            </Pressable>
-          }
-        >
+        <ScreenHeader title={accountTitle} backLabel={accountBack} onBack={onBack}>
           <View style={styles.headerCopy}>
             <View style={styles.identity}>
               <View style={styles.avatar}>
@@ -379,13 +361,6 @@ export function AccountScreen({
               subtitle={familyDetail}
               icon="heart"
               onPress={() => onOpen('family')}
-            />
-            <RowDivider />
-            <AccountRow
-              title={consultation}
-              subtitle={consultationDetail}
-              icon="steth"
-              onPress={() => onOpen('consultation')}
             />
           </AccountGroup>
           <AccountGroup title={addressesGroup}>

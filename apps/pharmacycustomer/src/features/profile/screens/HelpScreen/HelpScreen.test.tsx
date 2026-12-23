@@ -1,7 +1,7 @@
 import { fireEvent } from '@testing-library/react-native';
 
 import { renderWithStore } from '../../../../../test/render';
-import { doctorCallQuestion, helpSearch, privacyPolicy, termsShort } from '../../utils/copy';
+import { helpSearch, privacyPolicy, termsShort } from '../../utils/copy';
 import { HelpScreen } from './HelpScreen';
 
 describe('HelpScreen', () => {
@@ -18,11 +18,11 @@ describe('HelpScreen', () => {
     fireEvent.press(view.getByLabelText('How fast is delivery?'));
     expect(view.getByText(/12–30 minutes/)).toBeTruthy();
     fireEvent.press(view.getByLabelText('What are the delivery charges?'));
-    fireEvent.changeText(view.getByPlaceholderText(helpSearch), 'doctor');
+    fireEvent.changeText(view.getByPlaceholderText(helpSearch), 'needs a prescription');
     expect(view.getByLabelText('Delivery')).toHaveProp('accessibilityState', { selected: false });
-    expect(view.getByText('How does the doctor call work?')).toBeTruthy();
+    expect(view.getByText('What if a medicine needs a prescription?')).toBeTruthy();
     fireEvent.changeText(view.getByPlaceholderText(helpSearch), 'zzzz');
-    expect(view.queryByText('How does the doctor call work?')).toBeNull();
+    expect(view.queryByText('What if a medicine needs a prescription?')).toBeNull();
     fireEvent.press(view.getByLabelText(privacyPolicy));
     fireEvent.press(view.getByLabelText(termsShort));
     expect(onPolicy).toHaveBeenCalled();
@@ -51,18 +51,5 @@ describe('HelpScreen', () => {
       expect(questions()).toBe(all);
     }
     expect(counted).toBe(all);
-  });
-
-  it('opens on the question it was given', () => {
-    const view = renderWithStore(
-      <HelpScreen
-        onBack={jest.fn()}
-        onPolicy={jest.fn()}
-        onTerms={jest.fn()}
-        question={doctorCallQuestion}
-      />,
-    );
-    expect(view.getByText(/A registered doctor calls/)).toBeTruthy();
-    expect(view.queryByText('How fast is delivery?')).toBeNull();
   });
 });

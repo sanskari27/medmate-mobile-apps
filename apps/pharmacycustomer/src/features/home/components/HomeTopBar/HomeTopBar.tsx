@@ -5,14 +5,7 @@ import { brand, gold, semantic, spacing } from '@medmate/theme';
 
 import identity from '../../../../../identity.json';
 import { splitMark } from '../../../../shared/components/Wordmark/Wordmark';
-import {
-  alertsLabel,
-  emailInitial,
-  placeSummary,
-  profileLabel,
-  rupee,
-  walletAction,
-} from '../../utils/copy';
+import { emailInitial, placeSummary, profileLabel, rupee, walletAction } from '../../utils/copy';
 import { homeTopBarStyles as styles } from './HomeTopBar.styles';
 
 export type HomeTopBarProps = {
@@ -84,14 +77,6 @@ export function HomeTopBar({
                 {rupee(balance)}
               </Text>
             )}
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={alertsLabel}
-            style={styles.bell}
-          >
-            <View pointerEvents="none" style={styles.glass} />
-            <Icon name="bell" size={20} color={brand.gold} />
           </Pressable>
           <Pressable
             accessibilityRole="button"

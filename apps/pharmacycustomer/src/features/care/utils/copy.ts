@@ -69,7 +69,7 @@ export const youTag = 'You';
 export const editMember = 'Edit';
 export const addFamilyMember = 'Add family member';
 export const familyPrivacy =
-  'Family details are health information. They stay in your account and are shared with a pharmacy or doctor only for an order or consult you start.';
+  'Family details are health information. They stay in your account and are shared with a pharmacy or doctor only for an order you start.';
 export const familyPermission =
   'Add an adult only with their permission. For children, you add them as their parent or guardian.';
 export const newMemberTitle = 'New family member';
@@ -115,7 +115,7 @@ export const mobileHint = 'Useful if a pharmacist or doctor needs to reach them'
 export const addToFamily = 'Add to family';
 export const saveMember = 'Save';
 export const savedNote =
-  'Saved to your account only. Shared with a pharmacy or doctor only for an order or consult you start. They can ask you to remove it at any time.';
+  'Saved to your account only. Shared with a pharmacy or doctor only for an order you start. They can ask you to remove it at any time.';
 export const remindersBar = 'Reminders from prescription';
 export const scheduleLead = 'Turn it into ';
 export const scheduleAccent = 'a schedule';
