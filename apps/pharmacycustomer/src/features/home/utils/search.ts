@@ -1,4 +1,5 @@
 import type { CatalogHit } from '../../care/types/care';
+import type { ProductFacts } from '../types/product-facts';
 
 export type SearchFilter = 'all' | 'otc' | 'rx' | 'deal';
 export type SearchSort = 'relevance' | 'name' | 'priceAsc' | 'priceDesc' | 'discount';
@@ -92,4 +93,16 @@ export function sortHits(hits: CatalogHit[], sort: SearchSort): CatalogHit[] {
     );
   }
   return next;
+}
+
+export function hitFacts(hit: CatalogHit): ProductFacts {
+  return {
+    name: hit.name,
+    detail: productDetail(hit),
+    image: hit.image,
+    price: sellingPrice(hit),
+    marked: markedPrice(hit),
+    off: discountPercent(hit),
+    rxRequired: hit.rxRequired,
+  };
 }

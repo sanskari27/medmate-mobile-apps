@@ -3,6 +3,7 @@ import { Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } f
 import { Button, Gradient, Icon, Text, useTheme, type IconName } from '@medmate/base-components';
 import { brand, neutral, radii, semantic, spacing } from '@medmate/theme';
 
+import { Chip } from '../../../../shared/components/Chip/Chip';
 import type { HomeCoupon } from '../../types/home';
 import {
   categoryChipLabel,
@@ -194,23 +195,19 @@ export function HomeHero({
           style={styles.chipScroller}
           contentContainerStyle={styles.chips}
         >
-          <View style={[styles.chip, styles.chipOn]}>
+          <View style={styles.chip}>
             <Text variant="controlSmall" color={brand.forest}>
               {homeAll}
             </Text>
           </View>
           {categories.map((category) => (
-            <Pressable
+            <Chip
               key={category}
-              accessibilityRole="button"
-              accessibilityLabel={categoryChipLabel(category)}
+              label={category}
+              spoken={categoryChipLabel(category)}
+              onBrand
               onPress={() => onCategoryPress(category)}
-              style={styles.chip}
-            >
-              <Text variant="controlSmall" color={semantic.textOnBrand}>
-                {category}
-              </Text>
-            </Pressable>
+            />
           ))}
         </ScrollView>
       ) : null}

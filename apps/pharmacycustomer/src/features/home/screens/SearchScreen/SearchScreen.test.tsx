@@ -16,8 +16,8 @@ import type { DashboardStackParamList } from '../../../dashboard/screens/Dashboa
 import type { HomeApi } from '../../api/home.api';
 import {
   allFilterLabel,
-  discountLabel,
   noResultsTitle,
+  offLabel,
   rupeeAmount,
   searchAddLabel,
   searchBack,
@@ -208,7 +208,7 @@ describe('SearchScreen', () => {
       expect(
         view.getByText('Paracetamol (650mg) · Strip of 15 tablets · Tablet · GSK'),
       ).toBeTruthy();
-      expect(view.getByText(discountLabel(19))).toBeTruthy();
+      expect(view.getByText(offLabel(19))).toBeTruthy();
       expect(view.getByText(searchRxNote)).toBeTruthy();
       expect(view.getByLabelText(allFilterLabel(2))).toHaveProp('accessibilityState', {
         selected: true,

@@ -1,3 +1,4 @@
+import type { ProductFacts } from '../types/product-facts';
 import { moneyAmount } from './search';
 import { catalogPageSize } from './listing';
 import { searchFailed } from './copy';
@@ -109,4 +110,18 @@ export async function collectShelfCategory(
     if (result.items.length === 0 || items.length >= total) return items;
     page += 1;
   }
+}
+
+export function itemFacts(item: ShelfItem): ProductFacts {
+  const price = moneyAmount(item.onlinePrice) ?? 0;
+  const marked = moneyAmount(item.onlineMrp);
+  return {
+    name: itemTitle(item),
+    detail: item.pack?.trim() || null,
+    image: item.image,
+    price,
+    marked: marked !== null && marked > price ? marked : null,
+    off: shelfDiscount(item),
+    rxRequired: item.rxRequired,
+  };
 }

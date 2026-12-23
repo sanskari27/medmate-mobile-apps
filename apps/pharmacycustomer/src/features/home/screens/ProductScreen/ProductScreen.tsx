@@ -1,5 +1,14 @@
-import { Button, Icon, QuantityStepper, Spinner, Text } from '@medmate/base-components';
-import { brand, gold, mint, semantic, spacing } from '@medmate/theme';
+import {
+  Button,
+  Gradient,
+  Icon,
+  QuantityStepper,
+  SectionHeader,
+  Spinner,
+  Text,
+  useTheme,
+} from '@medmate/base-components';
+import { brand, mint, spacing } from '@medmate/theme';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
@@ -9,14 +18,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppDispatch } from '../../../../hooks/use-store';
 import { loadProduct } from '../../../care/store/care.slice';
-import type {
-  CatalogHit,
-  ProductDetail,
-  ProductOffer,
-  ProductQuestion,
-} from '../../../care/types/care';
+import type { ProductDetail, ProductOffer, ProductQuestion } from '../../../care/types/care';
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
-import { CartQtyControl } from '../../components/CartQtyControl';
+import { ProductCard } from '../../components/ProductCard';
 import { savePharmacyLine } from '../../store/home.slice';
 import { rupeeAmount, searchBack } from '../../utils/copy';
 import {
@@ -37,7 +41,6 @@ import {
   offerMarked,
   offerSelling,
   offLabel,
-  openProductLabel,
   pharmacistLabel,
   pharmacyInitials,
   photoLabel,
@@ -72,13 +75,17 @@ import {
   type DetailRow,
   type ProductTab,
 } from '../../utils/product';
-import { discountPercent, markedPrice, sellingPrice } from '../../utils/search';
+import { hitFacts } from '../../utils/search';
 import { failureNotice } from '../../utils/shelf';
-import { productScreenStyles as styles } from './ProductScreen.styles';
+import { useProductScreenStyles } from './ProductScreen.styles';
+
+const similarWidth = spacing.giant * 3 + spacing.lg;
 
 type Navigation = NativeStackNavigationProp<DashboardStackParamList>;
 
 export function ProductScreen() {
+  const styles = useProductScreenStyles();
+  const { gold, semantic } = useTheme();
   const navigation = useNavigation<Navigation>();
   const route = useRoute<RouteProp<DashboardStackParamList, 'Product'>>();
   const dispatch = useAppDispatch();
@@ -166,7 +173,7 @@ export function ProductScreen() {
         contentContainerStyle={{ paddingBottom: insets.bottom + spacing.giant * 2 }}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.hero}>
+        <Gradient token="art" style={styles.hero}>
           <View style={[styles.actions, { paddingTop: insets.top }]}>
             <RoundButton label={searchBack} icon="arrow-left" onPress={() => navigation.goBack()} />
             <RoundButton
@@ -176,7 +183,7 @@ export function ProductScreen() {
             />
           </View>
           <Photos detail={detail} />
-        </View>
+        </Gradient>
         <View style={styles.sheet}>
           {discount !== null ? (
             <View style={styles.off}>
@@ -188,7 +195,7 @@ export function ProductScreen() {
           ) : null}
           <View style={styles.copy}>
             {category !== null ? (
-              <Text variant="sectionEyebrow" color={brand.green700}>
+              <Text variant="sectionEyebrow" color={semantic.textAccentStrong}>
                 {category}
               </Text>
             ) : null}
@@ -200,15 +207,13 @@ export function ProductScreen() {
                 {packLine}
               </Text>
             ) : null}
-            {detail.pack !== null ? (
-              <Text variant="bodySmallMedium" color={semantic.textMuted}>
-                {detail.pack}
-              </Text>
-            ) : null}
           </View>
           <View style={styles.badges}>
             <View style={[styles.badge, detail.rxRequired ? styles.badgeDanger : styles.badgeMint]}>
-              <Text variant="tag" color={detail.rxRequired ? semantic.textOnBrand : brand.green700}>
+              <Text
+                variant="tag"
+                color={detail.rxRequired ? semantic.textOnBrand : semantic.textAccentStrong}
+              >
                 {detail.rxRequired ? productNeedsPrescription : productNoPrescription}
               </Text>
             </View>
@@ -227,7 +232,7 @@ export function ProductScreen() {
             ) : null}
           </View>
           <View style={styles.price}>
-            <Text variant="displayPrice" color={brand.forest}>
+            <Text variant="displayPrice" color={semantic.textBrand}>
               {rupeeAmount(price.selling)}
             </Text>
             {price.marked !== null ? (
@@ -237,7 +242,7 @@ export function ProductScreen() {
             ) : null}
             {price.marked !== null ? (
               <View style={[styles.badge, styles.badgeMint]}>
-                <Text variant="tag" color={brand.green700}>
+                <Text variant="tag" color={semantic.textAccentStrong}>
                   {saveLabel(price.marked - price.selling)}
                 </Text>
               </View>
@@ -277,7 +282,7 @@ export function ProductScreen() {
             <View style={styles.card}>
               <View style={styles.heading}>
                 <View style={styles.tile}>
-                  <Icon name="store" size={18} color={brand.green700} />
+                  <Icon name="store" size={18} color={semantic.textAccentStrong} />
                 </View>
                 <View style={styles.copy}>
                   <Text variant="cardTitle" color={semantic.text}>
@@ -302,10 +307,10 @@ export function ProductScreen() {
                   onPress={() => setExpanded(true)}
                   style={styles.more}
                 >
-                  <Text variant="captionStrong" color={brand.green}>
+                  <Text variant="captionStrong" color={semantic.textAccent}>
                     {showAllPharmacies(detail.offers.length)}
                   </Text>
-                  <Icon name="chev-d" size={14} color={brand.green} />
+                  <Icon name="chev-d" size={14} color={semantic.textAccent} />
                 </Pressable>
               ) : null}
               <Text variant="caption" color={semantic.textMuted}>
@@ -325,7 +330,7 @@ export function ProductScreen() {
               >
                 <Text
                   variant="captionStrong"
-                  color={tab === item ? brand.forest : semantic.textMuted}
+                  color={tab === item ? semantic.textBrand : semantic.textMuted}
                 >
                   {productTabLabel[item]}
                 </Text>
@@ -342,7 +347,7 @@ export function ProductScreen() {
             <View style={styles.card}>
               <View style={styles.heading}>
                 <View style={styles.tile}>
-                  <Icon name="rx-doc" size={18} color={brand.green700} />
+                  <Icon name="rx-doc" size={18} color={semantic.textAccentStrong} />
                 </View>
                 <Text variant="cardTitle" color={semantic.text}>
                   {productDetails}
@@ -359,21 +364,18 @@ export function ProductScreen() {
           {best !== null ? <SoldBy offer={best} /> : null}
           {detail.similar.length > 0 ? (
             <View style={styles.rail}>
-              <Text variant="cardTitle" color={semantic.text}>
-                {productSimilarLead}
-                <Text variant="cardTitle" color={brand.green}>
-                  {productSimilarAccent}
-                </Text>
-              </Text>
+              <SectionHeader title={productSimilarLead} accent={productSimilarAccent} />
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
+                style={styles.railScroller}
                 contentContainerStyle={styles.railRow}
               >
                 {detail.similar.map((hit) => (
-                  <SimilarCard
+                  <ProductCard
                     key={hit.productId}
-                    hit={hit}
+                    product={hitFacts(hit)}
+                    width={similarWidth}
                     qty={basket[hit.productId] ?? 0}
                     onOpen={() => navigation.navigate('Product', { productId: hit.productId })}
                     onQty={(next) => void setQty(hit.productId, next)}
@@ -395,7 +397,7 @@ export function ProductScreen() {
         )}
         <View style={styles.bar}>
           <View style={styles.barCopy}>
-            <Text variant="captionStrong" color={brand.green700}>
+            <Text variant="captionStrong" color={semantic.textAccentStrong}>
               {best !== null ? productBestPrice : productPriceCaption}
             </Text>
             {best !== null ? (
@@ -414,7 +416,7 @@ export function ProductScreen() {
               ) : null}
             </View>
             {price.marked !== null ? (
-              <Text variant="captionStrong" color={brand.green700}>
+              <Text variant="captionStrong" color={semantic.textAccentStrong}>
                 {saveLabel(price.marked - price.selling)}
               </Text>
             ) : null}
@@ -453,6 +455,8 @@ function RoundButton({
   icon: 'arrow-left' | 'share';
   onPress: () => void;
 }) {
+  const styles = useProductScreenStyles();
+  const { semantic } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -466,11 +470,13 @@ function RoundButton({
 }
 
 function Photos({ detail }: { detail: ProductDetail }) {
+  const styles = useProductScreenStyles();
+  const { semantic } = useTheme();
   const { width } = useWindowDimensions();
   if (detail.images.length === 0) {
     return (
       <View style={styles.fallback}>
-        <Icon name="pill" size={48} color={brand.green} />
+        <Icon name="pill" size={48} color={semantic.textAccent} />
       </View>
     );
   }
@@ -496,19 +502,21 @@ function Photos({ detail }: { detail: ProductDetail }) {
 }
 
 function OfferRow({ offer, best }: { offer: ProductOffer; best: boolean }) {
+  const styles = useProductScreenStyles();
+  const { semantic } = useTheme();
   const marked = offerMarked(offer);
   const discount = offerDiscount(offer);
   const hours = hoursLabel(offer);
   return (
     <View style={[styles.offer, best ? styles.offerBest : null]}>
       <View style={[styles.avatar, best ? styles.avatarOn : styles.avatarOff]}>
-        <Text variant="tag" color={best ? brand.gold : brand.forest}>
+        <Text variant="tag" color={best ? brand.gold : semantic.textBrand}>
           {pharmacyInitials(offer.pharmacyName)}
         </Text>
       </View>
       <View style={styles.offerCopy}>
         {best ? (
-          <Text variant="tag" color={brand.green700}>
+          <Text variant="tag" color={semantic.textAccentStrong}>
             {productBestPrice}
           </Text>
         ) : null}
@@ -520,7 +528,9 @@ function OfferRow({ offer, best }: { offer: ProductOffer; best: boolean }) {
         </Text>
         <Text
           variant="caption"
-          color={offer.deliveryCharge.amount === '0.00' ? brand.green700 : semantic.textMuted}
+          color={
+            offer.deliveryCharge.amount === '0.00' ? semantic.textAccentStrong : semantic.textMuted
+          }
         >
           {deliveryFeeLabel(offer.deliveryCharge.amount)}
         </Text>
@@ -540,7 +550,7 @@ function OfferRow({ offer, best }: { offer: ProductOffer; best: boolean }) {
           </Text>
         ) : null}
         {discount !== null ? (
-          <Text variant="tag" color={brand.green700}>
+          <Text variant="tag" color={semantic.textAccentStrong}>
             {offLabel(discount)}
           </Text>
         ) : null}
@@ -550,6 +560,8 @@ function OfferRow({ offer, best }: { offer: ProductOffer; best: boolean }) {
 }
 
 function Lines({ lines }: { lines: string[] }) {
+  const styles = useProductScreenStyles();
+  const { semantic } = useTheme();
   if (lines.length === 0) {
     return (
       <Text variant="bodySmall" color={semantic.textMuted}>
@@ -569,6 +581,8 @@ function Lines({ lines }: { lines: string[] }) {
 }
 
 function Questions({ questions }: { questions: ProductQuestion[] }) {
+  const styles = useProductScreenStyles();
+  const { semantic } = useTheme();
   const [open, setOpen] = useState<number | null>(null);
   if (questions.length === 0) {
     return (
@@ -608,6 +622,8 @@ function Questions({ questions }: { questions: ProductQuestion[] }) {
 }
 
 function DetailLine({ row }: { row: DetailRow }) {
+  const styles = useProductScreenStyles();
+  const { semantic } = useTheme();
   return (
     <View style={styles.row}>
       <Text variant="caption" color={semantic.textMuted} style={styles.rowLabel}>
@@ -621,6 +637,8 @@ function DetailLine({ row }: { row: DetailRow }) {
 }
 
 function SoldBy({ offer }: { offer: ProductOffer }) {
+  const styles = useProductScreenStyles();
+  const { semantic } = useTheme();
   const hours = hoursLabel(offer);
   const licence = licenceLabel(offer.licenceNumber);
   const pharmacist = pharmacistLabel(offer.pharmacistName);
@@ -628,7 +646,7 @@ function SoldBy({ offer }: { offer: ProductOffer }) {
     <View style={styles.card}>
       <View style={styles.heading}>
         <View style={styles.tile}>
-          <Icon name="store" size={18} color={brand.green700} />
+          <Icon name="store" size={18} color={semantic.textAccentStrong} />
         </View>
         <Text variant="cardTitle" color={semantic.text}>
           {productSoldBy}
@@ -644,10 +662,10 @@ function SoldBy({ offer }: { offer: ProductOffer }) {
           <Text variant="bodyLargeEmphasized" color={semantic.text}>
             {offer.pharmacyName}
           </Text>
-          <Icon name="shield" size={14} color={brand.green700} />
+          <Icon name="shield" size={14} color={semantic.textAccentStrong} />
         </View>
         {licence !== null ? (
-          <Text variant="bodySmallMedium" color={brand.green700}>
+          <Text variant="bodySmallMedium" color={semantic.textAccentStrong}>
             {licence}
           </Text>
         ) : null}
@@ -670,68 +688,6 @@ function SoldBy({ offer }: { offer: ProductOffer }) {
       <Text variant="bodySmall" color={semantic.textMuted}>
         {productSoldNote}
       </Text>
-    </View>
-  );
-}
-
-function SimilarCard({
-  hit,
-  qty,
-  onOpen,
-  onQty,
-}: {
-  hit: CatalogHit;
-  qty: number;
-  onOpen: () => void;
-  onQty: (qty: number) => void;
-}) {
-  const price = sellingPrice(hit);
-  const marked = markedPrice(hit);
-  const discount = discountPercent(hit);
-  return (
-    <View style={styles.mini}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={openProductLabel(hit.name)}
-        onPress={onOpen}
-        style={styles.miniBody}
-      >
-        <View style={styles.miniArt}>
-          {hit.image !== null ? (
-            <Image source={{ uri: hit.image }} style={styles.miniPhoto} resizeMode="contain" />
-          ) : (
-            <Icon name="pill" size={28} color={brand.green} />
-          )}
-          {discount !== null ? (
-            <View style={styles.miniOff}>
-              <Text variant="tag" color={brand.forest}>
-                {offLabel(discount)}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-        <View style={styles.miniCopy}>
-          {hit.pack !== null ? (
-            <Text variant="tileLabel" color={semantic.textMuted} numberOfLines={1}>
-              {hit.pack}
-            </Text>
-          ) : null}
-          <Text variant="resultName" color={semantic.text} numberOfLines={2}>
-            {hit.name}
-          </Text>
-          <View style={styles.miniPrice}>
-            <Text variant="bodyLargeEmphasized" color={semantic.text}>
-              {rupeeAmount(price)}
-            </Text>
-            {marked !== null ? (
-              <Text variant="bodySmall" color={semantic.textMuted} style={styles.struck}>
-                {rupeeAmount(marked)}
-              </Text>
-            ) : null}
-          </View>
-        </View>
-      </Pressable>
-      <CartQtyControl name={hit.name} qty={qty} addStyle={styles.add} onChange={onQty} />
     </View>
   );
 }

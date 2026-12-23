@@ -1,21 +1,8 @@
-import {
-  brand,
-  elevation,
-  gold,
-  hairline,
-  mint,
-  neutral,
-  radii,
-  semantic,
-  spacing,
-  status,
-} from '@medmate/theme';
+import { elevation, gold, hairline, mint, radii, semantic, spacing } from '@medmate/theme';
 import { StyleSheet } from 'react-native';
 
 const avatar = spacing.giant + spacing.sm;
 const couponWidth = spacing.giant * 4 + spacing.xxl;
-const photoWidth = spacing.giant + spacing.huge + spacing.xxl;
-const photoHeight = spacing.giant + spacing.huge + spacing.lg;
 
 export const pharmacyScreenStyles = StyleSheet.create({
   root: { flex: 1, backgroundColor: semantic.page },
@@ -39,7 +26,6 @@ export const pharmacyScreenStyles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: semantic.surface,
   },
-  scroll: { flex: 1, marginTop: -(spacing.giant + spacing.xs) },
   content: { paddingBottom: spacing.giant * 3, gap: spacing.md },
   cardWrap: { paddingHorizontal: spacing.lg },
   card: {
@@ -71,12 +57,6 @@ export const pharmacyScreenStyles = StyleSheet.create({
     gap: spacing.sm,
   },
   dashed: { borderTopWidth: hairline, borderStyle: 'dashed', borderColor: semantic.borderStrong },
-  licenceRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
   body: { paddingHorizontal: spacing.lg, gap: spacing.md },
   section: { gap: spacing.md, marginBottom: spacing.md },
   coupons: { gap: spacing.md, paddingRight: spacing.lg },
@@ -111,17 +91,6 @@ export const pharmacyScreenStyles = StyleSheet.create({
   },
   searchInput: { flex: 1, fontSize: 17, lineHeight: 22, color: semantic.text, padding: 0 },
   filters: { gap: spacing.sm },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    borderRadius: radii.pill,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderWidth: hairline,
-  },
-  chipOn: { backgroundColor: semantic.anchor, borderColor: semantic.anchor },
-  chipOff: { backgroundColor: semantic.surface, borderColor: semantic.border },
   products: {
     paddingHorizontal: spacing.lg,
     borderWidth: hairline,
@@ -129,53 +98,7 @@ export const pharmacyScreenStyles = StyleSheet.create({
     borderRadius: radii.xl,
     backgroundColor: semantic.surface,
   },
-  line: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-  },
-  copy: { flex: 1, gap: spacing.xs },
   divider: { height: hairline, backgroundColor: semantic.border },
-  priceRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  struck: { textDecorationLine: 'line-through' },
-  rxTag: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xxs,
-    borderRadius: radii.xs,
-    backgroundColor: status.redBg,
-  },
-  media: { width: photoWidth, alignItems: 'center' },
-  photo: {
-    width: photoWidth,
-    height: photoHeight,
-    marginBottom: -spacing.md,
-    overflow: 'hidden',
-    borderRadius: radii.xl,
-    borderWidth: hairline,
-    borderColor: mint[200],
-    backgroundColor: neutral.surface,
-  },
-  photoFallback: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  add: {
-    height: spacing.xxxl,
-    alignSelf: 'stretch',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: brand.green,
-    borderRadius: radii.sm,
-    backgroundColor: semantic.surface,
-    ...elevation.low,
-  },
   showAll: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, alignSelf: 'flex-start' },
   details: {
     gap: spacing.sm,

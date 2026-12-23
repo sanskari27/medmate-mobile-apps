@@ -38,7 +38,6 @@ export const useOrderAgainRailStyles = themedStyles(({ mint, semantic }) =>
       justifyContent: 'center',
       padding: spacing.xs,
     },
-    photoImage: { width: '100%', height: '100%', mixBlendMode: 'multiply' },
     copy: {
       flex: 1,
       minWidth: 0,
@@ -55,16 +54,6 @@ export const useOrderAgainRailStyles = themedStyles(({ mint, semantic }) =>
       width: addWidth,
       flexGrow: 0,
       flexShrink: 0,
-    },
-    add: {
-      width: '100%',
-      height: spacing.xxxl,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderWidth: 1.5,
-      borderColor: semantic.textAccent,
-      borderRadius: radii.sm,
-      backgroundColor: semantic.surface,
     },
     divider: {
       height: hairline,
