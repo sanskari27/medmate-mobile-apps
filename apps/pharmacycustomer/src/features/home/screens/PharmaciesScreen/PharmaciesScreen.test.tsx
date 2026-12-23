@@ -39,7 +39,7 @@ import {
   pharmaciesNoneNote,
   pharmacyFallback,
   pharmacySearchLabel,
-  placeHours,
+  searchBack,
   storesDelivering,
   under20Label,
   within1Label,
@@ -220,8 +220,6 @@ describe('pharmacy list copy', () => {
     expect(hoursLabel(true, '21:00')).toBe(closedLabel);
     expect(hoursLabel(false, null)).toBe(closedLabel);
     expect(hoursLabel(false, '21:00')).toBe('Open till 9 pm');
-    expect(placeHours('', false, '21:00')).toBe('Open till 9 pm');
-    expect(placeHours('BTM Layout', false, '21:00')).toBe('BTM Layout · Open till 9 pm');
     expect(licenceLine(null, null)).toBeNull();
     expect(licenceLine('  ', '  ')).toBeNull();
     expect(licenceLine('KA-1', null)).toBe('Lic. KA-1');
@@ -300,7 +298,7 @@ describe('PharmaciesScreen', () => {
     expect(view.getByText(nearestToYou)).toBeTruthy();
     expect(view.getByText(openAllNight)).toBeTruthy();
     expect(view.getByText(allHoursTitle)).toBeTruthy();
-    expect(view.getByText(visitStore)).toBeTruthy();
+    expect(view.getAllByText(visitStore)[0]).toBeTruthy();
     expect(view.getByText(namedPlace('Night Care', '4th Block'))).toBeTruthy();
     expect(view.getByText(allHoursTag)).toBeTruthy();
     expect(view.UNSAFE_getAllByType(Image).length).toBeGreaterThan(0);
@@ -308,7 +306,7 @@ describe('PharmaciesScreen', () => {
     expect(view.getAllByText(closesSoonLabel).length).toBeGreaterThan(0);
     expect(view.getByText(openNowLabel(4))).toBeTruthy();
     expect(view.getByLabelText('Apollo')).toBeTruthy();
-    expect(view.getByText(placeHours('12 MG Road', false, '21:00'))).toBeTruthy();
+    expect(view.getByText('12 MG Road · Open till 9 pm')).toBeTruthy();
     expect(view.getByText('Lic. KA-1 · Pharmacist Asha Rao')).toBeTruthy();
     expect(view.getAllByText(deliveryFeeLabel('0.00')).length).toBeGreaterThan(0);
     expect(view.getByText(arrivalLabel(0.5))).toBeTruthy();
@@ -321,18 +319,18 @@ describe('PharmaciesScreen', () => {
     fireEvent.changeText(view.getByLabelText(pharmacySearchLabel), 'jayanagar');
     expect(view.getByLabelText('Sri Sai')).toBeTruthy();
     expect(view.queryByLabelText('Apollo')).toBeNull();
-    expect(view.getByText(placeHours('Jayanagar', false, '13:30'))).toBeTruthy();
+    expect(view.getByText('Jayanagar · Open till 1:30 pm')).toBeTruthy();
     expect(view.getByText(deliveryFeeLabel('20.00'))).toBeTruthy();
     expect(view.queryByText('Lic. KA-1 · Pharmacist Asha Rao')).toBeNull();
 
     fireEvent.changeText(view.getByLabelText(pharmacySearchLabel), '');
     fireEvent.press(view.getByLabelText(openNowLabel(4)));
-    expect(view.getByText(placeHours('1 Market', true, null))).toBeTruthy();
-    expect(view.getByText(closedLabel)).toBeTruthy();
+    expect(view.getByText('1 Market · Closed')).toBeTruthy();
+    expect(view.getAllByText(closedLabel).length).toBeGreaterThan(0);
     expect(view.getByText('Pharmacist Meena Rao')).toBeTruthy();
     expect(view.getAllByLabelText(pharmacyFallback).length).toBeGreaterThan(0);
     expect(view.getByText(deliveryFeeLabel('20.50'))).toBeTruthy();
-    expect(view.getByText('Open till 9 pm')).toBeTruthy();
+    expect(view.getAllByText('Open till 9 pm').length).toBeGreaterThan(0);
 
     fireEvent.press(view.getByLabelText(under20Label));
     fireEvent.press(view.getByLabelText(within1Label));
@@ -405,7 +403,7 @@ describe('PharmaciesScreen', () => {
     );
     fireEvent.press(view.getByLabelText('Open list'));
     expect(view.getByLabelText('Apollo')).toBeTruthy();
-    expect(view.queryByText(placeHours('12 MG Road', false, null))).toBeNull();
+    expect(view.queryByText('12 MG Road · Closed')).toBeNull();
     expect(view.getAllByText(noDeliveryFee)).toHaveLength(1);
     expect(view.getByText('12 MG Road')).toBeTruthy();
     const bare = renderList(
@@ -417,12 +415,14 @@ describe('PharmaciesScreen', () => {
           openingHours: [],
           closed: false,
           deliveryCharge: null,
+          openAllHours: true,
         }),
       ]),
     );
     fireEvent.press(bare.getByLabelText('Open list'));
     expect(bare.getByLabelText('Apollo')).toBeTruthy();
     expect(bare.queryByText('12 MG Road')).toBeNull();
+    expect(bare.getByText(allHoursTag)).toBeTruthy();
   });
 
   it('opens a store from a card and from either highlight', () => {
@@ -444,5 +444,7 @@ describe('PharmaciesScreen', () => {
     expect(view.getByText(storesDelivering(0, null))).toBeTruthy();
     expect(view.getByText(pharmaciesEmpty)).toBeTruthy();
     expect(view.getByText(pharmaciesEmptyNote)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(searchBack));
+    expect(view.queryByText(pharmaciesEmpty)).toBeNull();
   });
 });

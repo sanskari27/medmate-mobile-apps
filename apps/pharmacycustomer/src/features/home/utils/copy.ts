@@ -953,18 +953,6 @@ export function cartUnavailable(
   return `${cartPharmacyClosed}. ${opensLabel(opensAt, now)}`;
 }
 
-export function placeHours(
-  place: string,
-  closed: boolean,
-  closesOn: string | null,
-  opensAt: string | null = null,
-  now: Date = new Date(),
-): string {
-  const hours = hoursLabel(closed, closesOn, opensAt, now);
-  if (place.length === 0) return hours;
-  return `${place} · ${hours}`;
-}
-
 export function licenceLine(licence: string | null, pharmacist: string | null): string | null {
   const licenceText = licence?.trim() ?? '';
   const pharmacistText = pharmacist?.trim() ?? '';
@@ -985,8 +973,7 @@ export const storeHelp = 'Help';
 export const storeCategories = 'Categories';
 export const storeAllItems = 'All items';
 export const storeOpen = 'Open';
-export const storeWindow = '32–47 min';
-export const storeStandard = 'Standard delivery time · Express 12 min for +₹25 at checkout';
+export const storeStandard = 'Standard delivery time · Express is offered at checkout';
 export const storePrescription =
   'Prescription medicines are dispensed only against a valid prescription checked by the registered pharmacist named above.';
 export const storeEmpty = 'This store has nothing in that filter';
@@ -1031,10 +1018,6 @@ export function storeAddressLine(place: string, city: string, distance: string):
 export function cartBarAmount(total: string, delivery: string | null): string {
   if (delivery === null) return `Add ${total}`;
   return `Add ${total} + ${delivery}`;
-}
-
-export function cartBarStore(name: string): string {
-  return `${name} · ${storeWindow}`;
 }
 
 export function storesDelivering(count: number, fastestMinutes: number | null): string {

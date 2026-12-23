@@ -4,12 +4,14 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Image, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Gradient, Icon, Text } from '@medmate/base-components';
-import { brand, fontFamily, fontWeight, gold, mint, semantic, spacing } from '@medmate/theme';
+import { Gradient, Icon, Text, useTheme, type IconName } from '@medmate/base-components';
+import { brand, fontFamily, fontWeight, mint, spacing } from '@medmate/theme';
 
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { useAppSelector } from '../../../../hooks/use-store';
 import { selectHomePharmacies } from '../../../../store/selectors/home.selectors';
+import { Chip } from '../../../../shared/components/Chip/Chip';
+import { ScreenHeader } from '../../../../shared/components/ScreenHeader/ScreenHeader';
 import { pharmacyInitials, pharmacyTitle, type NearbyPharmacy } from '../../types/home';
 import {
   arrivalLabel,
@@ -31,7 +33,8 @@ import {
   pharmaciesNoneNote,
   pharmacyFallback,
   pharmacySearchLabel,
-  placeHours,
+  hoursLabel,
+  searchBack,
   storesDelivering,
   under20Label,
   within1Label,
@@ -57,11 +60,12 @@ import {
   openStoreCount,
   storeHoursTag,
   type PharmacyFilters,
-  type StoreHoursTag,
 } from '../../utils/pharmacies';
-import { pharmaciesScreenStyles as styles } from './PharmaciesScreen.styles';
+import { usePharmaciesScreenStyles } from './PharmaciesScreen.styles';
 
 export function PharmaciesScreen({ clock = new Date() }: { clock?: Date }) {
+  const styles = usePharmaciesScreenStyles();
+  const { semantic } = useTheme();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<NativeStackNavigationProp<DashboardStackParamList>>();
   const pharmacies = useAppSelector(selectHomePharmacies);
@@ -78,71 +82,74 @@ export function PharmaciesScreen({ clock = new Date() }: { clock?: Date }) {
   return (
     <View style={styles.root}>
       <StatusBar style="light" />
-      <Gradient token="brand" style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-        <Text variant="headlineMedium" accessibilityRole="header">
-          <Text variant="headlineMedium" color={semantic.textOnBrand}>
+      <ScreenHeader
+        backLabel={searchBack}
+        onBack={() => navigation.goBack()}
+        title={
+          <Text variant="sectionTitle" color={semantic.textOnBrand} accessibilityRole="header">
             {`${pharmaciesLead} `}
+            <Text variant="sectionTitle" color={brand.gold}>
+              {pharmaciesAccent}
+            </Text>
           </Text>
-          <Text variant="headlineMedium" color={brand.gold}>
-            {pharmaciesAccent}
+        }
+      >
+        <View style={styles.headerBody}>
+          <Text variant="bodySmallMedium" color={mint[100]}>
+            {storesDelivering(openCount, fastestOpenMinutes(online))}
           </Text>
-        </Text>
-        <Text variant="caption1" color={mint[200]}>
-          {storesDelivering(openCount, fastestOpenMinutes(online))}
-        </Text>
-        <View style={styles.search}>
-          <Icon name="search" size={24} color={semantic.textMuted} />
-          <TextInput
-            accessibilityLabel={pharmacySearchLabel}
-            placeholder={pharmacySearchLabel}
-            placeholderTextColor={semantic.textMuted}
-            value={query}
-            onChangeText={setQuery}
-            style={[styles.searchInput, { fontFamily: fontFamily[fontWeight.regular] }]}
-          />
+          <View style={styles.search}>
+            <Icon name="search" size={20} color={semantic.text} />
+            <TextInput
+              accessibilityLabel={pharmacySearchLabel}
+              placeholder={pharmacySearchLabel}
+              placeholderTextColor={semantic.textMuted}
+              value={query}
+              onChangeText={setQuery}
+              style={[styles.searchInput, { fontFamily: fontFamily[fontWeight.regular] }]}
+            />
+          </View>
         </View>
-      </Gradient>
+      </ScreenHeader>
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.body}>
-          <HighlightRail
-            pharmacies={online}
-            onOpen={(pharmacyId) => navigation.navigate('Pharmacy', { pharmacyId })}
+        <HighlightRail
+          pharmacies={online}
+          onOpen={(pharmacyId) => navigation.navigate('Pharmacy', { pharmacyId })}
+        />
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filters}
+        >
+          <Chip
+            label={openNowLabel(openCount)}
+            selected={filters.openNow}
+            onPress={() => setFilters((current) => ({ ...current, openNow: !current.openNow }))}
           />
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.filters}
-          >
-            <FilterChip
-              label={openNowLabel(openCount)}
-              selected={filters.openNow}
-              onPress={() => setFilters((current) => ({ ...current, openNow: !current.openNow }))}
-            />
-            <FilterChip
-              label={under20Label}
-              selected={filters.under20}
-              onPress={() => setFilters((current) => ({ ...current, under20: !current.under20 }))}
-            />
-            <FilterChip
-              label={within1Label}
-              selected={filters.within1Km}
-              onPress={() =>
-                setFilters((current) => ({ ...current, within1Km: !current.within1Km }))
-              }
-            />
-            <FilterChip
-              label={noDeliveryFee}
-              selected={filters.freeDelivery}
-              onPress={() =>
-                setFilters((current) => ({ ...current, freeDelivery: !current.freeDelivery }))
-              }
-            />
-          </ScrollView>
-          <Text variant="sectionEyebrow" color={brand.green700}>
+          <Chip
+            label={under20Label}
+            selected={filters.under20}
+            onPress={() => setFilters((current) => ({ ...current, under20: !current.under20 }))}
+          />
+          <Chip
+            label={within1Label}
+            selected={filters.within1Km}
+            onPress={() => setFilters((current) => ({ ...current, within1Km: !current.within1Km }))}
+          />
+          <Chip
+            label={noDeliveryFee}
+            selected={filters.freeDelivery}
+            onPress={() =>
+              setFilters((current) => ({ ...current, freeDelivery: !current.freeDelivery }))
+            }
+          />
+        </ScrollView>
+        <View style={styles.body}>
+          <Text variant="sectionEyebrow" color={semantic.textMuted}>
             {deliveringCount(visible.length)}
           </Text>
           {visible.length === 0 ? (
@@ -158,19 +165,15 @@ export function PharmaciesScreen({ clock = new Date() }: { clock?: Date }) {
             ))
           )}
           <View style={styles.note}>
-            <View style={styles.noteTitle}>
-              <Icon name="info" size={16} color={semantic.text} />
-              <Text variant="subheadlineEmphasized">{howDeliveryTitle}</Text>
+            <View style={styles.inline}>
+              <Icon name="info" size={16} color={semantic.textAccent} />
+              <Text variant="cardName">{howDeliveryTitle}</Text>
             </View>
-            <Text variant="caption1" color={semantic.textSecondary}>
-              {howDeliveryTime}
-            </Text>
-            <Text variant="caption1" color={semantic.textSecondary}>
-              {howDeliveryFee}
-            </Text>
-            <Text variant="caption1" color={semantic.textSecondary}>
-              {howDeliveryPartner}
-            </Text>
+            {[howDeliveryTime, howDeliveryFee, howDeliveryPartner].map((line) => (
+              <Text key={line} variant="caption1" color={semantic.textSecondary}>
+                {line}
+              </Text>
+            ))}
           </View>
         </View>
       </ScrollView>
@@ -185,6 +188,7 @@ function HighlightRail({
   pharmacies: NearbyPharmacy[];
   onOpen: (pharmacyId: string) => void;
 }) {
+  const styles = usePharmaciesScreenStyles();
   const free = nearestFreePharmacy(pharmacies);
   const allHours = nearestAllHoursPharmacy(pharmacies);
   if (free === null && allHours === null) return null;
@@ -194,137 +198,117 @@ function HighlightRail({
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.highlights}
     >
-      {free === null ? null : <FreeHighlight pharmacy={free} onOpen={onOpen} />}
-      {allHours === null ? null : <AllHoursHighlight pharmacy={allHours} onOpen={onOpen} />}
+      {free === null ? null : (
+        <Highlight
+          pharmacy={free}
+          eyebrow={nearestToYou}
+          headline={noDeliveryFee}
+          onBrand
+          onOpen={onOpen}
+        />
+      )}
+      {allHours === null ? null : (
+        <Highlight
+          pharmacy={allHours}
+          eyebrow={openAllNight}
+          headline={allHoursTitle}
+          onOpen={onOpen}
+        />
+      )}
     </ScrollView>
   );
 }
 
-function FreeHighlight({
+function Highlight({
   pharmacy,
+  eyebrow,
+  headline,
+  onBrand = false,
   onOpen,
 }: {
   pharmacy: NearbyPharmacy;
+  eyebrow: string;
+  headline: string;
+  onBrand?: boolean;
   onOpen: (pharmacyId: string) => void;
 }) {
-  const title = pharmacyTitle(pharmacy.name?.trim() || null, pharmacyFallback);
+  const styles = usePharmaciesScreenStyles();
+  const { gold, semantic } = useTheme();
+  const title = storeTitle(pharmacy);
+  const ink = onBrand ? semantic.textOnBrand : semantic.text;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={openStoreLabel(nearestToYou, title)}
+      accessibilityLabel={openStoreLabel(eyebrow, title)}
       onPress={() => onOpen(pharmacy.pharmacyId)}
-      style={[styles.highlight, styles.highlightFree]}
+      style={[styles.highlight, onBrand ? styles.highlightForest : styles.highlightGold]}
     >
       <View style={styles.highlightCopy}>
-        <Text variant="sectionEyebrow" color={brand.gold}>
-          {nearestToYou}
+        <Text variant="sectionEyebrow" color={onBrand ? brand.gold : gold.ink}>
+          {eyebrow}
         </Text>
-        <Text variant="titleLarge" color={semantic.textOnBrand}>
-          {noDeliveryFee}
+        <Text variant="sectionTitle" color={ink}>
+          {headline}
         </Text>
-        <Text variant="caption1" color={mint[200]} numberOfLines={2}>
-          {title}
+        <Text
+          variant="caption1"
+          color={onBrand ? mint[100] : semantic.textSecondary}
+          numberOfLines={2}
+        >
+          {namedPlace(title, pharmacy.address || pharmacy.city || '')}
         </Text>
-      </View>
-      <PharmacyPhoto pharmacy={pharmacy} />
-    </Pressable>
-  );
-}
-
-function AllHoursHighlight({
-  pharmacy,
-  onOpen,
-}: {
-  pharmacy: NearbyPharmacy;
-  onOpen: (pharmacyId: string) => void;
-}) {
-  const title = pharmacyTitle(pharmacy.name?.trim() || null, pharmacyFallback);
-  const place = pharmacy.address || pharmacy.city || '';
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={openStoreLabel(openAllNight, title)}
-      onPress={() => onOpen(pharmacy.pharmacyId)}
-      style={styles.nightCard}
-    >
-      <View style={styles.highlightCopy}>
-        <Text variant="sectionEyebrow" color={gold.ink}>
-          {openAllNight}
-        </Text>
-        <Text variant="titleLarge" color={semantic.text}>
-          {allHoursTitle}
-        </Text>
-        <Text variant="caption1" color={semantic.textSecondary} numberOfLines={2}>
-          {namedPlace(title, place)}
-        </Text>
-        <View style={styles.visit}>
-          <Text variant="subheadlineEmphasized" color={brand.green700}>
+        <View style={styles.inline}>
+          <Text variant="controlSmall" color={ink}>
             {visitStore}
           </Text>
-          <Icon name="chev-r" size={14} color={brand.green700} />
+          <Icon name="chev-r" size={14} color={ink} />
         </View>
       </View>
-      <PharmacyPhoto pharmacy={pharmacy} />
+      <View style={styles.highlightArt}>
+        <StoreArt image={pharmacy.image?.url ?? null} title={title} />
+      </View>
     </Pressable>
   );
 }
 
-function PharmacyPhoto({ pharmacy }: { pharmacy: NearbyPharmacy }) {
-  const title = pharmacyTitle(pharmacy.name?.trim() || null, pharmacyFallback);
-  const cover = pharmacy.image;
-  if (cover === null) {
+function storeTitle(pharmacy: NearbyPharmacy): string {
+  return pharmacyTitle(pharmacy.name?.trim() || null, pharmacyFallback);
+}
+
+/** The store's photo, or its initials on mint when it has none. */
+function StoreArt({ image, title }: { image: string | null; title: string }) {
+  const styles = usePharmaciesScreenStyles();
+  if (image !== null) {
     return (
-      <View style={styles.photo}>
-        <Text variant="headline" color={brand.forest}>
+      <Image accessible={false} resizeMode="cover" source={{ uri: image }} style={styles.fill} />
+    );
+  }
+  return (
+    <Gradient token="art" style={styles.fill}>
+      <View style={styles.monogram}>
+        <Text variant="sectionTitle" color={brand.gold}>
           {pharmacyInitials(title)}
         </Text>
       </View>
-    );
-  }
-  return <Image accessible={false} source={{ uri: cover.url }} style={styles.photo} />;
-}
-
-function EmptyStores({ filtered }: { filtered: boolean }) {
-  return (
-    <View style={styles.empty}>
-      <View style={styles.emptyMark}>
-        <Icon name={filtered ? 'search' : 'store'} size={28} color={brand.forest} />
-      </View>
-      <Text variant="headline" style={styles.emptyTitle}>
-        {filtered ? pharmaciesNone : pharmaciesEmpty}
-      </Text>
-      <Text variant="body" color={semantic.textMuted} style={styles.emptyNote}>
-        {filtered ? pharmaciesNoneNote : pharmaciesEmptyNote}
-      </Text>
-    </View>
+    </Gradient>
   );
 }
 
-function FilterChip({
-  label,
-  selected,
-  onPress,
-}: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-}) {
+function EmptyStores({ filtered }: { filtered: boolean }) {
+  const styles = usePharmaciesScreenStyles();
+  const { semantic } = useTheme();
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={[styles.chip, selected ? styles.chipOn : styles.chipOff]}
-    >
-      {selected ? <Icon name="check" size={18} color={semantic.textOnBrand} /> : null}
-      <Text
-        variant="subheadlineEmphasized"
-        color={selected ? semantic.textOnBrand : semantic.textSecondary}
-      >
-        {label}
+    <View style={styles.empty}>
+      <View style={styles.emptyMark}>
+        <Icon name={filtered ? 'search' : 'store'} size={28} color={semantic.textAccent} />
+      </View>
+      <Text variant="headline" style={styles.centred}>
+        {filtered ? pharmaciesNone : pharmaciesEmpty}
       </Text>
-    </Pressable>
+      <Text variant="bodyMedium" color={semantic.textMuted} style={styles.centred}>
+        {filtered ? pharmaciesNoneNote : pharmaciesEmptyNote}
+      </Text>
+    </View>
   );
 }
 
@@ -337,16 +321,15 @@ function PharmacyCard({
   clock: Date;
   onOpen: () => void;
 }) {
-  const title = pharmacyTitle(pharmacy.name?.trim() || null, pharmacyFallback);
+  const styles = usePharmaciesScreenStyles();
+  const { gold, semantic } = useTheme();
+  const title = storeTitle(pharmacy);
   const place = pharmacy.address || pharmacy.city || '';
   const licence = licenceLine(pharmacy.licenceNumber, pharmacy.pharmacistName);
-  const hoursKnown = nearbyHoursKnown(pharmacy);
-  const hours = hoursKnown
-    ? placeHours(place, pharmacy.closed, pharmacy.closesOn, pharmacy.opensAt, clock)
-    : place.length === 0
-      ? null
-      : place;
-  const tag = hoursKnown ? storeHoursTag(pharmacy.closed, pharmacy.closesOn, clock) : null;
+  const hours = nearbyHoursKnown(pharmacy)
+    ? hoursLabel(pharmacy.closed, pharmacy.closesOn, pharmacy.opensAt, clock)
+    : null;
+  const closesSoon = storeHoursTag(pharmacy.closed, pharmacy.closesOn, clock) === 'soon';
 
   return (
     <Pressable
@@ -356,37 +339,46 @@ function PharmacyCard({
       style={styles.card}
     >
       <View style={styles.cover}>
-        <CardCover pharmacy={pharmacy} title={title} />
-        <View style={styles.coverMeta}>
+        <View style={[styles.fill, pharmacy.closed ? styles.coverClosed : null]}>
+          <StoreArt image={(pharmacy.banner ?? pharmacy.image)?.url ?? null} title={title} />
+        </View>
+        {pharmacy.closed ? (
+          <View style={[styles.time, styles.timeClosed]}>
+            <Icon name="clock" size={14} color={semantic.textSecondary} />
+            <Text variant="controlSmall" color={semantic.textSecondary}>
+              {closedLabel}
+            </Text>
+          </View>
+        ) : (
           <View style={styles.time}>
-            <Icon name="bolt" size={12} color={brand.forest} />
-            <Text variant="captionStrong" color={brand.forest}>
+            <Icon name="zap" size={14} color={brand.forest} />
+            <Text variant="controlSmall" color={brand.forest}>
               {arrivalLabel(pharmacy.distanceKm)}
             </Text>
           </View>
-          <View style={styles.distance}>
-            <Text variant="tag">{distanceLabel(pharmacy.distanceKm)}</Text>
-          </View>
-          {tag === null ? null : <HoursTag kind={tag} />}
-          {pharmacy.openAllHours ? (
-            <View style={styles.allHours}>
-              <Text variant="tag" color={brand.forest}>
-                {allHoursTag}
-              </Text>
-            </View>
-          ) : null}
+        )}
+        <View style={styles.distance}>
+          <Text variant="labelMedium">{distanceLabel(pharmacy.distanceKm)}</Text>
         </View>
       </View>
       <View style={styles.cardBody}>
-        <View style={styles.nameRow}>
+        <View style={styles.inline}>
           <Text variant="headline" numberOfLines={1} style={styles.name}>
             {title}
           </Text>
-          <Icon name="shield" size={16} color={semantic.action} />
+          <Icon name="shield" size={16} color={semantic.textAccent} />
         </View>
-        {hours === null ? null : (
-          <Text variant="caption1" color={pharmacy.closed ? semantic.textMuted : brand.green700}>
-            {hours}
+        {place.length === 0 && hours === null ? null : (
+          <Text variant="caption1" color={semantic.textMuted}>
+            {place.length > 0 && hours !== null ? `${place} · ` : place}
+            {hours === null ? null : (
+              <Text
+                variant="caption1"
+                color={pharmacy.closed ? semantic.textMuted : semantic.textAccentStrong}
+              >
+                {hours}
+              </Text>
+            )}
           </Text>
         )}
         {licence === null ? null : (
@@ -394,50 +386,28 @@ function PharmacyCard({
             {licence}
           </Text>
         )}
-        {pharmacy.deliveryCharge === null ? null : (
-          <>
-            <View style={styles.divider} />
-            <View style={styles.fee}>
-              <Icon name="tag" size={14} color={gold.ink} />
-              <Text variant="caption1" color={gold.ink}>
-                {deliveryFeeLabel(pharmacy.deliveryCharge.amount)}
-              </Text>
-            </View>
-          </>
+        {pharmacy.deliveryCharge === null && !closesSoon && !pharmacy.openAllHours ? null : (
+          <View style={styles.perks}>
+            {pharmacy.deliveryCharge === null ? null : (
+              <Perk icon="scooter" label={deliveryFeeLabel(pharmacy.deliveryCharge.amount)} />
+            )}
+            {pharmacy.openAllHours ? <Perk icon="clock" label={allHoursTag} /> : null}
+            {closesSoon ? <Perk icon="clock" label={closesSoonLabel} color={gold.ink} /> : null}
+          </View>
         )}
       </View>
     </Pressable>
   );
 }
 
-function CardCover({ pharmacy, title }: { pharmacy: NearbyPharmacy; title: string }) {
-  const cover = pharmacy.banner ?? pharmacy.image;
-  if (cover === null) {
-    return (
-      <Gradient token="art" style={styles.coverFill}>
-        <Text variant="headline" color={brand.forest}>
-          {pharmacyInitials(title)}
-        </Text>
-      </Gradient>
-    );
-  }
+function Perk({ icon, label, color }: { icon: IconName; label: string; color?: string }) {
+  const styles = usePharmaciesScreenStyles();
+  const { semantic } = useTheme();
   return (
-    <Image
-      accessible={false}
-      resizeMode="cover"
-      source={{ uri: cover.url }}
-      style={styles.coverFill}
-    />
-  );
-}
-
-function HoursTag({ kind }: { kind: StoreHoursTag }) {
-  const soon = kind === 'soon';
-  return (
-    <View style={[styles.tag, soon ? styles.tagSoon : styles.tagClosed]}>
-      <Icon name={soon ? 'clock' : 'x'} size={12} color={soon ? gold.ink : semantic.danger} />
-      <Text variant="tag" color={soon ? gold.ink : semantic.danger}>
-        {soon ? closesSoonLabel : closedLabel}
+    <View style={styles.inline}>
+      <Icon name={icon} size={16} color={color ?? semantic.textAccent} />
+      <Text variant="bodySmallMedium" color={color ?? semantic.textSecondary}>
+        {label}
       </Text>
     </View>
   );
