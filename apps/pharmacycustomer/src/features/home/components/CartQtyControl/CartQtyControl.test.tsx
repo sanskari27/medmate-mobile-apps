@@ -1,5 +1,4 @@
 import { fireEvent, render } from '@testing-library/react-native';
-import { View } from 'react-native';
 
 import { searchAddLabel } from '../../utils/copy';
 import { CartQtyControl } from './CartQtyControl';
@@ -7,18 +6,14 @@ import { CartQtyControl } from './CartQtyControl';
 describe('CartQtyControl', () => {
   it('adds from zero and steps quantity inside the add frame', () => {
     const onChange = jest.fn();
-    const frame = { height: 32, borderWidth: 1 };
-    const idle = render(
-      <CartQtyControl name="Moov" qty={0} addStyle={frame} onChange={onChange} />,
-    );
+    const frame = { width: 96 };
+    const idle = render(<CartQtyControl name="Moov" qty={0} style={frame} onChange={onChange} />);
     fireEvent.press(idle.getByLabelText(searchAddLabel('Moov')));
     expect(onChange).toHaveBeenCalledWith(1);
 
-    const active = render(
-      <CartQtyControl name="Moov" qty={2} addStyle={frame} onChange={onChange} />,
-    );
+    const active = render(<CartQtyControl name="Moov" qty={2} style={frame} onChange={onChange} />);
     expect(active.getByText('2')).toBeTruthy();
-    expect(active.UNSAFE_getByType(View).props.style).toEqual(frame);
+    expect(active.toJSON()).toMatchObject({ props: { style: expect.arrayContaining([frame]) } });
     fireEvent.press(active.getByLabelText('+'));
     expect(onChange).toHaveBeenCalledWith(3);
     fireEvent.press(active.getByLabelText('-'));

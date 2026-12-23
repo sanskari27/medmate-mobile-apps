@@ -2,7 +2,7 @@ import { Text } from 'react-native';
 import { fireEvent } from '@testing-library/react-native';
 
 import { renderWithStore } from '../../../../test/render';
-import { ScreenHeader } from './ScreenHeader';
+import { HeaderButton, ScreenHeader } from './ScreenHeader';
 
 describe('ScreenHeader', () => {
   it('shows the title, goes back, and holds an action and content', () => {
@@ -17,6 +17,21 @@ describe('ScreenHeader', () => {
     expect(view.getByText('Four people')).toBeTruthy();
     fireEvent.press(view.getByLabelText('Back'));
     expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('holds a control in place of the title', () => {
+    const onPress = jest.fn();
+    const view = renderWithStore(
+      <ScreenHeader
+        title={<Text>Search box</Text>}
+        backLabel="Back"
+        action={<HeaderButton icon="search" label="Search" onPress={onPress} />}
+      />,
+    );
+    expect(view.getByText('Search box')).toBeTruthy();
+    expect(view.queryByRole('header')).toBeNull();
+    fireEvent.press(view.getByLabelText('Search'));
+    expect(onPress).toHaveBeenCalledTimes(1);
   });
 
   it('leaves out the back button on a first screen', () => {

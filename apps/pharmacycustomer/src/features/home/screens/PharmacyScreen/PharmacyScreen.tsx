@@ -1,20 +1,11 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import { Image, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Gradient, Icon, Spinner, Text } from '@medmate/base-components';
-import {
-  brand,
-  fontFamily,
-  fontWeight,
-  gold,
-  mint,
-  semantic,
-  spacing,
-  status,
-} from '@medmate/theme';
+import { brand, fontFamily, fontWeight, gold, mint, semantic, spacing } from '@medmate/theme';
 
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
@@ -22,14 +13,14 @@ import { selectHomePharmacies } from '../../../../store/selectors/home.selectors
 import { pharmacyInitials, pharmacyTitle, type NearbyPharmacy } from '../../types/home';
 import type { PharmacyShelf, ShelfItem, ShelfRx } from '../../types/shelf';
 import { applyPharmacyCoupon, readPharmacyShelf, savePharmacyLine } from '../../store/home.slice';
-import { CartQtyControl } from '../../components/CartQtyControl';
+import { Chip } from '../../../../shared/components/Chip/Chip';
+import { ProductRow } from '../../components/ProductCard';
 import {
   cartBarAmount,
   cartBarStore,
   cartTitle,
   closedLabel,
   deliveryFeeLabel,
-  discountLabel,
   distanceLabel,
   hoursLabel,
   licenceLine,
@@ -39,7 +30,6 @@ import {
   searchFailed,
   searchFilterOtc,
   searchFilterRx,
-  searchRxMark,
   shelfPauseMs,
   storeAddressLabel,
   storeAddressLine,
@@ -65,18 +55,15 @@ import {
   tryAgain,
   zeroDelivery,
 } from '../../utils/copy';
-import { moneyAmount } from '../../utils/search';
 import {
   basketTotal,
   categoryLine,
   collectShelfCategory,
   failureNotice,
-  itemTitle,
-  shelfDiscount,
+  itemFacts,
   shelfSections,
 } from '../../utils/shelf';
 import { headerTop } from '../../utils/listing';
-import { openProductPhotoLabel } from '../../utils/product';
 import { pharmacyScreenStyles as styles } from './PharmacyScreen.styles';
 
 export function PharmacyScreen() {
@@ -282,17 +269,9 @@ export function PharmacyScreen() {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.filters}
           >
-            <FilterChip
-              label={storeAllItems}
-              selected={rx === 'all'}
-              onPress={() => setRx('all')}
-            />
-            <FilterChip
-              label={searchFilterOtc}
-              selected={rx === 'otc'}
-              onPress={() => setRx('otc')}
-            />
-            <FilterChip
+            <Chip label={storeAllItems} selected={rx === 'all'} onPress={() => setRx('all')} />
+            <Chip label={searchFilterOtc} selected={rx === 'otc'} onPress={() => setRx('otc')} />
+            <Chip
               label={searchFilterRx}
               selected={rx === 'required'}
               onPress={() => setRx('required')}
@@ -330,8 +309,8 @@ export function PharmacyScreen() {
                     {section.items.map((item, index) => (
                       <View key={item.productId}>
                         {index > 0 ? <View style={styles.divider} /> : null}
-                        <ProductLine
-                          item={item}
+                        <ProductRow
+                          product={itemFacts(item)}
                           qty={basket[item.productId] ?? 0}
                           onOpen={() =>
                             navigation.navigate('Product', { productId: item.productId })
@@ -521,113 +500,6 @@ function Details({ pharmacy, title }: { pharmacy: NearbyPharmacy; title: string 
         </View>
       ))}
     </View>
-  );
-}
-
-function ProductLine({
-  item,
-  qty,
-  onOpen,
-  onQty,
-}: {
-  item: ShelfItem;
-  qty: number;
-  onOpen: () => void;
-  onQty: (qty: number) => void;
-}) {
-  const title = itemTitle(item);
-  const price = moneyAmount(item.onlinePrice) ?? 0;
-  const marked = moneyAmount(item.onlineMrp);
-  const off = shelfDiscount(item);
-  const pack = item.pack?.trim() ?? '';
-  return (
-    <View style={styles.line}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={title}
-        onPress={onOpen}
-        style={styles.copy}
-      >
-        <Text variant="bodyLargeEmphasized" color={semantic.text}>
-          {title}
-        </Text>
-        {pack.length === 0 ? null : (
-          <Text variant="bodySmall" color={semantic.textMuted} numberOfLines={2}>
-            {pack}
-          </Text>
-        )}
-        <View style={styles.priceRow}>
-          <Text variant="bodySmallMedium" color={semantic.text}>
-            {rupeeAmount(price)}
-          </Text>
-          {marked !== null && marked > price ? (
-            <Text variant="bodySmall" color={semantic.textMuted} style={styles.struck}>
-              {rupeeAmount(marked)}
-            </Text>
-          ) : null}
-          {off === null ? null : (
-            <Text variant="labelMedium" color={semantic.savings}>
-              {discountLabel(off)}
-            </Text>
-          )}
-          {item.rxRequired ? (
-            <View style={styles.rxTag}>
-              <Text variant="tag" color={status.red}>
-                {searchRxMark}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-      </Pressable>
-      <View style={styles.media}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={openProductPhotoLabel(title)}
-          onPress={onOpen}
-        >
-          <ProductPhoto item={item} />
-        </Pressable>
-        <CartQtyControl name={title} qty={qty} addStyle={styles.add} onChange={onQty} />
-      </View>
-    </View>
-  );
-}
-
-function ProductPhoto({ item }: { item: ShelfItem }) {
-  if (item.image === null) {
-    return (
-      <View style={[styles.photo, styles.photoFallback]}>
-        <Icon name="pill" size={28} color={brand.green} />
-      </View>
-    );
-  }
-  return <Image accessible={false} source={{ uri: item.image }} style={styles.photo} />;
-}
-
-function FilterChip({
-  label,
-  selected,
-  onPress,
-}: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={[styles.chip, selected ? styles.chipOn : styles.chipOff]}
-    >
-      <Text
-        variant="subheadlineEmphasized"
-        color={selected ? semantic.textOnBrand : semantic.textSecondary}
-      >
-        {label}
-      </Text>
-    </Pressable>
   );
 }
 

@@ -16,8 +16,8 @@ import {
   cartBarStore,
   cartTitle,
   closedLabel,
-  discountLabel,
   noDeliveryFee,
+  offLabel,
   pharmacyFallback,
   rupeeAmount,
   searchAddLabel,
@@ -251,7 +251,7 @@ describe('PharmacyScreen', () => {
     expect(view.getByText('Lic. KA-BLR-20B/21B 118744 · Pharmacist Meena Rao')).toBeTruthy();
     expect(view.getByText(storeStandard)).toBeTruthy();
     expect(view.getByText(storeCouponApply('MEDMATE25'))).toBeTruthy();
-    expect(view.getByText(discountLabel(20))).toBeTruthy();
+    expect(view.getByText(offLabel(20))).toBeTruthy();
     expect(view.getByText(storeDrugLicence)).toBeTruthy();
     expect(view.getByText('Meena Rao')).toBeTruthy();
     expect(view.getByText(storePharmacist)).toBeTruthy();
@@ -267,8 +267,8 @@ describe('PharmacyScreen', () => {
       nativeEvent: { layout: { x: 0, y: 120, width: 300, height: 40 } },
     });
     fireEvent.press(view.getByLabelText(storeCategories));
-    expect(view.getByText(discountLabel(10))).toBeTruthy();
-    fireEvent.press(view.getByLabelText('Medicine'));
+    expect(view.getByText(offLabel(10))).toBeTruthy();
+    fireEvent.press(view.getByLabelText('Open Medicine'));
     expect(view.getByText('E1')).toBeTruthy();
     fireEvent.press(view.getByLabelText('Back to product'));
     fireEvent.press(view.getByLabelText(searchAddLabel('Medicine')));
@@ -276,7 +276,7 @@ describe('PharmacyScreen', () => {
     expect(view.getByLabelText('+')).toBeTruthy();
     fireEvent.press(view.getByLabelText('+'));
     expect(await view.findByText(cartBarAmount(rupeeAmount(90), zeroDelivery))).toBeTruthy();
-    fireEvent.press(view.getByLabelText('Dolo 650'));
+    fireEvent.press(view.getByLabelText('Open Dolo 650'));
     expect(view.getByText('F1')).toBeTruthy();
     fireEvent.press(view.getByLabelText('Back to product'));
     fireEvent.press(view.getByLabelText('Open Dolo 650 photo'));

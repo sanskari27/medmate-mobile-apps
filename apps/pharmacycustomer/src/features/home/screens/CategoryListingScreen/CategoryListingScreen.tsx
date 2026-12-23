@@ -1,23 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
-import { Image, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Gradient, Icon, Spinner, Text } from '@medmate/base-components';
-import { brand, gold, mint, radii, semantic, spacing } from '@medmate/theme';
+import { Button, Icon, SectionHeader, Spinner, Text, useTheme } from '@medmate/base-components';
+import { brand, mint, radii, spacing } from '@medmate/theme';
 
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
 import { browseCatalog } from '../../../care/store/care.slice';
 import type { CatalogHit } from '../../../care/types/care';
-import { selectHomeSections } from '../../../../store/selectors/home.selectors';
-import { CartQtyControl } from '../../components/CartQtyControl';
+import { Chip } from '../../../../shared/components/Chip/Chip';
+import {
+  HeaderButton,
+  ScreenHeader,
+} from '../../../../shared/components/ScreenHeader/ScreenHeader';
+import {
+  selectHomePharmacies,
+  selectHomeSections,
+} from '../../../../store/selectors/home.selectors';
+import { ProductCard, ProductPhoto } from '../../components/ProductCard';
 import { savePharmacyLine } from '../../store/home.slice';
 import {
-  categoryArrival,
   categoryCatalogLine,
-  categoryCheckoutNote,
+  categoryNote,
   categoryDisclaimer,
   categoryEmpty,
   categoryEyebrow,
@@ -26,9 +33,7 @@ import {
   categoryMoreLabel,
   categoryPrescriptionLine,
   categoryRecommended,
-  offLabel,
   otherStoresLabel,
-  rupeeAmount,
   searchFailed,
   searchScreenTitle,
   searchSortPriceAsc,
@@ -41,19 +46,19 @@ import {
   categoryHeaderFacts,
   listingOrder,
   otherStoreNames,
-  headerTop,
   productCardWidth,
-  storeAccent,
   type CategorySort,
 } from '../../utils/listing';
-import { openProductLabel } from '../../utils/product';
-import { discountPercent, markedPrice, sellingPrice } from '../../utils/search';
+import { fastestOpenMinutes, onlinePharmacies } from '../../utils/pharmacies';
+import { hitFacts } from '../../utils/search';
 import { failureNotice } from '../../utils/shelf';
-import { categoryListingStyles as styles } from './CategoryListingScreen.styles';
+import { useCategoryListingStyles } from './CategoryListingScreen.styles';
 
 type ListingStatus = 'loading' | 'ready' | 'failed';
 
 export function CategoryListingScreen() {
+  const styles = useCategoryListingStyles();
+  const { semantic } = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<DashboardStackParamList>>();
   const route = useRoute<RouteProp<DashboardStackParamList, 'CategoryListing'>>();
   const dispatch = useAppDispatch();
@@ -77,6 +82,7 @@ export function CategoryListingScreen() {
   const cardWidth = productCardWidth(width);
   const facts = categoryHeaderFacts(hits);
   const art = categoryArt(sections, category, hits);
+  const minutes = fastestOpenMinutes(onlinePharmacies(useAppSelector(selectHomePharmacies)));
   const remaining = Math.max(0, total - hits.length);
 
   useEffect(() => {
@@ -150,72 +156,47 @@ export function CategoryListingScreen() {
   return (
     <View style={styles.root}>
       <StatusBar style="light" />
-      <Gradient
-        token="brand"
-        radius={radii.huge}
-        style={[
-          styles.header,
-          { paddingTop: headerTop(insets.top), backgroundColor: brand.green700 },
-        ]}
-      >
-        <View style={styles.nav}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={categoryHome}
-            onPress={() => navigation.goBack()}
-            style={styles.back}
-          >
-            <Icon name="arrow-left" size={22} color={semantic.textOnBrand} />
-            <Text variant="bodyStrong" color={semantic.textOnBrand}>
-              {categoryHome}
-            </Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={searchScreenTitle}
+      <ScreenHeader
+        backLabel={categoryHome}
+        onBack={() => navigation.goBack()}
+        action={
+          <HeaderButton
+            icon="search"
+            label={searchScreenTitle}
             onPress={() => navigation.navigate('Search')}
-            style={styles.search}
-          >
-            <Icon name="search" size={20} color={semantic.textOnBrand} />
-          </Pressable>
-        </View>
+          />
+        }
+      >
         <View style={styles.hero}>
           <View style={styles.titles}>
-            <Text variant="sectionEyebrow" color={gold[300]}>
+            <Text variant="sectionEyebrow" color={brand.gold}>
               {categoryEyebrow}
             </Text>
             <Text variant="categoryTitle" color={semantic.textOnBrand} numberOfLines={2}>
               {category}
             </Text>
             {status === 'ready' ? (
-              <Text variant="bodyStrong" color={semantic.textOnBrand}>
-                {categoryCatalogLine(total, facts.brands)}
-              </Text>
-            ) : null}
-            {status === 'ready' ? (
-              <Text variant="caption" color={mint[300]}>
-                {categoryPrescriptionLine(facts.withoutPrescription, facts.needsPrescription)}
-              </Text>
+              <>
+                <Text variant="bodySmallMedium" color={mint[100]}>
+                  {categoryCatalogLine(total, facts.brands)}
+                </Text>
+                <Text variant="bodySmallMedium" color={mint[100]}>
+                  {categoryPrescriptionLine(facts.withoutPrescription, facts.needsPrescription)}
+                </Text>
+              </>
             ) : null}
             <View style={styles.checkout}>
-              <Icon name="zap" size={14} color={gold[300]} />
-              <Text variant="captionStrong" color={gold[200]}>
-                {categoryCheckoutNote}
+              <Icon name="zap" size={14} color={brand.gold} />
+              <Text variant="captionStrong" color={semantic.textOnBrand} style={styles.noteCopy}>
+                {categoryNote(minutes)}
               </Text>
             </View>
           </View>
           {art !== null ? (
-            <View style={styles.preview}>
-              <Image
-                accessible={false}
-                resizeMode="contain"
-                source={{ uri: art }}
-                style={styles.previewPhoto}
-              />
-            </View>
+            <ProductPhoto image={art} radius={radii.xl} style={styles.preview} />
           ) : null}
         </View>
-      </Gradient>
+      </ScreenHeader>
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}
         showsVerticalScrollIndicator={false}
@@ -249,19 +230,20 @@ export function CategoryListingScreen() {
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
+            style={styles.filterScroller}
             contentContainerStyle={styles.filters}
           >
-            <SortChip
+            <Chip
               label={categoryRecommended}
               selected={sort === 'recommended'}
               onPress={() => setSort('recommended')}
             />
-            <SortChip
+            <Chip
               label={searchSortPriceAsc}
               selected={sort === 'priceAsc'}
               onPress={() => setSort('priceAsc')}
             />
-            <SortChip
+            <Chip
               label={searchSortPriceDesc}
               selected={sort === 'priceDesc'}
               onPress={() => setSort('priceDesc')}
@@ -273,7 +255,7 @@ export function CategoryListingScreen() {
             {ordered.map((hit) => (
               <ProductCard
                 key={hit.productId}
-                hit={hit}
+                product={hitFacts(hit)}
                 width={cardWidth}
                 qty={basket[hit.productId] ?? 0}
                 onOpen={() => navigation.navigate('Product', { productId: hit.productId })}
@@ -298,131 +280,20 @@ export function CategoryListingScreen() {
           </View>
         ) : null}
         {stores.length > 0 ? (
-          <View style={styles.status}>
-            <Text variant="sectionEyebrow" color={brand.green700}>
-              {otherStoresLabel}
-            </Text>
+          <View style={styles.others}>
+            <SectionHeader title={otherStoresLabel} />
             <View style={styles.stores}>
-              {stores.map((name, index) => {
-                const accent = storeAccent(index);
-                return (
-                  <Pressable
-                    key={name}
-                    accessibilityRole="button"
-                    accessibilityLabel={name}
-                    onPress={() => navigation.setParams({ category: name })}
-                    style={[styles.pill, { backgroundColor: accent.bg }]}
-                  >
-                    <Text variant="labelMedium" color={accent.ink}>
-                      {name}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+              {stores.map((name) => (
+                <Chip
+                  key={name}
+                  label={name}
+                  onPress={() => navigation.setParams({ category: name })}
+                />
+              ))}
             </View>
           </View>
         ) : null}
       </ScrollView>
     </View>
-  );
-}
-
-function SortChip({
-  label,
-  selected,
-  onPress,
-}: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={[styles.chip, selected ? styles.chipOn : styles.chipOff]}
-    >
-      {selected ? <Icon name="check" size={18} color={semantic.textOnBrand} /> : null}
-      <Text variant="labelLarge" color={selected ? semantic.textOnBrand : semantic.textSecondary}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
-function ProductCard({
-  hit,
-  width,
-  qty,
-  onOpen,
-  onQty,
-}: {
-  hit: CatalogHit;
-  width: number;
-  qty: number;
-  onOpen: () => void;
-  onQty: (qty: number) => void;
-}) {
-  const price = sellingPrice(hit);
-  const marked = markedPrice(hit);
-  const discount = discountPercent(hit);
-  return (
-    <Gradient token="art" radius={radii.xl} style={[styles.card, { width }]}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={openProductLabel(hit.name)}
-        onPress={onOpen}
-        style={styles.cardBody}
-      >
-        <View style={[styles.art, { height: width }]}>
-          {hit.image !== null ? (
-            <Image
-              accessible={false}
-              resizeMode="cover"
-              source={{ uri: hit.image }}
-              style={styles.photo}
-            />
-          ) : (
-            <Icon name="pill" size={28} color={brand.green} />
-          )}
-          {discount !== null ? (
-            <View style={styles.off}>
-              <Text variant="tag" color={brand.forest}>
-                {offLabel(discount)}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-        <View style={styles.info}>
-          {hit.pack !== null ? (
-            <Text variant="captionStrong" color={semantic.textMuted} numberOfLines={1}>
-              {hit.pack}
-            </Text>
-          ) : null}
-          <Text variant="footnoteEmphasized" color={semantic.text} numberOfLines={2}>
-            {hit.name}
-          </Text>
-          <View style={styles.arrival}>
-            <Icon name="scooter" size={12} color={brand.green700} />
-            <Text variant="captionStrong" color={brand.green700}>
-              {categoryArrival}
-            </Text>
-          </View>
-          <View style={styles.priceRow}>
-            <Text variant="price" color={semantic.text}>
-              {rupeeAmount(price)}
-            </Text>
-            {marked !== null ? (
-              <Text variant="caption" color={semantic.textMuted} style={styles.struck}>
-                {rupeeAmount(marked)}
-              </Text>
-            ) : null}
-          </View>
-        </View>
-      </Pressable>
-      <CartQtyControl name={hit.name} qty={qty} addStyle={styles.add} onChange={onQty} />
-    </Gradient>
   );
 }

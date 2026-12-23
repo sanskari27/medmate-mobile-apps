@@ -1,8 +1,9 @@
-import { Image, Pressable, View } from 'react-native';
-import { Gradient, Icon, SectionHeader, Text, useTheme } from '@medmate/base-components';
+import { Pressable, View } from 'react-native';
+import { Icon, SectionHeader, Text, useTheme } from '@medmate/base-components';
 import { radii } from '@medmate/theme';
 
-import { CartQtyControl } from '../CartQtyControl/CartQtyControl';
+import { CartQtyControl } from '../CartQtyControl';
+import { ProductPhoto } from '../ProductCard';
 import type { OrderAgainItem } from '../../utils/order-again';
 import { orderAgainUnitCount } from '../../utils/order-again';
 import { money } from '../../utils/cart-detail';
@@ -100,7 +101,7 @@ function OrderAgainRow({
   onQty: (qty: number) => void;
 }) {
   const styles = useOrderAgainRailStyles();
-  const { brand, semantic } = useTheme();
+  const { semantic } = useTheme();
   return (
     <View style={styles.row}>
       <Pressable
@@ -109,18 +110,7 @@ function OrderAgainRow({
         onPress={onOpen}
         style={styles.identity}
       >
-        <Gradient token="art" radius={radii.lg} style={styles.photo}>
-          {item.image === null ? (
-            <Icon name="pill" size={22} color={brand.green} />
-          ) : (
-            <Image
-              accessible={false}
-              resizeMode="contain"
-              source={{ uri: item.image }}
-              style={styles.photoImage}
-            />
-          )}
-        </Gradient>
+        <ProductPhoto image={item.image} radius={radii.lg} style={styles.photo} />
         <View style={styles.copy}>
           <Text variant="subheadlineEmphasized" color={semantic.text} numberOfLines={2}>
             {item.name}
@@ -136,7 +126,7 @@ function OrderAgainRow({
         </View>
       </Pressable>
       <View style={styles.addSlot}>
-        <CartQtyControl name={item.name} qty={qty} addStyle={styles.add} onChange={onQty} />
+        <CartQtyControl name={item.name} qty={qty} onChange={onQty} />
       </View>
     </View>
   );

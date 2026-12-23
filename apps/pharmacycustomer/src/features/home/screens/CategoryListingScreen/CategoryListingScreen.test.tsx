@@ -17,7 +17,6 @@ import type { HomeApi } from '../../api/home.api';
 import type { AppSection } from '../../types/home';
 import { initialHomeState } from '../../store/home.slice';
 import {
-  categoryArrival,
   categoryCatalogLine,
   categoryCheckoutNote,
   categoryDisclaimer,
@@ -167,18 +166,16 @@ describe('CategoryListingScreen', () => {
     expect(view.getByText(categoryEyebrow)).toBeTruthy();
     expect(view.getByText(categoryCheckoutNote)).toBeTruthy();
     expect(view.getByText('Pain')).toBeTruthy();
-    expect(view.getByText('Box of 1 Belt')).toBeTruthy();
+    expect(view.getByText('Box of 1 Belt · Moov')).toBeTruthy();
     expect(view.getByText(offLabel(15))).toBeTruthy();
     expect(view.getByText(rupeeAmount(740))).toBeTruthy();
     expect(view.getByText(rupeeAmount(870))).toBeTruthy();
-    expect(view.getAllByText(categoryArrival)).toHaveLength(1);
     expect(view.queryByText('Volini Spray')).toBeNull();
     expect(careApi.browse).toHaveBeenCalledTimes(1);
     fireEvent.press(view.getByLabelText(categoryMoreLabel(1)));
     expect(await view.findByText('Volini Spray')).toBeTruthy();
     expect(view.getByText(categoryCatalogLine(2, 2))).toBeTruthy();
     expect(view.getByText(categoryPrescriptionLine(1, 1))).toBeTruthy();
-    expect(view.getAllByText(categoryArrival)).toHaveLength(2);
     expect(view.queryByLabelText(categoryMoreLabel(1))).toBeNull();
     expect(view.getByText(categoryDisclaimer)).toBeTruthy();
     expect(view.getByText(otherStoresLabel)).toBeTruthy();
