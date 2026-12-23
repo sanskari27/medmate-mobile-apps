@@ -10,9 +10,12 @@ import { useTheme } from '../theme/theme';
 export type ButtonTone = 'filled' | 'forest' | 'gold' | 'outline' | 'muted' | 'mint';
 export type ButtonSize = 'small' | 'large';
 
-function toneFill(tone: ButtonTone, { mint, semantic }: Theme): ViewStyle {
+function toneFill(tone: ButtonTone, { mint, scheme, semantic }: Theme): ViewStyle {
   if (tone === 'filled') return { backgroundColor: semantic.action };
-  if (tone === 'forest') return { backgroundColor: semantic.anchor };
+  // Forest sinks into a dark page, so there the button takes the brighter green.
+  if (tone === 'forest') {
+    return { backgroundColor: scheme === 'dark' ? semantic.action : semantic.anchor };
+  }
   if (tone === 'gold') return { backgroundColor: semantic.savingsFill };
   if (tone === 'mint') return { backgroundColor: mint[100] };
   if (tone === 'muted') return { backgroundColor: semantic.surfaceSunken };

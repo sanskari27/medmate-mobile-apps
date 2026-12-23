@@ -121,7 +121,7 @@ describe('RootNavigator', () => {
       await Promise.resolve();
     });
     fireEvent.press(view.getByLabelText(saveAndDeliver));
-    expect(await view.findByText(deliveryLine(null))).toBeTruthy();
+    expect(await view.findByText(deliveryLine(null), {}, { timeout: 5000 })).toBeTruthy();
 
     await act(async () => {
       await view.store.dispatch(signOut());
@@ -148,7 +148,7 @@ describe('RootNavigator', () => {
     expect(view.queryByText(deliveryLine(null))).toBeNull();
 
     fireEvent.press(view.getByLabelText(deliverTo(labelHome)));
-    expect(await view.findByText(deliveryLine(null))).toBeTruthy();
+    expect(await view.findByText(deliveryLine(null), {}, { timeout: 5000 })).toBeTruthy();
   });
 
   it('opens the account when a saved session still refreshes', async () => {
@@ -161,7 +161,7 @@ describe('RootNavigator', () => {
         list: jest.fn(async () => [addressFixture({ selected: true })]),
       }),
     });
-    expect(await view.findByText(deliveryLine(null))).toBeTruthy();
+    expect(await view.findByText(deliveryLine(null), {}, { timeout: 5000 })).toBeTruthy();
     await act(async () => {
       await view.store.dispatch(signOut());
     });

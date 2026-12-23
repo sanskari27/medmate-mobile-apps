@@ -1,4 +1,4 @@
-import { fireEvent, waitFor } from '@testing-library/react-native';
+import { fireEvent, waitForElementToBeRemoved } from '@testing-library/react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Text } from 'react-native';
@@ -163,7 +163,7 @@ describe('AddMedicineScreen', () => {
     expect(view.getByText(foundInCatalogue)).toBeTruthy();
     fireEvent.changeText(view.getByLabelText(medicineNameLabel), 'Telma');
     expect(view.queryByText(foundInCatalogue)).toBeNull();
-    await waitFor(() => expect(view.queryByLabelText('Telma-R')).toBeNull());
+    await waitForElementToBeRemoved(() => view.queryByLabelText('Telma-R'));
     fireEvent.press(view.getByLabelText('Amma'));
     fireEvent.press(view.getByLabelText('2 tablets'));
     fireEvent.press(view.getByLabelText('Evening 6:00 pm'));

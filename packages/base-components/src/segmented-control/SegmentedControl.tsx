@@ -1,8 +1,8 @@
 import { Pressable, View } from 'react-native';
-import { cn, semantic } from '@medmate/theme';
 
 import { pressHandler } from '../press/press';
 import { Text } from '../text/Text';
+import { useTheme } from '../theme/theme';
 
 export function SegmentedControl({
   options,
@@ -15,8 +15,10 @@ export function SegmentedControl({
   onChange: (value: string) => void;
   disabled?: boolean;
 }) {
+  const { neutral, scheme, semantic } = useTheme();
+  const raised = scheme === 'dark' ? semantic.borderStrong : semantic.surface;
   return (
-    <View className="rounded-pill bg-neutral-surface3 p-xxs flex-row">
+    <View className="rounded-pill p-xxs flex-row" style={{ backgroundColor: neutral.surface3 }}>
       {options.map((option) => {
         const selected = option === value;
         return (
@@ -27,10 +29,8 @@ export function SegmentedControl({
             accessibilityState={{ selected, disabled }}
             disabled={disabled}
             onPress={pressHandler(disabled, () => onChange(option))}
-            className={cn(
-              'rounded-pill px-md py-sm flex-1 items-center justify-center',
-              selected ? 'bg-semantic-surface' : 'bg-transparent',
-            )}
+            className="rounded-pill px-md py-sm flex-1 items-center justify-center"
+            style={{ backgroundColor: selected ? raised : 'transparent' }}
           >
             <Text className="text-center" color={selected ? semantic.text : semantic.textMuted}>
               {option}

@@ -105,7 +105,7 @@ export const useTrackingStyles = themedStyles(({ brand, gold, mint, semantic }) 
     stageLabel: { textAlign: 'center' },
     bar: { flex: 1, paddingTop: 15 },
     barLine: { height: spacing.xxs, backgroundColor: semantic.borderStrong },
-    barDone: { backgroundColor: semantic.anchor },
+    barDone: { backgroundColor: semantic.textBrand },
     card: {
       backgroundColor: semantic.surface,
       borderRadius: radii.xl,

@@ -1,8 +1,9 @@
 import { Pressable, Switch as NativeSwitch, View } from 'react-native';
-import { cn, semantic } from '@medmate/theme';
+import { cn } from '@medmate/theme';
 
 import { pressHandler } from '../press/press';
 import { Text } from '../text/Text';
+import { useTheme } from '../theme/theme';
 
 export function Switch({
   label,
@@ -15,6 +16,7 @@ export function Switch({
   onValueChange: (value: boolean) => void;
   disabled?: boolean;
 }) {
+  const { semantic } = useTheme();
   return (
     <Pressable
       accessibilityRole="switch"
@@ -36,7 +38,7 @@ export function Switch({
           value={value}
           disabled={disabled}
           trackColor={{ false: semantic.textFaint, true: semantic.action }}
-          thumbColor={semantic.surface}
+          thumbColor={semantic.textOnBrand}
         />
       </View>
     </Pressable>

@@ -1,5 +1,8 @@
 import { fireEvent } from '@testing-library/react-native';
 
+import { darkTheme } from '@medmate/theme';
+
+import { ThemeProvider } from '../theme/theme';
 import { renderUi } from '../../test/render';
 import { Button, buttonInk, type ButtonTone } from './Button';
 
@@ -12,6 +15,15 @@ describe('Button', () => {
     expect(buttonInk('muted')).not.toBe(buttonInk('filled'));
     expect(buttonInk('forest')).toBe(buttonInk('filled'));
     expect(tones).toHaveLength(6);
+  });
+
+  it('brightens the forest button on a dark page', () => {
+    const view = renderUi(
+      <ThemeProvider theme={darkTheme}>
+        <Button label="Buy" tone="forest" />
+      </ThemeProvider>,
+    );
+    expect(view.getByLabelText('Buy')).toHaveStyle({ backgroundColor: darkTheme.semantic.action });
   });
 
   it('renders every tone and handles press and disabled', () => {

@@ -1,7 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AppState, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Dialog, Icon, Spinner, Text, useTheme, Pressable } from '@medmate/base-components';
+import {
+  Button,
+  Dialog,
+  Icon,
+  SegmentedControl,
+  Spinner,
+  Text,
+  useTheme,
+  Pressable,
+} from '@medmate/base-components';
 import { brand, mint, spacing } from '@medmate/theme';
 import { StatusBar } from 'expo-status-bar';
 
@@ -18,6 +27,11 @@ import { loadWallet } from '../../../home/store/home.slice';
 import { accountStats, type AccountStats } from '../../../home/utils/account-stats';
 import { rupee } from '../../../home/utils/copy';
 import { createPrescriptionApi } from '../../../prescriptions/api/prescription.api';
+import {
+  savedThemeChoice,
+  saveThemeChoice,
+  type ThemeChoice,
+} from '../../../../services/storage/theme-choice';
 import { readPermission, type PermissionSnapshot } from '../../../../services/permissions';
 import { formatSignedInPhone } from '../../../../utils/phone';
 import { ScreenHeader } from '../../../../shared/components/ScreenHeader/ScreenHeader';
@@ -52,6 +66,7 @@ import {
   logOutMessage,
   logOutTitle,
   allowedLabel,
+  appearanceRow,
   askMeLabel,
   medmateMoney,
   myMedicineRequests,
@@ -80,6 +95,7 @@ import {
   settingsGroup,
   staySignedIn,
   termsAndConditions,
+  themeLabels,
   tryProfileAgain,
   useAtCheckout,
   verifiedLabel,
@@ -91,6 +107,8 @@ import {
   profileInitials,
   shownError,
 } from '../../utils/profile';
+
+const themeChoices: ThemeChoice[] = ['system', 'light', 'dark'];
 
 const emptyStats: AccountStats = { orders: 0, delivered: 0, inProgress: 0, prescriptions: 0 };
 
@@ -386,6 +404,8 @@ export function AccountScreen({
               onPress={() => onOpen('notifications')}
             />
             <RowDivider />
+            <ThemeRow />
+            <RowDivider />
             <AccountRow
               title={privacyRow}
               subtitle={privacyDetail}
@@ -462,6 +482,31 @@ export function AccountScreen({
         }}
       />
       <View pointerEvents="none" style={[styles.statusFill, { height: insets.top }]} />
+    </View>
+  );
+}
+
+function ThemeRow() {
+  const styles = useAccountStyles();
+  const { semantic } = useTheme();
+  const [choice, setChoice] = useState(savedThemeChoice);
+  return (
+    <View style={styles.themeRow}>
+      <View style={styles.row}>
+        <View style={styles.tile}>
+          <Icon name="moon" size={18} color={semantic.textAccent} />
+        </View>
+        <Text variant="callout">{appearanceRow}</Text>
+      </View>
+      <SegmentedControl
+        options={themeChoices.map((option) => themeLabels[option])}
+        value={themeLabels[choice]}
+        onChange={(label) => {
+          const next = themeChoices.find((option) => themeLabels[option] === label)!;
+          setChoice(next);
+          saveThemeChoice(next);
+        }}
+      />
     </View>
   );
 }
