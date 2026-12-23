@@ -205,6 +205,7 @@ describe('OnboardingFlow', () => {
 
     fireEvent.changeText(view.getByLabelText('Full name (as on Aadhaar)'), 'Imran Pasha');
     fireEvent.changeText(view.getByLabelText(emailLabel), 'not-an-email');
+    fireEvent.press(view.getByLabelText(continueLabel));
     expect(view.getByText('Email is not valid')).toBeTruthy();
     fireEvent.changeText(view.getByLabelText(emailLabel), 'imran@medmate.in');
     fireEvent.press(view.getByLabelText('Date of birth'));
@@ -212,6 +213,7 @@ describe('OnboardingFlow', () => {
     fireEvent.press(view.getByLabelText('January'));
     fireEvent.press(view.getByLabelText('Day 1'));
     fireEvent.press(view.getByLabelText(setDateLabel));
+    fireEvent.press(view.getByLabelText(continueLabel));
     expect(view.getByText('You must be 18 or older')).toBeTruthy();
     fireEvent.press(view.getByLabelText('Date of birth'));
     fireEvent.press(view.getByLabelText('Year 1990'));
@@ -220,6 +222,7 @@ describe('OnboardingFlow', () => {
     fireEvent.press(view.getByLabelText(setDateLabel));
     fireEvent.changeText(view.getByLabelText('Emergency contact'), '9845012345');
     fireEvent.changeText(view.getByLabelText('Referral code (optional)'), 'no');
+    fireEvent.press(view.getByLabelText(continueLabel));
     expect(view.getByText('Referral code is not valid')).toBeTruthy();
     fireEvent.changeText(view.getByLabelText('Referral code (optional)'), 'MMIP421');
     await act(async () => {
@@ -300,7 +303,9 @@ describe('OnboardingFlow', () => {
 
     fireEvent.press(view.getByLabelText(upiKindLabel));
     fireEvent.changeText(view.getByLabelText('UPI ID'), 'nope');
+    fireEvent.press(view.getByLabelText(continueLabel));
     expect(view.getByText('UPI ID is not valid')).toBeTruthy();
+    expect(view.getByText('Payout confirmation is required')).toBeTruthy();
     fireEvent.press(view.getByLabelText(bankKindLabel));
     fireEvent.changeText(view.getByLabelText('Account holder'), 'Imran Pasha');
     fireEvent.changeText(view.getByLabelText('Account number'), '123456789012');
@@ -516,6 +521,9 @@ describe('OnboardingFlow', () => {
     fireEvent.press(bankView.getByLabelText(continueLabel));
     expect(blocked).not.toHaveBeenCalled();
     expect(bankView.getByText('Account holder is required')).toBeTruthy();
+    expect(bankView.getByText('Account number is required')).toBeTruthy();
+    expect(bankView.getByText('IFSC is required')).toBeTruthy();
+    expect(bankView.getByText('Payout confirmation is required')).toBeTruthy();
 
     const ready = emptyProfile({
       ...incompleteBank,
@@ -589,9 +597,13 @@ describe('OnboardingFlow', () => {
     await act(async () => {
       fireEvent.press(view.getByLabelText(continueLabel));
     });
-    expect(await view.findByText('Full name is required')).toBeTruthy();
+    expect(await view.findByText(aboutTitle)).toBeTruthy();
     expect(early).toHaveBeenCalledTimes(1);
     fireEvent.press(view.getByLabelText(continueLabel));
+    expect(await view.findByText('Full name is required')).toBeTruthy();
+    expect(view.getByText('Email is required')).toBeTruthy();
+    expect(view.getByText('Date of birth is required')).toBeTruthy();
+    expect(view.getByText('Emergency contact is required')).toBeTruthy();
     expect(early).toHaveBeenCalledTimes(1);
 
     fireEvent.changeText(view.getByLabelText('Full name (as on Aadhaar)'), 'Imran Pasha');
@@ -611,6 +623,12 @@ describe('OnboardingFlow', () => {
     fireEvent.press(view.getByLabelText(continueLabel));
     expect(early).toHaveBeenCalledTimes(2);
     expect(view.getByText('Aadhaar number is required')).toBeTruthy();
+    expect(view.getByText('Aadhaar document is required')).toBeTruthy();
+    expect(view.getByText('PAN is required')).toBeTruthy();
+    expect(view.getByText('Driving licence is required')).toBeTruthy();
+    expect(view.getByText('RC is required')).toBeTruthy();
+    expect(view.getByText('Police consent is required')).toBeTruthy();
+    expect(view.getByText('Photos are required')).toBeTruthy();
   });
 
   it('keeps what you typed when you go back', async () => {

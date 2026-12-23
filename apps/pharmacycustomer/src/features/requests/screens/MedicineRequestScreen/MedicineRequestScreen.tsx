@@ -76,7 +76,7 @@ import {
   uploadOwn,
   uploadOwnBody,
 } from '../../utils/copy';
-import { requestBody, requestProblem } from '../../utils/form';
+import { requestBody, requestFieldErrors, type RequestField } from '../../utils/form';
 import { KeyboardLift } from '../../../../shared/components/KeyboardLift/KeyboardLift';
 
 type Navigation = NativeStackNavigationProp<DashboardStackParamList>;
@@ -127,6 +127,7 @@ export function MedicineRequestScreen() {
   const [editingPhone, setEditingPhone] = useState(false);
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [showErrors, setShowErrors] = useState(false);
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
@@ -178,11 +179,10 @@ export function MedicineRequestScreen() {
       phone: contact,
       note,
     };
-    const problem = requestProblem(draft, new Date());
-    if (problem !== null) {
-      setError(problem);
-      return;
-    }
+    setShowErrors(true);
+    const problems = requestFieldErrors(draft, new Date());
+    if (problems.phone) setEditingPhone(true);
+    if (Object.keys(problems).length > 0) return;
     setSending(true);
     setError(null);
     try {
@@ -199,6 +199,23 @@ export function MedicineRequestScreen() {
     ? `${addressLabel(address.label)} · ${address.line1}, ${address.line2}`
     : chooseAddress;
   const selectedUpload = uploads.find((upload) => upload.id === uploadId) ?? null;
+  const fieldErrors: Partial<Record<RequestField, string>> = showErrors
+    ? requestFieldErrors(
+        {
+          name,
+          details,
+          qty,
+          prescription,
+          prescriptionUploadId: uploadId,
+          timing,
+          neededAt: neededAt ? neededAt.toISOString() : null,
+          addressId: address?.id ?? '',
+          phone: contact,
+          note,
+        },
+        new Date(),
+      )
+    : {};
 
   function openPicker() {
     setPickerStep('method');
@@ -237,6 +254,7 @@ export function MedicineRequestScreen() {
             value={name}
             placeholder={medicinePlaceholder}
             multiline={false}
+            error={fieldErrors.name}
             onChange={setName}
           />
           <Field
@@ -244,6 +262,7 @@ export function MedicineRequestScreen() {
             value={details}
             placeholder={medicineDetailsPlaceholder}
             multiline={false}
+            error={fieldErrors.details}
             onChange={setDetails}
           />
           <View style={styles.qtyRow}>
@@ -354,6 +373,11 @@ export function MedicineRequestScreen() {
               }}
             />
           ) : null}
+          {fieldErrors.neededAt ? (
+            <Text variant="footnote" color={semantic.danger}>
+              {fieldErrors.neededAt}
+            </Text>
+          ) : null}
         </View>
         <View style={styles.block}>
           <View style={styles.sectionHead}>
@@ -397,16 +421,23 @@ export function MedicineRequestScreen() {
                 value={contact}
                 placeholder={phonePlaceholder}
                 multiline={false}
+                error={fieldErrors.phone}
                 onChange={setContact}
               />
             ) : null}
           </View>
+          {fieldErrors.addressId ? (
+            <Text variant="footnote" color={semantic.danger}>
+              {fieldErrors.addressId}
+            </Text>
+          ) : null}
         </View>
         <Field
           label={noteLabel}
           value={note}
           placeholder={notePlaceholder}
           multiline
+          error={fieldErrors.note}
           onChange={setNote}
         />
         <View style={styles.assurance}>
@@ -749,12 +780,14 @@ function Field({
   onChange,
   placeholder,
   multiline,
+  error,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
   multiline: boolean;
+  error?: string;
 }) {
   return (
     <View style={styles.field}>
@@ -769,8 +802,13 @@ function Field({
         onChangeText={onChange}
         multiline={multiline}
         textAlignVertical={multiline ? 'top' : 'center'}
-        style={[styles.input, multiline ? styles.note : null]}
+        style={[styles.input, multiline ? styles.note : null, error ? styles.inputError : null]}
       />
+      {error ? (
+        <Text variant="footnote" color={semantic.danger}>
+          {error}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -905,6 +943,7 @@ const styles = StyleSheet.create({
     color: semantic.text,
     minHeight: 48,
   },
+  inputError: { borderColor: semantic.danger },
   note: { minHeight: spacing.giant * 2, paddingTop: spacing.md },
   flex: { flex: 1 },
   bar: {

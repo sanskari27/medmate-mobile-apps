@@ -44,6 +44,19 @@ describe('DobField', () => {
     expect(onChange).not.toHaveBeenCalled();
     expect(view.getByText('31/01/1990')).toBeTruthy();
   });
+
+  it('shows a field error', () => {
+    const view = render(
+      <DobField
+        label="Date of birth"
+        value=""
+        today={today}
+        error="Date of birth is required"
+        onChange={jest.fn()}
+      />,
+    );
+    expect(view.getByText('Date of birth is required')).toBeTruthy();
+  });
 });
 
 const yearHeading = 'Year';

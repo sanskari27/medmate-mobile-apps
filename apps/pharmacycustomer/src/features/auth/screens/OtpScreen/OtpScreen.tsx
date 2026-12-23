@@ -120,6 +120,11 @@ export function OtpScreen({ onChangeNumber }: OtpScreenProps) {
             autoFocus
           />
         </View>
+        {otp.error ? (
+          <Text variant="footnote" color={semantic.danger}>
+            {otp.error}
+          </Text>
+        ) : null}
         <Text variant="footnote" color={semantic.textMuted} style={styles.meta}>
           {expiresIn > 0 ? (
             <>
@@ -144,11 +149,6 @@ export function OtpScreen({ onChangeNumber }: OtpScreenProps) {
             {resendIn > 0 ? `Resend in ${formatClock(resendIn)}` : 'Resend'}
           </Text>
         </Text>
-        {otp.error ? (
-          <Text variant="footnote" color={semantic.danger}>
-            {otp.error}
-          </Text>
-        ) : null}
         <Button
           label="Verify and continue"
           tone={otp.ready && !otp.busy ? 'filled' : 'muted'}

@@ -123,6 +123,7 @@ export const onboardingStyles = StyleSheet.create({
     borderColor: neutral.line2,
     backgroundColor: neutral.surface,
   },
+  phoneBoxError: { borderColor: semantic.danger },
   phoneRule: { width: hairline, height: 22, backgroundColor: neutral.line2 },
   phoneInput: {
     flex: 1,

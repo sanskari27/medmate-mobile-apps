@@ -210,6 +210,7 @@ describe('AccountScreen', () => {
       preloadedState: signedInState(),
     });
     expect(await view.findByLabelText(`0 ${ordersStat}`)).toBeTruthy();
+    expect(view.getAllByText('+91 98765 43210')).toHaveLength(1);
   });
 
   it('shows empty order stats when there is no session token', async () => {

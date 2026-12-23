@@ -22,7 +22,9 @@ import {
   changePhone,
   decreaseQuantity,
   increaseQuantity,
+  medicineDetails,
   medicineName,
+  noteLabel,
   phoneLabel,
   pickSent,
   prescriptionNo,
@@ -93,6 +95,27 @@ describe('MedicineRequestScreen', () => {
     const view = renderForm(create, true, false);
     fireEvent.press(view.getByLabelText(sendRequest));
     expect(await view.findByText('Enter the medicine name')).toBeTruthy();
+    expect(view.getAllByText('Choose a delivery address').length).toBeGreaterThan(1);
+    fireEvent.changeText(view.getByLabelText(medicineName), 'Thyronorm');
+    fireEvent.changeText(view.getByLabelText(medicineDetails), 'a'.repeat(241));
+    fireEvent.press(view.getByLabelText(scheduleLater));
+    fireEvent.press(view.getByLabelText('Pick date'));
+    fireEvent.changeText(view.getByLabelText(noteLabel), 'a'.repeat(501));
+    fireEvent.press(view.getByLabelText(sendRequest));
+    expect(view.getByText('Strength or pack details are too long')).toBeTruthy();
+    expect(view.getByText('Choose a later delivery time')).toBeTruthy();
+    expect(view.getByText('Note is too long')).toBeTruthy();
+    fireEvent.press(view.getByLabelText(changePhone));
+    fireEvent.changeText(view.getByLabelText(phoneLabel), '123');
+    fireEvent.press(view.getByLabelText(sendRequest));
+    expect(view.getByText('Enter an Indian mobile number')).toBeTruthy();
+    fireEvent.changeText(view.getByLabelText(medicineDetails), '50 mcg');
+    fireEvent.press(view.getByLabelText(asSoon));
+    fireEvent.changeText(view.getByLabelText(phoneLabel), '9845012345');
+    fireEvent.changeText(view.getByLabelText(noteLabel), '');
+    fireEvent.changeText(view.getByLabelText(medicineName), 'a'.repeat(121));
+    fireEvent.press(view.getByLabelText(sendRequest));
+    expect(view.getByText('Medicine name is too long')).toBeTruthy();
     fireEvent.changeText(view.getByLabelText(medicineName), 'Thyronorm');
     fireEvent.press(view.getByLabelText(decreaseQuantity));
     fireEvent.press(view.getByLabelText(increaseQuantity));
