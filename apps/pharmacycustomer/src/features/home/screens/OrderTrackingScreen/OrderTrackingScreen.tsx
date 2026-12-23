@@ -1,18 +1,10 @@
-import { Icon, Text } from '@medmate/base-components';
-import { brand, mint, semantic } from '@medmate/theme';
+import { Button, Icon, Text, useTheme } from '@medmate/base-components';
+import { brand, mint, radii } from '@medmate/theme';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Image,
-  Linking,
-  Platform,
-  Pressable,
-  ScrollView,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -26,6 +18,7 @@ import {
   type TrackingEnd,
 } from '../../api/tracking';
 import { DeliveryPinCard } from '../../components/DeliveryPinCard/DeliveryPinCard';
+import { ProductPhoto } from '../../components/ProductCard';
 import { loadOrder } from '../../store/cart.thunks';
 import type { CustomerOrder } from '../../types/order-detail';
 import {
@@ -64,7 +57,7 @@ import {
   type TrackStageKey,
 } from '../../utils/order-tracking';
 import { openProductPhotoLabel } from '../../utils/product';
-import { trackingStyles as styles } from './OrderTrackingScreen.styles';
+import { useTrackingStyles } from './OrderTrackingScreen.styles';
 
 type Navigation = NativeStackNavigationProp<DashboardStackParamList>;
 
@@ -80,6 +73,8 @@ export function OrderTrackingScreen({
   copyText?: (value: string) => Promise<boolean>;
   now?: () => number;
 }) {
+  const styles = useTrackingStyles();
+  const { semantic } = useTheme();
   const navigation = useNavigation<Navigation>();
   const route = useRoute<RouteProp<DashboardStackParamList, 'OrderTracking'>>();
   const insets = useSafeAreaInsets();
@@ -149,7 +144,7 @@ export function OrderTrackingScreen({
   if (loading && order === null) {
     return (
       <View style={[styles.root, styles.center]}>
-        <ActivityIndicator color={brand.green} />
+        <ActivityIndicator color={semantic.textAccent} />
       </View>
     );
   }
@@ -163,7 +158,7 @@ export function OrderTrackingScreen({
           accessibilityLabel={orderTrackingRetry}
           onPress={() => void load(true)}
         >
-          <Text variant="button" color={brand.green}>
+          <Text variant="button" color={semantic.textAccent}>
             {orderTrackingRetry}
           </Text>
         </Pressable>
@@ -203,7 +198,7 @@ export function OrderTrackingScreen({
             {view.route.length > 1 ? (
               <Polyline
                 coordinates={view.route}
-                strokeColor={brand.green}
+                strokeColor={semantic.textAccent}
                 lineDashPattern={[6, 6]}
               />
             ) : null}
@@ -219,7 +214,7 @@ export function OrderTrackingScreen({
                   </View>
                 ) : (
                   <View style={styles.tile}>
-                    <Text variant="tag" color={brand.forest}>
+                    <Text variant="tag" color={semantic.textBrand}>
                       {pin.label}
                     </Text>
                   </View>
@@ -253,7 +248,7 @@ export function OrderTrackingScreen({
               onPress={() => navigation.navigate('Help')}
               style={[styles.pill, styles.helpPill]}
             >
-              <Text variant="footnoteEmphasized" color={brand.green}>
+              <Text variant="footnoteEmphasized" color={semantic.textAccent}>
                 {orderTrackingHelp}
               </Text>
             </Pressable>
@@ -264,10 +259,10 @@ export function OrderTrackingScreen({
           <View style={styles.grab} />
           <View style={styles.headRow}>
             <View style={styles.headCopy}>
-              <Text variant="eyebrow" color={brand.green700}>
+              <Text variant="eyebrow" color={semantic.textAccentStrong}>
                 {view.eyebrow}
               </Text>
-              <Text variant="orderHeadline" color={brand.forest}>
+              <Text variant="orderHeadline" color={semantic.textBrand}>
                 {view.title}
               </Text>
               <Text variant="footnote" color={semantic.textSecondary}>
@@ -282,7 +277,7 @@ export function OrderTrackingScreen({
                 <Text variant="title2" color={brand.gold}>
                   {view.minutes}
                 </Text>
-                <Text variant="captionStrong" color={mint[200]}>
+                <Text variant="captionStrong" color={mint[100]}>
                   {orderTrackingMinute}
                 </Text>
               </View>
@@ -386,8 +381,8 @@ export function OrderTrackingScreen({
                     onPress={() => open(view.callPharmacy!.url)}
                     style={[styles.chip, styles.chipOutline]}
                   >
-                    <Icon name="phone" size={16} color={brand.green} />
-                    <Text variant="subheadlineEmphasized" color={brand.green}>
+                    <Icon name="phone" size={16} color={semantic.textAccent} />
+                    <Text variant="subheadlineEmphasized" color={semantic.textAccent}>
                       {view.callPharmacy.label}
                     </Text>
                   </Pressable>
@@ -399,8 +394,8 @@ export function OrderTrackingScreen({
                     onPress={() => open(view.callRider!.url)}
                     style={[styles.chip, styles.chipOutline]}
                   >
-                    <Icon name="phone" size={16} color={brand.green} />
-                    <Text variant="subheadlineEmphasized" color={brand.green}>
+                    <Icon name="phone" size={16} color={semantic.textAccent} />
+                    <Text variant="subheadlineEmphasized" color={semantic.textAccent}>
                       {orderTrackingCallRider}
                     </Text>
                   </Pressable>
@@ -412,7 +407,7 @@ export function OrderTrackingScreen({
           {view.statusCard ? (
             <View style={styles.card}>
               <View style={styles.cardIcon}>
-                <Icon name="scooter" size={20} color={brand.green} />
+                <Icon name="scooter" size={20} color={semantic.textAccent} />
               </View>
               <View style={styles.cardCopy}>
                 <Text variant="subheadlineEmphasized">{view.statusCard.title}</Text>
@@ -420,7 +415,7 @@ export function OrderTrackingScreen({
                   {view.statusCard.body}
                 </Text>
                 {view.statusCard.accent ? (
-                  <Text variant="caption1" color={brand.green700}>
+                  <Text variant="caption1" color={semantic.textAccentStrong}>
                     {view.statusCard.accent}
                   </Text>
                 ) : null}
@@ -437,7 +432,7 @@ export function OrderTrackingScreen({
                 <Text variant="subheadlineEmphasized" color={semantic.textOnBrand}>
                   {orderTrackingPartner}
                 </Text>
-                <Text variant="caption1" color={mint[200]}>
+                <Text variant="caption1" color={mint[100]}>
                   {view.rider.subtitle}
                 </Text>
               </View>
@@ -457,7 +452,7 @@ export function OrderTrackingScreen({
           <View style={styles.group}>
             <View style={styles.row}>
               <View style={styles.tile}>
-                <Text variant="tag" color={brand.forest}>
+                <Text variant="tag" color={semantic.textBrand}>
                   {view.initials}
                 </Text>
               </View>
@@ -473,12 +468,12 @@ export function OrderTrackingScreen({
                   accessibilityLabel={orderTrackingStore}
                   onPress={() => open(view.storeUrl!)}
                 >
-                  <Text variant="footnoteEmphasized" color={brand.green}>
+                  <Text variant="footnoteEmphasized" color={semantic.textAccent}>
                     {orderTrackingStore}
                   </Text>
                 </Pressable>
               ) : (
-                <Text variant="footnoteEmphasized" color={brand.green}>
+                <Text variant="footnoteEmphasized" color={semantic.textAccent}>
                   {orderTrackingStore}
                 </Text>
               )}
@@ -488,7 +483,7 @@ export function OrderTrackingScreen({
                 <View style={styles.divider} />
                 <View style={styles.row}>
                   <View style={styles.tile}>
-                    <Icon name="shield" size={18} color={brand.green} />
+                    <Icon name="shield" size={18} color={semantic.textAccent} />
                   </View>
                   <View style={styles.rowCopy}>
                     {view.licence ? <Text variant="footnoteEmphasized">{view.licence}</Text> : null}
@@ -525,7 +520,7 @@ export function OrderTrackingScreen({
             <View style={styles.divider} />
             <View style={styles.row}>
               <View style={styles.tile}>
-                <Icon name="id" size={18} color={brand.green} />
+                <Icon name="id" size={18} color={semantic.textAccent} />
               </View>
               <View style={styles.rowCopy}>
                 <Text variant="caption1" color={semantic.textMuted}>
@@ -540,7 +535,7 @@ export function OrderTrackingScreen({
                   void copyText(view.shortId).then((ok) => setCopied(ok));
                 }}
               >
-                <Text variant="footnoteEmphasized" color={brand.green}>
+                <Text variant="footnoteEmphasized" color={semantic.textAccent}>
                   {copied ? orderTrackingCopied : orderTrackingCopy}
                 </Text>
               </Pressable>
@@ -560,13 +555,8 @@ export function OrderTrackingScreen({
                   accessibilityRole="button"
                   accessibilityLabel={openProductPhotoLabel(line.name)}
                   onPress={() => navigation.navigate('Product', { productId: line.productId })}
-                  style={styles.thumb}
                 >
-                  {line.image ? (
-                    <Image source={{ uri: line.image }} style={styles.thumbImage} />
-                  ) : (
-                    <Icon name="pill" size={16} color={brand.green} />
-                  )}
+                  <ProductPhoto image={line.image} radius={radii.md} style={styles.thumb} />
                 </Pressable>
               ))}
             </View>
@@ -582,12 +572,12 @@ export function OrderTrackingScreen({
           {view.stage === 'cancelled' ? null : (
             <View style={styles.advice}>
               <View style={styles.adviceTitle}>
-                <Icon name="shield" size={16} color={brand.green} />
+                <Icon name="shield" size={16} color={semantic.textAccent} />
                 <Text variant="subheadlineEmphasized">{orderTrackingWhen}</Text>
               </View>
               {ADVICE.map((line) => (
                 <View key={line} style={styles.adviceLine}>
-                  <Icon name="check" size={16} color={brand.green} />
+                  <Icon name="check" size={16} color={semantic.textAccent} />
                   <Text variant="footnote" color={semantic.textSecondary} style={styles.adviceCopy}>
                     {line}
                   </Text>
@@ -603,7 +593,7 @@ export function OrderTrackingScreen({
             style={styles.card}
           >
             <View style={styles.tile}>
-              <Icon name="help" size={18} color={brand.green} />
+              <Icon name="help" size={18} color={semantic.textAccent} />
             </View>
             <View style={styles.cardCopy}>
               <Text variant="subheadlineEmphasized">{orderTrackingWrong}</Text>
@@ -616,58 +606,40 @@ export function OrderTrackingScreen({
 
           <View style={styles.actions}>
             {view.footer === 'cancel' ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={orderTrackingCancel}
+              <Button
+                label={orderTrackingCancel}
+                tone="outline"
+                size="large"
+                style={styles.button}
                 onPress={() => undefined}
-                style={[styles.button, styles.buttonOutline]}
-              >
-                <Text variant="button" color={brand.green}>
-                  {orderTrackingCancel}
-                </Text>
-              </Pressable>
+              />
             ) : null}
             {view.footer === 'reorder' ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={orderTrackingReorder}
+              <Button
+                label={orderTrackingReorder}
+                tone="filled"
+                size="large"
+                icon="refill"
+                style={styles.button}
                 onPress={() => navigation.navigate('Tabs', { screen: 'Home' })}
-                style={[styles.button, styles.buttonFill]}
-              >
-                <Icon name="refill" size={18} color={semantic.textOnBrand} />
-                <Text variant="button" color={semantic.textOnBrand}>
-                  {orderTrackingReorder}
-                </Text>
-              </Pressable>
+              />
             ) : null}
             {view.footer === 'help' ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={orderTrackingNeedHelp}
+              <Button
+                label={orderTrackingNeedHelp}
+                tone="outline"
+                size="large"
+                style={styles.button}
                 onPress={() => navigation.navigate('Help')}
-                style={[styles.button, styles.buttonOutline]}
-              >
-                <Text variant="button" color={brand.green}>
-                  {orderTrackingNeedHelp}
-                </Text>
-              </Pressable>
+              />
             ) : (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={orderTrackingHome}
+              <Button
+                label={orderTrackingHome}
+                tone={view.footer === 'reorder' ? 'outline' : 'filled'}
+                size="large"
+                style={styles.button}
                 onPress={() => navigation.navigate('Tabs', { screen: 'Home' })}
-                style={[
-                  styles.button,
-                  view.footer === 'reorder' ? styles.buttonOutline : styles.buttonFill,
-                ]}
-              >
-                <Text
-                  variant="button"
-                  color={view.footer === 'reorder' ? brand.green : semantic.textOnBrand}
-                >
-                  {orderTrackingHome}
-                </Text>
-              </Pressable>
+              />
             )}
           </View>
 

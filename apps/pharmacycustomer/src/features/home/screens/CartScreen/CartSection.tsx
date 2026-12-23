@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
-import { Icon, Text, type IconName } from '@medmate/base-components';
-import { brand } from '@medmate/theme';
+import { Icon, Text, type IconName, useTheme } from '@medmate/base-components';
 
-import { cartScreenStyles as styles } from './CartScreen.styles';
+import { useCartScreenStyles } from './CartScreen.styles';
 
 export type CartSectionProps = {
   title: string;
@@ -13,37 +12,27 @@ export type CartSectionProps = {
   children: ReactNode;
 };
 
-function titleParts(title: string): { lead: string; accent: string | null } {
-  const space = title.indexOf(' ');
-  if (space <= 0) return { lead: title, accent: null };
-  return { lead: title.slice(0, space), accent: title.slice(space + 1) };
-}
-
 export function CartSection({ title, icon, action, onAction, children }: CartSectionProps) {
-  const { lead, accent } = titleParts(title);
-
+  const styles = useCartScreenStyles();
+  const { semantic } = useTheme();
+  const split = title.lastIndexOf(' ') + 1;
   return (
     <View style={styles.stepCard}>
       <View style={styles.stepHead}>
         <View style={styles.stepTitleRow}>
           <View style={styles.sectionIcon}>
-            <Icon name={icon} size={14} color={brand.forest} />
+            <Icon name={icon} size={16} color={semantic.textBrand} />
           </View>
-          <Text variant="title3">
-            {lead}
-            {accent ? (
-              <>
-                {' '}
-                <Text variant="title3" color={brand.green}>
-                  {accent}
-                </Text>
-              </>
-            ) : null}
+          <Text variant="headline" accessibilityRole="header" style={styles.sectionTitle}>
+            {title.slice(0, split)}
+            <Text variant="headline" color={split > 0 ? semantic.textAccent : semantic.text}>
+              {title.slice(split)}
+            </Text>
           </Text>
         </View>
         {action && onAction ? (
           <Pressable accessibilityRole="button" accessibilityLabel={action} onPress={onAction}>
-            <Text variant="callout" color={brand.green}>
+            <Text variant="controlSmall" color={semantic.textAccentStrong}>
               {action}
             </Text>
           </Pressable>

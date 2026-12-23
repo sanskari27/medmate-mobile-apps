@@ -1,15 +1,16 @@
-import { Button, Gradient, Icon, Text } from '@medmate/base-components';
-import { brand, gold, semantic } from '@medmate/theme';
+import { Button, Gradient, Icon, Text, useTheme } from '@medmate/base-components';
+import { brand, radii } from '@medmate/theme';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppDispatch } from '../../../../hooks/use-store';
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { DeliveryPinCard } from '../../components/DeliveryPinCard/DeliveryPinCard';
+import { ProductPhoto } from '../../components/ProductCard';
 import { loadOrder } from '../../store/cart.thunks';
 import type { CustomerOrder } from '../../types/order-detail';
 import { money } from '../../utils/cart-detail';
@@ -58,12 +59,14 @@ import {
   timelineSteps,
 } from '../../utils/order-placed';
 import { sumPayables } from '../../utils/orders';
-import { orderPlacedStyles as styles } from './OrderPlacedScreen.styles';
+import { useOrderPlacedStyles } from './OrderPlacedScreen.styles';
 
 type Navigation = NativeStackNavigationProp<DashboardStackParamList>;
 type ScreenRoute = RouteProp<DashboardStackParamList, 'OrderPlaced'>;
 
 export function OrderPlacedScreen() {
+  const styles = useOrderPlacedStyles();
+  const { semantic } = useTheme();
   const navigation = useNavigation<Navigation>();
   const route = useRoute<ScreenRoute>();
   const insets = useSafeAreaInsets();
@@ -111,7 +114,7 @@ export function OrderPlacedScreen() {
   if (loading && order === null) {
     return (
       <View style={[styles.root, styles.center]}>
-        <ActivityIndicator color={brand.green} />
+        <ActivityIndicator color={semantic.textAccent} />
       </View>
     );
   }
@@ -144,13 +147,7 @@ export function OrderPlacedScreen() {
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 88 }]}
         showsVerticalScrollIndicator={false}
       >
-        <Gradient
-          token="brand"
-          style={[
-            styles.header,
-            { paddingTop: headerTop(insets.top) + 12, backgroundColor: brand.green700 },
-          ]}
-        >
+        <Gradient token="brand" style={[styles.header, { paddingTop: headerTop(insets.top) + 12 }]}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={orderPlacedBack}
@@ -162,10 +159,10 @@ export function OrderPlacedScreen() {
           <View style={styles.check} accessibilityLabel={header.title}>
             <Icon name={header.icon} size={28} color={brand.forest} />
           </View>
-          <Text variant="footnoteEmphasized" color={gold[300]}>
+          <Text variant="footnoteEmphasized" color={brand.gold}>
             {header.badge}
           </Text>
-          <Text variant="title1" color={semantic.textOnBrand} style={styles.amount}>
+          <Text variant="displayPrice" color={semantic.textOnBrand} style={styles.amount}>
             {paidOnce}
           </Text>
           <Text variant="footnote" color={semantic.textOnBrand} style={styles.paymentLine}>
@@ -178,7 +175,7 @@ export function OrderPlacedScreen() {
             <View style={styles.between}>
               <View style={styles.headerMain}>
                 <View style={styles.avatar}>
-                  <Text variant="headline" color={semantic.textOnBrand}>
+                  <Text variant="headline" color={brand.gold}>
                     {pharmacyInitials(pharmacy?.name ?? null)}
                   </Text>
                 </View>
@@ -192,7 +189,7 @@ export function OrderPlacedScreen() {
                 </View>
               </View>
               <View style={styles.badge}>
-                <Text variant="caption1" color={brand.green} numberOfLines={1}>
+                <Text variant="caption1" color={semantic.textAccent} numberOfLines={1}>
                   {statusBadge(order)}
                 </Text>
               </View>
@@ -205,13 +202,8 @@ export function OrderPlacedScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={openProductPhotoLabel(line.name)}
                   onPress={() => navigation.navigate('Product', { productId: line.productId })}
-                  style={styles.thumb}
                 >
-                  {line.image ? (
-                    <Image source={{ uri: line.image }} style={styles.thumbImage} />
-                  ) : (
-                    <Icon name="pill" size={18} color={brand.green} />
-                  )}
+                  <ProductPhoto image={line.image} radius={radii.md} style={styles.thumb} />
                 </Pressable>
               ))}
             </View>
@@ -227,11 +219,11 @@ export function OrderPlacedScreen() {
                   <Text variant="footnoteEmphasized" color={semantic.textOnBrand}>
                     {arrival}
                   </Text>
-                  <Text variant="caption1" color={gold[300]}>
+                  <Text variant="caption1" color={brand.gold}>
                     {arrivalSub}
                   </Text>
                 </View>
-                <Text variant="footnoteEmphasized" color={gold.ink}>
+                <Text variant="footnoteEmphasized" color={brand.gold}>
                   {orderPlacedTrackShort} ›
                 </Text>
               </Pressable>
@@ -240,7 +232,7 @@ export function OrderPlacedScreen() {
 
           {family.length > 1 ? (
             <View style={styles.card}>
-              <Text variant="eyebrow" color={brand.forest}>
+              <Text variant="sectionEyebrow" color={semantic.textMuted}>
                 {orderPlacedSplit(family.length)}
               </Text>
               <View style={styles.splitList}>
@@ -277,9 +269,9 @@ export function OrderPlacedScreen() {
 
           {header.showTimeline ? (
             <View style={styles.card}>
-              <Text variant="title3">
+              <Text variant="headline">
                 {header.timelineLead}{' '}
-                <Text variant="title3" color={brand.green}>
+                <Text variant="headline" color={semantic.textAccent}>
                   {header.timelineAccent}
                 </Text>
               </Text>
@@ -299,7 +291,7 @@ export function OrderPlacedScreen() {
                       <Icon
                         name={step.done ? 'check' : step.icon}
                         size={18}
-                        color={step.done ? semantic.textOnBrand : brand.forest}
+                        color={step.done ? semantic.textOnBrand : semantic.textBrand}
                       />
                     </View>
                     <View style={styles.stepCopy}>
@@ -322,20 +314,15 @@ export function OrderPlacedScreen() {
           {header.stage === 'way' ? <DeliveryPinCard code={order.deliveryOtp} /> : null}
 
           <View style={styles.card}>
-            <Text variant="title3">{orderPlacedDetails}</Text>
+            <Text variant="headline">{orderPlacedDetails}</Text>
             {order.lines.map((line) => (
               <View key={line.productId} style={styles.line}>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={openProductPhotoLabel(line.name)}
                   onPress={() => navigation.navigate('Product', { productId: line.productId })}
-                  style={styles.thumb}
                 >
-                  {line.image ? (
-                    <Image source={{ uri: line.image }} style={styles.thumbImage} />
-                  ) : (
-                    <Icon name="pill" size={18} color={brand.green} />
-                  )}
+                  <ProductPhoto image={line.image} radius={radii.md} style={styles.thumb} />
                 </Pressable>
                 <View style={styles.lineBody}>
                   <View style={styles.row}>
@@ -439,7 +426,7 @@ export function OrderPlacedScreen() {
           {order.reward.earned > 0 ? (
             <View style={styles.reward}>
               <View style={styles.row}>
-                <Icon name="gift" size={20} color={brand.forest} />
+                <Icon name="gift" size={20} color={semantic.savings} />
                 <Text variant="headline">{orderPlacedRewardEarned(order.reward.earned)}</Text>
               </View>
               <Text variant="footnote" color={semantic.textSecondary}>
@@ -449,18 +436,15 @@ export function OrderPlacedScreen() {
           ) : null}
 
           <View style={styles.card}>
-            <Text variant="title3">{header.helpTitle}</Text>
+            <Text variant="headline">{header.helpTitle}</Text>
             <Text variant="footnote" color={semantic.textSecondary}>
               {header.helpBody}
             </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={orderPlacedHelpCentre}
+            <Button
+              label={orderPlacedHelpCentre}
+              tone="outline"
               onPress={() => navigation.navigate('Help')}
-              style={styles.outlineBtn}
-            >
-              <Text variant="footnoteEmphasized">{orderPlacedHelpCentre}</Text>
-            </Pressable>
+            />
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={orderPlacedRefundPolicy}
@@ -468,7 +452,7 @@ export function OrderPlacedScreen() {
             >
               <Text
                 variant="footnoteEmphasized"
-                color={brand.green}
+                color={semantic.textAccent}
                 style={{ textAlign: 'center' }}
               >
                 {orderPlacedRefundPolicy}
@@ -478,7 +462,7 @@ export function OrderPlacedScreen() {
 
           <View style={styles.notify}>
             <View style={[styles.row, { flex: 1 }]}>
-              <Icon name="bell" size={18} color={brand.green} />
+              <Icon name="bell" size={18} color={semantic.textAccent} />
               <Text variant="footnote" style={{ flex: 1 }}>
                 {orderPlacedNotifyTitle}
               </Text>
@@ -488,7 +472,7 @@ export function OrderPlacedScreen() {
               accessibilityLabel={orderPlacedNotifyAction}
               onPress={() => navigation.navigate('Privacy')}
             >
-              <Text variant="footnoteEmphasized" color={brand.green}>
+              <Text variant="footnoteEmphasized" color={semantic.textAccent}>
                 {orderPlacedNotifyAction}
               </Text>
             </Pressable>
@@ -503,7 +487,7 @@ export function OrderPlacedScreen() {
           onPress={() => navigation.navigate('OrderTracking', { orderId: order.id })}
           style={styles.trackLink}
         >
-          <Text variant="linkLabel" color={brand.green}>
+          <Text variant="linkLabel" color={semantic.textAccent}>
             {orderPlacedTrack}
           </Text>
         </Pressable>

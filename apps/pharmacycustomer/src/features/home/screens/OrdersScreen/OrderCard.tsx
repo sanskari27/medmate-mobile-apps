@@ -1,7 +1,8 @@
-import { Icon, Text } from '@medmate/base-components';
-import { brand, gold, semantic, status } from '@medmate/theme';
-import { Image, Pressable, View } from 'react-native';
+import { Button, Icon, Text, useTheme } from '@medmate/base-components';
+import { brand, radii } from '@medmate/theme';
+import { Pressable, View } from 'react-native';
 
+import { ProductPhoto } from '../../components/ProductCard';
 import type { CustomerOrder } from '../../types/order-detail';
 import {
   orderPlacedShortId,
@@ -27,7 +28,7 @@ import {
   isActiveStatus,
 } from '../../utils/orders';
 import { openProductLabel, openProductPhotoLabel } from '../../utils/product';
-import { ordersStyles as styles } from './OrdersScreen.styles';
+import { useOrdersStyles } from './OrdersScreen.styles';
 
 export type OrderCardProps = {
   order: CustomerOrder;
@@ -39,6 +40,8 @@ export type OrderCardProps = {
 };
 
 export function OrderCard({ order, onTrack, onView, onHelp, onBill, onProduct }: OrderCardProps) {
+  const styles = useOrdersStyles();
+  const { semantic } = useTheme();
   const filled = orderProgressFilled(order.status);
   const total = orderProgressTotal();
   const active = isActiveStatus(order.status);
@@ -62,7 +65,7 @@ export function OrderCard({ order, onTrack, onView, onHelp, onBill, onProduct }:
               {orderPlacedStatusLabel(order.status)}
             </Text>
           </View>
-          <Text variant="footnoteEmphasized" color={gold[300]}>
+          <Text variant="footnoteEmphasized" color={brand.gold}>
             {ordersTrack} ›
           </Text>
         </View>
@@ -84,7 +87,7 @@ export function OrderCard({ order, onTrack, onView, onHelp, onBill, onProduct }:
       <View style={styles.cardBody}>
         <View style={styles.pharmacyRow}>
           <View style={styles.avatar}>
-            <Text variant="footnoteEmphasized" color={brand.forest}>
+            <Text variant="headline" color={brand.gold}>
               {orderPharmacyMark(order)}
             </Text>
           </View>
@@ -106,13 +109,8 @@ export function OrderCard({ order, onTrack, onView, onHelp, onBill, onProduct }:
                 accessibilityRole="button"
                 accessibilityLabel={openProductPhotoLabel(line.name)}
                 onPress={() => onProduct(line.productId)}
-                style={styles.thumb}
               >
-                {line.image ? (
-                  <Image source={{ uri: line.image }} style={styles.thumbImage} />
-                ) : (
-                  <Icon name="pill" size={16} color={brand.green} />
-                )}
+                <ProductPhoto image={line.image} radius={radii.md} style={styles.thumb} />
               </Pressable>
             ))}
           </View>
@@ -135,8 +133,8 @@ export function OrderCard({ order, onTrack, onView, onHelp, onBill, onProduct }:
             ) : null}
             {rx ? (
               <View style={styles.rx}>
-                <Icon name="id" size={12} color={status.red} />
-                <Text variant="caption1" color={status.red}>
+                <Icon name="id" size={12} color={semantic.danger} />
+                <Text variant="caption1" color={semantic.danger}>
                   {ordersRxNeeded}
                 </Text>
               </View>
@@ -146,7 +144,7 @@ export function OrderCard({ order, onTrack, onView, onHelp, onBill, onProduct }:
 
         <View style={styles.footerRow}>
           <View style={styles.footerCopy}>
-            <Text variant="title3">{orderPayableLabel(order)}</Text>
+            <Text variant="amount">{orderPayableLabel(order)}</Text>
             <Text variant="caption1" color={semantic.textMuted} numberOfLines={1}>
               {orderCardSummary(order)}
             </Text>
@@ -158,8 +156,8 @@ export function OrderCard({ order, onTrack, onView, onHelp, onBill, onProduct }:
               onPress={onHelp}
               style={styles.action}
             >
-              <Icon name="help" size={18} color={brand.green} />
-              <Text variant="caption1" color={brand.green}>
+              <Icon name="help" size={18} color={semantic.textAccent} />
+              <Text variant="caption1" color={semantic.textAccent}>
                 {ordersHelp}
               </Text>
             </Pressable>
@@ -169,24 +167,20 @@ export function OrderCard({ order, onTrack, onView, onHelp, onBill, onProduct }:
               onPress={onBill}
               style={styles.action}
             >
-              <Icon name="card" size={18} color={brand.green} />
-              <Text variant="caption1" color={brand.green}>
+              <Icon name="card" size={18} color={semantic.textAccent} />
+              <Text variant="caption1" color={semantic.textAccent}>
                 {ordersBill}
               </Text>
             </Pressable>
           </View>
         </View>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={orderCardPrimaryLabel(order.status)}
+        <Button
+          label={orderCardPrimaryLabel(order.status)}
+          tone="forest"
+          size="large"
           onPress={primary}
-          style={styles.primary}
-        >
-          <Text variant="subheadlineEmphasized" color={semantic.textOnBrand}>
-            {orderCardPrimaryLabel(order.status)}
-          </Text>
-        </Pressable>
+        />
       </View>
     </View>
   );

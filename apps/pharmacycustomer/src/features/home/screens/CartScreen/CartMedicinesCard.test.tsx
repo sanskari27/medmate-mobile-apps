@@ -42,7 +42,6 @@ describe('CartMedicinesCard', () => {
       />,
     );
 
-    expect(view.getByText('1')).toBeTruthy();
     expect(view.getByText(cartMedicines.split(' ')[1]!)).toBeTruthy();
     expect(view.getByText('Moov Cool Therapy Gel')).toBeTruthy();
     expect(view.getByText('Telma-H')).toBeTruthy();

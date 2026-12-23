@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, View } from 'react-native';
-import { Icon, Text } from '@medmate/base-components';
-import { brand, gold, semantic } from '@medmate/theme';
+import { Icon, Text, useTheme } from '@medmate/base-components';
+import { brand } from '@medmate/theme';
 
 import type { StoreCoupon } from '../../types/shelf';
 import {
@@ -8,15 +8,15 @@ import {
   cartOfferBest,
   cartOfferSaveHint,
   cartOfferSavedHint,
-  cartOffersAccent,
+  cartOffers,
   cartOffersEmpty,
-  cartOffersLead,
   cartOffersNote,
   cartViewAllOffers,
 } from '../../utils/copy';
 import { money } from '../../utils/cart-detail';
 import { bestCouponId, couponFigure, sameCode } from '../../utils/offers';
-import { cartScreenStyles as styles } from './CartScreen.styles';
+import { CartSection } from './CartSection';
+import { useCartScreenStyles } from './CartScreen.styles';
 
 export type CartOffersProps = {
   coupons: StoreCoupon[];
@@ -39,31 +39,13 @@ export function CartOffers({
   onApply,
   onClear,
 }: CartOffersProps) {
+  const styles = useCartScreenStyles();
+  const { semantic } = useTheme();
   const best = bestCouponId(coupons);
   const tickets = ticketsFor(coupons, appliedCode);
 
   return (
-    <View style={styles.offersCard}>
-      <View style={styles.offersHead}>
-        <Text variant="title3" style={styles.offersTitle}>
-          {cartOffersLead}{' '}
-          <Text variant="title3" color={brand.green}>
-            {cartOffersAccent}
-          </Text>
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={cartViewAllOffers}
-          onPress={onViewAll}
-          style={styles.offersViewAll}
-        >
-          <Text variant="callout" color={brand.green}>
-            {cartViewAllOffers}
-          </Text>
-          <Icon name="chev-r" size={14} color={brand.green} />
-        </Pressable>
-      </View>
-
+    <CartSection title={cartOffers} icon="percent" action={cartViewAllOffers} onAction={onViewAll}>
       {tickets.length === 0 ? (
         <Pressable
           accessibilityRole="button"
@@ -80,6 +62,7 @@ export function CartOffers({
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
+          style={styles.stackRail}
           contentContainerStyle={styles.offersRail}
         >
           {tickets.map((coupon) => {
@@ -105,10 +88,10 @@ export function CartOffers({
         </ScrollView>
       )}
 
-      <Text variant="caption1" color={semantic.textFaint}>
+      <Text variant="caption1" color={semantic.textMuted}>
         {cartOffersNote}
       </Text>
-    </View>
+    </CartSection>
   );
 }
 
@@ -131,6 +114,8 @@ function OfferTicket({
   busy: boolean;
   onPress: () => void;
 }) {
+  const styles = useCartScreenStyles();
+  const { semantic } = useTheme();
   const hint = ticketHint(coupon, applied, problem, discount);
 
   return (
@@ -143,16 +128,16 @@ function OfferTicket({
       style={[styles.offerTicket, highlight ? styles.offerTicketBest : styles.offerTicketIdle]}
     >
       <View style={[styles.offerIcon, highlight ? styles.offerIconBest : styles.offerIconIdle]}>
-        <Icon name="percent" size={14} color={highlight ? gold.ink : brand.forest} />
+        <Icon name="percent" size={14} color={highlight ? semantic.savings : semantic.textBrand} />
       </View>
       <View style={styles.offerCopy}>
         <View style={styles.offerCodeRow}>
-          <Text variant="callout" numberOfLines={1}>
+          <Text variant="cardName" numberOfLines={1}>
             {coupon.code}
           </Text>
           {best ? (
             <View style={styles.offerBestPill}>
-              <Text variant="caption2" color={gold[300]}>
+              <Text variant="caption2" color={brand.gold}>
                 {cartOfferBest}
               </Text>
             </View>
@@ -160,7 +145,7 @@ function OfferTicket({
         </View>
         <Text
           variant="caption1"
-          color={highlight ? gold.ink : semantic.textMuted}
+          color={highlight ? semantic.savings : semantic.textMuted}
           numberOfLines={2}
         >
           {hint}

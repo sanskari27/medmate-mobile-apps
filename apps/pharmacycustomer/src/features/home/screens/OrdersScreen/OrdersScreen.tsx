@@ -3,15 +3,18 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Icon, Spinner, Text } from '@medmate/base-components';
-import { brand, gold, semantic, spacing } from '@medmate/theme';
+import { Button, Icon, Spinner, Text, useTheme } from '@medmate/base-components';
+import { brand, mint, spacing } from '@medmate/theme';
 import { StatusBar } from 'expo-status-bar';
 
 import { useAppDispatch } from '../../../../hooks/use-store';
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { listOrders } from '../../store/cart.thunks';
+import {
+  HeaderButton,
+  ScreenHeader,
+} from '../../../../shared/components/ScreenHeader/ScreenHeader';
 import type { CustomerOrder, OrderListStats } from '../../types/order-detail';
-import { headerTop } from '../../utils/listing';
 import { orderDetailRoute } from '../../utils/payment-flow';
 import {
   ordersAccountBack,
@@ -38,13 +41,15 @@ import {
   type OrdersTab,
 } from '../../utils/orders';
 import { OrderCard } from './OrderCard';
-import { ordersStyles as styles } from './OrdersScreen.styles';
+import { useOrdersStyles } from './OrdersScreen.styles';
 
 type Navigation = NativeStackNavigationProp<DashboardStackParamList>;
 
 const TABS: OrdersTab[] = ['active', 'delivered', 'cancelled', 'all'];
 
 export function OrdersScreen() {
+  const styles = useOrdersStyles();
+  const { semantic } = useTheme();
   const navigation = useNavigation<Navigation>();
   const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
@@ -94,62 +99,48 @@ export function OrdersScreen() {
         contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
         showsVerticalScrollIndicator={false}
       >
-        <View style={[styles.header, { paddingTop: headerTop(insets.top) }]}>
-          <View style={styles.bar}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={ordersAccountBack}
-              onPress={() => navigation.goBack()}
-              style={styles.back}
-            >
-              <Icon name="chev-l" size={18} color={semantic.textOnBrand} />
-              <Text variant="footnoteEmphasized" color={semantic.textOnBrand}>
-                {ordersAccountBack}
-              </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={ordersHelp}
+        <ScreenHeader
+          title={ordersTitle}
+          backLabel={ordersAccountBack}
+          onBack={() => navigation.goBack()}
+          action={
+            <HeaderButton
+              icon="help"
+              label={ordersHelp}
               onPress={() => navigation.navigate('Help')}
-              style={styles.help}
-            >
-              <Text variant="footnoteEmphasized" color={gold[300]}>
-                {ordersHelp}
-              </Text>
-            </Pressable>
-          </View>
-          <Text variant="title1" color={semantic.textOnBrand} style={styles.title}>
-            {ordersTitle}
-          </Text>
+            />
+          }
+          style={styles.header}
+        >
           <View style={styles.stats}>
             <View style={styles.stat}>
-              <Text variant="title3" color={gold[300]}>
+              <Text variant="amount" color={brand.gold}>
                 {stats.orders}
               </Text>
-              <Text variant="caption1" color={semantic.textOnBrand}>
+              <Text variant="caption1" color={mint[100]}>
                 {ordersStatOrders}
               </Text>
             </View>
             <View style={styles.statRule} />
             <View style={styles.stat}>
-              <Text variant="title3" color={gold[300]}>
+              <Text variant="amount" color={brand.gold}>
                 {stats.active}
               </Text>
-              <Text variant="caption1" color={semantic.textOnBrand}>
+              <Text variant="caption1" color={mint[100]}>
                 {ordersStatActive}
               </Text>
             </View>
             <View style={styles.statRule} />
             <View style={styles.stat}>
-              <Text variant="title3" color={gold[300]}>
+              <Text variant="amount" color={brand.gold}>
                 {ordersSpentLabel(stats.spentOnDelivered)}
               </Text>
-              <Text variant="caption1" color={semantic.textOnBrand}>
+              <Text variant="caption1" color={mint[100]}>
                 {ordersStatSpent}
               </Text>
             </View>
           </View>
-        </View>
+        </ScreenHeader>
 
         <View style={styles.body}>
           <View style={styles.tabs}>
@@ -166,8 +157,8 @@ export function OrdersScreen() {
                   style={[styles.tab, selected ? styles.tabActive : null]}
                 >
                   <Text
-                    variant={selected ? 'footnoteEmphasized' : 'caption1'}
-                    color={selected ? semantic.text : semantic.textMuted}
+                    variant="labelMedium"
+                    color={selected ? semantic.textOnBrand : semantic.textMuted}
                     numberOfLines={1}
                   >
                     {label}
@@ -195,7 +186,7 @@ export function OrdersScreen() {
           {phase === 'ready'
             ? groups.map((group) => (
                 <View key={group.key} style={{ gap: spacing.md }}>
-                  <Text variant="eyebrow" color={brand.forest} style={styles.month}>
+                  <Text variant="sectionEyebrow" color={semantic.textMuted} style={styles.month}>
                     {group.label}
                   </Text>
                   {clusterCheckoutOrders(group.orders).map((cluster) => {
@@ -221,7 +212,11 @@ export function OrdersScreen() {
                     if (!cluster.shared || cluster.orders.length < 2) return cards;
                     return (
                       <View key={cluster.key} style={styles.checkout}>
-                        <Text variant="caption1" color={brand.forest} style={styles.checkoutLabel}>
+                        <Text
+                          variant="caption1"
+                          color={semantic.textBrand}
+                          style={styles.checkoutLabel}
+                        >
                           {ordersPaidOnce(cluster.orders.length)}
                         </Text>
                         {cards}
@@ -234,7 +229,7 @@ export function OrdersScreen() {
 
           {phase === 'ready' && orders.length > 0 ? (
             <View style={styles.trust}>
-              <Icon name="shield" size={16} color={brand.green} />
+              <Icon name="shield" size={16} color={semantic.textAccent} />
               <Text variant="caption1" color={semantic.textMuted} style={styles.trustCopy}>
                 {ordersTrust}
               </Text>

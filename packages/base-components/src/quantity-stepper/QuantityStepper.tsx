@@ -22,13 +22,14 @@ export function QuantityStepper({
   min?: number;
   max?: number;
   disabled?: boolean;
-  /** `pill` is the freestanding control. `embedded` fills a parent ADD frame. */
+  /** `pill` is the freestanding control. `embedded` fills a parent's green frame. */
   tone?: 'pill' | 'embedded';
 }) {
   const minusDisabled = disabled || value <= min;
   const plusDisabled = disabled || value >= max;
   const { mint, semantic } = useTheme();
   const embedded = tone === 'embedded';
+  const ink = embedded ? semantic.textOnBrand : semantic.textBrand;
 
   return (
     <View
@@ -53,12 +54,12 @@ export function QuantityStepper({
           minusDisabled ? 'opacity-40' : null,
         )}
       >
-        <Text variant="callout" color={semantic.textBrand}>
+        <Text variant="callout" color={ink}>
           −
         </Text>
       </Pressable>
       <View className={cn('items-center', embedded ? 'px-xs' : 'px-sm')}>
-        <Text variant="callout" color={semantic.text}>
+        <Text variant="callout" color={embedded ? ink : semantic.text}>
           {String(value)}
         </Text>
       </View>
@@ -74,7 +75,7 @@ export function QuantityStepper({
           plusDisabled ? 'opacity-40' : null,
         )}
       >
-        <Text variant="callout" color={semantic.textBrand}>
+        <Text variant="callout" color={ink}>
           +
         </Text>
       </Pressable>
