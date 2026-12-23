@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Icon, SegmentedControl, Text, TextField } from '@medmate/base-components';
-import { brand, mint, semantic } from '@medmate/theme';
+import { brand, mint, semantic, spacing } from '@medmate/theme';
 
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
@@ -51,6 +52,7 @@ type Navigation = NativeStackNavigationProp<DashboardStackParamList>;
 
 export function ScheduleFromPrescriptionScreen() {
   const navigation = useNavigation<Navigation>();
+  const insets = useSafeAreaInsets();
   const route = useRoute<RouteProp<DashboardStackParamList, 'ScheduleFromPrescription'>>();
   const dispatch = useAppDispatch();
   const prescriptionId = route.params?.prescriptionId;
@@ -103,7 +105,10 @@ export function ScheduleFromPrescriptionScreen() {
 
   return (
     <CareScreen>
-      <ScrollView contentContainerStyle={styles.page}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[styles.page, { paddingBottom: insets.bottom + spacing.giant }]}
+      >
         <CareHeader
           title={remindersBar}
           headline={scheduleLead}

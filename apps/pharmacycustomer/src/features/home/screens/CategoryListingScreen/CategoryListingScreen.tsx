@@ -5,7 +5,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Gradient, Icon, Spinner, Text } from '@medmate/base-components';
-import { brand, gold, mint, radii, semantic } from '@medmate/theme';
+import { brand, gold, mint, radii, semantic, spacing } from '@medmate/theme';
 
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
@@ -216,7 +216,10 @@ export function CategoryListingScreen() {
           ) : null}
         </View>
       </Gradient>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}
+        showsVerticalScrollIndicator={false}
+      >
         {notice === null ? null : (
           <Text variant="caption" color={semantic.danger}>
             {notice}

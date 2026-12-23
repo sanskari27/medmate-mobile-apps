@@ -1,7 +1,7 @@
-import { fireEvent } from '@testing-library/react-native';
+import { fireEvent, within } from '@testing-library/react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { Text } from 'react-native';
+import { KeyboardAvoidingView, StyleSheet, Text } from 'react-native';
 
 import { idleCareApi, renderWithStore, signedInState } from '../../../../../test/render';
 import type { FamilyMember } from '../../types/care';
@@ -14,6 +14,7 @@ import {
   saveMember,
   tryAgain,
 } from '../../utils/copy';
+import { styles } from '../DosageScreen/DosageScreen.styles';
 import { FamilyMemberScreen } from './FamilyMemberScreen';
 
 const Stack = createNativeStackNavigator();
@@ -153,5 +154,15 @@ describe('FamilyMemberScreen', () => {
     expect(await failed.findByDisplayValue('Amma')).toBeTruthy();
     fireEvent.press(failed.getByLabelText(saveMember));
     expect(await failed.findByText(careFailed)).toBeTruthy();
+  });
+
+  it('lifts the save bar with the keyboard', async () => {
+    const view = renderMember(undefined);
+    await view.findByLabelText(addToFamily);
+    const lifted = view.UNSAFE_getByType(KeyboardAvoidingView);
+    expect(lifted.props.behavior).toBe('padding');
+    expect(within(lifted).getByLabelText(addToFamily)).toBeTruthy();
+    // Padding does not move an absolute child, so the bar must stay in the layout.
+    expect(StyleSheet.flatten(styles.footer)).not.toHaveProperty('position');
   });
 });

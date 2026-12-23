@@ -126,9 +126,9 @@ function TabControl({ route, focused, accent, options, onPress }: TabControlProp
   );
 }
 
-export function HomeTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
+export function HomeTabBar({ state, descriptors, navigation, insets }: BottomTabBarProps) {
   return (
-    <View style={[styles.bar, { paddingBottom: spacing.xxl }]}>
+    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, spacing.xxl) }]}>
       <View style={styles.pill}>
         {state.routes.map((route, index) => {
           if (route.name === accentRoute) return null;

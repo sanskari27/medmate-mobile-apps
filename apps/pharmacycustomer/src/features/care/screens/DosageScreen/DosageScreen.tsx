@@ -2,9 +2,10 @@ import { useCallback, useId, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Button, Dialog, Icon, Text } from '@medmate/base-components';
-import { brand, gold, mint, semantic } from '@medmate/theme';
+import { brand, gold, mint, semantic, spacing } from '@medmate/theme';
 
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
@@ -96,6 +97,7 @@ export function dayMark(
 
 export function DosageScreen() {
   const navigation = useNavigation<Navigation>();
+  const insets = useSafeAreaInsets();
   const route = useRoute<RouteProp<DashboardStackParamList, 'Dosage'>>();
   const dispatch = useAppDispatch();
   const board = useAppSelector((state) => state.care.board);
@@ -137,7 +139,9 @@ export function DosageScreen() {
 
   return (
     <CareScreen>
-      <ScrollView contentContainerStyle={styles.page}>
+      <ScrollView
+        contentContainerStyle={[styles.page, { paddingBottom: insets.bottom + spacing.giant }]}
+      >
         <CareHeader
           title={dosageScreenTitle}
           tall

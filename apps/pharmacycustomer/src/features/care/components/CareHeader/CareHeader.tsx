@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { careBack } from '../../utils/copy';
 import { styles } from './CareHeader.styles';
+import { KeyboardLift } from '../../../../shared/components/KeyboardLift/KeyboardLift';
 
 export type CareHeaderProps = {
   title: string;
@@ -23,12 +24,12 @@ export type CareHeaderProps = {
 export function CareScreen({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={styles.screen}>
+    <KeyboardLift style={styles.screen}>
       <StatusBar style="light" backgroundColor={brand.forest} />
       {children}
       {footer}
       <View pointerEvents="none" style={[styles.statusFill, { height: insets.top }]} />
-    </View>
+    </KeyboardLift>
   );
 }
 

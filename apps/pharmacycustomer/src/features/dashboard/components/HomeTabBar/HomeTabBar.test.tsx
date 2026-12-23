@@ -1,9 +1,14 @@
-import type { BottomTabNavigationOptions } from '@react-navigation/bottom-tabs';
-import { brand, semantic } from '@medmate/theme';
+import type { BottomTabBarProps, BottomTabNavigationOptions } from '@react-navigation/bottom-tabs';
+import { brand, semantic, spacing } from '@medmate/theme';
 
 import { CommonActions } from '@react-navigation/native';
+import { render } from '@testing-library/react-native';
+
+import { bottomPadding } from '../../../../../test/insets';
+import { dosageTitle } from '../../../home/utils/copy';
 
 import {
+  HomeTabBar,
   controlPlace,
   openDosage,
   renderTabIcon,
@@ -51,5 +56,18 @@ describe('HomeTabBar', () => {
     openDosage({ getParent: () => undefined });
     openDosage({ getParent: () => ({ dispatch }) });
     expect(dispatch).toHaveBeenCalledWith(CommonActions.navigate({ name: 'Dosage' }));
+  });
+
+  it('stays above the system bar and keeps its gap without one', () => {
+    const bar = {
+      state: { key: 'tabs', index: 0, routes: [] },
+      descriptors: {},
+      navigation: {},
+      insets: { top: 0, right: 0, bottom: 0, left: 0 },
+    } as unknown as BottomTabBarProps;
+    const view = render(<HomeTabBar {...bar} />);
+    expect(bottomPadding(view.getByLabelText(dosageTitle))).toBe(spacing.xxl);
+    view.rerender(<HomeTabBar {...bar} insets={{ ...bar.insets, bottom: 48 }} />);
+    expect(bottomPadding(view.getByLabelText(dosageTitle))).toBe(48);
   });
 });

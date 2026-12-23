@@ -2,8 +2,9 @@ import { useEffect } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Icon, Text } from '@medmate/base-components';
-import { brand, semantic } from '@medmate/theme';
+import { brand, semantic, spacing } from '@medmate/theme';
 
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
@@ -42,6 +43,7 @@ type Navigation = NativeStackNavigationProp<DashboardStackParamList>;
 
 export function FamilyScreen() {
   const navigation = useNavigation<Navigation>();
+  const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
   const members = useAppSelector((state) => state.care.family);
   const status = useAppSelector((state) => state.care.familyStatus);
@@ -56,20 +58,20 @@ export function FamilyScreen() {
     <CareScreen
       footer={
         status === 'ready' ? (
-          <View style={styles.footer}>
+          <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
             <Button
               label={addFamilyMember}
               icon="plus"
               tone="filled"
               size="large"
               onPress={() => navigation.navigate('FamilyMember')}
-              style={{ flex: 1, height: 48 }}
+              style={{ height: 48 }}
             />
           </View>
         ) : null
       }
     >
-      <ScrollView contentContainerStyle={[styles.page, { paddingBottom: 120 }]}>
+      <ScrollView contentContainerStyle={[styles.page, { paddingBottom: spacing.lg }]}>
         <CareHeader
           title={familyScreenTitle}
           headline={familyLeadWords}

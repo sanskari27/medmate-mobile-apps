@@ -38,6 +38,7 @@ import {
   supportTimeAgo,
 } from '../../utils/support';
 import { chatStyles as styles } from './ChatScreen.styles';
+import { KeyboardLift } from '../../../../shared/components/KeyboardLift/KeyboardLift';
 
 export function ChatScreen({
   api,
@@ -108,7 +109,7 @@ export function ChatScreen({
   }
 
   return (
-    <View style={styles.screen}>
+    <KeyboardLift style={styles.screen}>
       <StatusBar style="light" />
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <Text variant="title1" color={semantic.textOnBrand}>
@@ -119,7 +120,6 @@ export function ChatScreen({
         style={styles.scroll}
         contentContainerStyle={styles.body}
         keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
       >
         {!token ? (
           <Text variant="body" style={styles.inset}>
@@ -262,6 +262,6 @@ export function ChatScreen({
           </View>
         ) : null}
       </ScrollView>
-    </View>
+    </KeyboardLift>
   );
 }

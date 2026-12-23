@@ -113,7 +113,7 @@ export function FamilyMemberScreen() {
               tone="filled"
               size="large"
               onPress={() => void save(draft)}
-              style={{ flex: 1, height: 48 }}
+              style={{ height: 48 }}
             />
           </View>
         ) : null
@@ -121,7 +121,7 @@ export function FamilyMemberScreen() {
     >
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.page, { paddingBottom: draft ? 120 : spacing.lg }]}
+        contentContainerStyle={[styles.page, { paddingBottom: spacing.lg }]}
       >
         <CareHeader
           title={memberId ? editMemberTitle : addFamilyMember}
