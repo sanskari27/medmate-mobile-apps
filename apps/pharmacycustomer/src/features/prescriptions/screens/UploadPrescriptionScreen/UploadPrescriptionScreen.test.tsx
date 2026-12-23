@@ -33,6 +33,7 @@ import {
 } from '../../../requests/utils/copy';
 import { MedicineRequestScreen } from '../../../requests/screens/MedicineRequestScreen/MedicineRequestScreen';
 import { UploadPrescriptionScreen } from './UploadPrescriptionScreen';
+import { doctorCallQuestion } from '../../../profile/utils/copy';
 
 jest.mock('../../api/prescription.api', () => ({
   createPrescriptionApi: jest.fn(),
@@ -63,6 +64,13 @@ function renderUpload(
         />
         <Stack.Screen name="PrescriptionDetail" component={() => <Text>detail</Text>} />
         <Stack.Screen name="Cart" component={() => <Text>cart-page</Text>} />
+        <Stack.Screen name="Help">
+          {({ navigation, route }) => (
+            <Text onPress={() => navigation.goBack()}>
+              {(route.params as { question: string }).question}
+            </Text>
+          )}
+        </Stack.Screen>
         <Stack.Screen name="MedicineRequest" component={() => <Text>request-form</Text>} />
         <Stack.Screen name="FamilyMember" component={() => <Text>add-member</Text>} />
       </Stack.Navigator>
@@ -117,6 +125,7 @@ describe('UploadPrescriptionScreen', () => {
     });
     const view = renderUpload();
     fireEvent.press(view.getByLabelText(consultLink));
+    fireEvent.press(await view.findByText(doctorCallQuestion));
     fireEvent.press(view.getByLabelText(takePhoto));
     expect(await view.findByText(cameraDenied)).toBeTruthy();
     jest.mocked(takePrescriptionPhoto).mockResolvedValueOnce({

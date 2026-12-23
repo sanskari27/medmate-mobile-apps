@@ -99,7 +99,7 @@ export type DashboardStackParamList = {
   Profile: undefined;
   Privacy: undefined;
   Refer: undefined;
-  Help: undefined;
+  Help: { question?: string } | undefined;
   Legal: { document: 'terms' | 'privacy' | 'payments' };
   Partner: undefined;
   Offers: undefined;
