@@ -1,29 +1,42 @@
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
-import { Button, Icon, Text } from '@medmate/base-components';
-import { brand, semantic } from '@medmate/theme';
+import { Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Button, Gradient, Icon, Text, useTheme, type IconName } from '@medmate/base-components';
+import { brand, neutral, radii, semantic, spacing } from '@medmate/theme';
 
 import type { HomeCoupon } from '../../types/home';
 import {
-  deliveryWindow,
-  homeCategories,
+  categoryChipLabel,
+  deliveryLine,
+  homeAll,
+  homeUpload,
   offersLabel,
   searchLabel,
+  searchUpload,
   sourceAction,
   sourceEyebrow,
   sourceNote,
   sourceTitle,
-  type HomeCategory,
 } from '../../utils/copy';
-import { homeHeroStyles as styles } from './HomeHero.styles';
+import { slideStyles, useHomeHeroStyles } from './HomeHero.styles';
 
 export type HomeHeroProps = {
+  /** Minutes from the nearest open pharmacy, or null when none is known. */
+  minutes: number | null;
+  categories: string[];
   coupons: HomeCoupon[];
   onSearchPress: () => void;
+  onUploadPress: () => void;
   onRequestPress?: () => void;
   onCouponPress?: () => void;
-  onCategoryPress: (category: HomeCategory) => void;
+  onCategoryPress: (category: string) => void;
 };
+
+const floats: { icon: IconName; size: number; top: number; left: `${number}%`; turn: string }[] = [
+  { icon: 'pill', size: 36, top: spacing.xs, left: '86%', turn: '-10deg' },
+  { icon: 'flask', size: 32, top: 0, left: '64%', turn: '8deg' },
+  { icon: 'steth', size: 36, top: spacing.huge * 3, left: '14%', turn: '12deg' },
+  { icon: 'shield', size: 32, top: spacing.huge * 3, left: '88%', turn: '-8deg' },
+];
 
 export function bannerPage(offset: number, pageWidth: number): number {
   if (pageWidth <= 0) return 0;
@@ -38,35 +51,35 @@ export function slideLabel(index: number): string {
 
 function SourceCard({ onRequestPress = () => undefined }: { onRequestPress?: () => void }) {
   return (
-    <View style={styles.source}>
-      <View pointerEvents="none" style={styles.ring} />
-      <View pointerEvents="none" style={styles.ringInner} />
-      <View style={styles.sourceCopy}>
+    <View style={slideStyles.source}>
+      <View pointerEvents="none" style={slideStyles.ring} />
+      <View pointerEvents="none" style={slideStyles.ringInner} />
+      <View style={slideStyles.sourceCopy}>
         <Text variant="eyebrow" color={brand.forest}>
           {sourceEyebrow}
         </Text>
         <Text variant="title3" color={brand.forest}>
           {sourceTitle}
         </Text>
-        <Text variant="footnote" color={semantic.textSecondary}>
+        <Text variant="footnote" color={neutral.ink2}>
           {sourceNote}
         </Text>
         <Button
           label={sourceAction}
           tone="forest"
           chevron
-          style={styles.sourceButton}
+          style={slideStyles.sourceButton}
           onPress={onRequestPress}
         />
       </View>
-      <View pointerEvents="none" style={styles.sourceArt}>
-        <View style={styles.searchOrb}>
+      <View pointerEvents="none" style={slideStyles.sourceArt}>
+        <View style={slideStyles.searchOrb}>
           <Icon name="search" size={24} color={brand.gold} />
         </View>
-        <View style={[styles.tile, styles.tilePill]}>
+        <View style={[slideStyles.tile, slideStyles.tilePill]}>
           <Icon name="pill" size={16} color={brand.green} />
         </View>
-        <View style={[styles.tile, styles.tilePhone]}>
+        <View style={[slideStyles.tile, slideStyles.tilePhone]}>
           <Icon name="phone" size={16} color={brand.green} />
         </View>
       </View>
@@ -74,22 +87,57 @@ function SourceCard({ onRequestPress = () => undefined }: { onRequestPress?: () 
   );
 }
 
+function CouponSlide({ coupon }: { coupon: HomeCoupon }) {
+  const [failed, setFailed] = useState(false);
+  if (coupon.banner.url.length > 0 && !failed) {
+    return (
+      <Image
+        accessible={false}
+        source={{ uri: coupon.banner.url }}
+        onError={() => setFailed(true)}
+        style={slideStyles.banner}
+      />
+    );
+  }
+  return (
+    <Gradient token="gold" radius={radii.xxxl} style={slideStyles.coupon}>
+      <Text variant="title2" color={brand.forest} numberOfLines={2}>
+        {coupon.title}
+      </Text>
+      <View style={slideStyles.couponCode}>
+        <Text variant="controlSmall" color={brand.forest}>
+          {coupon.code}
+        </Text>
+      </View>
+    </Gradient>
+  );
+}
+
 export function HomeHero({
+  minutes,
+  categories,
   coupons,
   onSearchPress,
+  onUploadPress,
   onRequestPress,
   onCouponPress = () => undefined,
   onCategoryPress,
 }: HomeHeroProps) {
   const { width } = useWindowDimensions();
-  const [chosen, setChosen] = useState<HomeCategory>(homeCategories[0]);
+  const styles = useHomeHeroStyles();
+  const theme = useTheme();
   const [page, setPage] = useState(0);
   const slides = coupons.length + 1;
 
   return (
     <View style={styles.mast}>
-      <View pointerEvents="none" style={styles.watermark}>
-        <Icon name="pill" size={48} color={semantic.textOnBrand} />
+      <Gradient token="brand" style={styles.fill} />
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        {floats.map(({ icon, size, top, left, turn }) => (
+          <View key={icon} style={[styles.float, { top, left, transform: [{ rotate: turn }] }]}>
+            <Icon name={icon} size={size} color={semantic.textOnBrand} />
+          </View>
+        ))}
       </View>
       <View style={styles.block}>
         <View style={styles.delivery}>
@@ -104,59 +152,68 @@ export function HomeHero({
             minimumFontScale={0.85}
             style={styles.deliveryTitle}
           >
-            {deliveryWindow}
+            {deliveryLine(minutes)}
           </Text>
-          <Icon name="shield" size={16} color={brand.gold} />
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={searchLabel}
-          onPress={onSearchPress}
-          style={styles.search}
-        >
-          <Icon name="search" size={20} color={semantic.textMuted} />
-          <Text
-            variant="subheadline"
-            color={semantic.textMuted}
-            numberOfLines={1}
-            style={styles.searchCopy}
+        <View style={styles.search}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={searchLabel}
+            onPress={onSearchPress}
+            style={styles.searchField}
           >
-            {searchLabel}
-          </Text>
-        </Pressable>
+            <Icon name="search" size={20} color={theme.semantic.text} />
+            <Text
+              variant="bodyMedium"
+              color={theme.semantic.textMuted}
+              numberOfLines={1}
+              style={styles.searchCopy}
+            >
+              {searchLabel}
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={searchUpload}
+            hitSlop={spacing.xs}
+            onPress={onUploadPress}
+            style={styles.upload}
+          >
+            <Icon name="rx-up" size={16} color={theme.semantic.textAccentStrong} />
+            <Text variant="controlSmall" color={theme.semantic.textAccentStrong}>
+              {homeUpload}
+            </Text>
+          </Pressable>
+        </View>
       </View>
-      <ScrollView
-        horizontal
-        nestedScrollEnabled
-        showsHorizontalScrollIndicator={false}
-        style={styles.chipScroller}
-        contentContainerStyle={styles.chips}
-      >
-        {homeCategories.map((category) => {
-          const selected = category === chosen;
-          return (
+      {categories.length > 0 ? (
+        <ScrollView
+          horizontal
+          nestedScrollEnabled
+          showsHorizontalScrollIndicator={false}
+          style={styles.chipScroller}
+          contentContainerStyle={styles.chips}
+        >
+          <View style={[styles.chip, styles.chipOn]}>
+            <Text variant="controlSmall" color={brand.forest}>
+              {homeAll}
+            </Text>
+          </View>
+          {categories.map((category) => (
             <Pressable
               key={category}
               accessibilityRole="button"
-              accessibilityLabel={category}
-              accessibilityState={{ selected }}
-              onPress={() => {
-                setChosen(category);
-                onCategoryPress(category);
-              }}
-              style={[styles.chip, selected ? styles.chipOn : null]}
+              accessibilityLabel={categoryChipLabel(category)}
+              onPress={() => onCategoryPress(category)}
+              style={styles.chip}
             >
-              {selected ? null : <View pointerEvents="none" style={styles.glass} />}
-              <Text
-                variant="footnoteEmphasized"
-                color={selected ? brand.forest : semantic.textOnBrand}
-              >
+              <Text variant="controlSmall" color={semantic.textOnBrand}>
                 {category}
               </Text>
             </Pressable>
-          );
-        })}
-      </ScrollView>
+          ))}
+        </ScrollView>
+      ) : null}
       <View style={styles.footer}>
         <ScrollView
           horizontal
@@ -175,19 +232,7 @@ export function HomeHero({
                 accessibilityLabel={coupon.title}
                 onPress={onCouponPress}
               >
-                {coupon.banner.url.length > 0 ? (
-                  <Image
-                    accessible={false}
-                    source={{ uri: coupon.banner.url }}
-                    style={styles.banner}
-                  />
-                ) : (
-                  <View style={styles.banner}>
-                    <Text variant="title3" color={brand.forest}>
-                      {coupon.title}
-                    </Text>
-                  </View>
-                )}
+                <CouponSlide coupon={coupon} />
               </Pressable>
             </View>
           ))}
@@ -196,19 +241,19 @@ export function HomeHero({
           </View>
         </ScrollView>
         {slides > 1 ? (
-          <View style={styles.pager}>
+          <View style={slideStyles.pager}>
             {coupons.map((coupon, index) => (
               <View
                 key={coupon.id}
                 accessibilityLabel={slideLabel(index)}
                 accessibilityState={{ selected: index === page }}
-                style={[styles.dot, index === page ? styles.dotOn : null]}
+                style={[slideStyles.dot, index === page ? slideStyles.dotOn : null]}
               />
             ))}
             <View
               accessibilityLabel={slideLabel(coupons.length)}
               accessibilityState={{ selected: page === coupons.length }}
-              style={[styles.dot, page === coupons.length ? styles.dotOn : null]}
+              style={[slideStyles.dot, page === coupons.length ? slideStyles.dotOn : null]}
             />
           </View>
         ) : null}

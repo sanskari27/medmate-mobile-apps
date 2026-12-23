@@ -1,41 +1,32 @@
 import { StyleSheet } from 'react-native';
-import { hairline, radii, sectionGap, semantic, spacing } from '@medmate/theme';
+import { gutter, sectionGap, spacing } from '@medmate/theme';
 
-const tile = 76;
+const columns = 4;
+
+/** Four equal tiles across the page, inside its gutters. */
+export function tileWidth(pageWidth: number): number {
+  return Math.floor((pageWidth - gutter * 2 - spacing.md * (columns - 1)) / columns);
+}
 
 export const categoryGridStyles = StyleSheet.create({
-  list: {
-    gap: sectionGap,
-    paddingTop: spacing.lg,
-  },
+  list: { gap: sectionGap },
   section: {
     gap: spacing.md,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: gutter,
   },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    alignItems: 'center',
+    columnGap: spacing.md,
     rowGap: spacing.md,
   },
-  cell: {
-    width: '25%',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
+  cell: { gap: spacing.xs + spacing.xxs },
   well: {
-    width: tile,
-    height: tile,
-    borderWidth: hairline,
-    borderColor: semantic.tintBorder,
-    borderRadius: radii.xxl,
-  },
-  image: {
     width: '100%',
-    height: '100%',
+    aspectRatio: 1,
+    padding: spacing.sm,
   },
-  label: {
-    width: tile,
-    textAlign: 'center',
-  },
+  /** Multiply lets the mint show through a photo shot on white. */
+  image: { flex: 1, mixBlendMode: 'multiply' },
+  label: { textAlign: 'center' },
 });

@@ -1,9 +1,9 @@
-import { Image, Pressable, View } from 'react-native';
-import { Gradient, Text } from '@medmate/base-components';
+import { Image, Pressable, useWindowDimensions, View } from 'react-native';
+import { Gradient, SectionHeader, Text } from '@medmate/base-components';
 import { radii } from '@medmate/theme';
 
 import type { AppSection, SectionCategory } from '../../types/home';
-import { categoryGridStyles as styles } from './CategoryGrid.styles';
+import { categoryGridStyles as styles, tileWidth } from './CategoryGrid.styles';
 
 export type CategoryGridProps = {
   sections: AppSection[];
@@ -40,13 +40,14 @@ export function sectionBlocks(
 }
 
 export function CategoryGrid({ sections, onCategoryPress = () => undefined }: CategoryGridProps) {
+  const width = tileWidth(useWindowDimensions().width);
   const blocks = sectionBlocks(sections);
   if (blocks.length === 0) return null;
   return (
     <View style={styles.list}>
       {blocks.map(({ section, categories }) => (
         <View key={section.id} style={styles.section}>
-          <Text variant="sectionTitle">{section.title}</Text>
+          <SectionHeader title={section.title} />
           <View style={styles.grid}>
             {categories.map((category) => (
               <Pressable
@@ -54,17 +55,17 @@ export function CategoryGrid({ sections, onCategoryPress = () => undefined }: Ca
                 accessibilityRole="button"
                 accessibilityLabel={category.category}
                 onPress={() => onCategoryPress(category.category)}
-                style={styles.cell}
+                style={[styles.cell, { width }]}
               >
-                <Gradient token="art" radius={radii.xxl} style={styles.well}>
+                <Gradient token="art" radius={radii.xl} style={styles.well}>
                   <Image
                     accessible={false}
-                    resizeMode="cover"
+                    resizeMode="contain"
                     source={{ uri: category.url }}
                     style={styles.image}
                   />
                 </Gradient>
-                <Text variant="tileLabel" numberOfLines={2} style={styles.label}>
+                <Text variant="caption1" numberOfLines={2} style={styles.label}>
                   {category.category}
                 </Text>
               </Pressable>

@@ -1,6 +1,5 @@
 import { Pressable, ScrollView, View } from 'react-native';
-import { Icon, Text } from '@medmate/base-components';
-import { brand, gold, semantic } from '@medmate/theme';
+import { Icon, SectionHeader, Text, useTheme } from '@medmate/base-components';
 
 import { pharmacyInitials, pharmacyTitle, type NearbyPharmacy } from '../../types/home';
 import {
@@ -15,7 +14,7 @@ import {
   pharmacyFallback,
   seeAllPharmacies,
 } from '../../utils/copy';
-import { pharmacyRailStyles as styles } from './PharmacyRail.styles';
+import { usePharmacyRailStyles } from './PharmacyRail.styles';
 
 export type PharmacyRailProps = {
   pharmacies: NearbyPharmacy[];
@@ -24,6 +23,8 @@ export type PharmacyRailProps = {
 };
 
 export function PharmacyRail({ pharmacies, onSeeAll, onOpen }: PharmacyRailProps) {
+  const styles = usePharmacyRailStyles();
+  const { gold, semantic } = useTheme();
   const online = pharmacies
     .filter((pharmacy) => pharmacy.acceptOnlineOrders)
     .slice()
@@ -34,26 +35,15 @@ export function PharmacyRail({ pharmacies, onSeeAll, onOpen }: PharmacyRailProps
   return (
     <View style={styles.root}>
       <View style={styles.header}>
-        <Text variant="sectionTitle" style={styles.title}>
-          {pharmaciesLead}{' '}
-          <Text variant="sectionTitle" color={semantic.action}>
-            {pharmaciesAccent}
-          </Text>
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={seeAllPharmacies}
-          onPress={onSeeAll}
-          style={styles.seeAll}
-        >
-          <Text variant="captionStrong" color={semantic.action}>
-            {seeAllPharmacies}
-          </Text>
-          <Icon name="chev-r" size={14} color={semantic.action} />
-        </Pressable>
+        <SectionHeader
+          title={pharmaciesLead}
+          accent={pharmaciesAccent}
+          actionLabel={seeAllPharmacies}
+          onAction={onSeeAll}
+        />
       </View>
       {online.length === 0 ? (
-        <Text variant="body" color={semantic.textMuted} style={styles.empty}>
+        <Text variant="bodyMedium" color={semantic.textMuted} style={styles.empty}>
           {pharmaciesEmpty}
         </Text>
       ) : (
@@ -74,7 +64,7 @@ export function PharmacyRail({ pharmacies, onSeeAll, onOpen }: PharmacyRailProps
               >
                 <View style={styles.identity}>
                   <View style={styles.avatar}>
-                    <Text variant="captionStrong" color={brand.forest}>
+                    <Text variant="captionStrong" color={semantic.textBrand}>
                       {pharmacyInitials(title)}
                     </Text>
                   </View>
@@ -94,7 +84,7 @@ export function PharmacyRail({ pharmacies, onSeeAll, onOpen }: PharmacyRailProps
                   <View style={styles.chip}>
                     <Text
                       variant="captionStrong"
-                      color={pharmacy.closed ? semantic.textMuted : brand.green700}
+                      color={pharmacy.closed ? semantic.textMuted : semantic.textAccentStrong}
                     >
                       {pharmacy.closed
                         ? hoursLabel(true, null, pharmacy.opensAt)

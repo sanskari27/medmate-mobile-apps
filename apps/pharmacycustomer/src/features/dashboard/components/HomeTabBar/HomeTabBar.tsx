@@ -1,12 +1,12 @@
-import { Icon, Text } from '@medmate/base-components';
-import { brand, semantic, spacing } from '@medmate/theme';
+import { Icon, Text, useTheme } from '@medmate/base-components';
+import { spacing, type Theme } from '@medmate/theme';
 import type { BottomTabBarProps, BottomTabNavigationOptions } from '@react-navigation/bottom-tabs';
 import { CommonActions } from '@react-navigation/native';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { dosageTitle } from '../../../home/utils/copy';
-import { homeTabBarStyles as styles } from './HomeTabBar.styles';
+import { useHomeTabBarStyles } from './HomeTabBar.styles';
 
 const accentRoute = 'Chat';
 const tabIconSize = 20;
@@ -33,14 +33,14 @@ export function tabTitle(title: string | undefined, name: string): string {
   return title;
 }
 
-export function tabInk(accent: boolean, focused: boolean): string {
+export function tabInk({ semantic }: Theme, accent: boolean, focused: boolean): string {
   if (accent) return semantic.textOnBrand;
-  return focused ? brand.green : semantic.text;
+  return focused ? semantic.textAccent : semantic.text;
 }
 
-export function tabIconInk(accent: boolean, focused: boolean): string {
-  if (accent) return brand.gold;
-  return tabInk(accent, focused);
+export function tabIconInk(theme: Theme, accent: boolean, focused: boolean): string {
+  if (accent) return theme.brand.gold;
+  return tabInk(theme, accent, focused);
 }
 
 export function renderTabIcon(
@@ -86,9 +86,11 @@ type TabControlProps = {
 };
 
 function TabControl({ route, focused, accent, options, onPress }: TabControlProps) {
+  const styles = useHomeTabBarStyles();
+  const theme = useTheme();
   const label = tabTitle(options.title, route.name);
-  const color = tabInk(accent, focused);
-  const icon = renderTabIcon(options.tabBarIcon, focused, tabIconInk(accent, focused));
+  const color = tabInk(theme, accent, focused);
+  const icon = renderTabIcon(options.tabBarIcon, focused, tabIconInk(theme, accent, focused));
   const labelNode = (
     <Text variant="serviceTabLabel" color={color} numberOfLines={1}>
       {label}
@@ -127,6 +129,8 @@ function TabControl({ route, focused, accent, options, onPress }: TabControlProp
 }
 
 export function HomeTabBar({ state, descriptors, navigation, insets }: BottomTabBarProps) {
+  const styles = useHomeTabBarStyles();
+  const { semantic } = useTheme();
   return (
     <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, spacing.xxl) }]}>
       <View style={styles.pill}>

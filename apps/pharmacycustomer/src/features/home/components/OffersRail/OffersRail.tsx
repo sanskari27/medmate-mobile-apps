@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, View } from 'react-native';
-import { Icon, Text } from '@medmate/base-components';
-import { brand, gold, semantic } from '@medmate/theme';
+import { SectionHeader, Text, useTheme } from '@medmate/base-components';
+import { brand } from '@medmate/theme';
 
 import type { StoreCoupon } from '../../types/shelf';
 import {
@@ -13,7 +13,7 @@ import {
   seeAllOffers,
 } from '../../utils/copy';
 import { couponFigure, couponOffLabel } from '../../utils/offers';
-import { offersRailStyles as styles } from './OffersRail.styles';
+import { useOffersRailStyles } from './OffersRail.styles';
 
 export type OffersRailProps = {
   coupons: StoreCoupon[];
@@ -21,29 +21,21 @@ export type OffersRailProps = {
 };
 
 export function OffersRail({ coupons, onSeeAll }: OffersRailProps) {
+  const styles = useOffersRailStyles();
+  const { semantic } = useTheme();
   return (
     <View style={styles.root}>
       <View style={styles.header}>
-        <Text variant="sectionTitle" style={styles.title}>
-          {offersRailLead}{' '}
-          <Text variant="sectionTitle" color={semantic.action}>
-            {offersRailAccent}
-          </Text>
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${seeAllOffers}. ${offersRailTitle}`}
-          onPress={onSeeAll}
-          style={styles.seeAll}
-        >
-          <Text variant="captionStrong" color={semantic.action}>
-            {seeAllOffers}
-          </Text>
-          <Icon name="chev-r" size={14} color={semantic.action} />
-        </Pressable>
+        <SectionHeader
+          title={offersRailLead}
+          accent={offersRailAccent}
+          actionLabel={seeAllOffers}
+          actionHint={`${seeAllOffers}. ${offersRailTitle}`}
+          onAction={onSeeAll}
+        />
       </View>
       {coupons.length === 0 ? (
-        <Text variant="body" color={semantic.textMuted} style={styles.empty}>
+        <Text variant="bodyMedium" color={semantic.textMuted} style={styles.empty}>
           {offersRailEmpty}
         </Text>
       ) : (
@@ -62,7 +54,7 @@ export function OffersRail({ coupons, onSeeAll }: OffersRailProps) {
           ))}
         </ScrollView>
       )}
-      <Text variant="caption1" color={semantic.textFaint} style={styles.note}>
+      <Text variant="caption1" color={semantic.textMuted} style={styles.note}>
         {offersRailNote}
       </Text>
     </View>
@@ -78,9 +70,10 @@ function OfferTicket({
   forest: boolean;
   onPress: () => void;
 }) {
-  const figureColor = forest ? gold[300] : brand.forest;
-  const codeColor = forest ? gold[300] : brand.forest;
-  const titleColor = forest ? semantic.textOnBrand : brand.forest;
+  const styles = useOffersRailStyles();
+  const theme = useTheme();
+  const figureColor = forest ? brand.gold : theme.gold.ink;
+  const titleColor = forest ? theme.semantic.textOnBrand : theme.semantic.text;
   return (
     <Pressable
       accessibilityRole="button"
@@ -98,11 +91,9 @@ function OfferTicket({
       </View>
       <View style={[styles.divider, forest ? styles.dividerForest : styles.dividerGold]} />
       <View style={styles.body}>
-        <View style={[styles.codePill, forest ? styles.codePillForest : styles.codePillGold]}>
-          <Text variant="caption1" color={codeColor}>
-            {coupon.code}
-          </Text>
-        </View>
+        <Text variant="subheadlineEmphasized" color={titleColor} numberOfLines={1}>
+          {coupon.code}
+        </Text>
         <Text variant="caption1" color={titleColor} numberOfLines={2}>
           {coupon.title}
         </Text>

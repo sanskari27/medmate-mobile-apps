@@ -50,7 +50,7 @@ export const homeTopBarStyles = StyleSheet.create({
   glass: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: semantic.textOnBrand,
-    opacity: 0.14,
+    opacity: 0.1,
   },
   profile: {
     width: spacing.huge,
