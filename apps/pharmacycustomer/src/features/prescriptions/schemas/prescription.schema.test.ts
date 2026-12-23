@@ -8,6 +8,7 @@ const summary = {
   status: 'pending',
   createdAt: '2026-11-28T10:00:00Z',
   reviewedAt: '2026-11-28T12:00:00Z',
+  pages: [{ index: 0, fileName: 'rx.pdf', contentType: 'application/pdf' }],
 };
 
 describe('prescription schema', () => {
@@ -58,5 +59,23 @@ describe('prescription schema', () => {
     expect(() =>
       parseUpload({ ...summary, accountId: 'acct', rejectionReason: null, lines: [null] }),
     ).toThrow('Prescription could not be read');
+    expect(() => parseUploads({ uploads: [{ ...summary, pages: [] }] })).toThrow(
+      'Prescription could not be read',
+    );
+    expect(() => parseUploads({ uploads: [{ ...summary, pages: [null] }] })).toThrow(
+      'Prescription could not be read',
+    );
+    expect(() =>
+      parseUploads({
+        uploads: [{ ...summary, pages: [{ index: 1.5, fileName: 'a', contentType: 'b' }] }],
+      }),
+    ).toThrow('Prescription could not be read');
+  });
+
+  it('fills a missing pages list from the first file', () => {
+    const { pages: _pages, ...legacy } = summary;
+    expect(parseUploads({ uploads: [legacy] })[0].pages).toEqual([
+      { index: 0, fileName: 'rx.pdf', contentType: 'application/pdf' },
+    ]);
   });
 });

@@ -29,6 +29,7 @@ const monthShort = [
 ] as const;
 
 export const earliestBirthdayYear = 1900;
+export const earliestBirthday = `${earliestBirthdayYear}-01-01`;
 
 export type CalendarDay = { year: number; month: number; day: number };
 
@@ -60,6 +61,15 @@ export function formatBirthday(value: string): string | null {
   return `${parsed.day} ${monthShort[parsed.month - 1]} ${parsed.year}`;
 }
 
+const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+
+export function formatCourseDate(value: string): string | null {
+  const parsed = parseIso(value);
+  if (!parsed) return null;
+  const date = new Date(parsed.year, parsed.month - 1, parsed.day);
+  return `${weekdays[date.getDay()]}, ${parsed.day} ${monthShort[parsed.month - 1]} ${parsed.year}`;
+}
+
 export function dayChoiceLabel(day: CalendarDay): string {
   return `${day.day} ${monthNames[day.month - 1]} ${day.year}`;
 }
@@ -87,15 +97,80 @@ export function shiftMonth(
   return { year: Math.floor(index / 12), month: (((index % 12) + 12) % 12) + 1 };
 }
 
-export function canShowMonth(year: number, month: number, today: string): boolean {
-  const limit = parseIso(today);
-  if (!limit) return false;
-  if (year < earliestBirthdayYear) return false;
-  if (year > limit.year) return false;
-  if (year === limit.year && month > limit.month) return false;
+export function decadeStart(year: number): number {
+  return Math.floor(year / 10) * 10;
+}
+
+export function decadeYears(start: number): number[] {
+  const years: number[] = [];
+  for (let year = start - 1; year <= start + 10; year += 1) years.push(year);
+  return years;
+}
+
+export function decadeLabel(start: number): string {
+  return `${start} – ${start + 9}`;
+}
+
+export function yearAllowed(year: number, minimum: string | null, maximum: string | null): boolean {
+  for (let month = 1; month <= 12; month += 1) {
+    if (canShowMonth(year, month, minimum, maximum)) return true;
+  }
+  return false;
+}
+
+export function decadeAllowed(
+  start: number,
+  minimum: string | null,
+  maximum: string | null,
+): boolean {
+  for (let year = start; year <= start + 9; year += 1) {
+    if (yearAllowed(year, minimum, maximum)) return true;
+  }
+  return false;
+}
+
+export function monthInYear(
+  year: number,
+  month: number,
+  minimum: string | null,
+  maximum: string | null,
+): number {
+  if (canShowMonth(year, month, minimum, maximum)) return month;
+  for (let delta = 1; delta < 12; delta += 1) {
+    if (month - delta >= 1 && canShowMonth(year, month - delta, minimum, maximum))
+      return month - delta;
+    if (month + delta <= 12 && canShowMonth(year, month + delta, minimum, maximum))
+      return month + delta;
+  }
+  return month;
+}
+
+export function canShowMonth(
+  year: number,
+  month: number,
+  minimum: string | null,
+  maximum: string | null,
+): boolean {
+  if (minimum !== null && parseIso(minimum) === null) return false;
+  if (maximum !== null && parseIso(maximum) === null) return false;
+  const first = toIso({ year, month, day: 1 });
+  const last = toIso({ year, month, day: daysInMonth(year, month) });
+  if (minimum !== null && last < minimum) return false;
+  if (maximum !== null && first > maximum) return false;
   return true;
 }
 
-export function isFutureDay(day: CalendarDay, today: string): boolean {
-  return toIso(day) > today;
+export function dayBlocked(
+  day: CalendarDay,
+  minimum: string | null,
+  maximum: string | null,
+): boolean {
+  const iso = toIso(day);
+  return (minimum !== null && iso < minimum) || (maximum !== null && iso > maximum);
+}
+
+export function endsBeforeStart(startsOn: string, endsOn: string | null): boolean {
+  if (endsOn === null || endsOn.length === 0) return false;
+  if (!parseIso(startsOn) || !parseIso(endsOn)) return false;
+  return endsOn < startsOn;
 }

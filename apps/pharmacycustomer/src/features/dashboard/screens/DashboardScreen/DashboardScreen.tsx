@@ -46,6 +46,7 @@ import { PharmaciesScreen } from '../../../home/screens/PharmaciesScreen/Pharmac
 import { PharmacyScreen } from '../../../home/screens/PharmacyScreen/PharmacyScreen';
 import { ProductScreen } from '../../../home/screens/ProductScreen/ProductScreen';
 import { PrescriptionDetailScreen } from '../../../prescriptions/screens/PrescriptionDetailScreen/PrescriptionDetailScreen';
+import { PrescriptionFileScreen } from '../../../prescriptions/screens/PrescriptionFileScreen/PrescriptionFileScreen';
 import { PrescriptionsScreen } from '../../../prescriptions/screens/PrescriptionsScreen/PrescriptionsScreen';
 import { UploadPrescriptionScreen } from '../../../prescriptions/screens/UploadPrescriptionScreen/UploadPrescriptionScreen';
 import { MedicineRequestScreen } from '../../../requests/screens/MedicineRequestScreen/MedicineRequestScreen';
@@ -86,6 +87,7 @@ export type DashboardStackParamList = {
   UploadPrescription: { purpose?: 'cart' | 'request' | 'library' } | undefined;
   Prescriptions: undefined;
   PrescriptionDetail: { uploadId: string; purpose?: 'cart' | 'request' | 'library' };
+  PrescriptionFile: { uploadId: string; fileName: string; contentType: string };
   OrderPlaced: { orderId: string };
   Payment: { orderId: string };
   OrderTracking: { orderId: string };
@@ -131,6 +133,7 @@ export function DashboardScreen() {
       <Stack.Screen name="UploadPrescription" component={UploadPrescriptionScreen} />
       <Stack.Screen name="Prescriptions" component={PrescriptionsScreen} />
       <Stack.Screen name="PrescriptionDetail" component={PrescriptionDetailScreen} />
+      <Stack.Screen name="PrescriptionFile" component={PrescriptionFileScreen} />
       <Stack.Screen name="MedicineRequests" component={MedicineRequestsScreen} />
       <Stack.Screen name="MedicineRequest" component={MedicineRequestScreen} />
       <Stack.Screen name="Account" component={AccountRoute} />

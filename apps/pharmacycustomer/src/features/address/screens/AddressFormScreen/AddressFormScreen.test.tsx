@@ -49,20 +49,21 @@ function sheet(): RootState {
 function placeHit(
   city: string | null,
   postalCode: string | null,
+  extra: Partial<Location.LocationGeocodedAddress> = {},
 ): Location.LocationGeocodedAddress {
   return {
     city,
-    district: null,
-    streetNumber: null,
-    street: null,
-    subregion: null,
-    region: null,
+    district: extra.district ?? 'Jayanagar',
+    streetNumber: extra.streetNumber ?? null,
+    street: extra.street ?? '7th Cross',
+    subregion: extra.subregion ?? null,
+    region: extra.region ?? null,
     postalCode,
-    country: null,
-    name: null,
-    isoCountryCode: null,
-    timezone: null,
-    formattedAddress: null,
+    country: extra.country ?? null,
+    name: extra.name ?? null,
+    isoCountryCode: extra.isoCountryCode ?? null,
+    timezone: extra.timezone ?? null,
+    formattedAddress: extra.formattedAddress ?? null,
   };
 }
 
@@ -150,6 +151,8 @@ describe('AddressFormScreen', () => {
         label: 'other',
         city: 'Bengaluru',
         pincode: '560011',
+        line1: 'Flat 302',
+        line2: '7th Cross, Jayanagar',
         landmark: 'Near Cool Joint',
         receiverPhone: '+919876543210',
         selected: true,
@@ -249,7 +252,7 @@ describe('AddressFormScreen', () => {
       { addressApi, preloadedState: sheet() },
     );
     fireEvent.changeText(view.getByLabelText(line1Label), 'Flat 302');
-    fireEvent.changeText(view.getByLabelText(line2Label), '7th Cross');
+    fireEvent.changeText(view.getByLabelText(line2Label), 'Old street');
     fireEvent.changeText(view.getByLabelText(receiverNameLabel), 'Priya Sharma');
     fireEvent.changeText(view.getByLabelText(receiverPhoneLabel), '9845012345');
     panMap(view, 12.95, 77.61);
@@ -258,14 +261,20 @@ describe('AddressFormScreen', () => {
     });
     expect(view.queryByText(serviceNote)).toBeNull();
     await act(async () => {
-      resolveFirst([placeHit('Mumbai', '400001')]);
+      resolveFirst([placeHit('Mumbai', '400001', { street: 'Marine Drive' })]);
     });
     expect(view.queryByText(serviceNote)).toBeNull();
+    expect(view.getByLabelText(line2Label).props.value).toBe('7th Cross, Jayanagar');
     fireEvent.press(view.getByLabelText(saveAndDeliver));
     await waitFor(() => expect(addressApi.create).toHaveBeenCalled());
     expect(addressApi.create).toHaveBeenCalledWith(
       'access',
-      expect.objectContaining({ city: 'Bengaluru', pincode: '560011', latitude: 12.95 }),
+      expect.objectContaining({
+        city: 'Bengaluru',
+        pincode: '560011',
+        line2: '7th Cross, Jayanagar',
+        latitude: 12.95,
+      }),
     );
   });
 
@@ -294,6 +303,48 @@ describe('AddressFormScreen', () => {
       await Promise.all(reverse.mock.results.map((result) => result.value as Promise<unknown>));
     });
     expect(view.queryByText(serviceNote)).toBeNull();
+  });
+
+  it('fills area and street from the pin and leaves flat and landmark', async () => {
+    reverse.mockResolvedValue([
+      placeHit('Bengaluru', '560034', { street: '80 Feet Road', district: 'Koramangala' }),
+    ]);
+    const addressApi = idleAddressApi({ create: jest.fn(async () => addressFixture()) });
+    const view = renderWithStore(
+      <AddressFormScreen
+        address={null}
+        pin={{ latitude: 12.93, longitude: 77.62 }}
+        onBack={jest.fn()}
+      />,
+      { addressApi, preloadedState: sheet() },
+    );
+    await waitFor(() =>
+      expect(view.getByLabelText(line2Label).props.value).toBe('80 Feet Road, Koramangala'),
+    );
+    fireEvent.changeText(view.getByLabelText(line1Label), 'Flat 302');
+    fireEvent.changeText(view.getByLabelText(line2Label), 'Typed street');
+    fireEvent.changeText(view.getByLabelText(landmarkLabel), 'Near Cool Joint');
+    fireEvent.changeText(view.getByLabelText(receiverNameLabel), 'Priya Sharma');
+    fireEvent.changeText(view.getByLabelText(receiverPhoneLabel), '9845012345');
+    reverse.mockResolvedValue([
+      placeHit('Bengaluru', '560011', { street: '7th Cross', district: 'Jayanagar' }),
+    ]);
+    panMap(view, 12.95, 77.61);
+    await waitFor(() =>
+      expect(view.getByLabelText(line2Label).props.value).toBe('7th Cross, Jayanagar'),
+    );
+    expect(view.getByLabelText(line1Label).props.value).toBe('Flat 302');
+    expect(view.getByLabelText(landmarkLabel).props.value).toBe('Near Cool Joint');
+    fireEvent.press(view.getByLabelText(saveAndDeliver));
+    await waitFor(() => expect(addressApi.create).toHaveBeenCalled());
+    expect(addressApi.create).toHaveBeenCalledWith(
+      'access',
+      expect.objectContaining({
+        line1: 'Flat 302',
+        line2: '7th Cross, Jayanagar',
+        landmark: 'Near Cool Joint',
+      }),
+    );
   });
 
   it('asks the shopper to move the map when the pin cannot be read', async () => {

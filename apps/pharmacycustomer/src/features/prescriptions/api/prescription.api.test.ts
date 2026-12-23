@@ -23,7 +23,7 @@ describe('prescription api', () => {
       const url = String(input);
       if ((init?.method ?? 'GET') === 'POST' && url.endsWith('/prescription-uploads'))
         return json(detail);
-      if (url.endsWith('/file')) {
+      if (url.includes('/file')) {
         return {
           status: 200,
           ok: true,
@@ -42,7 +42,23 @@ describe('prescription api', () => {
     await expect(
       api.upload('access', { uri: 'file://rx', name: 'rx.pdf', type: 'application/pdf', size: 4 }),
     ).resolves.toMatchObject({ id: 'up' });
+    await expect(
+      api.upload('access', [
+        { uri: 'file://rx', name: 'rx.pdf', type: 'application/pdf', size: 4 },
+        { uri: 'file://p.jpg', name: 'p.jpg', type: 'image/jpeg', size: 4 },
+      ]),
+    ).resolves.toMatchObject({ id: 'up' });
+    await expect(
+      api.upload(
+        'access',
+        { uri: 'file://rx', name: 'You - rx.pdf', type: 'application/pdf', size: 4 },
+        'self',
+      ),
+    ).resolves.toMatchObject({ id: 'up' });
     await expect(api.file('access', 'up')).resolves.toMatchObject({
+      contentType: 'application/pdf',
+    });
+    await expect(api.file('access', 'up', 1)).resolves.toMatchObject({
       contentType: 'application/pdf',
     });
     await expect(api.addToCart('access', 'up')).resolves.toBeUndefined();

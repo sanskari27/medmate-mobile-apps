@@ -1,4 +1,5 @@
 import { act, fireEvent } from '@testing-library/react-native';
+import { AppState, type AppStateStatus } from 'react-native';
 
 import { pinMapTestId } from '../../features/address/components/PinMap/pin-map';
 import { RootNavigator } from './RootNavigator';
@@ -7,6 +8,7 @@ import { createMemorySessionStore } from '../../services/storage/session-store';
 import { addressFixture } from '../../../test/address-fixture';
 import { idleAddressApi, idleAuthApi, renderWithStore, signedOutState } from '../../../test/render';
 import { sessionFixture } from '../../../test/session-fixture';
+import { ACCESS_REFRESH_RETRY_MS } from '../../features/auth/utils/session-refresh';
 import { splashFadeMs } from '../splash/SplashScreen/SplashScreen';
 import { signOut } from '../../features/auth/store/auth.slice';
 import {
@@ -29,6 +31,25 @@ import {
 } from '../../features/address/utils/copy';
 
 describe('RootNavigator', () => {
+  let onAppState: ((state: AppStateStatus) => void) | null;
+
+  beforeEach(() => {
+    onAppState = null;
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((type, listener) => {
+      if (type === 'change') onAppState = listener as (state: AppStateStatus) => void;
+      return {
+        remove: () => {
+          if (onAppState === listener) onAppState = null;
+        },
+      };
+    });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    jest.useRealTimers();
+  });
+
   it('keeps the splash while the launch hold is on', () => {
     jest.useFakeTimers();
     try {
@@ -145,6 +166,73 @@ describe('RootNavigator', () => {
       await view.store.dispatch(signOut());
     });
     expect(await view.findByText(loginHeading)).toBeTruthy();
+  });
+
+  it('keeps the saved session and retries restore when refresh cannot reach the server', async () => {
+    jest.useFakeTimers();
+    try {
+      const sessionStore = createMemorySessionStore();
+      await sessionStore.write(sessionFixture());
+      let failRefresh: (error: Error) => void = () => undefined;
+      const refresh = jest.fn(
+        () =>
+          new Promise<ReturnType<typeof sessionFixture>>((_resolve, reject) => {
+            failRefresh = reject;
+          }),
+      );
+      const view = renderWithStore(<RootNavigator />, {
+        sessionStore,
+        authApi: idleAuthApi({ refresh }),
+      });
+      await act(async () => {
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      expect(refresh).toHaveBeenCalledTimes(1);
+      expect(view.getByText('Made in Bengaluru')).toBeTruthy();
+      expect(view.queryByText(loginHeading)).toBeNull();
+      expect(view.store.getState().auth.status).toBe('unknown');
+      expect(await sessionStore.read()).toMatchObject({ accessToken: 'access' });
+
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(ACCESS_REFRESH_RETRY_MS);
+      });
+      expect(refresh).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        failRefresh(new ApiError(0, 'Network', 'offline'));
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(ACCESS_REFRESH_RETRY_MS);
+      });
+      expect(refresh).toHaveBeenCalledTimes(2);
+      expect(view.store.getState().auth.status).toBe('unknown');
+
+      onAppState?.('background');
+      expect(refresh).toHaveBeenCalledTimes(2);
+
+      await act(async () => {
+        failRefresh(new ApiError(0, 'Network', 'offline'));
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      await act(async () => {
+        onAppState?.('active');
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      expect(refresh).toHaveBeenCalledTimes(3);
+      expect(view.queryByText(loginHeading)).toBeNull();
+      await act(async () => {
+        failRefresh(new ApiError(0, 'Network', 'offline'));
+        await Promise.resolve();
+      });
+      view.unmount();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('returns to login when the saved session is refused', async () => {

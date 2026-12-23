@@ -5,6 +5,11 @@ export const addHint = 'A clear photo, or a PDF up to 6 MB.';
 export const addTypes = 'JPG, PNG, WEBP or PDF';
 export const takePhoto = 'Take photo';
 export const uploadFile = 'Upload file';
+export const addPage = '+ Add page';
+export const whoFor = 'Who is this for?';
+export const addMemberChip = '+ Add member';
+export const cameraDenied =
+  'Camera access is off. Allow the camera in Settings to photograph a prescription.';
 export const sendPrescription = 'Send prescription';
 export const attachToCart = 'Attach to cart';
 export const attachFailed = 'Prescription could not be attached to the cart';
@@ -19,6 +24,10 @@ export const uploadAnother = 'Upload a new prescription';
 export const sentLabel = 'Sent';
 export const checkedLabel = 'Checked';
 export const openFile = 'Open the file you sent';
+export const viewFile = 'View file';
+export const fileLoading = 'Opening file';
+export const fileFailed = 'File could not be opened';
+export const closeFile = 'Close';
 export const addToCart = 'Add these medicines to cart';
 export const underReview = 'Under review';
 export const approvedLabel = 'Verified';
@@ -73,7 +82,7 @@ export const validLines = [
 export const photoLines = [
   'Lay it flat in good light, without flash glare',
   'Fit the whole page in, all four corners',
-  'Several pages? Send them as one PDF',
+  'Several pages? Add each photo or PDF',
   'Don’t crop out the doctor’s details or the date',
 ] as const;
 
@@ -169,15 +178,10 @@ function dayKey(date: Date): string {
   }).format(date);
 }
 
-export const ePrescriptionNav = 'e-Prescription';
-export const issuedAfterCall = 'Issued after a doctor call';
 export const prescriptionLead = 'Your prescription';
 export const verifiedPhrase = 'is verified';
 export const reviewPhrase = 'is under review';
 export const rejectedPhrase = 'was rejected';
-export const medmateDoctor = 'MedMate doctor';
-export const prescribedBy = 'Prescribed by';
-export const registeredDoctor = 'Registered MedMate doctor';
 export const writtenByDoctor = 'As written by the doctor on the prescription';
 export const validityNote =
   'How long a prescription stays valid depends on its date and the doctor’s instructions. The pharmacist confirms it for each order and may ask for a fresh one.';

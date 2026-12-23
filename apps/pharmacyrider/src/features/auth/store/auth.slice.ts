@@ -1,6 +1,6 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
-import { errorDetail } from '../../../services/api/problem';
+import { ApiError, errorDetail } from '../../../services/api/problem';
 import type { SessionStore } from '../../../services/storage/session-store';
 import { OTP_LENGTH } from '../constants';
 import type { AuthApi } from '../api/auth.api';
@@ -87,15 +87,24 @@ export const verifyOtp = createAsyncThunk<Session, string, ThunkConfig>(
 export const restoreSession = createAsyncThunk<Session | null, void, ThunkConfig>(
   'auth/restoreSession',
   async (_argument, api) => {
+    let saved: Session | null;
     try {
-      const saved = await api.extra.sessionStore.read();
-      if (!saved) return null;
-      const session = await api.extra.authApi.refresh(saved.refreshToken);
-      await api.extra.sessionStore.write(session);
-      return session;
+      saved = await api.extra.sessionStore.read();
     } catch {
       await api.extra.sessionStore.clear();
       return null;
+    }
+    if (!saved) return null;
+    try {
+      const session = await api.extra.authApi.refresh(saved.refreshToken);
+      await api.extra.sessionStore.write(session);
+      return session;
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        await api.extra.sessionStore.clear();
+        return null;
+      }
+      throw error;
     }
   },
 );

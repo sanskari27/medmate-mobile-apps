@@ -21,6 +21,7 @@ import {
   toggleWeekday,
 } from '../../utils/care';
 import { ChoiceChip } from '../../components/ChoiceChip';
+import { BirthdayField } from '../../components/BirthdayField';
 import {
   addMedicine,
   addToSchedule,
@@ -29,6 +30,7 @@ import {
   daysLabel,
   doseLabel,
   durationTitle,
+  endsBeforeStarts,
   endsLabel,
   everyDayHint,
   foundInCatalogue,
@@ -53,14 +55,17 @@ import {
   whatLead,
   withFood,
 } from '../../utils/copy';
+import { endsBeforeStart, formatCourseDate, parseIso } from '../../utils/birthday';
 import {
   applyDuration,
+  changeStartsOn,
   doseFromLabel,
   emptyMedicineDraft,
   foodChoice,
   foodChoiceLabel,
   foodOptions,
   medicineDraftFrom,
+  medicineFieldErrors,
   medicineInput,
   selectedDuration,
   todayIso,
@@ -83,7 +88,8 @@ export function AddMedicineScreen() {
   const medicineStatus = useAppSelector((state) => state.care.medicineStatus);
   const [draft, setDraft] = useState<MedicineDraft | null>(null);
   const [hits, setHits] = useState<CatalogHit[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [showErrors, setShowErrors] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
     void dispatch(loadFamily());
@@ -112,18 +118,19 @@ export function AddMedicineScreen() {
   }
 
   async function save(current: MedicineDraft) {
+    setShowErrors(true);
+    setSaveError(null);
     const input = medicineInput(current);
-    if (!input) {
-      setError(careFailed);
-      return;
-    }
+    if (!input) return;
     const result = await dispatch(saveMedicine({ id: scheduleId, input }));
     if (saveMedicine.fulfilled.match(result)) {
       leaveCare(navigation);
       return;
     }
-    setError(careFailed);
+    setSaveError(careFailed);
   }
+
+  const errors = showErrors && draft ? medicineFieldErrors(draft) : {};
 
   return (
     <CareScreen>
@@ -173,6 +180,11 @@ export function AddMedicineScreen() {
                       />
                     ))}
                   </View>
+                  {errors.memberId ? (
+                    <Text variant="caption" color={semantic.danger}>
+                      {errors.memberId}
+                    </Text>
+                  ) : null}
                 </View>
                 <View style={styles.field}>
                   <Text variant="button" color={semantic.textSecondary}>
@@ -193,6 +205,11 @@ export function AddMedicineScreen() {
                       style={styles.searchInput}
                     />
                   </View>
+                  {errors.name ? (
+                    <Text variant="caption" color={semantic.danger}>
+                      {errors.name}
+                    </Text>
+                  ) : null}
                   {hits.length > 0 ? (
                     <View style={styles.resultList}>
                       {hits.map((hit, index) => {
@@ -300,6 +317,11 @@ export function AddMedicineScreen() {
                       );
                     })}
                   </View>
+                  {errors.times ? (
+                    <Text variant="caption" color={semantic.danger}>
+                      {errors.times}
+                    </Text>
+                  ) : null}
                 </View>
                 <View style={styles.field}>
                   <Text variant="button" color={semantic.textSecondary}>
@@ -366,21 +388,32 @@ export function AddMedicineScreen() {
                     />
                   ))}
                 </View>
-                <TextField
+                <BirthdayField
                   label={startsLabel}
                   value={draft.startsOn}
-                  onChangeText={(startsOn) => setDraft({ ...draft, startsOn })}
+                  shown={formatCourseDate(draft.startsOn)}
+                  error={errors.startsOn}
+                  minimum={null}
+                  maximum={null}
+                  onChange={(startsOn) => setDraft(changeStartsOn(draft, startsOn))}
                 />
-                <TextField
+                <BirthdayField
                   label={endsLabel}
                   value={draft.endsOn ?? ''}
-                  onChangeText={(endsOn) =>
-                    setDraft({ ...draft, endsOn: endsOn.length === 0 ? null : endsOn })
+                  shown={draft.endsOn ? formatCourseDate(draft.endsOn) : null}
+                  today={parseIso(draft.startsOn) ? draft.startsOn : undefined}
+                  minimum={parseIso(draft.startsOn) ? draft.startsOn : null}
+                  maximum={null}
+                  error={
+                    errors.endsOn ??
+                    (endsBeforeStart(draft.startsOn, draft.endsOn) ? endsBeforeStarts : undefined)
                   }
+                  onChange={(endsOn) => setDraft({ ...draft, endsOn })}
                 />
                 <TextField
                   label={unitsInStock}
                   value={draft.stockUnits}
+                  error={errors.stockUnits}
                   onChangeText={(stockUnits) => setDraft({ ...draft, stockUnits })}
                 />
                 <View style={styles.stockBox}>
@@ -439,7 +472,11 @@ export function AddMedicineScreen() {
                   </Text>
                 </View>
               ) : null}
-              {error ? <Text variant="body">{error}</Text> : null}
+              {saveError ? (
+                <Text variant="caption" color={semantic.danger}>
+                  {saveError}
+                </Text>
+              ) : null}
               <Button
                 label={scheduleId ? saveMedicineLabel : addToSchedule}
                 tone="filled"

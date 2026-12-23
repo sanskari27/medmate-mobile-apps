@@ -6,16 +6,50 @@ import { Text } from 'react-native';
 import { idleCareApi, renderWithStore, signedInState } from '../../../../../test/render';
 import { initialCareState } from '../../store/care.slice';
 import type { FamilyMember, Medicine } from '../../types/care';
+import { dayChoiceLabel, localToday, monthNames, parseIso } from '../../utils/birthday';
 import {
   addToSchedule,
   careFailed,
+  endsBeforeStarts,
   foundInCatalogue,
   medicineNameLabel,
+  medicineNameRequired,
+  nextMonth,
+  previousMonth,
   saveMedicine,
+  timeRequired,
+  whoRequired,
 } from '../../utils/copy';
 import { AddMedicineScreen } from './AddMedicineScreen';
 
 const Stack = createNativeStackNavigator();
+
+function pickCalendarDay(view: ReturnType<typeof renderAdd>, field: string, iso: string) {
+  const target = parseIso(iso);
+  if (!target) throw new Error(iso);
+  fireEvent.press(view.getByLabelText(field));
+  const title = `${monthNames[target.month - 1]} ${target.year}`;
+  for (let step = 0; step < 36 && view.queryByText(title) === null; step += 1) {
+    const heading = monthNames
+      .flatMap((name) =>
+        [target.year - 1, target.year, target.year + 1].map((year) => `${name} ${year}`),
+      )
+      .find((label) => view.queryByText(label) !== null);
+    if (!heading) throw new Error('calendar');
+    const split = heading.lastIndexOf(' ');
+    const year = Number(heading.slice(split + 1));
+    const month = monthNames.indexOf(heading.slice(0, split) as (typeof monthNames)[number]) + 1;
+    const later = year * 12 + month < target.year * 12 + target.month;
+    fireEvent.press(view.getByLabelText(later ? nextMonth : previousMonth));
+  }
+  fireEvent.press(view.getByLabelText(dayChoiceLabel(target)));
+}
+
+function shiftIso(iso: string, days: number): string {
+  const parsed = parseIso(iso);
+  if (!parsed) throw new Error(iso);
+  return localToday(new Date(parsed.year, parsed.month - 1, parsed.day + days));
+}
 
 function person(overrides: Partial<FamilyMember> = {}): FamilyMember {
   return {
@@ -137,15 +171,15 @@ describe('AddMedicineScreen', () => {
     fireEvent.press(view.getByLabelText('Before food'));
     fireEvent.press(view.getAllByLabelText('T')[0]);
     fireEvent.press(view.getByLabelText('5 days'));
-    fireEvent.changeText(view.getByLabelText('Starts'), '2026-11-30');
-    fireEvent.changeText(view.getByLabelText('Ends (optional)'), '2026-12-04');
-    fireEvent.changeText(view.getByLabelText('Ends (optional)'), '');
+    pickCalendarDay(view, 'Starts', localToday());
+    pickCalendarDay(view, 'Ends (optional)', shiftIso(localToday(), 4));
+    fireEvent.press(view.getByLabelText('Ongoing'));
     fireEvent.changeText(view.getByLabelText('Units in stock'), '4');
     fireEvent.press(view.getByLabelText('Dose reminders'));
     fireEvent.changeText(view.getByLabelText('Note (optional)'), 'evening');
     fireEvent.changeText(view.getByLabelText(medicineNameLabel), ' ');
     fireEvent.press(view.getByLabelText(addToSchedule));
-    expect(view.getAllByText(careFailed).length).toBeGreaterThan(0);
+    expect(view.getByText(medicineNameRequired)).toBeTruthy();
     fireEvent.changeText(view.getByLabelText(medicineNameLabel), 'Telma');
     fireEvent.press(view.getByLabelText(addToSchedule));
     expect(await view.findByText('dosage home')).toBeTruthy();
@@ -178,6 +212,46 @@ describe('AddMedicineScreen', () => {
     expect(await failed.findByDisplayValue('Telma')).toBeTruthy();
     fireEvent.press(failed.getByLabelText(saveMedicine));
     expect(await failed.findByText(careFailed)).toBeTruthy();
+
+    const broken = renderAdd(
+      { scheduleId: 'med' },
+      idleCareApi({
+        medicine: jest.fn(async () => medicine({ startsOn: 'bad', endsOn: 'also-bad' })),
+      }),
+    );
+    expect(await broken.findByDisplayValue('Telma')).toBeTruthy();
+    fireEvent.press(broken.getByLabelText(saveMedicine));
+    expect(broken.getByText('Start date is not valid')).toBeTruthy();
+    expect(broken.getByText('End date is not valid')).toBeTruthy();
+    pickCalendarDay(broken, 'Starts', localToday());
+    pickCalendarDay(broken, 'Ends (optional)', localToday());
+  });
+
+  it('shows every missing field when add to schedule is tapped', async () => {
+    const view = renderAdd(undefined);
+    expect(await view.findByLabelText(medicineNameLabel)).toBeTruthy();
+    fireEvent.press(view.getByLabelText('Morning 8:00 am'));
+    fireEvent.changeText(view.getByLabelText('Units in stock'), '-1');
+    fireEvent.press(view.getByLabelText(addToSchedule));
+    expect(view.getByText(whoRequired)).toBeTruthy();
+    expect(view.getByText(medicineNameRequired)).toBeTruthy();
+    expect(view.getByText(timeRequired)).toBeTruthy();
+    expect(view.getByText('Stock cannot be negative')).toBeTruthy();
+    fireEvent.changeText(view.getByLabelText(medicineNameLabel), 'Telma');
+    expect(view.queryByText(medicineNameRequired)).toBeNull();
+    expect(view.getByText(whoRequired)).toBeTruthy();
+  });
+
+  it('asks for an end on or after the start', async () => {
+    const view = renderAdd({ memberId: 'self' });
+    expect(await view.findByLabelText(medicineNameLabel)).toBeTruthy();
+    fireEvent.changeText(view.getByLabelText(medicineNameLabel), 'Telma');
+    pickCalendarDay(view, 'Starts', localToday());
+    pickCalendarDay(view, 'Ends (optional)', localToday());
+    pickCalendarDay(view, 'Starts', shiftIso(localToday(), 2));
+    expect(view.getByText(endsBeforeStarts)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(addToSchedule));
+    expect(view.queryByText('dosage home')).toBeNull();
   });
 
   it('still opens the form when the family list fails', async () => {

@@ -30,7 +30,14 @@ export const whatAccent = 'take?';
 export const setTheTimes =
   'Set the times. Your phone alerts you at those times when notifications are allowed, and we track how much is left.';
 export const forWhom = 'For';
+export const whoRequired = 'Choose who this medicine is for';
 export const medicineNameLabel = 'Medicine name';
+export const medicineNameRequired = 'Medicine name is required';
+export const timeRequired = 'Add a time';
+export const startRequired = 'Start date is required';
+export const startInvalid = 'Start date is not valid';
+export const endInvalid = 'End date is not valid';
+export const stockInvalid = 'Stock cannot be negative';
 export const foundInCatalogue = 'Found in the MedMate catalogue, so you can refill in one tap.';
 export const howMuch = 'How much, and when';
 export const doseLabel = 'Dose';
@@ -71,19 +78,33 @@ export const whoAreYouAdding = 'Who are you adding?';
 export const relationHint = 'Only two things are needed: the relation and a name.';
 export const fullNameLabel = 'Full name';
 export const fullNameHint = 'As written on their prescriptions';
+export const nameRequired = 'Name is required';
 export const howOld = 'How old are they?';
 export const ageMode = 'Age';
 export const birthdayMode = 'Birthday';
 export const ageInYears = 'Age in years';
 export const ageHint = 'Not sure of the birthday? An age is enough.';
+export const ageOrBirthdayRequired = 'Age or birthday is required';
+export const ageInvalid = 'Age must be between 0 and 120';
 export const birthdayLabel = 'Birthday';
+export const birthdayInvalid = 'Birthday is not valid';
+export const consentRequired = 'Add this person only with their permission';
 export const chooseDate = 'Choose a date';
 export const previousMonth = 'Previous month';
 export const nextMonth = 'Next month';
 export const previousYear = 'Previous year';
 export const nextYear = 'Next year';
+export const chooseYear = 'Choose year';
+export const showCalendar = 'Show calendar';
+export const previousDecade = 'Previous decade';
+export const nextDecade = 'Next decade';
 export const closeBirthday = 'Close birthday';
+
+export function yearChoiceLabel(year: number): string {
+  return `Year ${year}`;
+}
 export const weekLetters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'] as const;
+export const endsBeforeStarts = 'Ends must be on or after Starts';
 export const healthDetails = 'Health details';
 export const optionalTag = 'Optional';
 export const healthHint = 'Helps the pharmacist and doctor keep them safe. Tap what applies.';

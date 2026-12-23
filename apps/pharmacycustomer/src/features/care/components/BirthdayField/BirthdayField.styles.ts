@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { brand, hairline, mint, radii, semantic, spacing } from '@medmate/theme';
+import { brand, gold, hairline, mint, radii, semantic, spacing } from '@medmate/theme';
 
 export const styles = StyleSheet.create({
   field: { gap: spacing.sm },
@@ -14,6 +14,7 @@ export const styles = StyleSheet.create({
     gap: spacing.md,
     paddingHorizontal: spacing.md,
   },
+  controlError: { borderColor: semantic.danger },
   mark: {
     width: spacing.xxxl,
     height: spacing.xxxl,
@@ -41,7 +42,26 @@ export const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.sm,
   },
-  month: { flex: 1, textAlign: 'center' },
+  month: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  monthChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.xs,
+  },
+  years: { height: spacing.huge * 6, justifyContent: 'center', gap: spacing.sm },
+  yearRow: { flexDirection: 'row', gap: spacing.sm },
+  year: {
+    flex: 1,
+    height: spacing.giant,
+    borderRadius: radii.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: semantic.surfaceMuted,
+  },
+  yearOn: { backgroundColor: brand.forest },
+  yearNow: { backgroundColor: gold[50], borderWidth: hairline, borderColor: brand.gold },
+  yearOff: { backgroundColor: semantic.surface, opacity: 0.45 },
   step: {
     width: spacing.huge,
     height: spacing.huge,
@@ -50,6 +70,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  stepSquare: { borderRadius: radii.md, backgroundColor: semantic.surfaceMuted },
   stepOff: { opacity: 0.35 },
   week: { flexDirection: 'row' },
   weekName: { flex: 1, textAlign: 'center' },

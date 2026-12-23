@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View, type AppStateStatus } from 'react-native';
 import {
   useFonts,
   Outfit_400Regular,
@@ -19,6 +19,7 @@ import { AppProviders } from './providers';
 import { SplashScreen } from './splash/SplashScreen/SplashScreen';
 
 const splashMinimumMs = 1000;
+const restoreRetryMs = 30_000;
 
 export function App() {
   const [fontsLoaded] = useFonts({
@@ -51,8 +52,25 @@ function AppShell({ fontsLoaded, splashHeld }: { fontsLoaded: boolean; splashHel
   const holdSplash = !fontsLoaded || splashHeld || status === 'unknown';
 
   useEffect(() => {
-    void dispatch(restoreSession());
-  }, [dispatch]);
+    if (status !== 'unknown') return;
+    const restoring = { current: false };
+    const run = () => {
+      if (restoring.current) return;
+      restoring.current = true;
+      void dispatch(restoreSession()).finally(() => {
+        restoring.current = false;
+      });
+    };
+    run();
+    const timer = setInterval(run, restoreRetryMs);
+    const subscription = AppState.addEventListener('change', (next: AppStateStatus) => {
+      if (next === 'active') run();
+    });
+    return () => {
+      clearInterval(timer);
+      subscription.remove();
+    };
+  }, [dispatch, status]);
 
   return (
     <View style={styles.root}>

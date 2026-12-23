@@ -13,35 +13,33 @@ import { ApiError } from '../../../../services/api/problem';
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { createPrescriptionApi } from '../../api/prescription.api';
 import type { UploadDetail, UploadLine, UploadStatus } from '../../types/prescription';
-import { shareSavedFile } from '../../utils/capture';
 import {
   addToCart,
   approvedLabel,
   backLabel,
   coveredLabel,
   dispenseNote,
-  ePrescriptionNav,
   headlineAccent,
-  issuedAfterCall,
   lineTitle,
   medicinesCovered,
   medicinesPending,
-  medmateDoctor,
-  openFile,
-  prescribedBy,
+  viewFile,
   prescriptionLead,
   prescriptionsFailed,
   prescriptionsLoading,
-  registeredDoctor,
+  prescriptionsNav,
   reviewNotice,
   sentLabel,
   sentWhen,
   shareNote,
+  sourceLabel,
   statusLabel,
   tryAgain,
   uploadReference,
+  uploadedByYou,
   validityNote,
   writtenByDoctor,
+  yourUpload,
 } from '../../utils/copy';
 
 type Navigation = NativeStackNavigationProp<DashboardStackParamList>;
@@ -92,19 +90,6 @@ export function PrescriptionDetailScreen() {
 
   useFocusEffect(load);
 
-  async function open() {
-    setBusy(true);
-    setError(null);
-    try {
-      const saved = await api.file(token as string, detail!.id);
-      await shareSavedFile(detail!.fileName, saved.body, saved.contentType);
-    } catch (caught) {
-      setError(caught instanceof ApiError ? caught.detail : 'File could not be opened');
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function cart() {
     setBusy(true);
     setError(null);
@@ -126,7 +111,7 @@ export function PrescriptionDetailScreen() {
       <View style={[styles.header, { paddingTop: insets.top }]}>
         <View style={styles.bar}>
           <Text variant="headline" color={semantic.textOnBrand} style={styles.navTitle}>
-            {ePrescriptionNav}
+            {prescriptionsNav}
           </Text>
           <Pressable
             accessibilityRole="button"
@@ -140,7 +125,7 @@ export function PrescriptionDetailScreen() {
         {phase === 'ready' && detail ? (
           <View style={styles.hero}>
             <Text variant="eyebrow" color={brand.gold}>
-              {issuedAfterCall}
+              {uploadedByYou}
             </Text>
             <Text variant="title1" color={semantic.textOnBrand}>
               {prescriptionLead}{' '}
@@ -175,7 +160,13 @@ export function PrescriptionDetailScreen() {
             <PrescriptionCard
               detail={detail}
               busy={busy}
-              onOpen={() => void open()}
+              onOpen={() =>
+                navigation.navigate('PrescriptionFile', {
+                  uploadId: detail.id,
+                  fileName: detail.fileName,
+                  contentType: detail.contentType,
+                })
+              }
               onProduct={(productId) => navigation.navigate('Product', { productId })}
             />
           ) : null}
@@ -242,7 +233,7 @@ function PrescriptionCard({
         </View>
         <View style={styles.copy}>
           <Text variant="eyebrow" color={brand.green}>
-            {medmateDoctor}
+            {uploadedByYou}
           </Text>
           <Text variant="title3">{uploadReference(detail.id)}</Text>
         </View>
@@ -255,7 +246,7 @@ function PrescriptionCard({
       </View>
       <View style={styles.rule} />
       <View style={styles.meta}>
-        <MetaCell label={prescribedBy} value={registeredDoctor} />
+        <MetaCell label={sourceLabel} value={yourUpload} />
         <MetaCell
           label={reviewedAt ? approvedLabel : sentLabel}
           value={sentWhen(reviewedAt ?? detail.createdAt)}
@@ -289,7 +280,7 @@ function PrescriptionCard({
       <View style={styles.rule} />
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={openFile}
+        accessibilityLabel={viewFile}
         accessibilityState={{ disabled: busy }}
         disabled={busy}
         onPress={onOpen}
@@ -299,7 +290,7 @@ function PrescriptionCard({
           <Icon name="image" size={18} color={semantic.textSecondary} />
         </View>
         <Text variant="subheadlineEmphasized" style={styles.copy}>
-          {openFile}
+          {viewFile}
         </Text>
         <Icon name="chev-r" size={18} color={semantic.textFaint} />
       </Pressable>

@@ -86,11 +86,16 @@ export function AddressFormScreen({ address, pin, onBack, onDelivered }: Address
     void readPlace(next.latitude, next.longitude).then((found) => {
       if (ticket !== lookup.current) return;
       if (!found) {
-        setDraft((current) => ({ ...current, city: '', pincode: '' }));
+        setDraft((current) => ({ ...current, city: '', pincode: '', line2: '' }));
         setPinNote(placeUnread);
         return;
       }
-      setDraft((current) => ({ ...current, city: found.city, pincode: found.pincode }));
+      setDraft((current) => ({
+        ...current,
+        city: found.city,
+        pincode: found.pincode,
+        line2: found.line2,
+      }));
       setPinNote('');
     });
   }, []);
@@ -105,7 +110,7 @@ export function AddressFormScreen({ address, pin, onBack, onDelivered }: Address
   }
 
   function place(next: AddressPin) {
-    setDraft((current) => ({ ...current, pin: next, city: '', pincode: '' }));
+    setDraft((current) => ({ ...current, pin: next, city: '', pincode: '', line2: '' }));
     setPinNote('');
     setErrors((current) => {
       if (!current.pin && !current.pincode) return current;

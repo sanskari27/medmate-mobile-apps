@@ -104,7 +104,21 @@ jest.mock('expo-document-picker', () => ({
 jest.mock('expo-file-system/legacy', () => ({
   cacheDirectory: 'file://cache/',
   writeAsStringAsync: jest.fn(async () => undefined),
+  readAsStringAsync: jest.fn(async () => ''),
 }));
+
+jest.mock('react-native-webview', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const React = require('react') as typeof import('react');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { View } = require('react-native') as typeof import('react-native');
+  return {
+    WebView: (props: { source?: { uri?: string; html?: string } }) =>
+      React.createElement(View, {
+        accessibilityLabel: props.source?.html ? 'pdf-pages' : 'pdf-file',
+      }),
+  };
+});
 
 jest.mock('expo-sharing', () => ({
   isAvailableAsync: jest.fn(async () => true),
@@ -150,9 +164,9 @@ jest.mock('expo-location', () => ({
   reverseGeocodeAsync: jest.fn(async () => [
     {
       city: 'Bengaluru',
-      district: null,
+      district: 'Jayanagar',
       streetNumber: null,
-      street: null,
+      street: '7th Cross',
       subregion: null,
       region: null,
       postalCode: '560011',

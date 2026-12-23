@@ -6,8 +6,16 @@ import type { PickedFile, UploadDetail, UploadSummary } from '../types/prescript
 export type PrescriptionApi = {
   list: (token: string) => Promise<UploadSummary[]>;
   read: (token: string, id: string) => Promise<UploadDetail>;
-  upload: (token: string, file: PickedFile) => Promise<UploadDetail>;
-  file: (token: string, id: string) => Promise<{ body: ArrayBuffer; contentType: string }>;
+  upload: (
+    token: string,
+    files: PickedFile | readonly PickedFile[],
+    memberId?: string | null,
+  ) => Promise<UploadDetail>;
+  file: (
+    token: string,
+    id: string,
+    page?: number,
+  ) => Promise<{ body: ArrayBuffer; contentType: string }>;
   addToCart: (token: string, id: string) => Promise<void>;
 };
 
@@ -41,9 +49,13 @@ export function createPrescriptionApi(baseUrl: string, fetchImpl?: typeof fetch)
         ),
       );
     },
-    async upload(token, file) {
+    async upload(token, files, memberId) {
       const body = new FormData();
-      body.append('file', { uri: file.uri, name: file.name, type: file.type } as unknown as Blob);
+      const list = Array.isArray(files) ? files : [files];
+      for (const file of list) {
+        body.append('file', { uri: file.uri, name: file.name, type: file.type } as unknown as Blob);
+      }
+      if (memberId) body.append('memberId', memberId);
       return parseUpload(
         await requestForm(
           baseUrl,
@@ -57,11 +69,12 @@ export function createPrescriptionApi(baseUrl: string, fetchImpl?: typeof fetch)
         ),
       );
     },
-    async file(token, id) {
+    async file(token, id, page = 0) {
+      const suffix = page === 0 ? '' : `/${page}`;
       return requestBytes(
         baseUrl,
         {
-          path: `/api/v1/customer/prescription-uploads/${id}/file`,
+          path: `/api/v1/customer/prescription-uploads/${id}/file${suffix}`,
           token,
           requestId: createRequestId(),
         },

@@ -1,4 +1,4 @@
-import { prescriptionFileProblem } from './file';
+import { prescriptionFileProblem, prescriptionFileType } from './file';
 import {
   approvedNotice,
   coveredLabel,
@@ -36,6 +36,19 @@ describe('prescription file rules', () => {
     expect(prescriptionFileProblem('rx.pdf', 'application/pdf', 7 * 1024 * 1024)).toBe(
       'Prescription file is too large',
     );
+    expect(prescriptionFileType('rx.jpg', null)).toBe('image/jpeg');
+    expect(prescriptionFileType('rx.jpeg', 'image/jpg')).toBe('image/jpeg');
+    expect(prescriptionFileType('rx.jpg', 'image/pjpeg')).toBe('image/jpeg');
+    expect(prescriptionFileType('scan.pdf', 'application/octet-stream')).toBe('application/pdf');
+    expect(prescriptionFileType('page.png', '')).toBe('image/png');
+    expect(prescriptionFileType('page.webp', undefined)).toBe('image/webp');
+    expect(prescriptionFileType('page.heic', null)).toBe('image/heic');
+    expect(prescriptionFileType('note.txt', null)).toBe('application/octet-stream');
+    expect(prescriptionFileType('note.txt', 'application/octet-stream')).toBe(
+      'application/octet-stream',
+    );
+    expect(prescriptionFileType('note.txt', 'text/plain')).toBe('text/plain');
+    expect(prescriptionFileProblem('rx.jpg', 'application/octet-stream', 10)).toBeNull();
   });
 
   it('names a count and a status', () => {

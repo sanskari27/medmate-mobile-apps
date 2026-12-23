@@ -1,5 +1,8 @@
 import { ApiError } from '../../../services/api/problem';
-import { createMemorySessionStore } from '../../../services/storage/session-store';
+import {
+  createMemorySessionStore,
+  type SessionStore,
+} from '../../../services/storage/session-store';
 import { selectAccountPhone } from '../../../store/selectors/auth.selectors';
 import { createAppStore } from '../../../store/store';
 import { sessionFixture } from '../../../../test/session-fixture';
@@ -98,7 +101,7 @@ describe('auth slice', () => {
     expect(store.getState().auth.error).toBe('Code was not accepted');
   });
 
-  it('restores a saved session and drops it when refresh fails', async () => {
+  it('restores a saved session and drops it when the server refuses refresh', async () => {
     const saved = sessionFixture('old');
     const next = sessionFixture('new');
     const sessionStore = createMemorySessionStore();
@@ -131,6 +134,51 @@ describe('auth slice', () => {
     await rejected.dispatch(restoreSession());
     expect(rejected.getState().auth.status).toBe('signedOut');
     expect(await stale.read()).toBeNull();
+
+    const offlineStore = createMemorySessionStore();
+    await offlineStore.write(saved);
+    const offline = createAppStore(
+      testExtra(
+        idleAuthApi({
+          refresh: jest.fn(async () => {
+            throw new ApiError(0, 'Network', 'offline');
+          }),
+        }),
+        offlineStore,
+      ),
+    );
+    await offline.dispatch(restoreSession());
+    expect(offline.getState().auth.status).toBe('unknown');
+    expect(offline.getState().auth.session).toBeNull();
+    expect(await offlineStore.read()).toMatchObject({ accessToken: 'old' });
+
+    const droppedStore = createMemorySessionStore();
+    await droppedStore.write(saved);
+    const dropped = createAppStore(
+      testExtra(
+        idleAuthApi({
+          refresh: jest.fn(async () => {
+            throw new Error('offline');
+          }),
+        }),
+        droppedStore,
+      ),
+    );
+    await dropped.dispatch(restoreSession());
+    expect(dropped.getState().auth.status).toBe('unknown');
+    expect(await droppedStore.read()).toMatchObject({ accessToken: 'old' });
+
+    const broken: SessionStore = {
+      read: jest.fn(async () => {
+        throw new Error('disk');
+      }),
+      write: jest.fn(async () => undefined),
+      clear: jest.fn(async () => undefined),
+    };
+    const unreadable = createAppStore(testExtra(idleAuthApi(), broken));
+    await unreadable.dispatch(restoreSession());
+    expect(broken.clear).toHaveBeenCalled();
+    expect(unreadable.getState().auth.status).toBe('signedOut');
   });
 
   it('signs out locally when the server accepts or rejects the refresh token', async () => {

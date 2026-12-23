@@ -1,6 +1,6 @@
 # Google Maps
 
-The customer address pin and the rider home map use `react-native-maps` (Google on Android, Apple Maps on iOS until a native Google iOS build). City and pincode come from `expo-location` reverse geocoding (device geocoder), not the Google Geocoding HTTP API — app-restricted Maps SDK keys cannot call that API from JavaScript. The rider home header uses that same device geocoder for the current address.
+The customer address pin and the rider home map use `react-native-maps` (Google on Android, Apple Maps on iOS until a native Google iOS build). City, pincode, and Area and street come from `expo-location` reverse geocoding (device geocoder), not the Google Geocoding HTTP API — app-restricted Maps SDK keys cannot call that API from JavaScript. Moving the pin overwrites Area and street. Flat and landmark stay for the shopper. The rider home header uses that same device geocoder for the current address.
 
 Detect location asks for foreground permission before it reads a position. A denial, or location services that are off, leaves the pin where it is. The Android read does not open the system location-accuracy dialog. That dialog crashes the app when the network location provider is off. The installed app has to include the `expo-location` plugin (coarse and fine location). A Metro reload does not add a missing native permission.
 
@@ -13,7 +13,7 @@ EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_ANDROID=your_android_key_here
 EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_IOS=your_ios_key_here
 ```
 
-Each app's `app.config.ts` passes those values into the `react-native-maps` config plugin (`androidGoogleMapsApiKey` / `iosGoogleMapsApiKey`). Pin city/pincode lookup does not need these keys. The rider home map does: it is the looking-for-orders map. The Android key's package list has to include `in.medmate.pharmacyrider` as well as `in.medmate.pharmacycustomer`, and the iOS key's bundle list has to include `in.medmate.pharmacyrider`, or that app's map stays blank.
+Each app's `app.config.ts` passes those values into the `react-native-maps` config plugin (`androidGoogleMapsApiKey` / `iosGoogleMapsApiKey`). Pin city, pincode, and Area and street lookup does not need these keys. The rider home map does: it is the looking-for-orders map. The Android key's package list has to include `in.medmate.pharmacyrider` as well as `in.medmate.pharmacycustomer`, and the iOS key's bundle list has to include `in.medmate.pharmacyrider`, or that app's map stays blank.
 
 ## Create the API keys
 

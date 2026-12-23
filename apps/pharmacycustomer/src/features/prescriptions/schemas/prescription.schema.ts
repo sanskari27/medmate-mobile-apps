@@ -1,5 +1,11 @@
 import { isRecord } from '../../../utils/record';
-import type { UploadDetail, UploadLine, UploadStatus, UploadSummary } from '../types/prescription';
+import type {
+  UploadDetail,
+  UploadLine,
+  UploadPage,
+  UploadStatus,
+  UploadSummary,
+} from '../types/prescription';
 
 const unread = 'Prescription could not be read';
 
@@ -33,6 +39,32 @@ function parseSummary(payload: unknown): UploadSummary {
     status: status as UploadStatus,
     createdAt: requiredText(payload.createdAt),
     reviewedAt: optionalText(payload.reviewedAt),
+    pages: parsePages(payload),
+  };
+}
+
+function parsePages(payload: Record<string, unknown>): UploadPage[] {
+  if (payload.pages === undefined) {
+    return [
+      {
+        index: 0,
+        fileName: requiredText(payload.fileName),
+        contentType: requiredText(payload.contentType),
+      },
+    ];
+  }
+  if (!Array.isArray(payload.pages) || payload.pages.length === 0) throw new Error(unread);
+  return payload.pages.map(parsePage);
+}
+
+function parsePage(payload: unknown): UploadPage {
+  if (!isRecord(payload) || typeof payload.index !== 'number' || !Number.isInteger(payload.index)) {
+    throw new Error(unread);
+  }
+  return {
+    index: payload.index,
+    fileName: requiredText(payload.fileName),
+    contentType: requiredText(payload.contentType),
   };
 }
 

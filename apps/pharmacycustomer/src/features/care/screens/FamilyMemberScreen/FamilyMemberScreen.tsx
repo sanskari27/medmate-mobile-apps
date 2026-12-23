@@ -52,6 +52,7 @@ import {
   ageOptions,
   emptyMemberDraft,
   memberDraftFrom,
+  memberFieldErrors,
   memberInput,
   toggleId,
   type MemberDraft,
@@ -71,7 +72,8 @@ export function FamilyMemberScreen() {
   const family = useAppSelector((state) => state.care.family);
   const status = useAppSelector((state) => state.care.familyStatus);
   const [draft, setDraft] = useState<MemberDraft | null>(memberId ? null : emptyMemberDraft());
-  const [error, setError] = useState<string | null>(null);
+  const [showErrors, setShowErrors] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const current = memberId ? (family.find((member) => member.id === memberId) ?? null) : null;
   const missing = memberId !== null && status === 'ready' && current === null;
 
@@ -85,21 +87,21 @@ export function FamilyMemberScreen() {
   }, [current, draft, memberId]);
 
   async function save(value: MemberDraft) {
+    setShowErrors(true);
+    setSaveError(null);
     const input = memberInput(value);
-    if (!input) {
-      setError(careFailed);
-      return;
-    }
+    if (!input) return;
     const result = await dispatch(saveMember({ id: memberId, input }));
     if (saveMember.fulfilled.match(result)) {
       leaveCare(navigation);
       return;
     }
-    setError(careFailed);
+    setSaveError(careFailed);
   }
 
   const failed = status === 'failed' || missing;
   const self = draft?.relation === 'self';
+  const errors = showErrors && draft ? memberFieldErrors(draft) : {};
 
   return (
     <CareScreen
@@ -169,6 +171,7 @@ export function FamilyMemberScreen() {
                 <TextField
                   label={fullNameLabel}
                   value={draft.displayName}
+                  error={errors.displayName}
                   onChangeText={(displayName) => setDraft({ ...draft, displayName })}
                 />
               </View>
@@ -188,12 +191,14 @@ export function FamilyMemberScreen() {
                     <BirthdayField
                       label={birthdayLabel}
                       value={draft.birthday}
+                      error={errors.birthday}
                       onChange={(birthday) => setDraft({ ...draft, birthday })}
                     />
                   ) : (
                     <TextField
                       label={ageInYears}
                       value={draft.ageYears}
+                      error={errors.ageYears}
                       onChangeText={(ageYears) => setDraft({ ...draft, ageYears })}
                     />
                   )}
@@ -280,13 +285,22 @@ export function FamilyMemberScreen() {
                   </Text>
                 </Pressable>
               )}
+              {errors.consent ? (
+                <Text variant="caption" color={semantic.danger}>
+                  {errors.consent}
+                </Text>
+              ) : null}
               <View style={styles.note}>
                 <Icon name="shield" size={16} color={brand.green700} />
                 <Text variant="caption" color={brand.green700} style={styles.noteCopy}>
                   {savedNote}
                 </Text>
               </View>
-              {error ? <Text variant="body">{error}</Text> : null}
+              {saveError ? (
+                <Text variant="caption" color={semantic.danger}>
+                  {saveError}
+                </Text>
+              ) : null}
             </View>
           </View>
         ) : null}

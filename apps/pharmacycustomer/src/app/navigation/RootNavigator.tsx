@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View, type AppStateStatus } from 'react-native';
 import { NavigationContainer, type NavigationAction } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { brand } from '@medmate/theme';
@@ -13,6 +13,7 @@ import { TermsScreen } from '../../features/auth/screens/TermsScreen/TermsScreen
 import { challengeReset, restoreSession } from '../../features/auth/store/auth.slice';
 import { useBoundSession } from '../../features/auth/hooks/useBoundSession';
 import { useSessionKeepAlive } from '../../features/auth/hooks/useSessionKeepAlive';
+import { ACCESS_REFRESH_RETRY_MS } from '../../features/auth/utils/session-refresh';
 import { useDoseReminders } from '../../features/care/hooks/useDoseReminders';
 import { useAppDispatch, useAppSelector } from '../../hooks/use-store';
 import {
@@ -56,8 +57,25 @@ export function RootNavigator({ holdSplash = false }: RootNavigatorProps) {
   const dismissSplash = useSplashDismiss();
 
   useEffect(() => {
-    void dispatch(restoreSession());
-  }, [dispatch]);
+    if (status !== 'unknown') return;
+    const restoring = { current: false };
+    const run = () => {
+      if (restoring.current) return;
+      restoring.current = true;
+      void dispatch(restoreSession()).finally(() => {
+        restoring.current = false;
+      });
+    };
+    run();
+    const timer = setInterval(run, ACCESS_REFRESH_RETRY_MS);
+    const subscription = AppState.addEventListener('change', (next: AppStateStatus) => {
+      if (next === 'active') run();
+    });
+    return () => {
+      clearInterval(timer);
+      subscription.remove();
+    };
+  }, [dispatch, status]);
 
   useEffect(() => {
     if (status === 'signedIn' && termsAccepted && addressStatus === 'idle') {

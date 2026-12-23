@@ -2,6 +2,7 @@ import type { FamilyMember, Medicine, PrescriptionLine } from '../types/care';
 import {
   applyDuration,
   changeLine,
+  changeStartsOn,
   defaultMemberId,
   doseFromLabel,
   emptyMedicineDraft,
@@ -9,8 +10,10 @@ import {
   foodChoice,
   lineDraft,
   medicineDraftFrom,
+  medicineFieldErrors,
   medicineInput,
   memberDraftFrom,
+  memberFieldErrors,
   memberInput,
   pairedLines,
   scheduleLines,
@@ -107,11 +110,50 @@ describe('care forms', () => {
   it('builds a medicine only when the draft can be saved', () => {
     expect(todayIso(new Date(2026, 10, 30))).toBe('2026-11-30');
     expect(todayIso()).toEqual(expect.any(String));
+    expect(medicineFieldErrors(draft({ name: '  ' }))).toEqual({
+      name: 'Medicine name is required',
+    });
+    expect(medicineFieldErrors(draft({ memberId: '' }))).toEqual({
+      memberId: 'Choose who this medicine is for',
+    });
+    expect(medicineFieldErrors(draft({ times: [] }))).toEqual({ times: 'Add a time' });
+    expect(medicineFieldErrors(draft({ stockUnits: '1.5' }))).toEqual({
+      stockUnits: 'Stock cannot be negative',
+    });
+    expect(medicineFieldErrors(draft({ stockUnits: '-1' }))).toEqual({
+      stockUnits: 'Stock cannot be negative',
+    });
+    expect(medicineFieldErrors(draft({ startsOn: '' }))).toEqual({
+      startsOn: 'Start date is required',
+    });
+    expect(medicineFieldErrors(draft({ startsOn: 'bad' }))).toEqual({
+      startsOn: 'Start date is not valid',
+    });
+    expect(medicineFieldErrors(draft({ endsOn: 'bad' }))).toEqual({
+      endsOn: 'End date is not valid',
+    });
+    expect(medicineFieldErrors(draft({ startsOn: '2026-12-04', endsOn: '2026-12-01' }))).toEqual({
+      endsOn: 'Ends must be on or after Starts',
+    });
+    expect(
+      medicineFieldErrors(
+        draft({ name: '', memberId: '', times: [], stockUnits: '-1', startsOn: '' }),
+      ),
+    ).toEqual({
+      memberId: 'Choose who this medicine is for',
+      name: 'Medicine name is required',
+      times: 'Add a time',
+      stockUnits: 'Stock cannot be negative',
+      startsOn: 'Start date is required',
+    });
     expect(medicineInput(draft({ name: '  ' }))).toBeNull();
     expect(medicineInput(draft({ memberId: '' }))).toBeNull();
     expect(medicineInput(draft({ times: [] }))).toBeNull();
     expect(medicineInput(draft({ stockUnits: '1.5' }))).toBeNull();
     expect(medicineInput(draft({ stockUnits: '-1' }))).toBeNull();
+    expect(medicineInput(draft({ startsOn: 'bad' }))).toBeNull();
+    expect(medicineInput(draft({ endsOn: 'bad' }))).toBeNull();
+    expect(medicineInput(draft({ startsOn: '2026-12-04', endsOn: '2026-12-01' }))).toBeNull();
     expect(medicineInput(draft({ note: '  ' }))?.note).toBeNull();
     expect(medicineInput(draft({ note: ' after food ' }))?.note).toBe('after food');
     expect(medicineDraftFrom(medicine).note).toBe('');
@@ -121,6 +163,9 @@ describe('care forms', () => {
     expect(selectedDuration('2026-11-30', null)).toBe('ongoing');
     expect(selectedDuration('2026-11-30', '2026-12-04')).toBe('5');
     expect(selectedDuration('2026-11-30', '2026-12-01')).toBe('');
+    expect(changeStartsOn(applyDuration(draft(), 5), '2026-12-01').endsOn).toBe('2026-12-05');
+    expect(changeStartsOn(draft({ endsOn: '2026-12-10' }), '2026-12-01').endsOn).toBe('2026-12-10');
+    expect(changeStartsOn(applyDuration(draft(), null), '2026-12-01').endsOn).toBeNull();
     expect(foodChoice('Before food')).toBe('before');
     expect(foodChoice('After food')).toBe('after');
     expect(foodChoice('Any time')).toBe('any');
@@ -129,6 +174,22 @@ describe('care forms', () => {
   });
 
   it('builds a family member from age, birthday, or the account holder', () => {
+    expect(memberFieldErrors(person({ displayName: ' ' }))).toEqual({
+      displayName: 'Name is required',
+    });
+    expect(memberFieldErrors(person({ consent: false }))).toEqual({
+      consent: 'Add this person only with their permission',
+    });
+    expect(memberFieldErrors(person({ displayName: '', ageYears: '', consent: false }))).toEqual({
+      displayName: 'Name is required',
+      ageYears: 'Age or birthday is required',
+      consent: 'Add this person only with their permission',
+    });
+    expect(memberFieldErrors(emptyMemberDraft())).toEqual({
+      displayName: 'Name is required',
+      ageYears: 'Age or birthday is required',
+      consent: 'Add this person only with their permission',
+    });
     expect(memberInput(person({ displayName: ' ' }))).toBeNull();
     expect(memberInput(person({ consent: false }))).toBeNull();
     expect(memberInput(person({ relation: 'self', consent: false }))).toMatchObject({
@@ -137,15 +198,25 @@ describe('care forms', () => {
       ageYears: null,
       mobile: null,
     });
-    expect(memberInput(person({ mobile: '9845012345' }))?.mobile).toBe('9845012345');
+    expect(memberInput(person({ mobile: '9845012345' }))).toMatchObject({ mobile: '9845012345' });
+    expect(memberFieldErrors(person({ ageMode: 'birthday', birthday: '' }))).toEqual({
+      birthday: 'Age or birthday is required',
+    });
+    expect(memberFieldErrors(person({ ageMode: 'birthday', birthday: 'bad' }))).toEqual({
+      birthday: 'Birthday is not valid',
+    });
+    expect(memberInput(person({ ageMode: 'birthday', birthday: '' }))).toBeNull();
     expect(memberInput(person({ ageMode: 'birthday', birthday: 'bad' }))).toBeNull();
-    expect(memberInput(person({ ageMode: 'birthday', birthday: '1964-01-02' }))?.birthday).toBe(
-      '1964-01-02',
-    );
+    expect(memberInput(person({ ageMode: 'birthday', birthday: '1964-01-02' }))).toMatchObject({
+      birthday: '1964-01-02',
+    });
+    expect(memberFieldErrors(person({ ageYears: '1.5' }))).toEqual({
+      ageYears: 'Age must be between 0 and 120',
+    });
     expect(memberInput(person({ ageYears: '1.5' }))).toBeNull();
     expect(memberInput(person({ ageYears: '-1' }))).toBeNull();
     expect(memberInput(person({ ageYears: '121' }))).toBeNull();
-    expect(memberInput(person())?.ageYears).toBe(62);
+    expect(memberInput(person())).toMatchObject({ ageYears: 62 });
     expect(memberDraftFrom(member()).ageMode).toBe('age');
     expect(memberDraftFrom(member({ ageYears: null })).ageYears).toBe('');
     expect(memberDraftFrom(member({ birthday: '1964-01-02' })).ageMode).toBe('birthday');

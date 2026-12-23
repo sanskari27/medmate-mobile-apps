@@ -88,13 +88,22 @@ export const verifyOtp = createAsyncThunk<Session, string, ThunkConfig>(
 export const restoreSession = createAsyncThunk<Session | null, void, ThunkConfig>(
   'auth/restoreSession',
   async (_argument, api) => {
+    let saved: Session | null;
     try {
-      const saved = await api.extra.sessionStore.read();
-      if (!saved) return null;
-      return await api.extra.authApi.refresh(saved.refreshToken);
+      saved = await api.extra.sessionStore.read();
     } catch {
       await api.extra.sessionStore.clear();
       return null;
+    }
+    if (!saved) return null;
+    try {
+      return await api.extra.authApi.refresh(saved.refreshToken);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        await api.extra.sessionStore.clear();
+        return null;
+      }
+      throw error;
     }
   },
 );

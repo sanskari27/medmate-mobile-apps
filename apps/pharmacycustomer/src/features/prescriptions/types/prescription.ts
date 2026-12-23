@@ -1,5 +1,11 @@
 export type UploadStatus = 'pending' | 'approved' | 'rejected';
 
+export type UploadPage = {
+  index: number;
+  fileName: string;
+  contentType: string;
+};
+
 export type UploadSummary = {
   id: string;
   customerPhone: string;
@@ -8,6 +14,7 @@ export type UploadSummary = {
   status: UploadStatus;
   createdAt: string;
   reviewedAt: string | null;
+  pages: UploadPage[];
 };
 
 export type UploadLine = {

@@ -6,7 +6,14 @@ import { Text } from 'react-native';
 import { idleCareApi, renderWithStore, signedInState } from '../../../../../test/render';
 import type { FamilyMember } from '../../types/care';
 import { dayChoiceLabel, localToday, parseIso } from '../../utils/birthday';
-import { addToFamily, careFailed, fullNameLabel, saveMember, tryAgain } from '../../utils/copy';
+import {
+  addToFamily,
+  careFailed,
+  consentRequired,
+  fullNameLabel,
+  saveMember,
+  tryAgain,
+} from '../../utils/copy';
 import { FamilyMemberScreen } from './FamilyMemberScreen';
 
 const Stack = createNativeStackNavigator();
@@ -55,9 +62,14 @@ describe('FamilyMemberScreen', () => {
   it('adds a person with an age, then a birthday', async () => {
     const createMember = jest.fn(async () => person());
     const view = renderMember(undefined, idleCareApi().family, createMember);
-    fireEvent.changeText(await view.findByLabelText(fullNameLabel), 'Amma');
-    fireEvent.press(view.getByLabelText(addToFamily));
-    expect(view.getByText(careFailed)).toBeTruthy();
+    fireEvent.press(await view.findByLabelText(addToFamily));
+    expect(view.getByText('Name is required')).toBeTruthy();
+    expect(view.getByText('Age or birthday is required')).toBeTruthy();
+    expect(view.getByText(consentRequired)).toBeTruthy();
+    fireEvent.changeText(view.getByLabelText(fullNameLabel), 'Amma');
+    expect(view.queryByText('Name is required')).toBeNull();
+    expect(view.getByText('Age or birthday is required')).toBeTruthy();
+    expect(view.getByText(consentRequired)).toBeTruthy();
     fireEvent.press(view.getByLabelText('Someone else'));
     fireEvent.press(view.getByLabelText('Father'));
     fireEvent.changeText(view.getByLabelText('Age in years'), '62');

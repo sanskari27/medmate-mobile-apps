@@ -7,7 +7,23 @@ import type {
   PrescriptionLine,
   ScheduleLineInput,
 } from '../types/care';
+import { endsBeforeStart, parseIso } from './birthday';
 import { dosePresets, durationChoices, endDate, foodLabel } from './care';
+import {
+  ageInvalid,
+  ageOrBirthdayRequired,
+  birthdayInvalid,
+  consentRequired,
+  endInvalid,
+  endsBeforeStarts,
+  medicineNameRequired,
+  nameRequired,
+  startInvalid,
+  startRequired,
+  stockInvalid,
+  timeRequired,
+  whoRequired,
+} from './copy';
 
 export type MedicineDraft = {
   memberId: string;
@@ -91,11 +107,28 @@ export function medicineDraftFrom(medicine: Medicine): MedicineDraft {
   };
 }
 
+export type MedicineField = 'memberId' | 'name' | 'times' | 'stockUnits' | 'startsOn' | 'endsOn';
+
+export function medicineFieldErrors(draft: MedicineDraft): Partial<Record<MedicineField, string>> {
+  const errors: Partial<Record<MedicineField, string>> = {};
+  if (draft.memberId.length === 0) errors.memberId = whoRequired;
+  if (draft.name.trim().length === 0) errors.name = medicineNameRequired;
+  if (draft.times.length === 0) errors.times = timeRequired;
+  const stock = Number(draft.stockUnits);
+  if (!Number.isInteger(stock) || stock < 0) errors.stockUnits = stockInvalid;
+  if (draft.startsOn.trim().length === 0) errors.startsOn = startRequired;
+  else if (!parseIso(draft.startsOn)) errors.startsOn = startInvalid;
+  if (draft.endsOn !== null) {
+    if (!parseIso(draft.endsOn)) errors.endsOn = endInvalid;
+    else if (endsBeforeStart(draft.startsOn, draft.endsOn)) errors.endsOn = endsBeforeStarts;
+  }
+  return errors;
+}
+
 export function medicineInput(draft: MedicineDraft): MedicineInput | null {
+  if (Object.keys(medicineFieldErrors(draft)).length > 0) return null;
   const name = draft.name.trim();
   const stock = Number(draft.stockUnits);
-  if (name.length === 0 || draft.memberId.length === 0 || draft.times.length === 0) return null;
-  if (!Number.isInteger(stock) || stock < 0) return null;
   const note = draft.note.trim();
   return {
     memberId: draft.memberId,
@@ -116,6 +149,16 @@ export function medicineInput(draft: MedicineDraft): MedicineInput | null {
 
 export function applyDuration(draft: MedicineDraft, days: number | null): MedicineDraft {
   return { ...draft, endsOn: endDate(draft.startsOn, days) };
+}
+
+export function changeStartsOn(draft: MedicineDraft, startsOn: string): MedicineDraft {
+  const next = { ...draft, startsOn };
+  for (const choice of durationChoices) {
+    if (endDate(draft.startsOn, choice.days) === draft.endsOn) {
+      return applyDuration(next, choice.days);
+    }
+  }
+  return next;
 }
 
 export function selectedDuration(startsOn: string, endsOn: string | null): string {
@@ -164,9 +207,28 @@ export function memberDraftFrom(member: FamilyMember): MemberDraft {
   };
 }
 
+export type MemberField = 'displayName' | 'ageYears' | 'birthday' | 'consent';
+
+export function memberFieldErrors(draft: MemberDraft): Partial<Record<MemberField, string>> {
+  const errors: Partial<Record<MemberField, string>> = {};
+  if (draft.displayName.trim().length === 0) errors.displayName = nameRequired;
+  if (draft.relation === 'self') return errors;
+  if (draft.ageMode === 'birthday') {
+    if (draft.birthday.length === 0) errors.birthday = ageOrBirthdayRequired;
+    else if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.birthday)) errors.birthday = birthdayInvalid;
+  } else if (draft.ageYears.trim().length === 0) {
+    errors.ageYears = ageOrBirthdayRequired;
+  } else {
+    const age = Number(draft.ageYears);
+    if (!Number.isInteger(age) || age < 0 || age > 120) errors.ageYears = ageInvalid;
+  }
+  if (!draft.consent) errors.consent = consentRequired;
+  return errors;
+}
+
 export function memberInput(draft: MemberDraft): MemberInput | null {
+  if (Object.keys(memberFieldErrors(draft)).length > 0) return null;
   const displayName = draft.displayName.trim();
-  if (displayName.length === 0) return null;
   const mobile = draft.mobile.trim();
   const shared = {
     displayName,
@@ -179,14 +241,10 @@ export function memberInput(draft: MemberDraft): MemberInput | null {
   if (draft.relation === 'self') {
     return { ...shared, ageYears: null, birthday: null };
   }
-  if (!draft.consent) return null;
   if (draft.ageMode === 'birthday') {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.birthday)) return null;
     return { ...shared, ageYears: null, birthday: draft.birthday };
   }
-  const age = Number(draft.ageYears);
-  if (!Number.isInteger(age) || age < 0 || age > 120) return null;
-  return { ...shared, ageYears: age, birthday: null };
+  return { ...shared, ageYears: Number(draft.ageYears), birthday: null };
 }
 
 export function changeLine(

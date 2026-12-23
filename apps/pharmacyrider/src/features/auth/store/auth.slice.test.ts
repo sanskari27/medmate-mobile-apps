@@ -162,7 +162,7 @@ describe('auth slice', () => {
     expect(refused.getState().auth.error).toBeNull();
   });
 
-  it('restores a saved session and drops it when refresh fails', async () => {
+  it('restores a saved session and drops it when the server refuses refresh', async () => {
     const emptyApi = authApi();
     const empty = appStore(emptyApi);
     await empty.store.dispatch(restoreSession());
@@ -194,6 +194,35 @@ describe('auth slice', () => {
     await rejected.store.dispatch(restoreSession());
     expect(rejected.store.getState().auth.status).toBe('signedOut');
     expect(await stale.read()).toBeNull();
+
+    const offlineStore = createMemorySessionStore();
+    await offlineStore.write(sessionBody());
+    const offline = appStore(
+      authApi({
+        refresh: jest.fn(async () => {
+          throw new ApiError(0, 'Network', 'offline');
+        }),
+      }),
+      offlineStore,
+    );
+    await offline.store.dispatch(restoreSession());
+    expect(offline.store.getState().auth.status).toBe('unknown');
+    expect(offline.store.getState().auth.session).toBeNull();
+    expect(await offlineStore.read()).toMatchObject({ accessToken: 'access' });
+
+    const droppedStore = createMemorySessionStore();
+    await droppedStore.write(sessionBody());
+    const dropped = appStore(
+      authApi({
+        refresh: jest.fn(async () => {
+          throw new Error('offline');
+        }),
+      }),
+      droppedStore,
+    );
+    await dropped.store.dispatch(restoreSession());
+    expect(dropped.store.getState().auth.status).toBe('unknown');
+    expect(await droppedStore.read()).toMatchObject({ accessToken: 'access' });
 
     const broken: SessionStore = {
       read: jest.fn(async () => {
