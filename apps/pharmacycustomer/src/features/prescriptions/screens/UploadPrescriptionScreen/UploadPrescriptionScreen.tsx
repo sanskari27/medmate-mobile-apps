@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Button, Icon, Text } from '@medmate/base-components';
 import { brand, radii, semantic, spacing } from '@medmate/theme';
@@ -52,6 +53,7 @@ type UploadRoute = RouteProp<DashboardStackParamList, 'UploadPrescription'>;
 
 export function UploadPrescriptionScreen() {
   const navigation = useNavigation<Navigation>();
+  const insets = useSafeAreaInsets();
   const route = useRoute<UploadRoute>();
   const purpose = route.params?.purpose ?? 'library';
   const dispatch = useAppDispatch();
@@ -290,7 +292,7 @@ export function UploadPrescriptionScreen() {
           </Text>
         </Pressable>
       </ScrollView>
-      <View style={styles.bar}>
+      <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}>
         <Button
           label={submitLabel}
           tone="filled"

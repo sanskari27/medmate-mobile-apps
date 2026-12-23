@@ -5,7 +5,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Gradient, Icon, Sheet, Spinner, Text } from '@medmate/base-components';
-import { brand, fontFamily, fontWeight, radii, semantic, status } from '@medmate/theme';
+import { brand, fontFamily, fontWeight, radii, semantic, spacing, status } from '@medmate/theme';
 
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { useAppDispatch } from '../../../../hooks/use-store';
@@ -232,7 +232,7 @@ export function SearchScreen() {
         </View>
       </View>
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.giant }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >

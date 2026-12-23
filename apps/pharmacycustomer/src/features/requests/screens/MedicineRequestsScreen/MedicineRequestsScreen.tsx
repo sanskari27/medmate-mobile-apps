@@ -160,7 +160,7 @@ export function MedicineRequestsScreen() {
         ) : null}
       </View>
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxxl }]}
         showsVerticalScrollIndicator={false}
         bounces={false}
       >

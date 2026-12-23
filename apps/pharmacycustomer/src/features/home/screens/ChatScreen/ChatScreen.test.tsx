@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { act, fireEvent } from '@testing-library/react-native';
+import { KeyboardAvoidingView } from 'react-native';
 
 import { renderWithStore, signedInState } from '../../../../../test/render';
 import { ApiError } from '../../../../services/api/problem';
@@ -176,5 +177,10 @@ describe('ChatScreen', () => {
     await act(async () => {
       fail(new Error('down'));
     });
+  });
+
+  it('lifts the form with the keyboard', () => {
+    const view = renderChat(<ChatScreen onOpen={() => undefined} />, false);
+    expect(view.UNSAFE_getByType(KeyboardAvoidingView).props.behavior).toBe('padding');
   });
 });

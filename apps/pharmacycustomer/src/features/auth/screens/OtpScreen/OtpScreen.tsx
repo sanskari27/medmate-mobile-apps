@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Pressable, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Gradient, Icon, Text } from '@medmate/base-components';
@@ -9,6 +9,7 @@ import { OTP_LENGTH, OTP_RESEND_SECONDS, OTP_TTL_SECONDS } from '../../../../con
 import { useVerifyOtp } from '../../hooks/useVerifyOtp';
 import { otpHeadingAccent, otpHeadingLead, otpSafety, otpSubheading } from '../../utils/copy';
 import { otpScreenStyles as styles } from './OtpScreen.styles';
+import { KeyboardLift } from '../../../../shared/components/KeyboardLift/KeyboardLift';
 
 export type OtpScreenProps = {
   onChangeNumber: () => void;
@@ -30,7 +31,7 @@ export function OtpScreen({ onChangeNumber }: OtpScreenProps) {
   };
 
   return (
-    <KeyboardAvoidingView style={styles.root} behavior="padding">
+    <KeyboardLift style={styles.root}>
       <StatusBar style="light" />
       <Gradient token="brand" radius={0} style={[styles.header, { paddingTop: insets.top }]}>
         <View style={styles.nav}>
@@ -163,7 +164,7 @@ export function OtpScreen({ onChangeNumber }: OtpScreenProps) {
           </Text>
         </View>
       </View>
-    </KeyboardAvoidingView>
+    </KeyboardLift>
   );
 }
 

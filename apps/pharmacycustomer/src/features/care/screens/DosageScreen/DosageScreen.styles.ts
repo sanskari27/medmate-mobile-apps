@@ -145,10 +145,6 @@ export const styles = StyleSheet.create({
     borderColor: semantic.borderStrong,
   },
   footer: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
     backgroundColor: semantic.surface,
     borderTopWidth: hairline,
     borderTopColor: semantic.border,

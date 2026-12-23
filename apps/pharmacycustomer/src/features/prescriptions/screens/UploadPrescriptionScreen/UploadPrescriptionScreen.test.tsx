@@ -4,6 +4,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Text } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 
+import { bottomPadding, mockBottomInset } from '../../../../../test/insets';
 import { renderWithStore, signedInState, signedOutState } from '../../../../../test/render';
 import { emptyCartDetail } from '../../../home/utils/cart-detail';
 import { ApiError } from '../../../../services/api/problem';
@@ -363,5 +364,12 @@ describe('UploadPrescriptionScreen', () => {
     );
     expect(await view.findByLabelText(youTag)).toBeTruthy();
     fireEvent.press(view.getByLabelText(youTag));
+  });
+
+  it('keeps the send button above the system bar', async () => {
+    mockBottomInset(48);
+    const view = renderUpload();
+    expect(bottomPadding(await view.findByLabelText(sendPrescription))).toBe(48);
+    jest.restoreAllMocks();
   });
 });

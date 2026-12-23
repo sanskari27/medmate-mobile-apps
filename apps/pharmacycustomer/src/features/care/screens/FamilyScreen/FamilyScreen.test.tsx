@@ -3,6 +3,7 @@ import { NavigationContainer, useNavigation } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Pressable, Text } from 'react-native';
 
+import { bottomPadding, mockBottomInset } from '../../../../../test/insets';
 import { idleCareApi, renderWithStore, signedInState } from '../../../../../test/render';
 import type { FamilyMember } from '../../types/care';
 import { addFamilyMember, careFailed, familyScreenTitle, tryAgain } from '../../utils/copy';
@@ -119,5 +120,14 @@ describe('FamilyScreen', () => {
   it('keeps the add action when the list is empty', async () => {
     const view = renderFamily(jest.fn(async () => ({ today: '2026-11-30', members: [] })));
     expect(await view.findByLabelText(addFamilyMember)).toBeTruthy();
+  });
+
+  it('keeps the add button above the system bar', async () => {
+    mockBottomInset(48);
+    const view = renderFamily(
+      jest.fn(async () => ({ today: '2026-11-30', members: [person({})] })),
+    );
+    expect(bottomPadding(await view.findByLabelText(addFamilyMember))).toBe(48);
+    jest.restoreAllMocks();
   });
 });

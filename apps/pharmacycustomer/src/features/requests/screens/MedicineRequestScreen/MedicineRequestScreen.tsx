@@ -77,6 +77,7 @@ import {
   uploadOwnBody,
 } from '../../utils/copy';
 import { requestBody, requestProblem } from '../../utils/form';
+import { KeyboardLift } from '../../../../shared/components/KeyboardLift/KeyboardLift';
 
 type Navigation = NativeStackNavigationProp<DashboardStackParamList>;
 type RequestRoute = RouteProp<DashboardStackParamList, 'MedicineRequest'>;
@@ -210,7 +211,7 @@ export function MedicineRequestScreen() {
   }
 
   return (
-    <View style={styles.root}>
+    <KeyboardLift style={styles.root}>
       <StatusBar style="light" />
       <RequestBar onBack={() => navigation.goBack()} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -432,7 +433,7 @@ export function MedicineRequestScreen() {
           onPress={() => void send()}
         />
       </View>
-    </View>
+    </KeyboardLift>
   );
 }
 

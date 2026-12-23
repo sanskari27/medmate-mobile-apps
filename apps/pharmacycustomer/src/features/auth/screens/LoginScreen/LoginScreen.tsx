@@ -1,11 +1,5 @@
 import { useRef, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  ScrollView,
-  View,
-  useWindowDimensions,
-  type LayoutChangeEvent,
-} from 'react-native';
+import { ScrollView, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@medmate/base-components';
@@ -19,6 +13,7 @@ import { LoginForm } from '../../components/LoginForm/LoginForm';
 import { useLogin } from '../../hooks/useLogin';
 import { loginBody, loginHeading, loginHeadingAccent } from '../../utils/copy';
 import { loginScreenStyles as styles } from './LoginScreen.styles';
+import { KeyboardLift } from '../../../../shared/components/KeyboardLift/KeyboardLift';
 
 export function LoginScreen() {
   const insets = useSafeAreaInsets();
@@ -36,7 +31,7 @@ export function LoginScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={styles.root} behavior="padding">
+    <KeyboardLift style={styles.root}>
       <StatusBar style="light" />
       <ScrollView
         style={styles.scroll}
@@ -75,6 +70,6 @@ export function LoginScreen() {
           </LoginForm>
         </View>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardLift>
   );
 }

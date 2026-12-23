@@ -2,7 +2,7 @@ import { Button, FilterChip, Icon, Text, TextField } from '@medmate/base-compone
 import { brand, neutral, semantic, spacing } from '@medmate/theme';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
@@ -53,6 +53,7 @@ import {
 } from '../../utils/copy';
 import { readPlace } from '../../utils/place';
 import { addressFormStyles as styles } from './AddressFormScreen.styles';
+import { KeyboardLift } from '../../../../shared/components/KeyboardLift/KeyboardLift';
 
 const labels: { value: AddressLabel; label: string }[] = [
   { value: 'home', label: labelHome },
@@ -162,7 +163,7 @@ export function AddressFormScreen({ address, pin, onBack, onDelivered }: Address
   const status = liveNote ?? (unserviceable ? serviceNote : null) ?? placeError;
 
   return (
-    <KeyboardAvoidingView style={styles.root} behavior="padding">
+    <KeyboardLift style={styles.root}>
       <StatusBar style="light" />
       <ScrollView
         style={styles.form}
@@ -183,7 +184,7 @@ export function AddressFormScreen({ address, pin, onBack, onDelivered }: Address
             </Text>
           </View>
         </View>
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.huge }]}>
           <PinMap
             center={draft.pin ?? BENGALURU_PIN}
             onMove={place}
@@ -341,6 +342,6 @@ export function AddressFormScreen({ address, pin, onBack, onDelivered }: Address
           </View>
         </View>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardLift>
   );
 }

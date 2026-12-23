@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, Text } from '@medmate/base-components';
 import { brand, semantic } from '@medmate/theme';
@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 
 import { accountBack } from '../utils/copy';
 import { accountStyles as styles } from './account.styles';
+import { KeyboardLift } from '../../../shared/components/KeyboardLift/KeyboardLift';
 
 export function AccountFrame({
   title,
@@ -23,7 +24,7 @@ export function AccountFrame({
 }) {
   const insets = useSafeAreaInsets();
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior="padding">
+    <KeyboardLift style={styles.screen}>
       <StatusBar style="light" backgroundColor={brand.forest} />
       <ScrollView
         style={styles.scroll}
@@ -62,6 +63,6 @@ export function AccountFrame({
         <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>{footer}</View>
       ) : null}
       <View pointerEvents="none" style={[styles.statusFill, { height: insets.top }]} />
-    </KeyboardAvoidingView>
+    </KeyboardLift>
   );
 }

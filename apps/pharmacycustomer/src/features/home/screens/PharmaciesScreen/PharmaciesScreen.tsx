@@ -103,7 +103,7 @@ export function PharmaciesScreen({ clock = new Date() }: { clock?: Date }) {
         </View>
       </Gradient>
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >

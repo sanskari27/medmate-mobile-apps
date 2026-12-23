@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Icon, SegmentedControl, Switch, Text, TextField } from '@medmate/base-components';
-import { brand, mint, semantic } from '@medmate/theme';
+import { brand, mint, semantic, spacing } from '@medmate/theme';
 
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
@@ -79,6 +80,7 @@ type Navigation = NativeStackNavigationProp<DashboardStackParamList>;
 
 export function AddMedicineScreen() {
   const navigation = useNavigation<Navigation>();
+  const insets = useSafeAreaInsets();
   const route = useRoute<RouteProp<DashboardStackParamList, 'AddMedicine'>>();
   const dispatch = useAppDispatch();
   const scheduleId = route.params?.scheduleId ?? null;
@@ -134,7 +136,10 @@ export function AddMedicineScreen() {
 
   return (
     <CareScreen>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.page}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[styles.page, { paddingBottom: insets.bottom + spacing.giant }]}
+      >
         <CareHeader
           title={scheduleId ? saveMedicineLabel : addMedicine}
           headline={whatLead}

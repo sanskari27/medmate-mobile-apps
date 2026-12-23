@@ -1,7 +1,7 @@
-import { act, fireEvent } from '@testing-library/react-native';
+import { act, fireEvent, within } from '@testing-library/react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { Modal, Text } from 'react-native';
+import { KeyboardAvoidingView, Modal, Text } from 'react-native';
 
 import { addressFixture } from '../../../../../test/address-fixture';
 import { renderWithStore, signedInState, signedOutState } from '../../../../../test/render';
@@ -224,5 +224,12 @@ describe('MedicineRequestScreen', () => {
     const view = renderForm(create, true, true, undefined, { prescriptionUploadId: 'up' });
     expect(await view.findByLabelText('rx.pdf')).toBeTruthy();
     expect(view.getByLabelText('rx.pdf').props.accessibilityState?.selected).toBe(true);
+  });
+
+  it('lifts the send button with the keyboard', () => {
+    const view = renderForm(jest.fn());
+    const lifted = view.UNSAFE_getByType(KeyboardAvoidingView);
+    expect(lifted.props.behavior).toBe('padding');
+    expect(within(lifted).getByLabelText(sendRequest)).toBeTruthy();
   });
 });
