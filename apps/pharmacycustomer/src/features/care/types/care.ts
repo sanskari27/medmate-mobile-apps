@@ -47,6 +47,8 @@ export type WeekDay = {
   today: boolean;
   selected: boolean;
   percent: number;
+  /** Doses scheduled that day. */
+  total: number;
 };
 
 export type LowStock = {

@@ -54,6 +54,7 @@ const board = {
       today: true,
       selected: true,
       percent: 50,
+      total: 2,
     },
   ],
   lowStock: { medicineId: 'm', productId: 'CARE1', title: 'Telma', detail: 'About 4 days' },

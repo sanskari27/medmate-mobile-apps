@@ -26,7 +26,7 @@ import {
   tryAgain,
   undoName,
 } from '../../utils/copy';
-import { dosagePhase, DosageScreen, leaveCare, refillQuery } from './DosageScreen';
+import { dosagePhase, DosageScreen, leaveCare, refillQuery, dayMark } from './DosageScreen';
 
 type DosageStackParamList = {
   Dosage: { memberId?: string; date?: string } | undefined;
@@ -71,6 +71,7 @@ function rich(overrides: Partial<DosageBoard> = {}): DosageBoard {
         today: false,
         selected: false,
         percent: 40,
+        total: 5,
       },
       {
         date: '2026-11-28',
@@ -80,6 +81,7 @@ function rich(overrides: Partial<DosageBoard> = {}): DosageBoard {
         today: false,
         selected: false,
         percent: 100,
+        total: 5,
       },
       {
         date: '2026-11-29',
@@ -89,6 +91,7 @@ function rich(overrides: Partial<DosageBoard> = {}): DosageBoard {
         today: false,
         selected: false,
         percent: 0,
+        total: 5,
       },
       {
         date: '2026-11-30',
@@ -98,6 +101,7 @@ function rich(overrides: Partial<DosageBoard> = {}): DosageBoard {
         today: true,
         selected: true,
         percent: 60,
+        total: 5,
       },
       {
         date: '2026-12-01',
@@ -107,6 +111,7 @@ function rich(overrides: Partial<DosageBoard> = {}): DosageBoard {
         today: false,
         selected: false,
         percent: 0,
+        total: 5,
       },
     ],
     lowStock: {
@@ -247,7 +252,7 @@ describe('DosageScreen', () => {
     expect(await view.findByText(dosageDisclaimer)).toBeTruthy();
     fireEvent.press(view.getByLabelText(everyoneLabel));
     expect(await view.findByText(dosageDisclaimer)).toBeTruthy();
-    fireEvent.press(view.getByLabelText('Sat'));
+    fireEvent.press(view.getByLabelText('Sat, missed'));
     expect(await view.findByText(dosageDisclaimer)).toBeTruthy();
     fireEvent.press(view.getByLabelText(takeLabel('Calcium')));
     expect(await view.findByText(dosageDisclaimer)).toBeTruthy();
@@ -289,7 +294,7 @@ describe('DosageScreen', () => {
     expect(await view.findByText(dosageDisclaimer)).toBeTruthy();
 
     fail = true;
-    fireEvent.press(view.getByLabelText('Fri'));
+    fireEvent.press(view.getByLabelText('Fri, all doses taken'));
     expect(await view.findByText(careFailed)).toBeTruthy();
     fail = false;
     fireEvent.press(view.getByLabelText(tryAgain));
@@ -315,6 +320,36 @@ describe('DosageScreen', () => {
     includeAppa = true;
     fireEvent.press(view.getByLabelText('leave stub'));
     expect(await view.findByLabelText('Appa')).toBeTruthy();
+  });
+
+  it('does not call a day without doses missed', async () => {
+    const week = rich().week.map((day) => ({ ...day, complete: false, percent: 0, total: 0 }));
+    const view = renderDosage(idleCareApi({ dosage: jest.fn(async () => rich({ week })) }));
+    expect(await view.findByLabelText('Sat, no doses')).toBeTruthy();
+    expect(view.getByLabelText('Today, no doses')).toBeTruthy();
+    expect(view.queryByLabelText(/missed/)).toBeNull();
+    expect(view.queryByText(/days complete/)).toBeNull();
+    expect(week.map((day) => dayMark(day, '2026-11-30'))).toEqual([
+      'open',
+      'open',
+      'open',
+      'today',
+      'open',
+    ]);
+  });
+
+  it('still marks a day with untaken doses', async () => {
+    const view = renderDosage(idleCareApi({ dosage: jest.fn(async () => rich()) }));
+    expect(await view.findByLabelText('Sat, missed')).toBeTruthy();
+    expect(view.getByLabelText('Thu, 40% taken')).toBeTruthy();
+    expect(view.getByText('1 of 4 days complete')).toBeTruthy();
+    expect(rich().week.map((day) => dayMark(day, '2026-11-30'))).toEqual([
+      'partial',
+      'done',
+      'missed',
+      'today',
+      'open',
+    ]);
   });
 
   it('shows a quiet day and a low-stock line that cannot be refilled', async () => {
@@ -365,7 +400,7 @@ describe('DosageScreen', () => {
     });
     const view = renderDosage(careApi);
     expect(await view.findByText(thisWeek)).toBeTruthy();
-    fireEvent.press(view.getByLabelText('Sat'));
+    fireEvent.press(view.getByLabelText('Sat, missed'));
     expect(view.getByText(thisWeek)).toBeTruthy();
     expect(view.queryByText(careLoading)).toBeNull();
     deferred.resolve?.(rich({ date: '2026-11-29' }));
