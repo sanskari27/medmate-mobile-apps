@@ -5,7 +5,7 @@ import { Share } from 'react-native';
 import { initialAddressState } from '../../address/store/address.slice';
 import { renderWithStore, signedInState } from '../../../../test/render';
 import { profileLabel } from '../../home/utils/copy';
-import { cartTitle, homeTab } from '../../home/utils/copy';
+import { cartBack, checkoutTitle } from '../../home/utils/copy';
 import { DashboardScreen } from '../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { addressBack } from '../../address/utils/copy';
 import {
@@ -68,8 +68,10 @@ describe('account routes', () => {
     fireEvent.press(view.getByLabelText(accountBack));
     fireEvent.press(view.getByLabelText(`${referAndEarn}. You both get ₹100 off`));
     fireEvent.press(view.getByLabelText('MedMate Money balance ₹0'));
-    await waitFor(() => expect(view.getAllByText(cartTitle).length).toBeGreaterThan(0));
-    fireEvent.press(view.getByLabelText(`${homeTab}, tab, 1 of 4`));
+    await waitFor(() => expect(view.getByText(checkoutTitle)).toBeTruthy());
+    fireEvent.press(view.getByLabelText(cartBack));
+    fireEvent.press(view.getByLabelText(accountBack));
+    fireEvent.press(view.getByLabelText(accountBack));
     fireEvent.press(await view.findByLabelText(profileLabel));
     fireEvent.press(view.getByLabelText(`${helpRow}. FAQs and order help`));
     fireEvent.press(view.getByLabelText(privacyPolicy));

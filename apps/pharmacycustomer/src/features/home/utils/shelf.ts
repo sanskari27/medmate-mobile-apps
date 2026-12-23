@@ -75,22 +75,6 @@ export function shelfDiscount(item: ShelfItem): number | null {
   return Math.round(((marked - price) / marked) * 100);
 }
 
-export function basketTotal(items: ShelfItem[], basket: Record<string, number>): number {
-  const prices = new Map<string, number>();
-  for (const item of items) {
-    const price = moneyAmount(item.onlinePrice);
-    if (price === null) continue;
-    prices.set(item.productId, price);
-  }
-  let total = 0;
-  for (const [productId, qty] of Object.entries(basket)) {
-    const price = prices.get(productId);
-    if (price === undefined || qty <= 0) continue;
-    total += price * qty;
-  }
-  return total;
-}
-
 export function failureNotice(payload: unknown): string {
   if (typeof payload === 'string' && payload.length > 0) return payload;
   return searchFailed;

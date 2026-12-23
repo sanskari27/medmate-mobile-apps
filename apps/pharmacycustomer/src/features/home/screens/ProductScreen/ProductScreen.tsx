@@ -17,7 +17,7 @@ import { useEffect, useState } from 'react';
 import { Image, ScrollView, Share, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useAppDispatch } from '../../../../hooks/use-store';
+import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
 import { loadProduct } from '../../../care/store/care.slice';
 import type { ProductDetail, ProductOffer, ProductQuestion } from '../../../care/types/care';
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
@@ -79,6 +79,8 @@ import {
 import { hitFacts } from '../../utils/search';
 import { failureNotice } from '../../utils/shelf';
 import { heroHeight, useProductScreenStyles } from './ProductScreen.styles';
+import { CartBar } from '../../components/CartBar';
+import { selectBasket } from '../../../../store/selectors';
 
 const similarWidth = spacing.giant * 3 + spacing.lg;
 
@@ -97,7 +99,7 @@ export function ProductScreen() {
   const [attempt, setAttempt] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const [tab, setTab] = useState<ProductTab>('overview');
-  const [basket, setBasket] = useState<Record<string, number>>({});
+  const basket = useAppSelector(selectBasket);
   const [notice, setNotice] = useState<string | null>(null);
   const [pastPhoto, setPastPhoto] = useState(false);
 
@@ -127,14 +129,6 @@ export function ProductScreen() {
       setNotice(failureNotice(result.payload));
       return;
     }
-    setBasket((current) => {
-      if (qty <= 0) {
-        const next = { ...current };
-        delete next[id];
-        return next;
-      }
-      return { ...current, [id]: qty };
-    });
     setNotice(null);
   }
 
@@ -404,6 +398,10 @@ export function ProductScreen() {
           style={[styles.statusFill, { height: insets.top }]}
         />
       ) : null}
+      <CartBar
+        inset={spacing.sm}
+        onOpen={() => navigation.navigate('Cart', undefined, { pop: true })}
+      />
       <View style={[styles.chrome, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
         {notice === null ? null : (
           <Text variant="caption" color={semantic.danger}>

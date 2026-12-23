@@ -53,6 +53,8 @@ import { fastestOpenMinutes, onlinePharmacies } from '../../utils/pharmacies';
 import { hitFacts } from '../../utils/search';
 import { failureNotice } from '../../utils/shelf';
 import { useCategoryListingStyles } from './CategoryListingScreen.styles';
+import { CartBar } from '../../components/CartBar';
+import { selectBasket } from '../../../../store/selectors';
 
 type ListingStatus = 'loading' | 'ready' | 'failed';
 
@@ -71,7 +73,7 @@ export function CategoryListingScreen() {
   const [status, setStatus] = useState<ListingStatus>('loading');
   const [sort, setSort] = useState<CategorySort>('recommended');
   const [attempt, setAttempt] = useState(0);
-  const [basket, setBasket] = useState<Record<string, number>>({});
+  const basket = useAppSelector(selectBasket);
   const [notice, setNotice] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [exhausted, setExhausted] = useState(false);
@@ -142,14 +144,6 @@ export function CategoryListingScreen() {
       setNotice(failureNotice(result.payload));
       return;
     }
-    setBasket((current) => {
-      if (qty <= 0) {
-        const next = { ...current };
-        delete next[productId];
-        return next;
-      }
-      return { ...current, [productId]: qty };
-    });
     setNotice(null);
   }
 
@@ -294,6 +288,10 @@ export function CategoryListingScreen() {
           </View>
         ) : null}
       </ScrollView>
+      <CartBar
+        inset={insets.bottom}
+        onOpen={() => navigation.navigate('Cart', undefined, { pop: true })}
+      />
     </View>
   );
 }

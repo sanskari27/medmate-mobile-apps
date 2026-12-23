@@ -62,7 +62,7 @@ function renderUpload(
           initialParams={initialParams}
         />
         <Stack.Screen name="PrescriptionDetail" component={() => <Text>detail</Text>} />
-        <Stack.Screen name="Tabs" component={() => <Text>cart-tab</Text>} />
+        <Stack.Screen name="Cart" component={() => <Text>cart-page</Text>} />
         <Stack.Screen name="MedicineRequest" component={() => <Text>request-form</Text>} />
         <Stack.Screen name="FamilyMember" component={() => <Text>add-member</Text>} />
       </Stack.Navigator>
@@ -279,7 +279,7 @@ describe('UploadPrescriptionScreen', () => {
     expect(await view.findByText('rx.pdf')).toBeTruthy();
     fireEvent.press(view.getByLabelText(attachToCart));
     await waitFor(() => expect(attachPrescription).toHaveBeenCalledWith('access', 'rx-9'));
-    expect(await view.findByText('cart-tab')).toBeTruthy();
+    expect(await view.findByText('cart-page')).toBeTruthy();
   });
 
   it('reports cart attach failures', async () => {

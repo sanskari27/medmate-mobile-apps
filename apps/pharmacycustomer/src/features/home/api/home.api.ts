@@ -24,7 +24,6 @@ export type HomeApi = {
   readWallet: (token: string) => Promise<WalletSnapshot>;
   shelf: (token: string, request: ShelfRequest) => Promise<PharmacyShelf>;
   storeCoupons: (token: string, pharmacyId: string) => Promise<StoreCoupon[]>;
-  saveLine: (token: string, productId: string, qty: number) => Promise<void>;
   readCart: (token: string) => Promise<CartSnapshot>;
   applyCoupon: (token: string, code: string) => Promise<CartSnapshot>;
   readCartDetail: (token: string) => Promise<CartDetail>;
@@ -108,9 +107,6 @@ export function createHomeApi(baseUrl: string, fetchImpl?: typeof fetch): HomeAp
       return parseStoreCoupons(
         await send(`/api/v1/customer/pharmacies/${encodeURIComponent(pharmacyId)}/coupons`, token),
       );
-    },
-    async saveLine(token, productId, qty) {
-      await send('/api/v1/customer/cart/lines', token, 'PUT', { productId, qty });
     },
     async readCart(token) {
       return parseCart(await send('/api/v1/customer/cart', token));

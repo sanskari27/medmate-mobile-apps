@@ -15,7 +15,6 @@ import type { RootState } from '../../../../store/root.reducer';
 import type { AppSection, HomeCoupon, NearbyPharmacy } from '../../types/home';
 import type { HomeStatus } from '../../store/home.slice';
 import type { CustomerOrder, CustomerOrderList } from '../../types/order-detail';
-import { emptyCartDetail } from '../../utils/cart-detail';
 import {
   chooseAddress,
   categoryChipLabel,
@@ -61,7 +60,6 @@ import {
   openOffers,
   openOrders,
   openPharmacy,
-  openPharmacies,
   openProduct,
   openRequests,
   openSearch,
@@ -192,8 +190,6 @@ describe('HomeScreen', () => {
     named.account.email = 'ada@medmate.in';
     expect(headerEmail(named)).toBe('ada@medmate.in');
     const dispatch = jest.fn();
-    openPharmacies({ getParent: () => undefined });
-    openPharmacies({ getParent: () => ({ dispatch }) });
     openSearch({ getParent: () => undefined });
     openSearch({ getParent: () => ({ dispatch }) });
     openSearch({ getParent: () => ({ dispatch }) }, 'Telma');
@@ -211,15 +207,15 @@ describe('HomeScreen', () => {
     openOrders({ getParent: () => ({ dispatch }) });
     openProduct({ getParent: () => undefined }, 'moov');
     openProduct({ getParent: () => ({ dispatch }) }, 'moov');
-    expect(dispatch).toHaveBeenCalledTimes(10);
-    const opened = dispatch.mock.calls[2]?.[0] as {
+    expect(dispatch).toHaveBeenCalledTimes(9);
+    const opened = dispatch.mock.calls[1]?.[0] as {
       payload?: { name?: string; params?: { query?: string } };
     };
     expect(opened.payload?.name).toBe('Search');
     expect(opened.payload?.params?.query).toBe('Telma');
-    const requested = dispatch.mock.calls[3]?.[0] as { payload?: { name?: string } };
+    const requested = dispatch.mock.calls[2]?.[0] as { payload?: { name?: string } };
     expect(requested.payload?.name).toBe('MedicineRequests');
-    const listed = dispatch.mock.calls[4]?.[0] as {
+    const listed = dispatch.mock.calls[3]?.[0] as {
       payload?: { name?: string; params?: { category?: string } };
     };
     expect(listed.payload?.name).toBe('CategoryListing');
@@ -273,7 +269,6 @@ describe('HomeScreen', () => {
       listCoupons: jest.fn(async () => [coupon]),
       storeCoupons: jest.fn(async () => [storeCoupon]),
       listOrders: jest.fn(async () => orderListPayload([priorOrder])),
-      saveLine: jest.fn(async () => undefined),
     });
     const onCategory = jest.fn();
     const onPharmacy = jest.fn();
@@ -317,10 +312,10 @@ describe('HomeScreen', () => {
     fireEvent.press(view.getByLabelText(openProductLabel('Moov Cool Therapy Gel')));
     expect(onProduct).toHaveBeenCalledWith('moov');
     fireEvent.press(view.getByLabelText(searchAddLabel('Moov Cool Therapy Gel')));
-    await waitFor(() => expect(homeApi.saveLine).toHaveBeenCalledWith('access', 'moov', 1));
+    await waitFor(() => expect(homeApi.updateLine).toHaveBeenCalledWith('access', 'moov', 1));
     fireEvent.press(view.getByLabelText(`${orderAgainReorder}. Adds 1 item to your basket`));
     await waitFor(() => expect(onCart).toHaveBeenCalledTimes(1));
-    expect(homeApi.saveLine).toHaveBeenCalledWith('access', 'moov', 1);
+    expect(homeApi.updateLine).toHaveBeenCalledWith('access', 'moov', 1);
     expect(view.getByText(offersRailTitle)).toBeTruthy();
     expect(
       view.getByLabelText(
@@ -396,26 +391,22 @@ describe('HomeScreen', () => {
           },
         ]),
       ),
-      saveLine: jest
-        .fn()
-        .mockRejectedValueOnce(new Error('add failed'))
-        .mockResolvedValueOnce(undefined)
-        .mockRejectedValueOnce(new Error('skip'))
-        .mockResolvedValueOnce(undefined),
     });
+    jest.mocked(homeApi.updateLine).mockRejectedValueOnce(new Error('add failed'));
     const view = renderWithStore(<HomeScreen onCart={onCart} />, {
       homeApi,
       preloadedState: withAddress(),
     });
     expect(await view.findByText(orderAgainAccent)).toBeTruthy();
     fireEvent.press(view.getByLabelText(searchAddLabel('Moov Cool Therapy Gel')));
-    await waitFor(() => expect(homeApi.saveLine).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(homeApi.updateLine).toHaveBeenCalledTimes(1));
     expect(view.queryByLabelText('-')).toBeNull();
     fireEvent.press(view.getByLabelText(searchAddLabel('Moov Cool Therapy Gel')));
     await waitFor(() => expect(view.getByLabelText('-')).toBeTruthy());
+    jest.mocked(homeApi.updateLine).mockRejectedValueOnce(new Error('skip'));
     fireEvent.press(view.getByLabelText(`${orderAgainReorder}. Adds 3 items to your basket`));
     await waitFor(() => expect(onCart).toHaveBeenCalledTimes(1));
-    expect(homeApi.saveLine).toHaveBeenCalledWith('access', 'dolo', 2);
+    expect(homeApi.updateLine).toHaveBeenCalledWith('access', 'dolo', 2);
   });
 
   it('clears an order again line when qty reaches zero', async () => {
@@ -423,8 +414,6 @@ describe('HomeScreen', () => {
       listSections: jest.fn(async () => []),
       listNearby: jest.fn(async () => [pharmacy]),
       listOrders: jest.fn(async () => orderListPayload([priorOrder])),
-      saveLine: jest.fn(async () => undefined),
-      removeLine: jest.fn(async () => emptyCartDetail),
     });
     const view = renderWithStore(<HomeScreen />, { homeApi, preloadedState: withAddress() });
     expect(await view.findByText(orderAgainAccent)).toBeTruthy();

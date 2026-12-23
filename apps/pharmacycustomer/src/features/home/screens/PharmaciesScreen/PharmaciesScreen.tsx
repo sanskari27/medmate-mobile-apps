@@ -3,50 +3,58 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Image, ScrollView, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Gradient, Icon, Text, useTheme, type IconName, Pressable } from '@medmate/base-components';
-import { brand, fontFamily, fontWeight, mint, spacing } from '@medmate/theme';
+import {
+  Button,
+  Gradient,
+  Icon,
+  type IconName,
+  Pressable,
+  Spinner,
+  Text,
+  useTheme,
+} from '@medmate/base-components';
+import { brand, fontFamily, fontWeight, mint } from '@medmate/theme';
 
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
-import { useAppSelector } from '../../../../hooks/use-store';
-import { selectHomePharmacies } from '../../../../store/selectors/home.selectors';
+import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
 import { Chip } from '../../../../shared/components/Chip/Chip';
 import { ScreenHeader } from '../../../../shared/components/ScreenHeader/ScreenHeader';
 import { pharmacyInitials, pharmacyTitle, type NearbyPharmacy } from '../../types/home';
 import {
+  allHoursTag,
+  allHoursTitle,
   arrivalLabel,
+  closedLabel,
+  closesSoonLabel,
   deliveringCount,
   deliveryFeeLabel,
   distanceLabel,
+  hoursLabel,
   howDeliveryFee,
   howDeliveryPartner,
   howDeliveryTime,
   howDeliveryTitle,
   licenceLine,
+  namedPlace,
+  nearestToYou,
   noDeliveryFee,
+  openAllNight,
   openNowLabel,
+  openStoreLabel,
   pharmaciesAccent,
   pharmaciesEmpty,
   pharmaciesEmptyNote,
   pharmaciesLead,
+  pharmaciesLoading,
   pharmaciesNone,
   pharmaciesNoneNote,
   pharmacyFallback,
   pharmacySearchLabel,
-  hoursLabel,
-  searchBack,
   storesDelivering,
+  tryAgain,
   under20Label,
-  within1Label,
-  allHoursTag,
-  allHoursTitle,
   visitStore,
-  closedLabel,
-  closesSoonLabel,
-  namedPlace,
-  nearestToYou,
-  openAllNight,
-  openStoreLabel,
+  within1Label,
 } from '../../utils/copy';
 import {
   fastestOpenMinutes,
@@ -59,32 +67,40 @@ import {
   openFilters,
   openStoreCount,
   storeHoursTag,
-  type PharmacyFilters,
 } from '../../utils/pharmacies';
 import { usePharmaciesScreenStyles } from './PharmaciesScreen.styles';
+import {
+  selectHomePharmacies,
+  selectHomeStatus,
+  selectHomeError,
+  selectSelectedAddress,
+} from '../../../../store/selectors';
+import { failureCopy, homeBody } from '../HomeScreen/HomeScreen';
+import { loadHome } from '../../store/home.slice';
 
 export function PharmaciesScreen({ clock = new Date() }: { clock?: Date }) {
   const styles = usePharmaciesScreenStyles();
   const { semantic } = useTheme();
-  const insets = useSafeAreaInsets();
   const navigation = useNavigation<NativeStackNavigationProp<DashboardStackParamList>>();
+  const dispatch = useAppDispatch();
   const pharmacies = useAppSelector(selectHomePharmacies);
+  const status = useAppSelector(selectHomeStatus);
+  const error = useAppSelector(selectHomeError);
+  const phase = homeBody(useAppSelector(selectSelectedAddress) !== null, status);
   const [query, setQuery] = useState('');
   const online = onlinePharmacies(pharmacies);
-  const [filters, setFilters] = useState<PharmacyFilters>({
-    ...openFilters,
-    openNow: openStoreCount(online) > 0,
-  });
+  const [picked, setFilters] = useState(openFilters);
+  const openCount = openStoreCount(online);
+  // The tab stays open, so the last store can close while "open now" is picked.
+  const filters = { ...picked, openNow: picked.openNow && openCount > 0 };
   const searched = online.filter((pharmacy) => matchesQuery(pharmacy, query));
   const visible = searched.filter((pharmacy) => matchesFilters(pharmacy, filters));
-  const openCount = openStoreCount(online);
 
   return (
     <View style={styles.root}>
       <StatusBar style="light" />
       <ScreenHeader
-        backLabel={searchBack}
-        onBack={() => navigation.goBack()}
+        backLabel=""
         title={
           <Text variant="sectionTitle" color={semantic.textOnBrand} accessibilityRole="header">
             {`${pharmaciesLead} `}
@@ -112,7 +128,7 @@ export function PharmaciesScreen({ clock = new Date() }: { clock?: Date }) {
         </View>
       </ScreenHeader>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}
+        contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
@@ -149,20 +165,33 @@ export function PharmaciesScreen({ clock = new Date() }: { clock?: Date }) {
           />
         </ScrollView>
         <View style={styles.body}>
-          <Text variant="sectionEyebrow" color={semantic.textMuted}>
-            {deliveringCount(visible.length)}
-          </Text>
-          {visible.length === 0 ? (
-            <EmptyStores filtered={online.length > 0} />
-          ) : (
-            visible.map((pharmacy) => (
-              <PharmacyCard
-                key={pharmacy.pharmacyId}
-                pharmacy={pharmacy}
-                clock={clock}
-                onOpen={() => navigation.navigate('Pharmacy', { pharmacyId: pharmacy.pharmacyId })}
-              />
-            ))
+          {phase === 'loading' ? <Spinner label={pharmaciesLoading} /> : null}
+          {phase === 'failed' ? (
+            <>
+              <Text variant="body">{failureCopy(error)}</Text>
+              <Button label={tryAgain} tone="outline" onPress={() => void dispatch(loadHome())} />
+            </>
+          ) : null}
+          {phase === 'loading' || phase === 'failed' ? null : (
+            <>
+              <Text variant="sectionEyebrow" color={semantic.textMuted}>
+                {deliveringCount(visible.length)}
+              </Text>
+              {visible.length === 0 ? (
+                <EmptyStores filtered={online.length > 0} />
+              ) : (
+                visible.map((pharmacy) => (
+                  <PharmacyCard
+                    key={pharmacy.pharmacyId}
+                    pharmacy={pharmacy}
+                    clock={clock}
+                    onOpen={() =>
+                      navigation.navigate('Pharmacy', { pharmacyId: pharmacy.pharmacyId })
+                    }
+                  />
+                ))
+              )}
+            </>
           )}
           <View style={styles.note}>
             <View style={styles.inline}>

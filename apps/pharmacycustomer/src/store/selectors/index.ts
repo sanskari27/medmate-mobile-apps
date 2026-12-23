@@ -14,6 +14,8 @@ export {
   selectSelectedAddress,
 } from './address.selectors';
 export {
+  selectBasket,
+  selectCart,
   selectHomeError,
   selectHomeBalance,
   selectHomeCoupons,

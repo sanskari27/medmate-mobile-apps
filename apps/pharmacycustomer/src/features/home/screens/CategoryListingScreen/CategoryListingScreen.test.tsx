@@ -39,6 +39,7 @@ import {
 } from '../../utils/copy';
 import { openProductLabel } from '../../utils/product';
 import { CategoryListingScreen } from './CategoryListingScreen';
+import { cartBarItems, cartBarLabel } from '../../utils/copy';
 
 function hit(name: string, extra: Partial<CatalogHit> = {}): CatalogHit {
   return {
@@ -134,6 +135,9 @@ function renderListing(careApi: CareApi, sections: AppSection[], homeApi: HomeAp
       <Stack.Navigator>
         <Stack.Screen name="Tabs" component={Origin} />
         <Stack.Screen name="CategoryListing" component={CategoryListingScreen} />
+        <Stack.Screen name="Cart">
+          {({ navigation }) => <Text onPress={() => navigation.goBack()}>cart page</Text>}
+        </Stack.Screen>
         <Stack.Screen name="Search" component={SearchStub} />
         <Stack.Screen name="Product" component={ProductStub} />
       </Stack.Navigator>
@@ -151,9 +155,8 @@ describe('CategoryListingScreen', () => {
         return { items: [spray], total: 2 };
       }),
     });
-    const homeApi = idleHomeApi({
-      saveLine: jest.fn().mockRejectedValueOnce(new Error('cart')).mockResolvedValue(undefined),
-    });
+    const homeApi = idleHomeApi();
+    jest.mocked(homeApi.updateLine).mockRejectedValueOnce(new Error('cart'));
     const view = renderListing(
       careApi,
       [section('Skin', 1), section('Pain', 0), section('Baby', 2)],
@@ -204,7 +207,7 @@ describe('CategoryListingScreen', () => {
     await act(async () => {
       fireEvent.press(view.getByLabelText(searchAddLabel(belt.name)));
     });
-    expect(homeApi.saveLine).toHaveBeenCalledWith('access', belt.productId, 1);
+    expect(homeApi.updateLine).toHaveBeenCalledWith('access', belt.productId, 1);
     expect(view.queryByText('cart')).toBeNull();
     expect(view.queryByLabelText(searchAddLabel(belt.name))).toBeNull();
     expect(view.getByLabelText(searchAddLabel(spray.name))).toBeTruthy();
@@ -212,7 +215,10 @@ describe('CategoryListingScreen', () => {
     await act(async () => {
       fireEvent.press(view.getByLabelText('+'));
     });
-    expect(homeApi.saveLine).toHaveBeenCalledWith('access', belt.productId, 2);
+    expect(homeApi.updateLine).toHaveBeenCalledWith('access', belt.productId, 2);
+    fireEvent.press(view.getByLabelText(cartBarLabel(cartBarItems(2), '₹20')));
+    expect(view.getByText('cart page')).toBeTruthy();
+    fireEvent.press(view.getByText('cart page'));
     await act(async () => {
       fireEvent.press(view.getByLabelText('-'));
     });

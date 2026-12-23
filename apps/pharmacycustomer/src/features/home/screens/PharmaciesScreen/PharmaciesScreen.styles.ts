@@ -27,7 +27,7 @@ export const usePharmaciesScreenStyles = themedStyles(({ brand, gold, mint, sema
       fontSize: iosType.subheadline.fontSize,
       color: semantic.text,
     },
-    content: { flexGrow: 1, gap: spacing.lg, paddingTop: spacing.lg },
+    content: { flexGrow: 1, gap: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.xxl },
     body: { gap: spacing.md, paddingHorizontal: spacing.lg },
     filters: { gap: spacing.sm, paddingHorizontal: spacing.lg },
     highlights: { gap: spacing.md, paddingHorizontal: spacing.lg },

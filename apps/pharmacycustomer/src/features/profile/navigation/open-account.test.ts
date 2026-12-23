@@ -28,7 +28,7 @@ describe('openAccount', () => {
     const onAddresses = jest.fn();
     for (const action of actions) openAccount(navigation, onAddresses, action);
     expect(navigation.navigate).toHaveBeenCalledWith('Profile');
-    expect(navigation.navigate).toHaveBeenCalledWith('Tabs', { screen: 'Cart' });
+    expect(navigation.navigate).toHaveBeenCalledWith('Cart');
     expect(navigation.navigate).toHaveBeenCalledWith('Orders');
     expect(navigation.navigate).toHaveBeenCalledWith('Prescriptions');
     expect(navigation.navigate).toHaveBeenCalledWith('MedicineRequests');

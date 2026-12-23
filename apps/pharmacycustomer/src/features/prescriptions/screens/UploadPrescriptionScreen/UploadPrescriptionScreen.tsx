@@ -131,7 +131,7 @@ export function UploadPrescriptionScreen() {
           setError(result.payload as string);
           return;
         }
-        navigation.navigate('Tabs', { screen: 'Cart' });
+        navigation.navigate('Cart', undefined, { pop: true });
         return;
       }
       if (purpose === 'request') {

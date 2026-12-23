@@ -1,10 +1,11 @@
 import { useCallback, useRef, useState } from 'react';
 import { AppState, ScrollView, View } from 'react-native';
-import { CommonActions, useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Icon, Spinner, Text, useTheme, Pressable } from '@medmate/base-components';
-import { brand, mint } from '@medmate/theme';
+import { brand, mint, spacing } from '@medmate/theme';
 
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
 import { selectSelectedAddress } from '../../../../store/selectors/address.selectors';
@@ -54,6 +55,7 @@ import {
   cartUnavailable,
   cartUnfulfillable,
   cartUpi,
+  cartBack,
   cartBlockerHint,
   cartToPayLine,
   checkoutTitle,
@@ -71,14 +73,7 @@ import { CartPrescriptionCard } from './CartPrescriptionCard';
 import { CartProgress } from './CartProgress';
 import { CartSection } from './CartSection';
 import { useCartScreenStyles } from './CartScreen.styles';
-
-export function openStack(name: string, params?: object) {
-  return (navigation: { getParent(): { dispatch(action: unknown): void } | undefined }) => {
-    const parent = navigation.getParent();
-    if (!parent) return;
-    parent.dispatch(CommonActions.navigate(name, params));
-  };
-}
+import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 
 export function failureMessage(payload: string | undefined): string {
   return payload ?? cartFailed;
@@ -139,7 +134,7 @@ function optimisticCart(
 export function CartScreen() {
   const styles = useCartScreenStyles();
   const { semantic } = useTheme();
-  const navigation = useNavigation();
+  const navigation = useNavigation<NativeStackNavigationProp<DashboardStackParamList>>();
   const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
   const address = useAppSelector(selectSelectedAddress);
@@ -236,10 +231,10 @@ export function CartScreen() {
         setNotice(paymentMissingSession);
         return;
       }
-      openStack('Payment', { orderId: order.id })(navigation);
+      navigation.replace('Payment', { orderId: order.id });
       return;
     }
-    openStack('OrderPlaced', { orderId: order.id })(navigation);
+    navigation.replace('OrderPlaced', { orderId: order.id });
   }
 
   const empty = cart.lines.length === 0;
@@ -262,20 +257,17 @@ export function CartScreen() {
   const count = itemCount(cart.lines);
   const saved = savings(cart.lines);
   const rxCount = cart.lines.filter((line) => line.requiresPrescription).length;
-  const openRx = () => openStack('UploadPrescription', { purpose: 'cart' })(navigation);
+  const openRx = () => navigation.navigate('UploadPrescription', { purpose: 'cart' });
 
   return (
     <View style={styles.root}>
       <StatusBar style="light" backgroundColor={brand.forest} />
       <ScreenHeader
         title={checkoutTitle}
-        backLabel=""
+        backLabel={cartBack}
+        onBack={() => navigation.goBack()}
         action={
-          <HeaderButton
-            icon="help"
-            label={cartHelp}
-            onPress={() => openStack('Help')(navigation)}
-          />
+          <HeaderButton icon="help" label={cartHelp} onPress={() => navigation.navigate('Help')} />
         }
       >
         <View style={styles.headerBody}>
@@ -326,7 +318,7 @@ export function CartScreen() {
             <Button
               label={cartBrowse}
               tone="forest"
-              onPress={() => openStack('Pharmacies')(navigation)}
+              onPress={() => navigation.popTo('Tabs', { screen: 'Pharmacies' })}
             />
           </View>
         </View>
@@ -357,7 +349,7 @@ export function CartScreen() {
                 <Button
                   label={notDeliveringAction}
                   tone="outline"
-                  onPress={() => openStack('AddressPicker')(navigation)}
+                  onPress={() => navigation.navigate('AddressPicker')}
                 />
               ) : null}
             </View>
@@ -367,8 +359,8 @@ export function CartScreen() {
             lines={cart.lines}
             unfulfillable={unreachable ? [] : cart.unfulfillableItems}
             disabled={busy}
-            onAdd={() => openStack('Search')(navigation)}
-            onOpen={(productId) => openStack('Product', { productId })(navigation)}
+            onAdd={() => navigation.navigate('Search')}
+            onOpen={(productId) => navigation.navigate('Product', { productId })}
             onQty={(productId, qty) => {
               if (qty <= 0) void mutate({ kind: 'remove', productId });
               else void mutate({ kind: 'qty', productId, qty });
@@ -377,8 +369,8 @@ export function CartScreen() {
 
           <CartDeliverCard
             address={address}
-            onChange={() => openStack('AddressPicker')(navigation)}
-            onNote={() => openStack('AddressPicker')(navigation)}
+            onChange={() => navigation.navigate('AddressPicker')}
+            onNote={() => navigation.navigate('AddressPicker')}
           />
 
           {unreachable ? null : (
@@ -485,7 +477,7 @@ export function CartScreen() {
             appliedProblem={cart.couponProblem}
             discount={cart.totals.discount}
             busy={busy}
-            onViewAll={() => openStack('Offers')(navigation)}
+            onViewAll={() => navigation.navigate('Offers')}
             onApply={(code) => void mutate({ kind: 'coupon', code })}
             onClear={() => void mutate({ kind: 'clearCoupon' })}
           />
@@ -552,7 +544,7 @@ export function CartScreen() {
       ) : null}
 
       {status === 'ready' && !empty ? (
-        <View style={[styles.footerWrap, { paddingBottom: insets.bottom }]}>
+        <View style={[styles.footerWrap, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
           {hint ? (
             <Text variant="caption1" color={semantic.textMuted} style={styles.hint}>
               {hint}

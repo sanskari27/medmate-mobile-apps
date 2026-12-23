@@ -1,7 +1,6 @@
 import type { PharmacyShelf, ShelfItem, ShelfRequest } from '../types/shelf';
 import {
   failureNotice,
-  basketTotal,
   categoryLine,
   collectShelfCategory,
   filterShelf,
@@ -118,14 +117,6 @@ describe('pharmacy shelf helpers', () => {
     expect(failureNotice('offline')).toBe('offline');
     expect(failureNotice('')).toBe('Something went wrong');
     expect(failureNotice(null)).toBe('Something went wrong');
-    expect(
-      basketTotal([fever, everyday, { ...fever, productId: 'BAD', onlinePrice: 'nope' }], {
-        F1: 2,
-        E1: 0,
-        BAD: 1,
-        GONE: 1,
-      }),
-    ).toBe(160);
   });
 
   it('collects every page of one category', async () => {

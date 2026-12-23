@@ -107,7 +107,7 @@ export function PrescriptionDetailScreen() {
     setError(null);
     try {
       await api.addToCart(token as string, detail!.id);
-      navigation.navigate('Tabs', { screen: 'Cart' });
+      navigation.navigate('Cart', undefined, { pop: true });
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.detail : 'Medicines could not be added');
     } finally {

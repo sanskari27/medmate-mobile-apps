@@ -1,13 +1,16 @@
-import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+import { createAsyncThunk, createSlice, isFulfilled } from '@reduxjs/toolkit';
 
 import { errorDetail } from '../../../services/api/problem';
 import { signOut, verifyOtp, type AppExtra } from '../../auth/store/auth.slice';
 import type { AddressState } from '../../address/store/address.slice';
 import type { CartSnapshot } from '../types/cart';
+import type { CartDetail } from '../types/cart-detail';
 import type { AppSection, HomeCoupon, NearbyPharmacy, WalletSnapshot } from '../types/home';
 import type { PharmacyShelf, ShelfRequest, StoreCoupon } from '../types/shelf';
+import { emptyCartDetail } from '../utils/cart-detail';
 import { collectOffers, readCoupons } from '../utils/offers';
 import type { HomeApi } from '../api/home.api';
+import { placeOrder, runCartAction } from './cart.thunks';
 
 export type HomeStatus = 'idle' | 'loading' | 'ready' | 'failed';
 
@@ -18,6 +21,7 @@ export type HomeState = {
   coupons: HomeCoupon[];
   storeCoupons: StoreCoupon[];
   balance: number | null;
+  cart: CartDetail;
   error: string | null;
 };
 
@@ -37,6 +41,7 @@ export const initialHomeState: HomeState = {
   coupons: [],
   storeCoupons: [],
   balance: null,
+  cart: emptyCartDetail,
   error: null,
 };
 
@@ -147,15 +152,15 @@ export const readPharmacyShelf = createAsyncThunk<
 });
 
 export const savePharmacyLine = createAsyncThunk<
-  void,
+  CartDetail,
   { productId: string; qty: number },
   ThunkConfig
 >('home/savePharmacyLine', async ({ productId, qty }, api) => {
   const token = api.getState().auth.session?.accessToken;
   if (!token) return api.rejectWithValue('Sign in is required');
   try {
-    if (qty <= 0) await api.extra.homeApi.removeLine(token, productId);
-    else await api.extra.homeApi.saveLine(token, productId, qty);
+    if (qty <= 0) return await api.extra.homeApi.removeLine(token, productId);
+    return await api.extra.homeApi.updateLine(token, productId, qty);
   } catch (error) {
     return api.rejectWithValue(errorDetail(error));
   }
@@ -247,8 +252,15 @@ const homeSlice = createSlice({
         state.status = 'failed';
         state.error = action.payload ?? 'Something went wrong';
       })
+      .addCase(placeOrder.fulfilled, (state) => {
+        // The server empties the cart at checkout, also before an online payment.
+        state.cart = emptyCartDetail;
+      })
       .addCase(verifyOtp.fulfilled, () => initialHomeState)
-      .addCase(signOut.fulfilled, () => initialHomeState);
+      .addCase(signOut.fulfilled, () => initialHomeState)
+      .addMatcher(isFulfilled(runCartAction, savePharmacyLine), (state, action) => {
+        state.cart = action.payload;
+      });
   },
 });
 

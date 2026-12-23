@@ -14,7 +14,8 @@ import {
   allHoursTag,
   allHoursTitle,
   arrivalLabel,
-  cartBarAmount,
+  pharmaciesLoading,
+  tryAgain,
   clockLabel,
   closedLabel,
   closesSoonLabel,
@@ -39,7 +40,6 @@ import {
   pharmaciesNoneNote,
   pharmacyFallback,
   pharmacySearchLabel,
-  searchBack,
   storesDelivering,
   under20Label,
   within1Label,
@@ -210,7 +210,6 @@ describe('pharmacy list copy', () => {
     expect(deliveryFeeLabel('0.00')).toBe(noDeliveryFee);
     expect(deliveryFeeLabel('20.00')).toBe('₹20 delivery');
     expect(deliveryFeeLabel('20.50')).toBe('₹20.50 delivery');
-    expect(cartBarAmount('₹45', null)).toBe('Add ₹45');
     expect(clockLabel('21:00')).toBe('9 pm');
     expect(clockLabel('09:00')).toBe('9 am');
     expect(clockLabel('00:00')).toBe('12 am');
@@ -444,7 +443,23 @@ describe('PharmaciesScreen', () => {
     expect(view.getByText(storesDelivering(0, null))).toBeTruthy();
     expect(view.getByText(pharmaciesEmpty)).toBeTruthy();
     expect(view.getByText(pharmaciesEmptyNote)).toBeTruthy();
-    fireEvent.press(view.getByLabelText(searchBack));
-    expect(view.queryByText(pharmaciesEmpty)).toBeNull();
+  });
+
+  it('waits for the stores and retries a failed load', async () => {
+    const state = ready([]);
+    const loading = renderList({ ...state, home: { ...state.home, status: 'loading' } });
+    fireEvent.press(loading.getByLabelText('Open list'));
+    expect(loading.getByLabelText(pharmaciesLoading)).toBeTruthy();
+    expect(loading.queryByText(pharmaciesEmpty)).toBeNull();
+    loading.unmount();
+
+    const failed = renderList({
+      ...state,
+      home: { ...state.home, status: 'failed', error: 'offline' },
+    });
+    fireEvent.press(failed.getByLabelText('Open list'));
+    expect(failed.getByText('offline')).toBeTruthy();
+    fireEvent.press(failed.getByLabelText(tryAgain));
+    expect(await failed.findByText(pharmaciesEmpty)).toBeTruthy();
   });
 });

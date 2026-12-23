@@ -233,7 +233,6 @@ describe('createHomeApi', () => {
       couponCode: null,
       couponProblem: null,
     });
-    await expect(api.saveLine('token', 'F1', 2)).resolves.toBeUndefined();
     await expect(api.applyCoupon('token', 'SAVE')).resolves.toEqual({
       lineCount: 2,
       couponCode: 'SAVE',

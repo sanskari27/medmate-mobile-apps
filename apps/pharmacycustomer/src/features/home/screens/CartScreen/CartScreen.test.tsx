@@ -1,6 +1,6 @@
 import { act, fireEvent, waitFor } from '@testing-library/react-native';
 import { AppState, type AppStateStatus } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, useNavigation } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Text } from '@medmate/base-components';
 
@@ -39,7 +39,8 @@ import {
   paymentMissingSession,
   tryAgain,
 } from '../../utils/copy';
-import { CartScreen, failureMessage, openStack } from './CartScreen';
+import { CartScreen, failureMessage } from './CartScreen';
+import { cartBack } from '../../utils/copy';
 
 jest.mock('../../../prescriptions/api/prescription.api', () => ({
   createPrescriptionApi: jest.fn(() => ({
@@ -48,7 +49,16 @@ jest.mock('../../../prescriptions/api/prescription.api', () => ({
 }));
 
 const Root = createNativeStackNavigator();
-const Nested = createNativeStackNavigator();
+
+function Start({ route }: { route: { params?: { screen?: string } } }) {
+  const navigation = useNavigation<{ navigate(name: string): void }>();
+  return (
+    <>
+      <Text onPress={() => navigation.navigate('Cart')}>open cart</Text>
+      {route.params?.screen === 'Pharmacies' ? <Stub label="pharmacies-screen" /> : null}
+    </>
+  );
+}
 
 function Stub({ label }: { label: string }) {
   return <Text>{label}</Text>;
@@ -186,28 +196,24 @@ function renderCart(homeApi: Partial<HomeApi>, addressed = true, homeCoupons: St
     status: 'ready',
     items: addressed ? [addressFixture({ selected: true, riderNote: 'Gate 2' })] : [],
   };
-  return renderWithStore(
+  const view = renderWithStore(
     <NavigationContainer>
       <Root.Navigator>
-        <Root.Screen name="Shell">
-          {() => (
-            <Nested.Navigator>
-              <Nested.Screen name="Cart" component={CartScreen} />
-            </Nested.Navigator>
-          )}
-        </Root.Screen>
+        <Root.Screen name="Tabs" component={Start} />
+        <Root.Screen name="Cart" component={CartScreen} />
         <Root.Screen name="OrderPlaced">{() => <Stub label="order-screen" />}</Root.Screen>
         <Root.Screen name="Payment">{() => <Stub label="payment-screen" />}</Root.Screen>
         <Root.Screen name="Help">{() => <Stub label="help-screen" />}</Root.Screen>
         <Root.Screen name="Search">{() => <Stub label="search-screen" />}</Root.Screen>
         <Root.Screen name="Product">{() => <Stub label="product-screen" />}</Root.Screen>
         <Root.Screen name="Offers">{() => <Stub label="offers-screen" />}</Root.Screen>
-        <Root.Screen name="Pharmacies">{() => <Stub label="pharmacies-screen" />}</Root.Screen>
         <Root.Screen name="UploadPrescription">{() => <Stub label="rx-screen" />}</Root.Screen>
       </Root.Navigator>
     </NavigationContainer>,
     { homeApi: idleHomeApi(homeApi), preloadedState: state },
   );
+  fireEvent.press(view.getByText('open cart'));
+  return view;
 }
 
 /** Calls the newest listener on the AppState mock that the React Native preset installs. */
@@ -498,11 +504,11 @@ describe('CartScreen', () => {
     expect(await view.findByText('offers-screen')).toBeTruthy();
   });
 
-  it('covers openStack without a parent navigator', () => {
-    openStack('Help')({ getParent: () => undefined });
-    const dispatch = jest.fn();
-    openStack('Help')({ getParent: () => ({ dispatch }) });
-    expect(dispatch).toHaveBeenCalled();
+  it('goes back and words a failure', async () => {
+    const view = renderCart({});
+    expect(await view.findByText(cartEmptyTitle)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(cartBack));
+    expect(view.queryByText(cartEmptyTitle)).toBeNull();
     expect(failureMessage(undefined)).toBe(cartFailed);
     expect(failureMessage('x')).toBe('x');
   });
@@ -855,13 +861,7 @@ describe('CartScreen', () => {
     const view = renderWithStore(
       <NavigationContainer>
         <Root.Navigator>
-          <Root.Screen name="Shell">
-            {() => (
-              <Nested.Navigator>
-                <Nested.Screen name="Cart" component={CartScreen} />
-              </Nested.Navigator>
-            )}
-          </Root.Screen>
+          <Root.Screen name="Cart" component={CartScreen} />
         </Root.Navigator>
       </NavigationContainer>,
       {

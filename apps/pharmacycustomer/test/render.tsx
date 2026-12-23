@@ -17,6 +17,7 @@ import type {
 } from '../src/features/care/types/care';
 import type { HomeApi } from '../src/features/home/api/home.api';
 import { initialHomeState } from '../src/features/home/store/home.slice';
+import type { CartDetail, CartLine } from '../src/features/home/types/cart-detail';
 import type { CustomerOrder, CustomerOrderList } from '../src/features/home/types/order-detail';
 import { emptyCartDetail } from '../src/features/home/utils/cart-detail';
 import type { ProfileApi } from '../src/features/profile/api/profile.api';
@@ -214,7 +215,45 @@ export function orderListPayload(orders: CustomerOrder[] = []): CustomerOrderLis
   };
 }
 
+/** A cart in memory, ten rupees an item. Lines come back in the order they were first added. */
+function memoryCart() {
+  const lines = new Map<string, CartLine>();
+  const read = (): CartDetail => ({
+    ...emptyCartDetail,
+    lines: [...lines.values()],
+    totals: {
+      ...emptyCartDetail.totals,
+      merchandise: [...lines.values()]
+        .reduce((sum, line) => sum + Number(line.lineTotal), 0)
+        .toFixed(2),
+    },
+  });
+  return {
+    read,
+    set(productId: string, qty: number) {
+      lines.set(productId, {
+        productId,
+        name: productId,
+        image: null,
+        qty,
+        assignedPharmacyId: 'pharmacy-1',
+        onlineMrp: '10.00',
+        onlinePrice: '10.00',
+        lineTotal: (qty * 10).toFixed(2),
+        available: true,
+        requiresPrescription: false,
+      });
+      return read();
+    },
+    remove(productId: string) {
+      lines.delete(productId);
+      return read();
+    },
+  };
+}
+
 export function idleHomeApi(overrides: Partial<HomeApi> = {}): HomeApi {
+  const cart = memoryCart();
   return {
     listSections: jest.fn(async () => []),
     listNearby: jest.fn(async () => []),
@@ -222,12 +261,13 @@ export function idleHomeApi(overrides: Partial<HomeApi> = {}): HomeApi {
     readWallet: jest.fn(async () => ({ balance: 0, referralCode: 'ABCD2345', referrerCode: null })),
     shelf: jest.fn(async () => ({ categories: [], items: [], page: 1, size: 0, total: 0 })),
     storeCoupons: jest.fn(async () => []),
-    saveLine: jest.fn(async () => undefined),
     readCart: jest.fn(async () => ({ lineCount: 0, couponCode: null, couponProblem: null })),
     applyCoupon: jest.fn(async () => ({ lineCount: 0, couponCode: null, couponProblem: null })),
-    readCartDetail: jest.fn(async () => emptyCartDetail),
-    updateLine: jest.fn(async () => emptyCartDetail),
-    removeLine: jest.fn(async () => emptyCartDetail),
+    readCartDetail: jest.fn(async () => cart.read()),
+    updateLine: jest.fn(async (_token: string, productId: string, qty: number) =>
+      cart.set(productId, qty),
+    ),
+    removeLine: jest.fn(async (_token: string, productId: string) => cart.remove(productId)),
     choosePharmacies: jest.fn(async () => emptyCartDetail),
     setDeliveryType: jest.fn(async () => emptyCartDetail),
     setPaymentMethod: jest.fn(async () => emptyCartDetail),

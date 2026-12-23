@@ -1,5 +1,5 @@
 import { NavigationContainer } from '@react-navigation/native';
-import { fireEvent, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, waitFor } from '@testing-library/react-native';
 
 import { addressFixture } from '../../../../../test/address-fixture';
 import {
@@ -10,7 +10,7 @@ import {
 } from '../../../../../test/render';
 import type { RootState } from '../../../../store/root.reducer';
 import { initialAddressState } from '../../../address/store/address.slice';
-import { careBack, everyoneLabel } from '../../../care/utils/copy';
+import { everyoneLabel } from '../../../care/utils/copy';
 import type { AppSection, NearbyPharmacy } from '../../../home/types/home';
 
 jest.mock('../../../../services/notifications', () => {
@@ -26,13 +26,17 @@ jest.mock('../../../../services/notifications', () => {
 
 import { doseAlarmOpenedApp } from '../../../../services/notifications';
 import {
-  cartTitle,
+  cartBack,
+  cartBarItems,
+  cartBarLabel,
+  cartBarView,
+  checkoutTitle,
+  pharmacyTab,
   chatBack,
   categoryChipLabel,
   categoryEmpty,
   categoryHome,
   chatTitle,
-  dosageTitle,
   homeTab,
   offersCheckout,
   offersEmptyTitle,
@@ -59,6 +63,7 @@ import { accountBack, accountTitle, referTitle } from '../../../profile/utils/co
 import { uploadSubtitle } from '../../../prescriptions/utils/copy';
 import { requestsNav } from '../../../requests/utils/copy';
 import { DashboardScreen } from './DashboardScreen';
+import { savePharmacyLine } from '../../../home/store/home.slice';
 
 function atHome(): RootState {
   return {
@@ -105,7 +110,7 @@ const section: AppSection = {
 };
 
 describe('DashboardScreen', () => {
-  it('opens on Home and can show Cart, Dosage, and Chat', async () => {
+  it('opens on Home and can show Pharmacy, Chat, and the pages behind them', async () => {
     const view = renderWithStore(
       <NavigationContainer>
         <DashboardScreen />
@@ -118,7 +123,7 @@ describe('DashboardScreen', () => {
         preloadedState: atHome(),
       },
     );
-    expect(view.getByLabelText(`${homeTab}, tab, 1 of 4`)).toBeTruthy();
+    expect(view.getByLabelText(`${homeTab}, tab, 1 of 3`)).toBeTruthy();
     const original = globalThis.fetch;
     globalThis.fetch = jest.fn(async () => ({
       ok: false,
@@ -141,15 +146,20 @@ describe('DashboardScreen', () => {
     expect(await view.findByLabelText(searchFieldLabel)).toHaveProp('value', '');
     expect(view.getByText(searchIdleTitle)).toBeTruthy();
     fireEvent.press(view.getByLabelText(searchBack));
-    fireEvent.press(view.getByLabelText(`${cartTitle}, tab, 2 of 4`));
-    await waitFor(() => expect(view.getAllByText(cartTitle)).toHaveLength(2));
-    fireEvent.press(view.getByLabelText(dosageTitle));
-    expect(await view.findByText(everyoneLabel)).toBeTruthy();
-    fireEvent.press(view.getByLabelText(careBack));
-    fireEvent.press(view.getByLabelText(`${chatTitle}, tab, 4 of 4`));
+    expect(view.queryByLabelText(cartBarLabel(cartBarItems(1), '₹10'))).toBeNull();
+    fireEvent.press(view.getByLabelText(`${pharmacyTab}, tab, 2 of 3`));
+    expect(await view.findByLabelText(pharmacySearchLabel)).toBeTruthy();
+    await act(async () => {
+      await view.store.dispatch(savePharmacyLine({ productId: 'moov', qty: 1 }));
+    });
+    fireEvent.press(view.getByLabelText(cartBarLabel(cartBarItems(1), '₹10')));
+    expect(await view.findByText(checkoutTitle)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(cartBack));
+    fireEvent.press(view.getByLabelText(`${chatTitle}, tab, 3 of 3`));
     await waitFor(() => expect(view.getAllByText(chatTitle)).toHaveLength(2));
-    fireEvent.press(view.getByLabelText(`${homeTab}, tab, 1 of 4`));
-    expect(view.getByLabelText(`${homeTab}, tab, 1 of 4`)).toHaveProp('accessibilityState', {
+    expect(view.queryByText(cartBarView)).toBeNull();
+    fireEvent.press(view.getByLabelText(`${homeTab}, tab, 1 of 3`));
+    expect(view.getByLabelText(`${homeTab}, tab, 1 of 3`)).toHaveProp('accessibilityState', {
       selected: true,
     });
     fireEvent.press(await view.findByLabelText('Profile'));
@@ -225,7 +235,7 @@ describe('DashboardScreen', () => {
     expect(await view.findByText(addressHeadingLead)).toBeTruthy();
     fireEvent.press(view.getByLabelText(addressBack));
     fireEvent.press(await view.findByLabelText(`${orderAgainReorder}. Adds 1 item to your basket`));
-    await waitFor(() => expect(view.getAllByText(cartTitle).length).toBeGreaterThan(0));
+    await waitFor(() => expect(view.getByText(checkoutTitle)).toBeTruthy());
   });
 
   it('opens offers from the wallet', async () => {
@@ -248,7 +258,7 @@ describe('DashboardScreen', () => {
     expect(await view.findByText(referTitle)).toBeTruthy();
     fireEvent.press(view.getByLabelText(accountBack));
     fireEvent.press(view.getByLabelText(offersCheckout));
-    await waitFor(() => expect(view.getAllByText(cartTitle).length).toBeGreaterThan(0));
+    await waitFor(() => expect(view.getByText(checkoutTitle)).toBeTruthy());
   });
 
   it('opens Dosage when a dose alarm launched the app', async () => {
@@ -298,7 +308,7 @@ describe('DashboardScreen', () => {
       </NavigationContainer>,
       { preloadedState: atHome() },
     );
-    fireEvent.press(view.getByLabelText(`${chatTitle}, tab, 4 of 4`));
+    fireEvent.press(view.getByLabelText(`${chatTitle}, tab, 3 of 3`));
     fireEvent.press(await view.findByLabelText('Late order, TKT-9'));
     expect(await view.findByLabelText(chatBack)).toBeTruthy();
     fireEvent.press(view.getByLabelText(chatBack));

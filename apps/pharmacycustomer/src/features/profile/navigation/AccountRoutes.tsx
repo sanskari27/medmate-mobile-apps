@@ -55,7 +55,7 @@ export function ReferRoute() {
   return (
     <ReferScreen
       onBack={() => navigation.goBack()}
-      onCheckout={() => navigation.navigate('Tabs', { screen: 'Cart' })}
+      onCheckout={() => navigation.navigate('Cart', undefined, { pop: true })}
     />
   );
 }

@@ -343,7 +343,7 @@ export const useCartScreenStyles = themedStyles(({ brand, gold, mint, semantic }
       right: 0,
       bottom: 0,
       paddingTop: spacing.sm,
-      backgroundColor: 'transparent',
+      backgroundColor: semantic.page,
     },
     hint: {
       marginHorizontal: spacing.lg,
@@ -358,7 +358,6 @@ export const useCartScreenStyles = themedStyles(({ brand, gold, mint, semantic }
     },
     footer: {
       marginHorizontal: spacing.lg,
-      marginBottom: -spacing.xxl,
       paddingLeft: spacing.lg,
       paddingRight: spacing.sm,
       paddingVertical: spacing.sm,
