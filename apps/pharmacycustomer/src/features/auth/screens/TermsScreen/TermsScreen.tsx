@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Icon, Text, type IconName } from '@medmate/base-components';
-import { brand, gold, semantic, spacing } from '@medmate/theme';
+import { Button, Icon, Text, type IconName, useTheme, Gradient } from '@medmate/base-components';
+import { brand, gold, spacing } from '@medmate/theme';
 
 import identity from '../../../../../identity.json';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
@@ -39,9 +39,11 @@ import {
   whatThisMeans,
   whatThisMeansLabel,
 } from '../../utils/copy';
-import { termsScreenStyles as styles } from './TermsScreen.styles';
+import { useTermsScreenStyles } from './TermsScreen.styles';
 
 export function TermsScreen() {
+  const styles = useTermsScreenStyles();
+  const { semantic } = useTheme();
   const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
   const phone = formatSignedInPhone(useAppSelector(selectAccountPhone));
@@ -53,7 +55,11 @@ export function TermsScreen() {
   return (
     <View style={styles.root}>
       <StatusBar style="light" />
-      <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
+      <Gradient
+        token="brand"
+        radius={0}
+        style={[styles.header, { paddingTop: insets.top + spacing.md }]}
+      >
         <Text variant="wordmark" style={styles.mark}>
           <Text variant="wordmark" color={semantic.textOnBrand}>
             {lead}
@@ -63,13 +69,13 @@ export function TermsScreen() {
           </Text>
         </Text>
         <View style={styles.seal}>
-          <Icon name="shield" size={18} color={gold[300]} />
+          <Icon name="shield" size={18} color={brand.gold} />
         </View>
         <Text variant="title2" style={styles.title}>
           <Text variant="title2" color={semantic.textOnBrand}>
             {termsHeadingLead}{' '}
           </Text>
-          <Text variant="title2" color={gold[300]}>
+          <Text variant="title2" color={brand.gold}>
             {termsHeadingAccent}
           </Text>
         </Text>
@@ -81,7 +87,7 @@ export function TermsScreen() {
             {termsSignedIn(phone)}
           </Text>
         ) : null}
-      </View>
+      </Gradient>
       <View style={styles.sheet}>
         <ScrollView
           contentContainerStyle={[
@@ -124,18 +130,18 @@ export function TermsScreen() {
             <ConsentChoice
               label={offersLabel}
               hint={offersHint}
-              hintColor={brand.green}
+              hintColor={semantic.textAccent}
               checked={offers}
               onChange={setOffers}
             />
           </View>
           <Text variant="footnote" color={semantic.textSecondary} style={styles.consent}>
             {termsConsentLead}
-            <Text variant="footnoteEmphasized" color={brand.green}>
+            <Text variant="footnoteEmphasized" color={semantic.textAccent}>
               {termsLink}
             </Text>
             {termsConsentMiddle}
-            <Text variant="footnoteEmphasized" color={brand.green}>
+            <Text variant="footnoteEmphasized" color={semantic.textAccent}>
               {privacyLink}
             </Text>
             .
@@ -183,10 +189,12 @@ function TermBlock({
   expanded: boolean;
   onToggle: () => void;
 }) {
+  const styles = useTermsScreenStyles();
+  const { semantic } = useTheme();
   return (
     <View style={styles.term}>
       <View style={styles.termIcon}>
-        <Icon name={icon} size={20} color={brand.green} />
+        <Icon name={icon} size={20} color={semantic.textAccent} />
       </View>
       <View style={styles.termCopy}>
         <Text variant="headline">{title}</Text>
@@ -200,13 +208,13 @@ function TermBlock({
           onPress={onToggle}
           style={styles.meaning}
         >
-          <Text variant="footnoteEmphasized" color={brand.green}>
+          <Text variant="footnoteEmphasized" color={semantic.textAccent}>
             {whatThisMeans}
           </Text>
           <Icon
             name="chev-d"
             size={14}
-            color={brand.green}
+            color={semantic.textAccent}
             style={{ transform: [{ rotate: expanded ? '180deg' : '0deg' }] }}
           />
         </Pressable>
@@ -221,6 +229,8 @@ function TermBlock({
 }
 
 function PlainNote({ icon, copy }: { icon: IconName; copy: string }) {
+  const styles = useTermsScreenStyles();
+  const { semantic } = useTheme();
   return (
     <View style={styles.note}>
       <Icon name={icon} size={18} color={semantic.textMuted} style={styles.noteIcon} />
@@ -244,6 +254,8 @@ function ConsentChoice({
   checked: boolean;
   onChange: (checked: boolean) => void;
 }) {
+  const styles = useTermsScreenStyles();
+  const { semantic } = useTheme();
   return (
     <Pressable
       accessibilityRole="checkbox"

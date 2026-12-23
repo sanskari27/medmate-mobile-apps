@@ -16,6 +16,7 @@ import {
   type GradientToken,
 } from './colors';
 import { radii } from './spacing';
+import { fontFamily } from './typography';
 
 type Shades<T> = { [K in keyof T]: T[K] extends string ? string : Shades<T[K]> };
 
@@ -37,6 +38,7 @@ export type Theme = {
   storeAccents: Shades<typeof storeAccents>;
   gradients: Record<GradientToken, { colors: readonly string[] }>;
   button: { large: ButtonMetrics; small: ButtonMetrics; onGold: string };
+  field: { borderColor: string; fontFamily?: string };
 };
 
 /** The look an app keeps when it mounts no `ThemeProvider`. The rider app relies on it. */
@@ -55,6 +57,7 @@ export const classicTheme: Theme = {
     small: { height: 34, radius: radii.pill, paddingHorizontal: 16, text: 'buttonSmall' },
     onGold: brand.green,
   },
+  field: { borderColor: semantic.border },
 };
 
 const faint = '#838F88';
@@ -68,6 +71,7 @@ export const lightTheme: Theme = {
     small: { height: 36, radius: radii.sm, paddingHorizontal: 14, text: 'controlSmall' },
     onGold: brand.forest,
   },
+  field: { borderColor: semantic.borderStrong, fontFamily: fontFamily['500'] },
 };
 
 export const darkTheme: Theme = {
@@ -78,6 +82,7 @@ export const darkTheme: Theme = {
   neutral: neutralDark,
   status: statusDark,
   semantic: semanticDark,
+  field: { ...lightTheme.field, borderColor: semanticDark.borderStrong },
   storeAccents: storeAccentsDark,
   gradients: {
     ...gradients,

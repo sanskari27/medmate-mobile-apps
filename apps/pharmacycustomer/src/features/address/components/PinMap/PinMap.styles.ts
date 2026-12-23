@@ -1,20 +1,26 @@
 import { StyleSheet } from 'react-native';
-import { neutral } from '@medmate/theme';
+import { themedStyles } from '@medmate/base-components';
+import { radii, spacing } from '@medmate/theme';
 
-export const pinMapStyles = StyleSheet.create({
-  frame: {
-    height: 400,
-    overflow: 'hidden',
-    backgroundColor: neutral.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: neutral.line,
-  },
-  map: { flex: 1 },
-  pin: {
-    position: 'absolute',
-    top: '50%',
-    left: '50%',
-    marginLeft: -12,
-    marginTop: -24,
-  },
-});
+export const usePinMapStyles = themedStyles(({ semantic }) =>
+  StyleSheet.create({
+    frame: {
+      height: 320,
+      marginTop: spacing.lg,
+      marginHorizontal: spacing.lg,
+      borderRadius: radii.xl,
+      overflow: 'hidden',
+      backgroundColor: semantic.surface,
+      borderWidth: 1,
+      borderColor: semantic.border,
+    },
+    map: { flex: 1 },
+    pin: {
+      position: 'absolute',
+      top: '50%',
+      left: '50%',
+      marginLeft: -12,
+      marginTop: -24,
+    },
+  }),
+);

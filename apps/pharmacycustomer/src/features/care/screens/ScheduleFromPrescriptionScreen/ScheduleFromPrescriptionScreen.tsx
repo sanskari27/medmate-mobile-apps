@@ -3,8 +3,15 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Icon, SegmentedControl, Text, TextField } from '@medmate/base-components';
-import { brand, mint, semantic, spacing } from '@medmate/theme';
+import {
+  Button,
+  Icon,
+  SegmentedControl,
+  Text,
+  TextField,
+  useTheme,
+} from '@medmate/base-components';
+import { mint, spacing } from '@medmate/theme';
 
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
@@ -46,11 +53,13 @@ import {
 } from '../../utils/forms';
 import { CareHeader, CareScreen } from '../../components/CareHeader';
 import { leaveCare } from '../DosageScreen/DosageScreen';
-import { styles } from '../DosageScreen/DosageScreen.styles';
+import { useDosageStyles } from '../DosageScreen/DosageScreen.styles';
 
 type Navigation = NativeStackNavigationProp<DashboardStackParamList>;
 
 export function ScheduleFromPrescriptionScreen() {
+  const styles = useDosageStyles();
+  const { semantic } = useTheme();
   const navigation = useNavigation<Navigation>();
   const insets = useSafeAreaInsets();
   const route = useRoute<RouteProp<DashboardStackParamList, 'ScheduleFromPrescription'>>();
@@ -203,11 +212,13 @@ function LineCard({
   draft: LineDraft;
   onChange: (change: (line: LineDraft) => LineDraft) => void;
 }) {
+  const styles = useDosageStyles();
+  const { semantic } = useTheme();
   return (
     <View style={[styles.card, draft.selected ? styles.cardOn : null]}>
       <View style={styles.lineHead}>
         <View style={styles.photo}>
-          <Icon name="pill" size={18} color={brand.green} />
+          <Icon name="pill" size={18} color={semantic.textAccent} />
         </View>
         <View style={styles.doseCopy}>
           <View style={styles.nameRow}>
@@ -278,8 +289,8 @@ function LineCard({
           }
           style={styles.addTime}
         >
-          <Icon name="plus" size={14} color={brand.green} />
-          <Text variant="button" color={brand.green}>
+          <Icon name="plus" size={14} color={semantic.textAccent} />
+          <Text variant="button" color={semantic.textAccent}>
             {addTime}
           </Text>
         </Pressable>

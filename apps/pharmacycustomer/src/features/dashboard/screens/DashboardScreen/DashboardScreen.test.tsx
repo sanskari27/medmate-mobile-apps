@@ -37,7 +37,7 @@ import {
   offersCheckout,
   offersEmptyTitle,
   offersRefer,
-  offersSaveTitle,
+  offersSaveAccent,
   pharmacySearchLabel,
   searchBack,
   searchFieldLabel,
@@ -239,7 +239,7 @@ describe('DashboardScreen', () => {
       },
     );
     fireEvent.press(await view.findByLabelText(walletAction(0)));
-    expect(await view.findByText(offersSaveTitle)).toBeTruthy();
+    expect(await view.findByText(offersSaveAccent)).toBeTruthy();
     expect(view.getByText(offersEmptyTitle)).toBeTruthy();
     fireEvent.press(view.getByLabelText(accountBack));
     fireEvent.press(await view.findByLabelText(walletAction(0)));

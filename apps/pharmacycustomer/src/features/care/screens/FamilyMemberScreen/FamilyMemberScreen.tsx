@@ -3,8 +3,15 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Icon, SegmentedControl, Text, TextField } from '@medmate/base-components';
-import { brand, mint, semantic, spacing } from '@medmate/theme';
+import {
+  Button,
+  Icon,
+  SegmentedControl,
+  Text,
+  TextField,
+  useTheme,
+} from '@medmate/base-components';
+import { brand, mint, spacing } from '@medmate/theme';
 
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
@@ -59,11 +66,13 @@ import {
 } from '../../utils/forms';
 import { CareHeader, CareScreen } from '../../components/CareHeader';
 import { leaveCare } from '../DosageScreen/DosageScreen';
-import { styles } from '../DosageScreen/DosageScreen.styles';
+import { useDosageStyles } from '../DosageScreen/DosageScreen.styles';
 
 type Navigation = NativeStackNavigationProp<DashboardStackParamList>;
 
 export function FamilyMemberScreen() {
+  const styles = useDosageStyles();
+  const { semantic } = useTheme();
   const navigation = useNavigation<Navigation>();
   const route = useRoute<RouteProp<DashboardStackParamList, 'FamilyMember'>>();
   const insets = useSafeAreaInsets();
@@ -210,13 +219,13 @@ export function FamilyMemberScreen() {
               <View style={styles.formCard}>
                 <View style={styles.nameRow}>
                   <View style={[styles.iconTile, styles.tileOff]}>
-                    <Icon name="shield" size={18} color={brand.green} />
+                    <Icon name="shield" size={18} color={semantic.textAccent} />
                   </View>
                   <Text variant="resultName" style={styles.noteCopy}>
                     {healthDetails}
                   </Text>
                   <View style={styles.weekTag}>
-                    <Text variant="tag" color={brand.green700}>
+                    <Text variant="tag" color={semantic.textAccentStrong}>
                       {optionalTag}
                     </Text>
                   </View>
@@ -291,8 +300,8 @@ export function FamilyMemberScreen() {
                 </Text>
               ) : null}
               <View style={styles.note}>
-                <Icon name="shield" size={16} color={brand.green700} />
-                <Text variant="caption" color={brand.green700} style={styles.noteCopy}>
+                <Icon name="shield" size={16} color={semantic.textAccentStrong} />
+                <Text variant="caption" color={semantic.textAccentStrong} style={styles.noteCopy}>
                   {savedNote}
                 </Text>
               </View>
@@ -316,6 +325,7 @@ function RelationPicker({
   value: Relation;
   onChange: (relation: Relation) => void;
 }) {
+  const styles = useDosageStyles();
   const cells = relations.slice(0, 9);
   const wide = relations[9];
   return (
@@ -352,6 +362,8 @@ function RelationChoice({
   wide?: boolean;
   onPress: () => void;
 }) {
+  const styles = useDosageStyles();
+  const { semantic } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"

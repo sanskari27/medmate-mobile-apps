@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { Button, Icon, Text } from '@medmate/base-components';
-import { brand, mint, semantic } from '@medmate/theme';
+import { Button, Icon, Text, useTheme } from '@medmate/base-components';
+import { brand, mint } from '@medmate/theme';
 
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
 import { loadWallet } from '../../../home/store/home.slice';
 import { rupee } from '../../../home/utils/copy';
 import { selectHomeBalance } from '../../../../store/selectors/home.selectors';
 import { AccountFrame } from '../../components/AccountFrame';
-import { accountStyles as styles } from '../../components/account.styles';
+import { useAccountStyles } from '../../components/account.styles';
 import { loadReferral } from '../../store/profile.slice';
 import { shareText } from '../../utils/share';
 import {
@@ -47,6 +47,8 @@ export function ReferScreen({
   onBack: () => void;
   onCheckout: () => void;
 }) {
+  const styles = useAccountStyles();
+  const { semantic } = useTheme();
   const dispatch = useAppDispatch();
   const code = useAppSelector((state) => state.profile.referralCode) ?? '';
   const balance = useAppSelector(selectHomeBalance);
@@ -86,14 +88,14 @@ export function ReferScreen({
           {yourCode}
         </Text>
         <View style={styles.row}>
-          <Text variant="largeTitle" color={brand.forest} style={styles.code}>
+          <Text variant="largeTitle" color={semantic.textBrand} style={styles.code}>
             {code}
           </Text>
           <Button label={copyCode} tone="mint" size="small" onPress={() => void shareText(code)} />
         </View>
         <View style={styles.split}>
           <View style={styles.rowCopy}>
-            <Text variant="amount" color={brand.forest}>
+            <Text variant="amount" color={semantic.textBrand}>
               {hundred}
             </Text>
             <Text variant="caption1" color={semantic.textMuted}>
@@ -101,7 +103,7 @@ export function ReferScreen({
             </Text>
           </View>
           <View style={styles.rowCopy}>
-            <Text variant="amount" color={brand.forest}>
+            <Text variant="amount" color={semantic.textBrand}>
               {hundred}
             </Text>
             <Text variant="caption1" color={semantic.textMuted}>
@@ -113,7 +115,7 @@ export function ReferScreen({
       <View style={styles.card}>
         <Text variant="headline">
           {howItWorks.replace('works', '')}
-          <Text variant="headline" color={brand.green}>
+          <Text variant="headline" color={semantic.textAccent}>
             works
           </Text>
         </Text>
@@ -122,7 +124,7 @@ export function ReferScreen({
         <Step icon="wallet" title={youGet} detail={youGetDetail} step={3} filled={false} />
       </View>
       <View style={styles.card}>
-        <Text variant="eyebrow" color={brand.green700}>
+        <Text variant="eyebrow" color={semantic.textAccentStrong}>
           {inviteMessageTitle}
         </Text>
         <Text variant="footnote">{message}</Text>
@@ -140,7 +142,7 @@ export function ReferScreen({
       />
       <Text variant="footnote">{moneyBalanceDetail}</Text>
       <View style={styles.note}>
-        <Icon name="user" size={24} color={brand.green} />
+        <Icon name="user" size={24} color={semantic.textAccent} />
         <Text variant="footnote" style={styles.noteCopy}>
           {invitesNote}
         </Text>
@@ -164,10 +166,14 @@ function Step({
   step: number;
   filled: boolean;
 }) {
+  const styles = useAccountStyles();
+  const { semantic } = useTheme();
   return (
     <View style={styles.row}>
-      <View style={[styles.step, { backgroundColor: filled ? brand.forest : mint[100] }]}>
-        <Icon name={icon} size={20} color={filled ? semantic.textOnBrand : brand.green} />
+      <View
+        style={[styles.step, { backgroundColor: filled ? semantic.anchor : semantic.tintStrong }]}
+      >
+        <Icon name={icon} size={20} color={filled ? semantic.textOnBrand : semantic.textAccent} />
       </View>
       <View style={styles.rowCopy}>
         <Text variant="subheadlineEmphasized">{title}</Text>

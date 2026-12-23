@@ -2,7 +2,6 @@ import type { AddressLabel } from '../types/address';
 
 export const addressHeadingLead = 'Where should we deliver';
 export const addressHeadingAccent = 'your order?';
-export const addressPartners = '6 partner pharmacies open now · fastest in 32–47 min';
 export const useLocationTitle = 'Use my current location';
 export const useLocationBody = 'Pins the exact spot for the rider. Only while the app is open.';
 export const detectLabel = 'Detect';

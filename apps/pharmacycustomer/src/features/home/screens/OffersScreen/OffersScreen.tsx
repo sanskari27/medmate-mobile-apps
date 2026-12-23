@@ -1,5 +1,5 @@
-import { Button, Icon, Spinner, Text } from '@medmate/base-components';
-import { brand, gold, mint, semantic } from '@medmate/theme';
+import { Button, Gradient, Icon, Spinner, Text, useTheme } from '@medmate/base-components';
+import { brand, mint } from '@medmate/theme';
 import { useEffect, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
@@ -41,7 +41,8 @@ import {
   offersRuleMoney,
   offersRuleOne,
   offersRuleRx,
-  offersSaveTitle,
+  offersSaveAccent,
+  offersSaveLead,
   offersTermsLabel,
   offersTitle,
   rupee,
@@ -54,7 +55,7 @@ import {
   normalizeCode,
   sameCode,
 } from '../../utils/offers';
-import { offersScreenStyles as styles } from './OffersScreen.styles';
+import { useOffersScreenStyles } from './OffersScreen.styles';
 
 const rules = [offersRuleOne, offersRuleMoney, offersRuleRx];
 
@@ -65,6 +66,8 @@ export type OffersScreenProps = {
 };
 
 export function OffersScreen({ onBack, onRefer, onCheckout }: OffersScreenProps) {
+  const styles = useOffersScreenStyles();
+  const { semantic } = useTheme();
   const dispatch = useAppDispatch();
   const balance = useAppSelector(selectHomeBalance);
   const [attempt, setAttempt] = useState(0);
@@ -125,8 +128,11 @@ export function OffersScreen({ onBack, onRefer, onCheckout }: OffersScreenProps)
       onBack={onBack}
       header={
         <View style={styles.header}>
-          <Text variant="title2" color={semantic.textOnBrand}>
-            {offersSaveTitle}
+          <Text variant="title1" color={semantic.textOnBrand}>
+            {offersSaveLead}
+            <Text variant="title1" color={brand.gold}>
+              {offersSaveAccent}
+            </Text>
           </Text>
           {ready ? (
             <Text variant="footnote" color={mint[200]}>
@@ -148,10 +154,10 @@ export function OffersScreen({ onBack, onRefer, onCheckout }: OffersScreenProps)
         </View>
       ) : null}
       {ready ? (
-        <View style={styles.money}>
+        <Gradient token="gold" style={styles.money}>
           <View style={styles.moneyTop}>
             <View style={styles.moneyIcon}>
-              <Icon name="wallet" size={22} color={gold.ink} />
+              <Icon name="wallet" size={22} color={brand.gold} />
             </View>
             <View style={styles.moneyCopy}>
               <Text variant="eyebrow" color={brand.forest}>
@@ -165,14 +171,14 @@ export function OffersScreen({ onBack, onRefer, onCheckout }: OffersScreenProps)
           <Text variant="footnote" color={brand.forest}>
             {offersMoneyLead}
           </Text>
-          <Text variant="caption1" color={semantic.textSecondary}>
+          <Text variant="caption1" color={brand.forest}>
             {offersMoneyBody}
           </Text>
           <View style={styles.actions}>
-            <Button label={offersRefer} tone="outline" onPress={onRefer} />
-            <Button label={offersCheckout} tone="outline" onPress={onCheckout} />
+            <Button label={offersRefer} tone="forest" onPress={onRefer} />
+            <Button label={offersCheckout} tone="forest" onPress={onCheckout} />
           </View>
-        </View>
+        </Gradient>
       ) : null}
       {ready ? (
         <View style={styles.codeCard}>
@@ -226,7 +232,7 @@ export function OffersScreen({ onBack, onRefer, onCheckout }: OffersScreenProps)
       {ready && coupons.length === 0 ? (
         <View style={styles.empty}>
           <View style={styles.emptyIcon}>
-            <Icon name="percent" size={32} color={brand.green} />
+            <Icon name="percent" size={32} color={semantic.textAccent} />
           </View>
           <Text variant="title3" style={styles.emptyCopy}>
             {addressed ? offersEmptyTitle : offersAddressTitle}
@@ -240,7 +246,7 @@ export function OffersScreen({ onBack, onRefer, onCheckout }: OffersScreenProps)
         <View style={styles.codeCard}>
           <Text variant="headline">
             {offersHowLead}
-            <Text variant="headline" color={brand.green}>
+            <Text variant="headline" color={semantic.textAccent}>
               {offersHowAccent}
             </Text>
           </Text>
@@ -285,28 +291,30 @@ function CouponCard({
   busy: boolean;
   onApply: () => void;
 }) {
+  const styles = useOffersScreenStyles();
+  const { semantic } = useTheme();
   const [open, setOpen] = useState(false);
   const label = applied ? offersAppliedLabel(coupon.code) : offersApplyLabel(coupon.code);
   return (
     <View style={styles.coupon}>
-      <View style={[styles.stub, best ? styles.stubForest : styles.stubGold]}>
-        <Text variant="title2" color={best ? semantic.textOnBrand : brand.forest}>
+      <View style={styles.stub}>
+        <Text variant="title2" color={semantic.savings}>
           {couponFigure(coupon)}
         </Text>
-        <Text variant="caption1" color={best ? gold[200] : brand.forest}>
+        <Text variant="caption1" color={semantic.savings}>
           {offersOff}
         </Text>
       </View>
       <View style={styles.body}>
         <View style={styles.codeLine}>
           <View style={styles.codePill}>
-            <Text variant="caption1" color={gold.ink}>
+            <Text variant="caption1" color={semantic.text}>
               {coupon.code}
             </Text>
           </View>
           {best ? (
             <View style={styles.bestPill}>
-              <Text variant="caption1" color={brand.green700}>
+              <Text variant="caption1" color={semantic.textAccentStrong}>
                 {offersBest}
               </Text>
             </View>
@@ -338,11 +346,13 @@ function CouponCard({
 }
 
 function Rules() {
+  const styles = useOffersScreenStyles();
+  const { semantic } = useTheme();
   return (
     <View style={styles.rules}>
       {rules.map((rule) => (
         <View key={rule} style={styles.rule}>
-          <Icon name="check" size={14} color={brand.green} />
+          <Icon name="check" size={14} color={semantic.textAccent} />
           <Text variant="caption1" color={semantic.textSecondary} style={styles.ruleCopy}>
             {rule}
           </Text>

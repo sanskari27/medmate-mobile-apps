@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
-import { Icon, Text } from '@medmate/base-components';
-import { brand, semantic } from '@medmate/theme';
+import { Icon, Text, useTheme } from '@medmate/base-components';
 
 import {
   canShowMonth,
@@ -37,7 +36,7 @@ import {
   weekLetters,
   yearChoiceLabel,
 } from '../../utils/copy';
-import { styles } from './BirthdayField.styles';
+import { useBirthdayStyles } from './BirthdayField.styles';
 
 export type BirthdayFieldProps = {
   label: string;
@@ -60,6 +59,8 @@ export function BirthdayField({
   minimum = earliestBirthday,
   maximum = today,
 }: BirthdayFieldProps) {
+  const styles = useBirthdayStyles();
+  const { semantic } = useTheme();
   const [open, setOpen] = useState(false);
   const display = shown === undefined ? formatBirthday(value) : shown;
   const selected = parseIso(value);
@@ -74,7 +75,7 @@ export function BirthdayField({
         style={[styles.control, error ? styles.controlError : null]}
       >
         <View style={styles.mark}>
-          <Icon name="clock" size={16} color={brand.green700} />
+          <Icon name="clock" size={16} color={semantic.textAccentStrong} />
         </View>
         <Text
           variant="filterLabel"
@@ -133,6 +134,8 @@ function BirthdayCalendar({
   maximum: string | null;
   onSelect: (day: CalendarDay) => void;
 }) {
+  const styles = useBirthdayStyles();
+  const { semantic } = useTheme();
   const [cursor, setCursor] = useState({ year: start.year, month: start.month });
   const [pickingYear, setPickingYear] = useState(false);
   const [decade, setDecade] = useState(() => decadeStart(start.year));
@@ -198,7 +201,7 @@ function BirthdayCalendar({
             <Text variant="resultName">
               {pickingYear ? decadeLabel(decade) : `${monthNames[cursor.month - 1]} ${cursor.year}`}
             </Text>
-            <Icon name="chev-d" size={16} color={brand.green700} />
+            <Icon name="chev-d" size={16} color={semantic.textAccentStrong} />
           </View>
         </Pressable>
         {pickingYear ? (
@@ -347,6 +350,8 @@ function Step({
   square?: boolean;
   onPress: () => void;
 }) {
+  const styles = useBirthdayStyles();
+  const { semantic } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -358,7 +363,7 @@ function Step({
       <Icon
         name={label.startsWith('Previous') ? 'chev-l' : 'chev-r'}
         size={16}
-        color={brand.green700}
+        color={semantic.textAccentStrong}
       />
     </Pressable>
   );

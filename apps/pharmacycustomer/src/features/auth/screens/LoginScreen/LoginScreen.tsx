@@ -1,7 +1,7 @@
 import { useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Text } from '@medmate/base-components';
+import { Gradient, Text } from '@medmate/base-components';
 import { brand, semantic, spacing } from '@medmate/theme';
 
 import identity from '../../../../../identity.json';
@@ -31,11 +31,15 @@ export function LoginScreen() {
         busy={login.busy}
         bottomInset={insets.bottom}
         header={
-          <View style={[styles.hero, { paddingTop: insets.top + spacing.md }]}>
+          <Gradient
+            token="brand"
+            radius={0}
+            style={[styles.hero, { paddingTop: insets.top + spacing.md }]}
+          >
             <Wordmark name={identity.displayName} size="large" />
             <MedicineFan />
             {height >= ROOM_FOR_PROMISES ? <PromiseStrip /> : null}
-          </View>
+          </Gradient>
         }
         onChangePhone={login.changePhone}
         onSubmit={login.submit}

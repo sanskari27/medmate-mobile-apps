@@ -1,9 +1,10 @@
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
-import { elevation, radii, semantic, spacing } from '@medmate/theme';
+import { elevation, radii, spacing, status } from '@medmate/theme';
 
 import { Button } from '../button/Button';
 import { Icon, type IconName } from '../icon/Icon';
 import { Text } from '../text/Text';
+import { themedStyles, useTheme } from '../theme/theme';
 
 const dismissDialog = 'Dismiss dialog';
 
@@ -32,6 +33,8 @@ export function Dialog({
   tone = 'default',
   icon,
 }: DialogProps) {
+  const styles = useDialogStyles();
+  const { semantic, button } = useTheme();
   if (!visible) return null;
 
   const danger = tone === 'danger';
@@ -68,7 +71,7 @@ export function Dialog({
                 onPress={onConfirm}
                 style={styles.dangerButton}
               >
-                <Text variant="button" color={semantic.textOnBrand}>
+                <Text variant={button.large.text} color={semantic.textOnBrand}>
                   {confirmLabel}
                 </Text>
               </Pressable>
@@ -83,42 +86,45 @@ export function Dialog({
   );
 }
 
-const styles = StyleSheet.create({
-  scrim: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: spacing.xxl,
-    backgroundColor: semantic.scrim,
-  },
-  card: {
-    width: '100%',
-    maxWidth: 360,
-    backgroundColor: semantic.surface,
-    borderRadius: radii.xxl,
-    padding: spacing.xxl,
-    gap: spacing.md,
-    ...elevation.high,
-  },
-  heading: { alignItems: 'center', gap: spacing.md },
-  title: { textAlign: 'center' },
-  message: { textAlign: 'justify' },
-  mark: {
-    width: 44,
-    height: 44,
-    borderRadius: radii.circle,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  markDefault: { backgroundColor: semantic.tintStrong },
-  markDanger: { backgroundColor: semantic.dangerMuted },
-  actions: { gap: spacing.sm, marginTop: spacing.sm },
-  dangerButton: {
-    height: 50,
-    borderRadius: radii.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: semantic.danger,
-    paddingHorizontal: spacing.lg,
-  },
-});
+const useDialogStyles = themedStyles(({ button, semantic }) =>
+  StyleSheet.create({
+    scrim: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: spacing.xxl,
+      backgroundColor: semantic.scrim,
+    },
+    card: {
+      width: '100%',
+      maxWidth: 360,
+      backgroundColor: semantic.surface,
+      borderRadius: radii.xxl,
+      padding: spacing.xxl,
+      gap: spacing.md,
+      ...elevation.high,
+    },
+    heading: { alignItems: 'center', gap: spacing.md },
+    title: { textAlign: 'center' },
+    message: { textAlign: 'center' },
+    mark: {
+      width: 44,
+      height: 44,
+      borderRadius: radii.circle,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    markDefault: { backgroundColor: semantic.tintStrong },
+    markDanger: { backgroundColor: semantic.dangerMuted },
+    actions: { gap: spacing.sm, marginTop: spacing.sm },
+    dangerButton: {
+      height: button.large.height,
+      borderRadius: button.large.radius,
+      alignItems: 'center',
+      justifyContent: 'center',
+      // The dark scheme's red is a text colour, too light under white.
+      backgroundColor: status.red,
+      paddingHorizontal: spacing.lg,
+    },
+  }),
+);

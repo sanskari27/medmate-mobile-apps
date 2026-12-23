@@ -1,7 +1,7 @@
-import { fireEvent, within } from '@testing-library/react-native';
+import { fireEvent, renderHook, within } from '@testing-library/react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { KeyboardAvoidingView, StyleSheet, Text } from 'react-native';
+import { KeyboardAvoidingView, Text } from 'react-native';
 
 import { idleCareApi, renderWithStore, signedInState } from '../../../../../test/render';
 import type { FamilyMember } from '../../types/care';
@@ -14,7 +14,7 @@ import {
   saveMember,
   tryAgain,
 } from '../../utils/copy';
-import { styles } from '../DosageScreen/DosageScreen.styles';
+import { useDosageStyles } from '../DosageScreen/DosageScreen.styles';
 import { FamilyMemberScreen } from './FamilyMemberScreen';
 
 const Stack = createNativeStackNavigator();
@@ -163,6 +163,6 @@ describe('FamilyMemberScreen', () => {
     expect(lifted.props.behavior).toBe('padding');
     expect(within(lifted).getByLabelText(addToFamily)).toBeTruthy();
     // Padding does not move an absolute child, so the bar must stay in the layout.
-    expect(StyleSheet.flatten(styles.footer)).not.toHaveProperty('position');
+    expect(renderHook(useDosageStyles).result.current.footer).not.toHaveProperty('position');
   });
 });
