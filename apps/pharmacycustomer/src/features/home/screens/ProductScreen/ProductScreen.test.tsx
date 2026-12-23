@@ -34,6 +34,7 @@ import {
   showAllPharmacies,
 } from '../../utils/product';
 import { ProductScreen } from './ProductScreen';
+import { heroHeight } from './ProductScreen.styles';
 
 function offer(extra: Partial<ProductOffer> = {}): ProductOffer {
   return {
@@ -208,6 +209,20 @@ describe('ProductScreen', () => {
     await act(async () => {
       resolve?.(richProduct());
     });
+  });
+
+  it('keeps the clock readable once the photo has scrolled away', async () => {
+    const careApi = idleCareApi({ product: jest.fn(async () => richProduct()) });
+    const view = renderProduct(careApi, 'MOOV1');
+    fireEvent.press(view.getByLabelText('open product'));
+    const page = await view.findByTestId('product-scroll');
+    const scrollTo = (y: number) =>
+      fireEvent.scroll(page, { nativeEvent: { contentOffset: { x: 0, y } } });
+    expect(view.queryByTestId('product-status-fill')).toBeNull();
+    scrollTo(heroHeight);
+    expect(view.getByTestId('product-status-fill')).toBeTruthy();
+    scrollTo(0);
+    expect(view.queryByTestId('product-status-fill')).toBeNull();
   });
 
   it('retries a failed read, adds the product and similar items to the cart', async () => {

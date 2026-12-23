@@ -1,8 +1,8 @@
 import { useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Gradient, Text } from '@medmate/base-components';
-import { brand, semantic, spacing } from '@medmate/theme';
+import { Gradient, Text, useTheme } from '@medmate/base-components';
+import { spacing } from '@medmate/theme';
 
 import identity from '../../../../../identity.json';
 import { PromiseStrip } from '../../../../shared/components/PromiseStrip/PromiseStrip';
@@ -18,6 +18,7 @@ import { KeyboardLift } from '../../../../shared/components/KeyboardLift/Keyboar
 const ROOM_FOR_PROMISES = 740;
 
 export function LoginScreen() {
+  const { semantic } = useTheme();
   const insets = useSafeAreaInsets();
   const login = useLogin();
   const { height } = useWindowDimensions();
@@ -49,7 +50,7 @@ export function LoginScreen() {
             <Text variant="title1" style={styles.headingLine}>
               {loginHeading}
             </Text>
-            <Text variant="title1" color={brand.green} style={styles.headingLine}>
+            <Text variant="title1" color={semantic.textAccent} style={styles.headingLine}>
               {loginHeadingAccent}
             </Text>
           </View>

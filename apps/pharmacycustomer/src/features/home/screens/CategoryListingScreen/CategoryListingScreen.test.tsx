@@ -1,4 +1,4 @@
-import { act, fireEvent, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, waitForElementToBeRemoved } from '@testing-library/react-native';
 import { NavigationContainer, useNavigation } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -310,9 +310,7 @@ describe('CategoryListingScreen', () => {
     fireEvent.press(view.getByLabelText('open category'));
     expect(await view.findByText('Lumbo Belt')).toBeTruthy();
     fireEvent.press(view.getByLabelText(categoryMoreLabel(2)));
-    await waitFor(() => {
-      expect(view.queryByLabelText(categoryMoreLabel(2))).toBeNull();
-    });
+    await waitForElementToBeRemoved(() => view.queryByLabelText(categoryMoreLabel(2)));
     expect(view.getByText('Lumbo Belt')).toBeTruthy();
   });
 
