@@ -1,4 +1,4 @@
-import { spacing, storeAccents } from '@medmate/theme';
+import { spacing } from '@medmate/theme';
 
 import type { CatalogHit } from '../../care/types/care';
 import type { AppSection } from '../types/home';
@@ -7,15 +7,6 @@ import { sortHits } from './search';
 export const catalogPageSize = 100;
 
 export type CategorySort = 'recommended' | 'priceAsc' | 'priceDesc';
-
-const accents = [
-  storeAccents.ortho,
-  storeAccents.baby,
-  storeAccents.women,
-  storeAccents.diabetes,
-  storeAccents.heart,
-  storeAccents.elderly,
-] as const;
 
 export type CategoryHeaderFacts = {
   brands: number;
@@ -54,26 +45,16 @@ export function categoryArt(
   return null;
 }
 
-export function storeAccent(index: number): { bg: string; ink: string } {
-  const accent = accents[index % accents.length];
-  return accent ?? accents[0];
-}
-
 export function headerTop(insetTop: number): number {
   if (insetTop < 0) return 0;
   return insetTop;
 }
 
+/** Two cards across the page, inside its gutters. */
 export function productCardWidth(screenWidth: number): number {
-  const available = screenWidth - spacing.lg * 2 - spacing.sm * 2;
+  const available = screenWidth - spacing.lg * 2 - spacing.md;
   if (available <= 0) return 0;
-  return Math.floor(available / 3);
-}
-
-export function productArtSize(cardWidth: number): number {
-  const art = cardWidth - spacing.sm * 2;
-  if (art <= 0) return 0;
-  return art;
+  return Math.floor(available / 2);
 }
 
 export function otherStoreNames(sections: AppSection[], current: string): string[] {

@@ -70,9 +70,8 @@ export const useHomeHeroStyles = themedStyles(({ brand, mint, semantic }) =>
       justifyContent: 'center',
       borderRadius: radii.pill,
       paddingHorizontal: spacing.lg,
-      backgroundColor: 'rgba(255, 255, 255, 0.1)',
+      backgroundColor: brand.gold,
     },
-    chipOn: { backgroundColor: brand.gold },
     footer: {
       gap: spacing.md,
       paddingTop: spacing.lg,

@@ -1,25 +1,29 @@
-import { QuantityStepper, Text, useTheme } from '@medmate/base-components';
-import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+import { QuantityStepper, Text, themedStyles, useTheme } from '@medmate/base-components';
+import { radii, spacing } from '@medmate/theme';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { searchAdd, searchAddLabel } from '../../utils/copy';
 
+/** ADD, which turns into a counter in the same frame. */
 export function CartQtyControl({
   name,
   qty,
   disabled = false,
-  addStyle,
+  style,
   onChange,
 }: {
   name: string;
   qty: number;
   disabled?: boolean;
-  addStyle?: StyleProp<ViewStyle>;
+  /** Where the frame sits and how wide it is. */
+  style?: StyleProp<ViewStyle>;
   onChange: (qty: number) => void;
 }) {
+  const styles = useCartQtyStyles();
   const { semantic } = useTheme();
   if (qty > 0) {
     return (
-      <View style={addStyle}>
+      <View style={[styles.frame, style]}>
         <QuantityStepper
           value={qty}
           min={0}
@@ -38,7 +42,7 @@ export function CartQtyControl({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={() => onChange(1)}
-      style={addStyle}
+      style={[styles.frame, style]}
     >
       <Text variant="controlSmall" color={semantic.textAccent}>
         {searchAdd}
@@ -46,3 +50,17 @@ export function CartQtyControl({
     </Pressable>
   );
 }
+
+const useCartQtyStyles = themedStyles(({ semantic }) =>
+  StyleSheet.create({
+    frame: {
+      height: spacing.xxxl,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1.5,
+      borderColor: semantic.textAccent,
+      borderRadius: radii.sm,
+      backgroundColor: semantic.surface,
+    },
+  }),
+);
