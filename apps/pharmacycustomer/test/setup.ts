@@ -182,6 +182,7 @@ jest.mock('expo-location', () => ({
 jest.mock('expo-secure-store', () => {
   const state = jest.requireActual('./secure-store-state') as typeof import('./secure-store-state');
   return {
+    getItem: (key: string) => state.secureMemory.get(key) ?? null,
     getItemAsync: (key: string) => Promise.resolve(state.secureMemory.get(key) ?? null),
     setItemAsync: (key: string, value: string) => {
       state.secureMemory.set(key, value);

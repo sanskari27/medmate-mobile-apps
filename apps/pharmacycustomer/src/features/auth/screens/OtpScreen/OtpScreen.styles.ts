@@ -80,7 +80,7 @@ export const useOtpScreenStyles = themedStyles(({ brand, semantic }) =>
     },
     boxFilled: { backgroundColor: semantic.anchor, borderColor: semantic.anchor },
     boxActive: { borderColor: semantic.textAccent, borderWidth: 2 },
-    caret: { width: 2, height: 22, borderRadius: 1, backgroundColor: semantic.anchor },
+    caret: { width: 2, height: 22, borderRadius: 1, backgroundColor: semantic.textBrand },
     hiddenInput: {
       position: 'absolute',
       top: 0,

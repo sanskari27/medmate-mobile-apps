@@ -1,5 +1,5 @@
 import { act, fireEvent, waitFor } from '@testing-library/react-native';
-import { AppState } from 'react-native';
+import { Appearance, AppState } from 'react-native';
 
 import { addressFixture } from '../../../../../test/address-fixture';
 import {
@@ -9,6 +9,7 @@ import {
   renderWithStore,
   signedInState,
 } from '../../../../../test/render';
+import { savedThemeChoice } from '../../../../services/storage/theme-choice';
 import { sessionFixture } from '../../../../../test/session-fixture';
 import { initialAddressState } from '../../../address/store/address.slice';
 import type { AddressLabel } from '../../../address/types/address';
@@ -51,6 +52,7 @@ import {
   savedAddresses,
   staySignedIn,
   termsAndConditions,
+  themeLabels,
   useAtCheckout,
 } from '../../utils/copy';
 import { AccountScreen, type AccountAction } from './AccountScreen';
@@ -275,6 +277,20 @@ describe('AccountScreen', () => {
       preloadedState: signedInState(),
     });
     expect(await blank.findByText('Something went wrong')).toBeTruthy();
+  });
+
+  it('switches the look and remembers it', async () => {
+    const setColorScheme = jest.spyOn(Appearance, 'setColorScheme').mockImplementation(jest.fn());
+    const view = renderWithStore(<AccountScreen onBack={jest.fn()} onOpen={jest.fn()} />, {
+      preloadedState: signedInState(),
+    });
+    const dark = await view.findByLabelText(themeLabels.dark);
+    expect(view.getByLabelText(themeLabels.system)).toBeSelected();
+    fireEvent.press(dark);
+    expect(view.getByLabelText(themeLabels.dark)).toBeSelected();
+    expect(setColorScheme).toHaveBeenLastCalledWith('dark');
+    expect(savedThemeChoice()).toBe('dark');
+    setColorScheme.mockRestore();
   });
 
   it('shows Allowed when the phone has granted notifications', async () => {

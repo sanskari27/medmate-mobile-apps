@@ -78,7 +78,7 @@ import {
 } from '../../utils/product';
 import { hitFacts } from '../../utils/search';
 import { failureNotice } from '../../utils/shelf';
-import { useProductScreenStyles } from './ProductScreen.styles';
+import { heroHeight, useProductScreenStyles } from './ProductScreen.styles';
 
 const similarWidth = spacing.giant * 3 + spacing.lg;
 
@@ -99,6 +99,7 @@ export function ProductScreen() {
   const [tab, setTab] = useState<ProductTab>('overview');
   const [basket, setBasket] = useState<Record<string, number>>({});
   const [notice, setNotice] = useState<string | null>(null);
+  const [pastPhoto, setPastPhoto] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -140,7 +141,7 @@ export function ProductScreen() {
   if (detail === null) {
     return (
       <View style={[styles.status, { paddingTop: insets.top + spacing.lg }]}>
-        <StatusBar style="dark" />
+        <StatusBar style="auto" />
         <RoundButton label={searchBack} icon="arrow-left" onPress={() => navigation.goBack()} />
         {status === 'failed' ? (
           <View style={styles.copy}>
@@ -169,8 +170,14 @@ export function ProductScreen() {
 
   return (
     <View style={styles.root}>
-      <StatusBar style="dark" />
+      {/* The photo panel is light in both schemes. Past it, the clock follows the page. */}
+      <StatusBar style={pastPhoto ? 'auto' : 'dark'} />
       <ScrollView
+        testID="product-scroll"
+        scrollEventThrottle={32}
+        onScroll={(event) =>
+          setPastPhoto(event.nativeEvent.contentOffset.y > heroHeight - spacing.xxl - insets.top)
+        }
         contentContainerStyle={{ paddingBottom: insets.bottom + spacing.giant * 2 }}
         showsVerticalScrollIndicator={false}
       >
@@ -257,7 +264,7 @@ export function ProductScreen() {
           {nearest !== null ? (
             <View style={styles.forest}>
               <View style={styles.forestIcon}>
-                <Icon name="bolt" size={18} color={semantic.textOnBrand} />
+                <Icon name="bolt" size={18} color={brand.forest} />
               </View>
               <View style={styles.forestCopy}>
                 <Text variant="bodyLargeEmphasized" color={semantic.textOnBrand}>
@@ -390,6 +397,13 @@ export function ProductScreen() {
           </Text>
         </View>
       </ScrollView>
+      {pastPhoto ? (
+        <View
+          testID="product-status-fill"
+          pointerEvents="none"
+          style={[styles.statusFill, { height: insets.top }]}
+        />
+      ) : null}
       <View style={[styles.chrome, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
         {notice === null ? null : (
           <Text variant="caption" color={semantic.danger}>

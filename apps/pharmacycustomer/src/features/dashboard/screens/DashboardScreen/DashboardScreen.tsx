@@ -11,8 +11,7 @@ import {
   createNativeStackNavigator,
   type NativeStackNavigationProp,
 } from '@react-navigation/native-stack';
-import { Icon } from '@medmate/base-components';
-import { semantic } from '@medmate/theme';
+import { Icon, useTheme } from '@medmate/base-components';
 
 import { AddressFlow } from '../../../address/screens/AddressFlow/AddressFlow';
 import { useDoseAlarmNavigation } from '../../../care/hooks/useDoseAlarmNavigation';
@@ -111,6 +110,7 @@ const Tab = createBottomTabNavigator<HomeTabParamList>();
 const Stack = createNativeStackNavigator<DashboardStackParamList>();
 
 export function DashboardScreen() {
+  const { semantic } = useTheme();
   return (
     <Stack.Navigator
       screenOptions={{
@@ -204,6 +204,7 @@ function OffersRoute() {
 }
 
 function HomeTabs() {
+  const { semantic } = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<DashboardStackParamList>>();
   const openDosage = useCallback(() => {
     navigation.navigate('Dosage');
