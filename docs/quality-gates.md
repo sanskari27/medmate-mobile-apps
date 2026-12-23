@@ -32,6 +32,7 @@ The workflow does not run `pnpm quality` as one job. That command used to start 
 1. **Detect affected projects.** `nx show projects --affected` compares the pull request base, or the previous push, to `HEAD`. Shared config (`tsconfig.base.json`, `eslint.config.js`, `package.json`, `pnpm-lock.yaml`, `nx.json`) marks every project. If the base commit is missing, every project runs.
 2. **Matrix.** Each affected project runs `lint`, `typecheck`, and `test` as its own job (`nx run <project>:<gate>`). One failure does not cancel the others. Each job stops after 20 minutes.
 3. **Prettier.** `pnpm format:check` is a separate job. It covers the whole repo, including docs that do not belong to an Nx project.
+4. **Quality.** A final job with that name waits for the jobs above. It fails if detect, Prettier, or any matrix job failed. The matrix job is skipped when no Nx project is affected; that skip still lets **Quality** pass. Pull requests into `main` can merge only after this check succeeds.
 
 `NX_DAEMON` is off in CI. A newer push to the same branch cancels the in-progress run.
 

@@ -85,3 +85,32 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec nx run ${{ matrix.project }}:${{ matrix.gate }} --output-style=stream
+
+  # Branch protection requires this stable name. Matrix job names change with the affected set.
+  gate:
+    name: Quality
+    needs: [affected, format, quality]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail unless every Quality job passed
+        env:
+          AFFECTED: ${{ needs.affected.result }}
+          FORMAT: ${{ needs.format.result }}
+          QUALITY: ${{ needs.quality.result }}
+        run: |
+          echo "affected=$AFFECTED format=$FORMAT quality=$QUALITY"
+          if [ "$AFFECTED" != "success" ]; then
+            echo "Detect affected projects did not succeed."
+            exit 1
+          fi
+          if [ "$FORMAT" != "success" ]; then
+            echo "prettier did not succeed."
+            exit 1
+          fi
+          # skipped when no Nx project is affected
+          if [ "$QUALITY" != "success" ] && [ "$QUALITY" != "skipped" ]; then
+            echo "One or more project gates did not succeed."
+            exit 1
+          fi
