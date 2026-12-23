@@ -1,7 +1,8 @@
 import { TextInput, View, type TextInputProps } from 'react-native';
-import { cn, semantic } from '@medmate/theme';
+import { cn } from '@medmate/theme';
 
 import { Text } from '../text/Text';
+import { useTheme } from '../theme/theme';
 
 export type TextFieldProps = {
   label: string;
@@ -26,6 +27,7 @@ export function TextField({
   keyboardType,
   autoCapitalize,
 }: TextFieldProps) {
+  const { semantic } = useTheme();
   return (
     <View className="gap-xs">
       <Text variant="caption">{label}</Text>
@@ -38,11 +40,8 @@ export function TextField({
         keyboardType={keyboardType}
         autoCapitalize={autoCapitalize}
         onChangeText={disabled ? undefined : onChangeText}
-        className={cn(
-          'px-md py-sm text-semantic-text rounded-lg border',
-          error ? 'border-semantic-danger' : 'border-semantic-border',
-          disabled ? 'opacity-40' : 'opacity-100',
-        )}
+        className={cn('px-md py-sm rounded-lg border', disabled ? 'opacity-40' : 'opacity-100')}
+        style={{ color: semantic.text, borderColor: error ? semantic.danger : semantic.border }}
         placeholderTextColor={semantic.textFaint}
       />
       {error ? (

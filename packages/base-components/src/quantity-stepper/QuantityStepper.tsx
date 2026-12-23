@@ -1,8 +1,9 @@
 import { Pressable, View } from 'react-native';
-import { brand, cn, semantic } from '@medmate/theme';
+import { cn } from '@medmate/theme';
 
 import { pressHandler } from '../press/press';
 import { Text } from '../text/Text';
+import { useTheme } from '../theme/theme';
 
 export function stepQuantity(value: number, delta: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value + delta));
@@ -26,6 +27,7 @@ export function QuantityStepper({
 }) {
   const minusDisabled = disabled || value <= min;
   const plusDisabled = disabled || value >= max;
+  const { mint, semantic } = useTheme();
   const embedded = tone === 'embedded';
 
   return (
@@ -34,9 +36,10 @@ export function QuantityStepper({
         'flex-row items-center',
         embedded
           ? 'w-full flex-1 justify-between self-stretch'
-          : 'rounded-pill border-mint-200 bg-semantic-surface overflow-hidden border',
+          : 'rounded-pill overflow-hidden border',
         disabled ? 'opacity-40' : null,
       )}
+      style={embedded ? null : { backgroundColor: semantic.surface, borderColor: mint[200] }}
     >
       <Pressable
         accessibilityRole="button"
@@ -50,7 +53,7 @@ export function QuantityStepper({
           minusDisabled ? 'opacity-40' : null,
         )}
       >
-        <Text variant="callout" color={brand.forest}>
+        <Text variant="callout" color={semantic.textBrand}>
           −
         </Text>
       </Pressable>
@@ -71,7 +74,7 @@ export function QuantityStepper({
           plusDisabled ? 'opacity-40' : null,
         )}
       >
-        <Text variant="callout" color={brand.forest}>
+        <Text variant="callout" color={semantic.textBrand}>
           +
         </Text>
       </Pressable>

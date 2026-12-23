@@ -17,6 +17,7 @@ import { createNativeWindPreset } from './nativewind-preset';
 import { clampFontScale, metrics } from './platform';
 import { gutter, hairline, radii, sectionGap, spacing } from './spacing';
 import { fontFamily, fontWeight, iosType, m3Type, typeRoles } from './typography';
+import { classicTheme, darkTheme, lightTheme } from './themes';
 
 function collectStrings(value: unknown, found: string[]): void {
   if (typeof value === 'string') {
@@ -84,6 +85,25 @@ describe('tokens', () => {
       expect(iosType[role.ios]).toBeDefined();
       expect(m3Type[role.m3]).toBeDefined();
     }
+  });
+});
+
+describe('themes', () => {
+  it('gives light and dark the same tokens', () => {
+    const paths = (value: object, at = ''): string[] =>
+      Object.entries(value).flatMap(([key, entry]) =>
+        typeof entry === 'object' && !Array.isArray(entry)
+          ? paths(entry, `${at}${key}.`)
+          : [`${at}${key}`],
+      );
+    expect(paths(darkTheme).sort()).toEqual(paths(lightTheme).sort());
+  });
+
+  it('keeps the earlier buttons for an app without a provider', () => {
+    expect(classicTheme.button.large).toMatchObject({ height: 50, radius: radii.pill });
+    expect(classicTheme.button.small).toMatchObject({ height: 34, radius: radii.pill });
+    expect(lightTheme.button.large).toMatchObject({ height: 52, radius: radii.lg });
+    expect(lightTheme.button.small).toMatchObject({ height: 36, radius: radii.sm });
   });
 });
 

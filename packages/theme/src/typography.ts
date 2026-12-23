@@ -66,6 +66,9 @@ export const iosType = {
   rxMark: { fontSize: 36, lineHeight: 40, fontWeight: '800', letterSpacing: -0.72 },
   referralCode: { fontSize: 30, lineHeight: 36, fontWeight: '800', letterSpacing: -0.6 },
   splashWordmark: { fontSize: 52, lineHeight: 52, fontWeight: '700', letterSpacing: -1.82 },
+  controlLarge: { fontSize: 15, lineHeight: 20, fontWeight: '700', letterSpacing: 0 },
+  controlSmall: { fontSize: 13, lineHeight: 16, fontWeight: '700', letterSpacing: 0 },
+  sectionTitle: { fontSize: 20, lineHeight: 24, fontWeight: '700', letterSpacing: -0.4 },
 } as const satisfies Record<string, TypeStyle>;
 
 export const m3Type = {
@@ -110,13 +113,16 @@ export const m3Type = {
   rxMark: { fontSize: 36, lineHeight: 40, fontWeight: '800', letterSpacing: -0.72 },
   referralCode: { fontSize: 30, lineHeight: 36, fontWeight: '800', letterSpacing: -0.6 },
   splashWordmark: { fontSize: 52, lineHeight: 52, fontWeight: '700', letterSpacing: -1.82 },
+  controlLarge: { fontSize: 15, lineHeight: 20, fontWeight: '700', letterSpacing: 0 },
+  controlSmall: { fontSize: 13, lineHeight: 16, fontWeight: '700', letterSpacing: 0 },
+  sectionTitle: { fontSize: 20, lineHeight: 24, fontWeight: '700', letterSpacing: -0.4 },
 } as const satisfies Record<string, TypeStyle>;
 
 export type IosTypeToken = keyof typeof iosType;
 export type M3TypeToken = keyof typeof m3Type;
 
 export const typeRoles = {
-  sectionTitle: { ios: 'title2', m3: 'titleLarge' },
+  sectionTitle: { ios: 'sectionTitle', m3: 'sectionTitle' },
   sectionEyebrow: { ios: 'eyebrow', m3: 'overline' },
   cardTitle: { ios: 'title3', m3: 'titleLargeMedium' },
   cardName: { ios: 'subheadlineEmphasized', m3: 'labelLarge' },

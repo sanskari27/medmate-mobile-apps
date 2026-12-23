@@ -1,8 +1,8 @@
 import { Pressable, View } from 'react-native';
-import { semantic } from '@medmate/theme';
 
 import { Icon } from '../icon/Icon';
 import { TextField, type TextFieldProps } from '../text-field/TextField';
+import { useTheme } from '../theme/theme';
 
 export function SearchField({
   value,
@@ -14,6 +14,7 @@ export function SearchField({
   placeholder?: string;
   onClear?: () => void;
 }) {
+  const { semantic } = useTheme();
   return (
     <View className="gap-xs flex-row items-center">
       <Icon name="search" color={semantic.textMuted} />

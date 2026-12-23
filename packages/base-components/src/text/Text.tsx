@@ -5,9 +5,10 @@ import {
   type TextProps as RNTextProps,
   type TextStyle,
 } from 'react-native';
-import { clampFontScale, cn, fontFamily, semantic } from '@medmate/theme';
+import { clampFontScale, cn, fontFamily } from '@medmate/theme';
 
 import { resolvePlatformKey } from '../platform/platform';
+import { useTheme } from '../theme/theme';
 import { resolveType, type TextVariant } from './resolve-type';
 
 export type TextProps = RNTextProps & {
@@ -16,14 +17,8 @@ export type TextProps = RNTextProps & {
   className?: string;
 };
 
-export function Text({
-  variant = 'body',
-  color = semantic.text,
-  className,
-  style,
-  children,
-  ...rest
-}: TextProps) {
+export function Text({ variant = 'body', color, className, style, children, ...rest }: TextProps) {
+  const { semantic } = useTheme();
   const metrics = resolveType(
     variant,
     resolvePlatformKey(Platform.OS, process.env.EXPO_PUBLIC_PLATFORM),
@@ -35,7 +30,7 @@ export function Text({
     fontFamily: fontFamily[metrics.fontWeight],
     letterSpacing: metrics.letterSpacing * scale,
     textTransform: metrics.textTransform,
-    color,
+    color: color ?? semantic.text,
   };
 
   return (

@@ -75,6 +75,10 @@ export const semantic = {
   textSecondary: neutral.ink2,
   textMuted: neutral.muted,
   textFaint: neutral.faint,
+  /** Green, darker green, and forest as text, icon, or outline on a surface. Fills use `action`. */
+  textAccent: brand.green,
+  textAccentStrong: brand.green700,
+  textBrand: brand.forest,
   textOnBrand: '#FFFFFF',
   textOnGold: brand.forest,
   border: neutral.line,
@@ -94,33 +98,76 @@ export const semantic = {
 
 export type Semantic = typeof semantic;
 
-/**
- * Dark counterpart of `semantic`. Surfaces use the existing forest and ink,
- * and text uses the light neutrals so both palettes stay in one family.
- */
+export const mintDark = {
+  50: '#12211A',
+  100: '#173024',
+  200: '#2F4138',
+  300: '#2F4138',
+  400: '#8FD4A8',
+} as const;
+
+export const goldDark = {
+  50: '#2A2213',
+  100: '#3B2F17',
+  200: '#5A4720',
+  300: '#D9A648',
+  ink: '#E8C47A',
+} as const;
+
+export const neutralDark = {
+  ink: '#E6EEE9',
+  ink2: '#C0CCC5',
+  muted: '#93A299',
+  faint: '#6F7E76',
+  line2: '#2F4138',
+  line: '#22312A',
+  surface: '#131E18',
+  surface2: '#17231D',
+  surface3: '#1E2B24',
+  page: '#0C1410',
+} as const;
+
+export const statusDark = {
+  red: '#FF8A7A',
+  redBg: '#3A1A17',
+} as const;
+
+export const storeAccentsDark = {
+  ortho: { bg: '#142533', ink: '#8CC4EF' },
+  baby: { bg: '#2E1F14', ink: '#F2B17F' },
+  women: { bg: '#2E1722', ink: '#F19CC2' },
+  diabetes: { bg: '#15261A', ink: '#7FD6A3' },
+  heart: { bg: '#301818', ink: '#FF8A7A' },
+  elderly: { bg: '#2A2213', ink: '#E8C47A' },
+} as const;
+
+/** Dark counterpart of `semantic`. Brand fills stay the same; text and surfaces change. */
 export const semanticDark = {
-  page: neutral.ink,
-  surface: '#1C2B23',
-  surfaceMuted: '#24382C',
-  surfaceSunken: '#101A15',
-  text: neutral.page,
-  textSecondary: neutral.line2,
-  textMuted: neutral.faint,
-  textFaint: neutral.muted,
-  textOnBrand: neutral.surface,
+  page: neutralDark.page,
+  surface: neutralDark.surface,
+  surfaceMuted: neutralDark.surface2,
+  surfaceSunken: neutralDark.surface3,
+  text: neutralDark.ink,
+  textSecondary: neutralDark.ink2,
+  textMuted: neutralDark.muted,
+  textFaint: neutralDark.faint,
+  textAccent: '#6FCF97',
+  textAccentStrong: '#7FD6A3',
+  textBrand: '#D4ECDC',
+  textOnBrand: '#FFFFFF',
   textOnGold: brand.forest,
-  border: neutral.ink2,
-  borderStrong: neutral.muted,
-  action: brand.mint,
-  actionPressed: brand.green,
-  anchor: brand.mint,
-  savings: gold[200],
-  savingsFill: gold[300],
-  tint: brand.forest,
-  tintBorder: brand.green700,
-  tintStrong: brand.green,
-  danger: status.red,
-  dangerMuted: '#3A2420',
+  border: neutralDark.line,
+  borderStrong: neutralDark.line2,
+  action: brand.green,
+  actionPressed: brand.green700,
+  anchor: brand.forest,
+  savings: goldDark.ink,
+  savingsFill: goldDark[300],
+  tint: mintDark[50],
+  tintBorder: mintDark[200],
+  tintStrong: mintDark[100],
+  danger: statusDark.red,
+  dangerMuted: statusDark.redBg,
   scrim: 'rgba(0, 0, 0, 0.72)',
 } as const;
 

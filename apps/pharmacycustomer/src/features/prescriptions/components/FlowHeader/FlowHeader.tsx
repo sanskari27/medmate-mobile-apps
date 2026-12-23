@@ -1,8 +1,8 @@
-import { Pressable, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Icon, Text } from '@medmate/base-components';
-import { brand, semantic, spacing } from '@medmate/theme';
+import { StyleSheet } from 'react-native';
+import { Text } from '@medmate/base-components';
+import { semantic, spacing } from '@medmate/theme';
 
+import { ScreenHeader } from '../../../../shared/components/ScreenHeader/ScreenHeader';
 import { backLabel } from '../../utils/copy';
 
 export function FlowHeader({
@@ -14,35 +14,17 @@ export function FlowHeader({
   subtitle?: string;
   onBack: () => void;
 }) {
-  const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={backLabel}
-        onPress={onBack}
-        style={styles.back}
-      >
-        <Icon name="arrow-left" size={24} color={semantic.textOnBrand} />
-      </Pressable>
-      <Text variant="title2" color={semantic.textOnBrand}>
-        {title}
-      </Text>
+    <ScreenHeader title={title} backLabel={backLabel} onBack={onBack}>
       {subtitle ? (
-        <Text variant="footnote" color={semantic.textOnBrand}>
+        <Text variant="footnote" color={semantic.textOnBrand} style={styles.subtitle}>
           {subtitle}
         </Text>
       ) : null}
-    </View>
+    </ScreenHeader>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    backgroundColor: brand.forest,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xl,
-    gap: spacing.xs,
-  },
-  back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  subtitle: { paddingHorizontal: spacing.lg },
 });

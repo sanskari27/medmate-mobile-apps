@@ -12,27 +12,6 @@ export const accountStyles = StyleSheet.create({
     zIndex: 2,
     backgroundColor: brand.forest,
   },
-  zone: {
-    backgroundColor: brand.forest,
-    borderBottomLeftRadius: radii.huge,
-    borderBottomRightRadius: radii.huge,
-    paddingBottom: spacing.xl,
-    gap: spacing.xs,
-  },
-  bar: {
-    minHeight: spacing.giant,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing.sm,
-  },
-  back: {
-    width: spacing.giant,
-    minHeight: spacing.giant,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: { flex: 1, textAlign: 'center' },
-  titleSpacer: { width: spacing.giant },
   headerCopy: { paddingHorizontal: spacing.lg },
   identity: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   avatar: {
@@ -53,15 +32,9 @@ export const accountStyles = StyleSheet.create({
     borderWidth: 1,
     borderColor: semantic.textOnBrand,
   },
-  notify: {
-    width: spacing.giant,
-    minHeight: spacing.giant,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   notifyOrb: {
-    width: 36,
-    height: 36,
+    width: spacing.huge,
+    height: spacing.huge,
     borderRadius: radii.pill,
     backgroundColor: 'rgba(255,255,255,0.14)',
     alignItems: 'center',
@@ -86,6 +59,7 @@ export const accountStyles = StyleSheet.create({
     paddingBottom: spacing.giant,
     paddingTop: spacing.xl,
   },
+  frameBody: { marginTop: 0 },
   card: {
     backgroundColor: semantic.surface,
     borderRadius: radii.lg,

@@ -1,4 +1,4 @@
-import { Icon, Text } from '@medmate/base-components';
+import { Text } from '@medmate/base-components';
 import { brand, mint, semantic } from '@medmate/theme';
 import { StatusBar } from 'expo-status-bar';
 import type { ReactNode } from 'react';
@@ -6,8 +6,9 @@ import { Pressable, Text as RNText, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { careBack } from '../../utils/copy';
-import { styles } from './CareHeader.styles';
+import { useCareHeaderStyles } from './CareHeader.styles';
 import { KeyboardLift } from '../../../../shared/components/KeyboardLift/KeyboardLift';
+import { ScreenHeader } from '../../../../shared/components/ScreenHeader/ScreenHeader';
 
 export type CareHeaderProps = {
   title: string;
@@ -23,6 +24,7 @@ export type CareHeaderProps = {
 
 export function CareScreen({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
   const insets = useSafeAreaInsets();
+  const styles = useCareHeaderStyles();
   return (
     <KeyboardLift style={styles.screen}>
       <StatusBar style="light" backgroundColor={brand.forest} />
@@ -44,27 +46,15 @@ export function CareHeader({
   tall = false,
   children,
 }: CareHeaderProps) {
-  const insets = useSafeAreaInsets();
+  const styles = useCareHeaderStyles();
   return (
-    <View style={[styles.zone, tall ? styles.zoneTall : null, { paddingTop: insets.top - 20 }]}>
-      <View style={styles.bar}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={careBack}
-          onPress={onBack}
-          style={styles.back}
-        >
-          <Icon name="arrow-left" size={24} color={semantic.textOnBrand} />
-        </Pressable>
-        <Text
-          variant="sectionTitle"
-          color={semantic.textOnBrand}
-          numberOfLines={1}
-          style={styles.title}
-        >
-          {title}
-        </Text>
-        {actionLabel && onAction ? (
+    <ScreenHeader
+      title={title}
+      backLabel={careBack}
+      onBack={onBack}
+      style={tall ? styles.zoneTall : styles.zone}
+      action={
+        actionLabel && onAction ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={actionLabel}
@@ -75,10 +65,9 @@ export function CareHeader({
               {actionLabel}
             </Text>
           </Pressable>
-        ) : (
-          <View style={styles.actionSpacer} />
-        )}
-      </View>
+        ) : null
+      }
+    >
       {headline ? (
         <View style={styles.copy}>
           <RNText>
@@ -99,6 +88,6 @@ export function CareHeader({
         </View>
       ) : null}
       {children}
-    </View>
+    </ScreenHeader>
   );
 }

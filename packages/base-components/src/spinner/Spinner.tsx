@@ -1,5 +1,6 @@
 import { ActivityIndicator, View } from 'react-native';
-import { semantic } from '@medmate/theme';
+
+import { useTheme } from '../theme/theme';
 
 export function Spinner({
   size = 'small',
@@ -8,9 +9,10 @@ export function Spinner({
   size?: 'small' | 'large';
   label?: string;
 }) {
+  const { semantic } = useTheme();
   return (
     <View accessibilityRole="progressbar" accessibilityLabel={label}>
-      <ActivityIndicator size={size === 'large' ? 'large' : 'small'} color={semantic.action} />
+      <ActivityIndicator size={size === 'large' ? 'large' : 'small'} color={semantic.textAccent} />
     </View>
   );
 }
