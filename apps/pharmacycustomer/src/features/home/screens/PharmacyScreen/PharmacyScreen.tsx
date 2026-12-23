@@ -13,7 +13,7 @@ import {
   type IconName,
   Pressable,
 } from '@medmate/base-components';
-import { brand, fontFamily, fontWeight, mint } from '@medmate/theme';
+import { brand, fontFamily, fontWeight } from '@medmate/theme';
 
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
@@ -28,18 +28,14 @@ import {
 import { Chip } from '../../../../shared/components/Chip/Chip';
 import { ProductRow } from '../../components/ProductCard';
 import {
-  cartBarAmount,
   arrivalLabel,
-  cartTitle,
   closedLabel,
   deliveryFeeLabel,
   distanceLabel,
   hoursLabel,
   licenceLine,
-  namedPlace,
   noDeliveryFee,
   pharmacyFallback,
-  rupeeAmount,
   searchFailed,
   searchFilterOtc,
   searchFilterRx,
@@ -65,10 +61,8 @@ import {
   storeShowAll,
   storeStandard,
   tryAgain,
-  zeroDelivery,
 } from '../../utils/copy';
 import {
-  basketTotal,
   categoryLine,
   collectShelfCategory,
   failureNotice,
@@ -76,6 +70,8 @@ import {
   shelfSections,
 } from '../../utils/shelf';
 import { usePharmacyScreenStyles } from './PharmacyScreen.styles';
+import { CartBar } from '../../components/CartBar';
+import { selectBasket } from '../../../../store/selectors';
 
 export function PharmacyScreen() {
   const styles = usePharmacyScreenStyles();
@@ -93,7 +89,7 @@ export function PharmacyScreen() {
   const [shelf, setShelf] = useState<PharmacyShelf | null>(null);
   const [coupons, setCoupons] = useState<{ id: string; code: string; title: string }[]>([]);
   const [expanded, setExpanded] = useState<Record<string, ShelfItem[]>>({});
-  const [basket, setBasket] = useState<Record<string, number>>({});
+  const basket = useAppSelector(selectBasket);
   const [notice, setNotice] = useState<string | null>(null);
   const [shelfTop, setShelfTop] = useState(0);
   const scroll = useRef<ScrollView>(null);
@@ -145,29 +141,12 @@ export function PharmacyScreen() {
 
   const title = pharmacyTitle(pharmacy.name?.trim() || null, pharmacyFallback);
   const sections = shelf === null ? [] : shelfSections(shelf, expanded);
-  const known = sections.flatMap((section) => section.items);
-  const total = basketTotal(known, basket);
-  const delivery =
-    pharmacy.deliveryCharge === null
-      ? null
-      : pharmacy.deliveryCharge.amount === '0.00'
-        ? zeroDelivery
-        : deliveryFeeLabel(pharmacy.deliveryCharge.amount);
-
   async function setQty(productId: string, qty: number) {
     const result = await dispatch(savePharmacyLine({ productId, qty }));
     if (!savePharmacyLine.fulfilled.match(result)) {
       setNotice(failureNotice(result.payload));
       return;
     }
-    setBasket((current) => {
-      if (qty <= 0) {
-        const next = { ...current };
-        delete next[productId];
-        return next;
-      }
-      return { ...current, [productId]: qty };
-    });
     setNotice(null);
   }
 
@@ -353,7 +332,13 @@ export function PharmacyScreen() {
         </View>
       </ScrollView>
       <View pointerEvents="none" style={[styles.statusFill, { height: insets.top }]} />
-      <View style={[styles.chrome, { paddingBottom: insets.bottom }]}>
+      <View
+        pointerEvents="box-none"
+        style={[
+          styles.chrome,
+          { paddingBottom: Object.keys(basket).length === 0 ? insets.bottom : 0 },
+        ]}
+      >
         <View style={styles.categoriesWrap}>
           <Pressable
             accessibilityRole="button"
@@ -367,26 +352,10 @@ export function PharmacyScreen() {
             </Text>
           </Pressable>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={cartTitle}
-          onPress={() => navigation.navigate('Tabs', { screen: 'Cart' })}
-          style={styles.cart}
-        >
-          <View style={styles.cartCopy}>
-            <Text variant="subheadlineEmphasized" color={semantic.textOnBrand}>
-              {cartBarAmount(rupeeAmount(total), delivery)}
-            </Text>
-            <Text variant="caption1" color={mint[200]}>
-              {namedPlace(title, pharmacy.closed ? closedLabel : arrivalLabel(pharmacy.distanceKm))}
-            </Text>
-          </View>
-          <View style={styles.cartButton}>
-            <Text variant="subheadlineEmphasized" color={semantic.textOnGold}>
-              {cartTitle}
-            </Text>
-          </View>
-        </Pressable>
+        <CartBar
+          inset={insets.bottom}
+          onOpen={() => navigation.navigate('Cart', undefined, { pop: true })}
+        />
       </View>
     </View>
   );

@@ -40,6 +40,7 @@ import {
   showMoreLabel,
 } from '../../utils/copy';
 import { initialQuery, SearchScreen, searchPauseMs, searchPhase } from './SearchScreen';
+import { cartBarItems, cartBarLabel } from '../../utils/copy';
 
 async function pauseTyping() {
   await act(async () => {
@@ -114,6 +115,9 @@ function renderSearch(careApi: CareApi, homeApi: HomeApi = idleHomeApi()) {
       <Stack.Navigator>
         <Stack.Screen name="Home" component={Origin} />
         <Stack.Screen name="Search" component={SearchScreen} />
+        <Stack.Screen name="Cart">
+          {({ navigation }) => <Text onPress={() => navigation.goBack()}>cart page</Text>}
+        </Stack.Screen>
         <Stack.Screen name="Product" component={ShownProduct} />
         <Stack.Screen name="UploadPrescription" component={Place} />
         <Stack.Screen name="Prescriptions" component={Place} />
@@ -157,11 +161,8 @@ describe('SearchScreen', () => {
             }),
         ),
       });
-      const homeApi = idleHomeApi({
-        saveLine: jest.fn(async () => {
-          throw new Error('cart');
-        }),
-      });
+      const homeApi = idleHomeApi();
+      jest.mocked(homeApi.updateLine).mockRejectedValueOnce(new Error('cart'));
       const view = renderSearch(careApi, homeApi);
       fireEvent.press(view.getByLabelText('open search'));
       expect(view.getByLabelText(searchFieldLabel)).toHaveProp('value', 'Telma');
@@ -241,18 +242,20 @@ describe('SearchScreen', () => {
         fireEvent.press(view.getByLabelText(searchAddLabel('Calcium')));
       });
       expect(view.getByText('cart')).toBeTruthy();
-      (homeApi.saveLine as jest.Mock).mockResolvedValue(undefined);
       await act(async () => {
         fireEvent.press(view.getByLabelText(searchAddLabel('Calcium')));
       });
-      expect(homeApi.saveLine).toHaveBeenCalledWith('access', 'CARE2', 1);
+      expect(homeApi.updateLine).toHaveBeenCalledWith('access', 'CARE2', 1);
       expect(view.queryByText('cart')).toBeNull();
       expect(view.queryByLabelText(searchAddLabel('Calcium'))).toBeNull();
       expect(view.getByLabelText('+')).toBeTruthy();
       await act(async () => {
         fireEvent.press(view.getByLabelText('+'));
       });
-      expect(homeApi.saveLine).toHaveBeenCalledWith('access', 'CARE2', 2);
+      expect(homeApi.updateLine).toHaveBeenCalledWith('access', 'CARE2', 2);
+      fireEvent.press(view.getByLabelText(cartBarLabel(cartBarItems(2), '₹20')));
+      expect(view.getByText('cart page')).toBeTruthy();
+      fireEvent.press(view.getByText('cart page'));
       await act(async () => {
         fireEvent.press(view.getByLabelText('-'));
       });

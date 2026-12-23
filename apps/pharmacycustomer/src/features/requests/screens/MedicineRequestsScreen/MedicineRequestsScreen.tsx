@@ -130,7 +130,7 @@ export function MedicineRequestsScreen() {
     setError(null);
     try {
       await api.addToCart(token as string, id);
-      navigation.navigate('Tabs', { screen: 'Cart' });
+      navigation.navigate('Cart', undefined, { pop: true });
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.detail : requestCartFailed);
     } finally {

@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import {
   useIsFocused,
@@ -36,7 +36,6 @@ import {
   openCategory,
   openOffers,
   openOrders,
-  openPharmacies,
   openPharmacy,
   openProduct,
   openRequests,
@@ -62,19 +61,21 @@ import {
 } from '../../../profile/navigation/AccountRoutes';
 import { OffersScreen } from '../../../home/screens/OffersScreen';
 import { SearchScreen } from '../../../home/screens/SearchScreen/SearchScreen';
-import { cartTitle, chatTitle, homeTab } from '../../../home/utils/copy';
+import { chatTitle, homeTab, pharmacyTab } from '../../../home/utils/copy';
+import { useAppDispatch } from '../../../../hooks/use-store';
 import { HomeTabBar } from '../../components/HomeTabBar';
+import { runCartAction } from '../../../home/store/cart.thunks';
 
 export type HomeTabParamList = {
   Home: undefined;
-  Cart: undefined;
+  Pharmacies: undefined;
   Chat: undefined;
 };
 
 export type DashboardStackParamList = {
   Tabs: NavigatorScreenParams<HomeTabParamList> | undefined;
   ChatThread: { caseId: string };
-  Pharmacies: undefined;
+  Cart: undefined;
   Pharmacy: { pharmacyId: string };
   Search: { query?: string } | undefined;
   Product: { productId: string };
@@ -121,7 +122,7 @@ export function DashboardScreen() {
     >
       <Stack.Screen name="Tabs" component={HomeTabs} />
       <Stack.Screen name="ChatThread" component={ChatThreadRoute} />
-      <Stack.Screen name="Pharmacies" component={PharmaciesScreen} />
+      <Stack.Screen name="Cart" component={CartScreen} />
       <Stack.Screen name="Pharmacy" component={PharmacyScreen} />
       <Stack.Screen name="Search" component={SearchScreen} />
       <Stack.Screen name="Product" component={ProductScreen} />
@@ -176,7 +177,7 @@ function HomeRoute() {
   return (
     <HomeScreen
       awake={useIsFocused()}
-      onSeeAll={() => openPharmacies(navigation)}
+      onSeeAll={() => navigation.navigate('Tabs', { screen: 'Pharmacies' })}
       onPharmacy={(pharmacyId) => openPharmacy(navigation, pharmacyId)}
       onSearch={() => openSearch(navigation)}
       onUpload={() => navigation.navigate('UploadPrescription')}
@@ -186,7 +187,7 @@ function HomeRoute() {
       onOffers={() => openOffers(navigation)}
       onOrders={() => openOrders(navigation)}
       onProduct={(productId) => openProduct(navigation, productId)}
-      onCart={() => navigation.navigate('Tabs', { screen: 'Cart' })}
+      onCart={() => navigation.navigate('Cart', undefined, { pop: true })}
       onAddress={() => navigation.navigate('AddressPicker')}
     />
   );
@@ -198,7 +199,7 @@ function OffersRoute() {
     <OffersScreen
       onBack={() => navigation.goBack()}
       onRefer={() => navigation.navigate('Refer')}
-      onCheckout={() => navigation.navigate('Tabs', { screen: 'Cart' })}
+      onCheckout={() => navigation.navigate('Cart', undefined, { pop: true })}
     />
   );
 }
@@ -210,6 +211,10 @@ function HomeTabs() {
     navigation.navigate('Dosage');
   }, [navigation]);
   useDoseAlarmNavigation(openDosage);
+  const dispatch = useAppDispatch();
+  useEffect(() => {
+    void dispatch(runCartAction({ kind: 'load' }));
+  }, [dispatch]);
   useCustomerPush(navigation);
 
   return (
@@ -229,11 +234,11 @@ function HomeTabs() {
         }}
       />
       <Tab.Screen
-        name="Cart"
-        component={CartScreen}
+        name="Pharmacies"
+        component={PharmaciesScreen}
         options={{
-          title: cartTitle,
-          tabBarIcon: ({ color, size }) => <Icon name="bag" color={color} size={size} />,
+          title: pharmacyTab,
+          tabBarIcon: ({ color, size }) => <Icon name="store" color={color} size={size} />,
         }}
       />
       <Tab.Screen

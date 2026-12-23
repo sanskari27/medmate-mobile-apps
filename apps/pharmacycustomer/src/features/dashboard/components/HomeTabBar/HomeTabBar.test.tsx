@@ -1,21 +1,10 @@
 import type { BottomTabBarProps, BottomTabNavigationOptions } from '@react-navigation/bottom-tabs';
 import { brand, lightTheme, semantic, spacing } from '@medmate/theme';
 
-import { CommonActions } from '@react-navigation/native';
-import { render } from '@testing-library/react-native';
-
 import { bottomPadding } from '../../../../../test/insets';
-import { dosageTitle } from '../../../home/utils/copy';
 
-import {
-  HomeTabBar,
-  controlPlace,
-  openDosage,
-  renderTabIcon,
-  tabIconInk,
-  tabInk,
-  tabTitle,
-} from './HomeTabBar';
+import { HomeTabBar, renderTabIcon, tabIconInk, tabInk, tabTitle } from './HomeTabBar';
+import { renderWithStore } from '../../../../../test/render';
 
 describe('HomeTabBar', () => {
   it('uses the route name when a tab has no title', () => {
@@ -44,30 +33,17 @@ describe('HomeTabBar', () => {
     expect(icon).toHaveBeenCalledWith({ focused: false, color: semantic.text, size: 20 });
   });
 
-  it('keeps Dosage as the third spoken place without making it a tab', () => {
-    expect(controlPlace('Home')).toBe(1);
-    expect(controlPlace('Cart')).toBe(2);
-    expect(controlPlace('Chat')).toBe(4);
-    expect(controlPlace('Dosage')).toBe(3);
-  });
-
-  it('pushes Dosage on the parent stack', () => {
-    const dispatch = jest.fn();
-    openDosage({ getParent: () => undefined });
-    openDosage({ getParent: () => ({ dispatch }) });
-    expect(dispatch).toHaveBeenCalledWith(CommonActions.navigate({ name: 'Dosage' }));
-  });
-
   it('stays above the system bar and keeps its gap without one', () => {
     const bar = {
-      state: { key: 'tabs', index: 0, routes: [] },
-      descriptors: {},
+      state: { key: 'tabs', index: 0, routes: [{ key: 'home', name: 'Home' }] },
+      descriptors: { home: { options: {} } },
       navigation: {},
       insets: { top: 0, right: 0, bottom: 0, left: 0 },
     } as unknown as BottomTabBarProps;
-    const view = render(<HomeTabBar {...bar} />);
-    expect(bottomPadding(view.getByLabelText(dosageTitle))).toBe(spacing.xxl);
-    view.rerender(<HomeTabBar {...bar} insets={{ ...bar.insets, bottom: 48 }} />);
-    expect(bottomPadding(view.getByLabelText(dosageTitle))).toBe(48);
+    const flat = renderWithStore(<HomeTabBar {...bar} />);
+    expect(bottomPadding(flat.getByLabelText('Home, tab, 1 of 1'))).toBe(spacing.xxl);
+    flat.unmount();
+    const raised = renderWithStore(<HomeTabBar {...bar} insets={{ ...bar.insets, bottom: 48 }} />);
+    expect(bottomPadding(raised.getByLabelText('Home, tab, 1 of 1'))).toBe(48);
   });
 });

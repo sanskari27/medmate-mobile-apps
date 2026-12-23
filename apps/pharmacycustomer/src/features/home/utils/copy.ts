@@ -273,7 +273,9 @@ export const homeLoading = 'Loading home';
 export const homeFailed = 'Something went wrong';
 export const tryAgain = 'Try again';
 export const homeTab = 'Home';
-export const cartTitle = 'Cart';
+export const pharmacyTab = 'Pharmacy';
+export const pharmaciesLoading = 'Finding pharmacies near you';
+export const cartBack = 'Back';
 export const checkoutTitle = 'Checkout';
 export const cartHelp = 'Help';
 export const cartAddItems = '+ Add items';
@@ -770,7 +772,6 @@ export const cartUpi = 'UPI';
 export const cartCard = 'Card';
 export const cartNoDeliveryFee = 'No delivery fee';
 export const cartFree = 'Free';
-export const dosageTitle = 'Dosage';
 export const chatTitle = 'Chat';
 export const chatSignIn = 'Sign in to chat with support';
 export const chatLoading = 'Loading chats';
@@ -978,7 +979,6 @@ export const storePharmacist = 'Pharmacist';
 export const storeAddressLabel = 'Address';
 export const storeHours = 'Hours';
 export const storeDelivery = 'Delivery';
-export const zeroDelivery = '₹0 delivery';
 export const shelfPauseMs = 300;
 export const storeLoading = 'Loading this pharmacy';
 
@@ -1010,9 +1010,14 @@ export function storeAddressLine(place: string, city: string, distance: string):
   return `${parts.join(', ')} · ${away}`;
 }
 
-export function cartBarAmount(total: string, delivery: string | null): string {
-  if (delivery === null) return `Add ${total}`;
-  return `Add ${total} + ${delivery}`;
+export const cartBarView = 'View cart';
+
+export function cartBarItems(count: number): string {
+  return count === 1 ? '1 item' : `${count} items`;
+}
+
+export function cartBarLabel(items: string, total: string | null): string {
+  return total === null ? `${cartBarView}, ${items}` : `${cartBarView}, ${items}, ${total}`;
 }
 
 export function storesDelivering(count: number, fastestMinutes: number | null): string {

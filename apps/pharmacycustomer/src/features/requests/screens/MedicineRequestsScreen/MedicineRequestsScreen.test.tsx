@@ -27,10 +27,6 @@ jest.mock('../../api/request.api', () => ({
 
 const Stack = createNativeStackNavigator();
 
-function Tabs({ route }: { route: { params?: { screen?: string } } }) {
-  return <Text>{route.params?.screen === 'Cart' ? 'cart tab' : 'tabs'}</Text>;
-}
-
 const row = {
   id: 'rq',
   customerPhone: '+919800000000',
@@ -58,7 +54,7 @@ function renderList(
       <Stack.Navigator>
         <Stack.Screen name="MedicineRequests" component={MedicineRequestsScreen} />
         <Stack.Screen name="MedicineRequest" component={() => <Text>form</Text>} />
-        <Stack.Screen name="Tabs" component={Tabs} />
+        <Stack.Screen name="Cart" component={() => <Text>cart page</Text>} />
       </Stack.Navigator>
     </NavigationContainer>,
     { preloadedState: signedIn ? signedInState() : signedOutState() },
@@ -146,7 +142,7 @@ describe('MedicineRequestsScreen', () => {
     expect(doneOnly.queryByText('Request #rq sent')).toBeNull();
     expect(doneOnly.queryByLabelText(cancelRequest)).toBeNull();
     fireEvent.press(doneOnly.getByLabelText(addToCart));
-    expect(await doneOnly.findByText('cart tab')).toBeTruthy();
+    expect(await doneOnly.findByText('cart page')).toBeTruthy();
     doneOnly.unmount();
     const cartFailed = renderList({
       list: jest.fn(async () => [{ ...row, status: 'completed' as const }]),

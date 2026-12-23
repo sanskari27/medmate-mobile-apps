@@ -34,6 +34,7 @@ import { categoryChips } from '../../utils/listing';
 import { fastestOpenMinutes, onlinePharmacies } from '../../utils/pharmacies';
 import { HomeSkeleton } from './HomeSkeleton';
 import { useHomeScreenStyles } from './HomeScreen.styles';
+import { selectBasket } from '../../../../store/selectors';
 
 export function headerEmail(session: Session | null): string | null {
   if (session === null) return null;
@@ -51,14 +52,6 @@ export function homeBody(hasAddress: boolean, status: HomeStatus): HomePhase {
 
 export function failureCopy(error: string | null): string {
   return error ?? homeFailed;
-}
-
-export function openPharmacies(navigation: {
-  getParent(): { dispatch(action: unknown): void } | undefined;
-}): void {
-  const parent = navigation.getParent();
-  if (parent === undefined) return;
-  parent.dispatch(CommonActions.navigate('Pharmacies'));
 }
 
 export function openPharmacy(
@@ -188,7 +181,7 @@ export function HomeScreen({
   const notDelivering = phase === 'ready' && online.length === 0;
   const label = selected ? addressLabel(selected.label) : chooseAddress;
   const [againItems, setAgainItems] = useState<OrderAgainItem[]>([]);
-  const [basket, setBasket] = useState<Record<string, number>>({});
+  const basket = useAppSelector(selectBasket);
 
   useEffect(() => {
     void dispatch(loadWallet());
@@ -221,23 +214,12 @@ export function HomeScreen({
   }, [dispatch, phase]);
 
   async function setQty(productId: string, qty: number) {
-    const result = await dispatch(savePharmacyLine({ productId, qty }));
-    if (!savePharmacyLine.fulfilled.match(result)) return;
-    setBasket((current) => {
-      if (qty <= 0) {
-        const next = { ...current };
-        delete next[productId];
-        return next;
-      }
-      return { ...current, [productId]: qty };
-    });
+    await dispatch(savePharmacyLine({ productId, qty }));
   }
 
   async function reorderAll(items: OrderAgainItem[]) {
     for (const item of items) {
-      const result = await dispatch(savePharmacyLine({ productId: item.productId, qty: item.qty }));
-      if (!savePharmacyLine.fulfilled.match(result)) continue;
-      setBasket((current) => ({ ...current, [item.productId]: item.qty }));
+      await dispatch(savePharmacyLine({ productId: item.productId, qty: item.qty }));
     }
     onCart();
   }

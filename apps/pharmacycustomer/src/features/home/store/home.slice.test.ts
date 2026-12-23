@@ -21,6 +21,9 @@ import {
   refreshNearby,
   savePharmacyLine,
 } from './home.slice';
+import { selectBasket } from '../../../store/selectors';
+import { placeOrder, runCartAction } from './cart.thunks';
+import { emptyCartDetail } from '../utils/cart-detail';
 
 const section: AppSection = {
   id: 'section-1',
@@ -156,6 +159,7 @@ describe('home slice', () => {
       coupons: [coupon],
       storeCoupons: [storeCoupon],
       balance: null,
+      cart: emptyCartDetail,
       error: null,
     });
     listCoupons.mockRejectedValueOnce(new Error('forbidden'));
@@ -218,9 +222,16 @@ describe('home slice', () => {
       readyAddress(),
     );
     await store.dispatch(savePharmacyLine({ productId: 'P1', qty: 2 }));
-    expect(homeApi.saveLine).toHaveBeenCalledWith('access', 'P1', 2);
+    expect(homeApi.updateLine).toHaveBeenCalledWith('access', 'P1', 2);
+    expect(selectBasket(store.getState())).toEqual({ P1: 2 });
     await store.dispatch(savePharmacyLine({ productId: 'P1', qty: 0 }));
     expect(homeApi.removeLine).toHaveBeenCalledWith('access', 'P1');
+    expect(selectBasket(store.getState())).toEqual({});
+    await store.dispatch(savePharmacyLine({ productId: 'P1', qty: 1 }));
+    await store.dispatch(placeOrder('10.00'));
+    expect(selectBasket(store.getState())).toEqual({});
+    await store.dispatch(runCartAction({ kind: 'load' }));
+    expect(selectBasket(store.getState())).toEqual({ P1: 1 });
   });
 
   it('loads offers for a signed-in shopper and rejects when signed out', async () => {

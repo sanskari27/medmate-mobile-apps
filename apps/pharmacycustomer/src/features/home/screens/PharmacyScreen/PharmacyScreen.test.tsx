@@ -12,14 +12,14 @@ import type { NearbyPharmacy } from '../../types/home';
 import type { PharmacyShelf, ShelfItem } from '../../types/shelf';
 import { applyPharmacyCoupon, readPharmacyShelf, savePharmacyLine } from '../../store/home.slice';
 import {
-  cartBarAmount,
   arrivalLabel,
-  cartTitle,
+  cartBarItems,
+  cartBarLabel,
+  cartBarView,
   closedLabel,
   noDeliveryFee,
   offLabel,
   pharmacyFallback,
-  rupeeAmount,
   searchAddLabel,
   searchFilterOtc,
   searchFilterRx,
@@ -42,7 +42,6 @@ import {
   storeShowAll,
   storeStandard,
   tryAgain,
-  zeroDelivery,
   distanceLabel,
 } from '../../utils/copy';
 import { PharmacyScreen } from './PharmacyScreen';
@@ -174,7 +173,7 @@ function Marker({
   );
 }
 
-function Open({ route }: { route: { params?: { screen?: string } } }) {
+function Open() {
   const navigation = useNavigation<NativeStackNavigationProp<DashboardStackParamList>>();
   return (
     <>
@@ -183,7 +182,6 @@ function Open({ route }: { route: { params?: { screen?: string } } }) {
         accessibilityLabel="Open store"
         onPress={() => navigation.navigate('Pharmacy', { pharmacyId: nextPharmacyId })}
       />
-      {route.params?.screen === 'Cart' ? <Text>cart tab</Text> : null}
     </>
   );
 }
@@ -196,6 +194,7 @@ function renderStore(state: RootState, homeApi = idleHomeApi(), pharmacyId = 'ph
         <Stack.Screen name="Tabs" component={Open} />
         <Stack.Screen name="Pharmacy" component={PharmacyScreen} />
         <Stack.Screen name="Product" component={Marker} />
+        <Stack.Screen name="Cart">{() => <Text>cart page</Text>}</Stack.Screen>
         <Stack.Screen name="Help">
           {(props) => <Marker {...props} route={{ params: { screen: 'help page' } }} />}
         </Stack.Screen>
@@ -261,8 +260,7 @@ describe('PharmacyScreen', () => {
       view.getByText(storeAddressLine('BTM Layout', 'Bengaluru', distanceLabel(0.8))),
     ).toBeTruthy();
     expect(view.getByText(storePrescription)).toBeTruthy();
-    expect(view.getByText(cartBarAmount(rupeeAmount(0), zeroDelivery))).toBeTruthy();
-    expect(view.getByText(`HealthFirst Chemist · ${arrivalLabel(0.8)}`)).toBeTruthy();
+    expect(view.queryByText(cartBarView)).toBeNull();
 
     fireEvent.press(view.getByLabelText(storeHelp));
     expect(view.getByText('help page')).toBeTruthy();
@@ -276,10 +274,10 @@ describe('PharmacyScreen', () => {
     expect(view.getByText('E1')).toBeTruthy();
     fireEvent.press(view.getByLabelText('Back to product'));
     fireEvent.press(view.getByLabelText(searchAddLabel('Medicine')));
-    expect(await view.findByText(cartBarAmount(rupeeAmount(45), zeroDelivery))).toBeTruthy();
+    expect(await view.findByText(cartBarItems(1))).toBeTruthy();
     expect(view.getByLabelText('+')).toBeTruthy();
     fireEvent.press(view.getByLabelText('+'));
-    expect(await view.findByText(cartBarAmount(rupeeAmount(90), zeroDelivery))).toBeTruthy();
+    expect(await view.findByText(cartBarItems(2))).toBeTruthy();
     fireEvent.press(view.getByLabelText('Open Dolo 650'));
     expect(view.getByText('F1')).toBeTruthy();
     fireEvent.press(view.getByLabelText('Back to product'));
@@ -287,7 +285,7 @@ describe('PharmacyScreen', () => {
     expect(view.getByText('F1')).toBeTruthy();
     fireEvent.press(view.getByLabelText('Back to product'));
     fireEvent.press(view.getByLabelText(searchAddLabel('Dolo 650')));
-    expect(await view.findByText(cartBarAmount(rupeeAmount(170), zeroDelivery))).toBeTruthy();
+    expect(await view.findByText(cartBarItems(3))).toBeTruthy();
     fireEvent.press(view.getByLabelText('25% off health products'));
     expect(homeApi.applyCoupon).toHaveBeenCalledWith('access', 'MEDMATE25');
 
@@ -314,8 +312,8 @@ describe('PharmacyScreen', () => {
     );
     jest.useRealTimers();
 
-    fireEvent.press(view.getByLabelText(cartTitle));
-    expect(view.getByText('cart tab')).toBeTruthy();
+    fireEvent.press(view.getByLabelText(cartBarLabel(cartBarItems(3), '₹30')));
+    expect(view.getByText('cart page')).toBeTruthy();
   });
 
   it('retries a failed shelf, applies a failed coupon, and reports a failed add', async () => {
@@ -330,7 +328,7 @@ describe('PharmacyScreen', () => {
       storeCoupons: jest.fn(async () => {
         throw new Error('coupons');
       }),
-      saveLine: jest.fn(async () => {
+      updateLine: jest.fn(async () => {
         throw new Error('cart');
       }),
       applyCoupon: jest.fn(async () => {
@@ -382,7 +380,7 @@ describe('PharmacyScreen', () => {
     fireEvent.press(view.getByLabelText('Open store'));
     expect(await view.findByText('Everyday essentials (3)')).toBeTruthy();
     fireEvent.press(view.getByLabelText(searchAddLabel('Medicine')));
-    expect(await view.findByText(cartBarAmount(rupeeAmount(45), zeroDelivery))).toBeTruthy();
+    expect(await view.findByText(cartBarItems(1))).toBeTruthy();
     fireEvent.press(view.getByLabelText('-'));
     expect(await view.findByLabelText(searchAddLabel('Medicine'))).toBeTruthy();
     await waitFor(() => expect(homeApi.removeLine).toHaveBeenCalledWith('access', 'E1'));
@@ -426,7 +424,7 @@ describe('PharmacyScreen', () => {
     expect(await view.findByText('Sign in is required')).toBeTruthy();
     await view.store.dispatch(savePharmacyLine({ productId: 'F1', qty: 1 }));
     await view.store.dispatch(applyPharmacyCoupon('SAVE'));
-    expect(homeApi.saveLine).not.toHaveBeenCalled();
+    expect(homeApi.updateLine).not.toHaveBeenCalled();
     view.unmount();
     release(preview);
 
@@ -465,6 +463,5 @@ describe('PharmacyScreen', () => {
     expect(await view.findByText('Everyday essentials (3)')).toBeTruthy();
     expect(view.queryByText(closedLabel)).toBeNull();
     expect(view.queryByText(noDeliveryFee)).toBeNull();
-    expect(view.getByText(cartBarAmount(rupeeAmount(0), null))).toBeTruthy();
   });
 });

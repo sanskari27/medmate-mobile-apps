@@ -28,10 +28,6 @@ jest.mock('../../api/prescription.api', () => ({
 
 const Stack = createNativeStackNavigator();
 
-function Tabs({ route }: { route: { params?: { screen?: string } } }) {
-  return <Text>{route.params?.screen === 'Cart' ? 'cart tab' : 'tabs'}</Text>;
-}
-
 const pending = {
   id: 'up',
   accountId: 'acct',
@@ -56,7 +52,7 @@ function renderDetail(api: Record<string, jest.Mock>, signedIn = true) {
           initialParams={{ uploadId: 'up' }}
         />
         <Stack.Screen name="PrescriptionFile" component={() => <Text>file-view</Text>} />
-        <Stack.Screen name="Tabs" component={Tabs} />
+        <Stack.Screen name="Cart" component={() => <Text>cart page</Text>} />
         <Stack.Screen name="Product">
           {({ navigation }) => <Text onPress={() => navigation.goBack()}>product-screen</Text>}
         </Stack.Screen>
@@ -107,7 +103,7 @@ describe('PrescriptionDetailScreen', () => {
     expect(await cart.findByText('Crocin · 2')).toBeTruthy();
     fireEvent.press(cart.getByLabelText(addToCart));
     expect(add).toHaveBeenCalledWith(expect.any(String), 'up');
-    expect(await cart.findByText('cart tab')).toBeTruthy();
+    expect(await cart.findByText('cart page')).toBeTruthy();
   });
 
   it('shows rejection, a failed read, and a failed cart add', async () => {

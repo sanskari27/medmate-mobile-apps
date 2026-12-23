@@ -2,7 +2,7 @@ import { act, fireEvent } from '@testing-library/react-native';
 import { NavigationContainer, useNavigation } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Pressable, Share } from 'react-native';
+import { Pressable, Share, Text } from 'react-native';
 
 import {
   idleCareApi,
@@ -35,6 +35,7 @@ import {
 } from '../../utils/product';
 import { ProductScreen } from './ProductScreen';
 import { heroHeight } from './ProductScreen.styles';
+import { cartBarItems, cartBarLabel } from '../../utils/copy';
 
 function offer(extra: Partial<ProductOffer> = {}): ProductOffer {
   return {
@@ -184,6 +185,7 @@ function renderProduct(careApi: CareApi, productId: string, homeApi = idleHomeAp
       <Stack.Navigator>
         <Stack.Screen name="Tabs" component={Origin} />
         <Stack.Screen name="Product" component={ProductScreen} />
+        <Stack.Screen name="Cart">{() => <Text>cart page</Text>}</Stack.Screen>
       </Stack.Navigator>
     </NavigationContainer>,
     { careApi, homeApi, preloadedState: signedInState() },
@@ -235,12 +237,8 @@ describe('ProductScreen', () => {
         return id === 'VOL1' ? bareProduct() : richProduct();
       }),
     });
-    const homeApi = idleHomeApi({
-      saveLine: jest
-        .fn()
-        .mockRejectedValueOnce(new Error('cart full'))
-        .mockResolvedValue(undefined),
-    });
+    const homeApi = idleHomeApi();
+    jest.mocked(homeApi.updateLine).mockRejectedValueOnce(new Error('cart full'));
     const view = renderProduct(careApi, 'MOOV1', homeApi);
     fireEvent.press(view.getByLabelText('open product'));
     expect(await view.findByText(productFailed)).toBeTruthy();
@@ -288,13 +286,13 @@ describe('ProductScreen', () => {
     await act(async () => {
       fireEvent.press(view.getByLabelText(productAddToCart));
     });
-    expect(homeApi.saveLine).toHaveBeenCalledWith('access', 'MOOV1', 1);
+    expect(homeApi.updateLine).toHaveBeenCalledWith('access', 'MOOV1', 1);
     expect(view.queryByLabelText(productAddToCart)).toBeNull();
     expect(view.getByLabelText('+')).toBeTruthy();
     await act(async () => {
       fireEvent.press(view.getByLabelText('+'));
     });
-    expect(homeApi.saveLine).toHaveBeenCalledWith('access', 'MOOV1', 2);
+    expect(homeApi.updateLine).toHaveBeenCalledWith('access', 'MOOV1', 2);
     await act(async () => {
       fireEvent.press(view.getByLabelText('-'));
     });
@@ -305,15 +303,17 @@ describe('ProductScreen', () => {
     await act(async () => {
       fireEvent.press(view.getByLabelText(searchAddLabel('Volini')));
     });
-    expect(homeApi.saveLine).toHaveBeenCalledWith('access', 'VOL1', 1);
+    expect(homeApi.updateLine).toHaveBeenCalledWith('access', 'VOL1', 1);
     await act(async () => {
       fireEvent.press(view.getByLabelText(searchAddLabel('Zandu')));
     });
-    expect(homeApi.saveLine).toHaveBeenCalledWith('access', 'ZAN1', 1);
+    expect(homeApi.updateLine).toHaveBeenCalledWith('access', 'ZAN1', 1);
     expect(view.queryByLabelText(searchAddLabel('Volini'))).toBeNull();
     expect(view.queryByLabelText(searchAddLabel('Zandu'))).toBeNull();
     fireEvent.press(view.getByLabelText(openProductLabel('Volini')));
     expect(await view.findByText('Plain Soap')).toBeTruthy();
+    fireEvent.press(view.getByLabelText(cartBarLabel(cartBarItems(2), '₹20')));
+    expect(await view.findByText('cart page')).toBeTruthy();
     share.mockRestore();
   });
 
@@ -347,7 +347,7 @@ describe('ProductScreen', () => {
     await act(async () => {
       fireEvent.press(again.getByLabelText(productAddToCart));
     });
-    expect(homeApi.saveLine).toHaveBeenCalledWith('access', 'SHORT', 1);
+    expect(homeApi.updateLine).toHaveBeenCalledWith('access', 'SHORT', 1);
     expect(again.getByLabelText('+')).toBeTruthy();
     expect(again.queryByLabelText(productAddToCart)).toBeNull();
     expect(again.queryByText(searchFailed)).toBeNull();

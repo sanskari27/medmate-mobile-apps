@@ -6,13 +6,13 @@ const tabPillHeight = spacing.giant;
 
 export const useHomeTabBarStyles = themedStyles(({ brand, semantic }) =>
   StyleSheet.create({
+    root: { backgroundColor: semantic.page },
     bar: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.sm,
       paddingHorizontal: spacing.lg,
       paddingTop: spacing.sm,
-      backgroundColor: semantic.page,
     },
     pill: {
       flex: 1,

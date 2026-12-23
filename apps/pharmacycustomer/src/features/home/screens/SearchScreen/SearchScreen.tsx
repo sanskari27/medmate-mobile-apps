@@ -18,7 +18,7 @@ import {
 import { fontFamily, fontWeight, radii, spacing } from '@medmate/theme';
 
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
-import { useAppDispatch } from '../../../../hooks/use-store';
+import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
 import { searchMedicines } from '../../../care/store/care.slice';
 import type { CatalogHit } from '../../../care/types/care';
 import { Chip } from '../../../../shared/components/Chip/Chip';
@@ -74,6 +74,8 @@ import {
 } from '../../utils/search';
 import { failureNotice } from '../../utils/shelf';
 import { useSearchScreenStyles } from './SearchScreen.styles';
+import { CartBar } from '../../components/CartBar';
+import { selectBasket } from '../../../../store/selectors';
 
 type SearchParams = DashboardStackParamList['Search'];
 type SearchStatus = 'idle' | 'loading' | 'ready' | 'failed';
@@ -124,7 +126,7 @@ export function SearchScreen() {
   const [sort, setSort] = useState<SearchSort>('relevance');
   const [sortOpen, setSortOpen] = useState(false);
   const [limit, setLimit] = useState(firstPage);
-  const [basket, setBasket] = useState<Record<string, number>>({});
+  const basket = useAppSelector(selectBasket);
   const [notice, setNotice] = useState<string | null>(null);
   const trimmed = query.trim();
   const live = searchPhase(query, status, hits.length);
@@ -182,14 +184,6 @@ export function SearchScreen() {
       setNotice(failureNotice(result.payload));
       return;
     }
-    setBasket((current) => {
-      if (qty <= 0) {
-        const next = { ...current };
-        delete next[productId];
-        return next;
-      }
-      return { ...current, [productId]: qty };
-    });
     setNotice(null);
   }
 
@@ -285,6 +279,10 @@ export function SearchScreen() {
           ) : null}
         </View>
       </ScrollView>
+      <CartBar
+        inset={insets.bottom}
+        onOpen={() => navigation.navigate('Cart', undefined, { pop: true })}
+      />
       <Sheet visible={sortOpen} title={searchSortTitle} onClose={() => setSortOpen(false)}>
         <View style={styles.sortList}>
           {sortOrder.map((id) => (
