@@ -1,27 +1,36 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import { Image, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Gradient, Icon, Sheet, Spinner, Text } from '@medmate/base-components';
-import { brand, fontFamily, fontWeight, radii, semantic, spacing, status } from '@medmate/theme';
+import {
+  Button,
+  Gradient,
+  Icon,
+  SectionHeader,
+  Sheet,
+  Spinner,
+  Text,
+  useTheme,
+} from '@medmate/base-components';
+import { fontFamily, fontWeight, radii, spacing } from '@medmate/theme';
 
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { useAppDispatch } from '../../../../hooks/use-store';
 import { searchMedicines } from '../../../care/store/care.slice';
 import type { CatalogHit } from '../../../care/types/care';
-import { CartQtyControl } from '../../components/CartQtyControl';
+import { Chip } from '../../../../shared/components/Chip/Chip';
+import { ScreenHeader } from '../../../../shared/components/ScreenHeader/ScreenHeader';
+import { ProductRow, RxTag } from '../../components/ProductCard';
 import { savePharmacyLine } from '../../store/home.slice';
 import {
   allFilterLabel,
-  discountLabel,
   noResultsBody,
   noResultsTitle,
   popularAccent,
   popularLead,
   popularSearches,
-  rupeeAmount,
   searchBack,
   searchClear,
   searchCompareNote,
@@ -42,7 +51,6 @@ import {
   searchRequest,
   searchResultsLead,
   searchResultsTail,
-  searchRxMark,
   searchRxNote,
   searchSort,
   searchSortDiscount,
@@ -55,20 +63,16 @@ import {
   searchUpload,
   showMoreLabel,
 } from '../../utils/copy';
-import { openProductLabel, openProductPhotoLabel } from '../../utils/product';
 import {
-  discountPercent,
   filterCounts,
   filterHits,
-  markedPrice,
-  productDetail,
-  sellingPrice,
+  hitFacts,
   sortHits,
   type SearchFilter,
   type SearchSort,
 } from '../../utils/search';
 import { failureNotice } from '../../utils/shelf';
-import { searchScreenStyles as styles } from './SearchScreen.styles';
+import { useSearchScreenStyles } from './SearchScreen.styles';
 
 type SearchParams = DashboardStackParamList['Search'];
 type SearchStatus = 'idle' | 'loading' | 'ready' | 'failed';
@@ -105,6 +109,8 @@ export function searchPhase(
 }
 
 export function SearchScreen() {
+  const styles = useSearchScreenStyles();
+  const { semantic } = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<DashboardStackParamList>>();
   const route = useRoute<RouteProp<DashboardStackParamList, 'Search'>>();
   const dispatch = useAppDispatch();
@@ -189,17 +195,11 @@ export function SearchScreen() {
   return (
     <View style={styles.root}>
       <StatusBar style="light" />
-      <View style={[styles.header, { paddingTop: insets.top }]}>
-        <View style={styles.searchRow}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={searchBack}
-            onPress={() => navigation.goBack()}
-            style={styles.back}
-          >
-            <Icon name="arrow-left" size={24} color={semantic.textOnBrand} />
-          </Pressable>
-          <SearchField key={fieldKey} initial={query} onCommit={setQuery} />
+      <ScreenHeader
+        title={<SearchField key={fieldKey} initial={query} onCommit={setQuery} />}
+        backLabel={searchBack}
+        onBack={() => navigation.goBack()}
+        action={
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={searchUpload}
@@ -208,29 +208,29 @@ export function SearchScreen() {
           >
             <Icon name="rx-up" size={20} color={semantic.textOnGold} />
           </Pressable>
-        </View>
-        <View style={styles.filterSlot}>
-          {shown === 'ready' ? (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.filters}
-            >
-              {filters.map((item) => (
-                <FilterChip
-                  key={item.id}
-                  label={item.label}
-                  selected={filter === item.id}
-                  onPress={() => {
-                    setFilter(item.id);
-                    setLimit(firstPage);
-                  }}
-                />
-              ))}
-            </ScrollView>
-          ) : null}
-        </View>
-      </View>
+        }
+      >
+        {shown === 'ready' ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filters}
+          >
+            {filters.map((item) => (
+              <Chip
+                key={item.id}
+                label={item.label}
+                selected={filter === item.id}
+                onBrand
+                onPress={() => {
+                  setFilter(item.id);
+                  setLimit(firstPage);
+                }}
+              />
+            ))}
+          </ScrollView>
+        ) : null}
+      </ScreenHeader>
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.giant }]}
         keyboardShouldPersistTaps="handled"
@@ -311,6 +311,8 @@ const SearchField = memo(function SearchField({
   initial: string;
   onCommit: (value: string) => void;
 }) {
+  const styles = useSearchScreenStyles();
+  const { semantic } = useTheme();
   const [text, setText] = useState(initial);
   const committed = useRef(initial);
   const onCommitRef = useRef(onCommit);
@@ -374,112 +376,39 @@ function searchFilters(
   return options;
 }
 
-function FilterChip({
-  label,
-  selected,
-  onPress,
-}: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={[styles.headerChip, selected ? styles.headerChipOn : styles.headerChipOff]}
-    >
-      {selected ? null : <View pointerEvents="none" style={styles.headerGlass} />}
-      {selected ? <Icon name="check" size={18} color={semantic.textOnGold} /> : null}
-      <Text variant="labelLarge" color={selected ? semantic.textOnGold : semantic.textOnBrand}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
-function TermChip({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={[styles.chip, styles.chipOff]}
-    >
-      <Text variant="labelLarge" color={semantic.textSecondary}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
 function pickTerm(onPick: (term: string) => void, term: string): () => void {
   return () => onPick(term);
 }
 
 function Prompt({ onPick }: { onPick: (term: string) => void }) {
+  const styles = useSearchScreenStyles();
+  const { semantic } = useTheme();
   return (
     <View style={styles.stack}>
+      <Popular onPick={onPick} />
       <View style={styles.idle}>
         <Gradient token="art" radius={radii.circle} style={styles.art}>
-          <Icon name="search" size={40} color={brand.green} />
+          <Icon name="search" size={40} color={semantic.textAccent} />
         </Gradient>
-        <Text variant="titleLarge" color={semantic.text} style={styles.emptyTitle}>
+        <Text variant="sectionTitle" color={semantic.text} style={styles.emptyTitle}>
           {searchIdleTitle}
         </Text>
         <Text variant="bodySmall" color={semantic.textMuted} style={styles.emptyBody}>
           {searchIdleBody}
         </Text>
       </View>
-      <View style={styles.suggestCard}>
-        <Text variant="titleMedium" style={styles.suggestTitle}>
-          {popularLead}
-          <Text variant="titleMedium" color={brand.green}>
-            {popularAccent}
-          </Text>
-        </Text>
-        {popularSearches.map((term, index) => (
-          <View key={term}>
-            {index > 0 ? <View style={styles.suggestRule} /> : null}
-            <Suggestion label={term} onPress={pickTerm(onPick, term)} />
-          </View>
-        ))}
-      </View>
     </View>
   );
 }
 
-function Suggestion({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={styles.suggest}
-    >
-      <Icon name="search" size={18} color={semantic.textMuted} />
-      <Text variant="bodyLarge" color={semantic.text} style={styles.suggestCopy}>
-        {label}
-      </Text>
-      <Icon name="chev-r" size={16} color={semantic.textFaint} />
-    </Pressable>
-  );
-}
-
 function Popular({ onPick }: { onPick: (term: string) => void }) {
+  const styles = useSearchScreenStyles();
   return (
     <View style={styles.stack}>
-      <Text variant="titleMedium">
-        {popularLead}
-        <Text variant="titleMedium" color={brand.green}>
-          {popularAccent}
-        </Text>
-      </Text>
+      <SectionHeader title={popularLead} accent={popularAccent} />
       <View style={styles.popular}>
         {popularSearches.map((term) => (
-          <TermChip key={term} label={term} onPress={pickTerm(onPick, term)} />
+          <Chip key={term} label={term} icon="search" onPress={pickTerm(onPick, term)} />
         ))}
       </View>
     </View>
@@ -497,13 +426,15 @@ function EmptyState({
   onRequest: () => void;
   onUpload: () => void;
 }) {
+  const styles = useSearchScreenStyles();
+  const { semantic } = useTheme();
   return (
     <View style={styles.stack}>
       <View style={styles.empty}>
         <Gradient token="art" radius={radii.circle} style={styles.art}>
-          <Icon name="search" size={40} color={brand.green} />
+          <Icon name="search" size={40} color={semantic.textAccent} />
         </Gradient>
-        <Text variant="titleLarge" color={semantic.text} style={styles.emptyTitle}>
+        <Text variant="sectionTitle" color={semantic.text} style={styles.emptyTitle}>
           {noResultsTitle(query)}
         </Text>
         <Text variant="bodySmall" color={semantic.textMuted} style={styles.emptyBody}>
@@ -511,7 +442,7 @@ function EmptyState({
         </Text>
         <View style={styles.suggestions}>
           {searchSuggestions.map((term) => (
-            <TermChip key={term} label={term} onPress={pickTerm(onPick, term)} />
+            <Chip key={term} label={term} onPress={pickTerm(onPick, term)} />
           ))}
         </View>
         <Button
@@ -563,6 +494,8 @@ function Results({
   onRequest: () => void;
   onUpload: () => void;
 }) {
+  const styles = useSearchScreenStyles();
+  const { semantic } = useTheme();
   const sortLabel = sortLabels[sort];
   return (
     <View style={styles.stack}>
@@ -578,8 +511,8 @@ function Results({
         {searchResultsTail}
       </Text>
       <View style={styles.note}>
-        <Icon name="flask" size={16} color={brand.green700} />
-        <Text variant="bodySmall" color={brand.green700} style={styles.noteCopy}>
+        <Icon name="flask" size={16} color={semantic.textAccentStrong} />
+        <Text variant="bodySmall" color={semantic.textAccentStrong} style={styles.noteCopy}>
           {searchCompareNote}
         </Text>
       </View>
@@ -609,11 +542,7 @@ function Results({
       </View>
       {showRx ? (
         <View style={styles.rxRow}>
-          <View style={styles.rxTag}>
-            <Text variant="tag" color={status.red}>
-              {searchRxMark}
-            </Text>
-          </View>
+          <RxTag />
           <Text variant="bodySmallMedium" color={semantic.textSecondary} style={styles.rxCopy}>
             {searchRxNote}
           </Text>
@@ -623,8 +552,8 @@ function Results({
         {hits.map((hit, index) => (
           <View key={hit.productId}>
             {index > 0 ? <View style={styles.divider} /> : null}
-            <ProductLine
-              hit={hit}
+            <ProductRow
+              product={hitFacts(hit)}
               qty={qtyOf(hit.productId)}
               onOpen={() => onOpen(hit.productId)}
               onQty={(qty) => onQty(hit.productId, qty)}
@@ -649,11 +578,11 @@ function Results({
       ) : null}
       <Text variant="bodySmall" color={semantic.textMuted} style={styles.footer}>
         {searchFooterLead}
-        <Text variant="bodySmall" color={brand.green} onPress={onRequest}>
+        <Text variant="bodySmall" color={semantic.textAccent} onPress={onRequest}>
           {searchRequest}
         </Text>
         {searchFooterOr}
-        <Text variant="bodySmall" color={brand.green} onPress={onUpload}>
+        <Text variant="bodySmall" color={semantic.textAccent} onPress={onUpload}>
           {searchFooterUpload}
         </Text>
         {searchFooterStop}
@@ -671,6 +600,8 @@ function SortOption({
   selected: boolean;
   onPress: () => void;
 }) {
+  const styles = useSearchScreenStyles();
+  const { semantic } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -682,86 +613,7 @@ function SortOption({
       <Text variant="bodyLarge" color={semantic.text} style={styles.suggestCopy}>
         {label}
       </Text>
-      {selected ? <Icon name="check" size={18} color={brand.green} /> : null}
+      {selected ? <Icon name="check" size={18} color={semantic.textAccent} /> : null}
     </Pressable>
   );
-}
-
-function ProductLine({
-  hit,
-  qty,
-  onOpen,
-  onQty,
-}: {
-  hit: CatalogHit;
-  qty: number;
-  onOpen: () => void;
-  onQty: (qty: number) => void;
-}) {
-  const price = sellingPrice(hit);
-  const discount = discountPercent(hit);
-  const marked = markedPrice(hit);
-  const detail = productDetail(hit);
-  return (
-    <View style={styles.line}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={openProductLabel(hit.name)}
-        onPress={onOpen}
-        style={styles.copy}
-      >
-        <Text variant="bodyLargeEmphasized" color={semantic.text}>
-          {hit.name}
-        </Text>
-        {detail !== null ? (
-          <Text variant="bodySmall" color={semantic.textMuted} numberOfLines={2}>
-            {detail}
-          </Text>
-        ) : null}
-        <View style={styles.priceRow}>
-          <Text variant="bodySmallMedium" color={semantic.text}>
-            {rupeeAmount(price)}
-          </Text>
-          {marked !== null ? (
-            <Text variant="bodySmall" color={semantic.textMuted} style={styles.struck}>
-              {rupeeAmount(marked)}
-            </Text>
-          ) : null}
-          {discount !== null ? (
-            <Text variant="labelMedium" color={semantic.savings}>
-              {discountLabel(discount)}
-            </Text>
-          ) : null}
-          {hit.rxRequired ? (
-            <View style={styles.rxTag}>
-              <Text variant="tag" color={status.red}>
-                {searchRxMark}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-      </Pressable>
-      <View style={styles.media}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={openProductPhotoLabel(hit.name)}
-          onPress={onOpen}
-        >
-          <ProductPhoto hit={hit} />
-        </Pressable>
-        <CartQtyControl name={hit.name} qty={qty} addStyle={styles.add} onChange={onQty} />
-      </View>
-    </View>
-  );
-}
-
-function ProductPhoto({ hit }: { hit: CatalogHit }) {
-  if (hit.image === null) {
-    return (
-      <View style={[styles.photo, styles.photoFallback]}>
-        <Icon name="pill" size={28} color={brand.green} />
-      </View>
-    );
-  }
-  return <Image accessible={false} source={{ uri: hit.image }} style={styles.photo} />;
 }

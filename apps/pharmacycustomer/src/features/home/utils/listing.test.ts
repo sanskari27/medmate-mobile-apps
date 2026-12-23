@@ -1,7 +1,6 @@
-import { storeAccents } from '@medmate/theme';
-
 import type { CatalogHit } from '../../care/types/care';
 import type { AppSection, SectionCategory } from '../types/home';
+import { categoryCheckoutNote, categoryNote } from './copy';
 import {
   categoryArt,
   categoryChips,
@@ -9,9 +8,7 @@ import {
   headerTop,
   listingOrder,
   otherStoreNames,
-  productArtSize,
   productCardWidth,
-  storeAccent,
 } from './listing';
 
 function hit(name: string, price: number): CatalogHit {
@@ -64,17 +61,9 @@ describe('category listing helpers', () => {
     expect(headerTop(47)).toBe(47);
   });
 
-  it('sizes a three-column card from the screen width', () => {
+  it('sizes a two-column card from the screen width', () => {
     expect(productCardWidth(0)).toBe(0);
-    expect(productCardWidth(400)).toBe(117);
-    expect(productArtSize(0)).toBe(0);
-    expect(productArtSize(117)).toBe(101);
-  });
-
-  it('cycles store colours and falls back when the index is negative', () => {
-    expect(storeAccent(0)).toBe(storeAccents.ortho);
-    expect(storeAccent(6)).toBe(storeAccents.ortho);
-    expect(storeAccent(-1)).toBe(storeAccents.ortho);
+    expect(productCardWidth(400)).toBe(178);
   });
 
   it('lists the other categories in section order and skips the open one', () => {
@@ -149,5 +138,12 @@ describe('categoryChips', () => {
         block('Medicines', 0, ['Pain', 'Cough', 'Eye', 'Ear', 'Foot', 'Hand', 'Nose', 'Back']),
       ]),
     ).toEqual(['Pain', 'Skin', 'Cough', 'Eye', 'Ear', 'Foot', 'Hand', 'Nose']);
+  });
+});
+
+describe('categoryNote', () => {
+  it('starts with the delivery time when one is known', () => {
+    expect(categoryNote(null)).toBe(categoryCheckoutNote);
+    expect(categoryNote(20)).toBe(`Delivery in 20 min · ${categoryCheckoutNote}`);
   });
 });

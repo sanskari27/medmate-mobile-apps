@@ -37,7 +37,7 @@ export const searchFooterLead = 'Can’t find it, or not in stock nearby? ';
 export const searchFooterOr = ', or ';
 export const searchFooterUpload = 'upload a prescription';
 export const searchFooterStop = '.';
-export const popularLead = 'Popular ';
+export const popularLead = 'Popular';
 export const popularAccent = 'searches';
 export const noResultsBody =
   'Check the spelling, or try the salt name on the pack. Still can’t find it? Ask MedMate to source it: the team checks with pharmacies and distributors and confirms the price and delivery time first.';
@@ -73,10 +73,6 @@ export function rupeeAmount(amount: number): string {
   return `₹${rupees}`;
 }
 
-export function discountLabel(percent: number): string {
-  return `${percent}% off`;
-}
-
 export function searchAddLabel(name: string): string {
   return `Add ${name}`;
 }
@@ -85,8 +81,15 @@ export const categoryLoading = 'Loading products';
 export const categoryEyebrow = 'Category';
 export const categoryHome = 'Home';
 export const categoryCheckoutNote = 'Choose the pharmacy at checkout';
+
+/** `minutes` comes from the nearest open pharmacy, and is null when none is known. */
+export function categoryNote(minutes: number | null): string {
+  if (minutes === null) return categoryCheckoutNote;
+  return `${deliveryLine(minutes)} · ${categoryCheckoutNote}`;
+}
+
 export const categoryRecommended = 'Recommended';
-export const categoryArrival = '32–47 min';
+
 export const categoryEmpty = 'Nothing in this category yet';
 export const categoryDisclaimer =
   'Products for everyday care. For a medicine your doctor prescribed, search by name or upload the prescription.';
