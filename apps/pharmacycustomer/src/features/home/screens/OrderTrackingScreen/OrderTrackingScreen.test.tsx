@@ -28,6 +28,12 @@ import {
   orderTrackingBack,
   orderTrackingCallRider,
   orderTrackingCancel,
+  orderTrackingCancelConfirm,
+  orderTrackingCancelPaid,
+  orderTrackingCancelTitle,
+  orderTrackingCancelUnpaid,
+  orderTrackingKeep,
+  orderTrackingRefund,
   orderTrackingCopied,
   orderTrackingCopy,
   orderTrackingExpired,
@@ -44,6 +50,7 @@ import {
 } from '../../utils/copy';
 import { OrderPlacedScreen } from '../OrderPlacedScreen';
 import { OrderTrackingScreen } from './OrderTrackingScreen';
+import { mapHeight } from './OrderTrackingScreen.styles';
 
 const Stack = createNativeStackNavigator();
 
@@ -133,6 +140,7 @@ function renderScreen(
   tracking?: TrackingApi,
   copyText?: (value: string) => Promise<boolean>,
   at = clock,
+  homeApi = idleHomeApi({ getOrder: jest.fn(async () => current) }),
 ) {
   return renderWithStore(
     <NavigationContainer>
@@ -150,7 +158,7 @@ function renderScreen(
     </NavigationContainer>,
     {
       preloadedState: signedInState(),
-      homeApi: idleHomeApi({ getOrder: jest.fn(async () => current) }),
+      homeApi,
     },
   );
 }
@@ -165,8 +173,6 @@ describe('OrderTrackingScreen', () => {
     expect(view.getByText('Placed')).toBeTruthy();
     expect(view.getByText(orderTrackingStagePacking)).toBeTruthy();
     expect(view.getByLabelText(orderTrackingCancel)).toBeTruthy();
-    fireEvent.press(view.getByLabelText(orderTrackingCancel));
-    expect(view.getByText(orderTrackingWaitingTitle)).toBeTruthy();
     fireEvent.press(view.getByLabelText(orderTrackingCopy));
     expect(await view.findByText(orderTrackingCopied)).toBeTruthy();
     expect(view.UNSAFE_getAllByType(Image)).toHaveLength(1);
@@ -184,6 +190,78 @@ describe('OrderTrackingScreen', () => {
     expect(await view.findByText('help-screen')).toBeTruthy();
     Platform.OS = os;
     open.mockRestore();
+  });
+
+  it('cancels after a confirmation and says a paid order is refunded', async () => {
+    const payment = {
+      provider: 'cashfree',
+      status: 'PAID',
+      orderId: 'cf',
+      sessionId: null,
+      environment: null,
+    };
+    const paid = orderAt('CONFIRMATION_PENDING', { payment, platformFee: '5.00' });
+    const cancelled = orderAt('CANCELLED', { payment: { ...payment, status: 'REFUNDED' } });
+    const homeApi = idleHomeApi({
+      getOrder: jest.fn(async () => paid),
+      cancelOrder: jest.fn(async () => cancelled),
+    });
+    const view = renderScreen(paid, undefined, undefined, clock, homeApi);
+    fireEvent.press(await view.findByLabelText(orderTrackingCancel));
+    expect(view.getByText(orderTrackingCancelPaid('₹5'))).toBeTruthy();
+    fireEvent.press(view.getByLabelText(orderTrackingKeep));
+    expect(view.queryByText(orderTrackingCancelTitle)).toBeNull();
+    expect(homeApi.cancelOrder).not.toHaveBeenCalled();
+    fireEvent.press(view.getByLabelText(orderTrackingCancel));
+    fireEvent.press(view.getByLabelText(orderTrackingCancelConfirm));
+    expect(await view.findByText(orderTrackingRefund, { exact: false })).toBeTruthy();
+    expect(homeApi.cancelOrder).toHaveBeenCalledWith('access', order.id);
+    expect(view.queryByLabelText(orderTrackingCancel)).toBeNull();
+    expect(view.getByLabelText(orderTrackingReorder)).toBeTruthy();
+  });
+
+  it('leaves the fee out when a paid order had none', async () => {
+    const payment = {
+      provider: 'cashfree',
+      status: 'PAID',
+      orderId: 'cf',
+      sessionId: null,
+      environment: null,
+    };
+    const view = renderScreen(orderAt('CONFIRMATION_PENDING', { payment }));
+    fireEvent.press(await view.findByLabelText(orderTrackingCancel));
+    expect(view.getByText(orderTrackingCancelPaid(null))).toBeTruthy();
+  });
+
+  it('shows why a cancel was refused and the order as it is now', async () => {
+    const homeApi = idleHomeApi({
+      getOrder: jest
+        .fn()
+        .mockResolvedValueOnce(order)
+        .mockResolvedValue(orderAt('ASSIGNING_RIDER')),
+      cancelOrder: jest.fn(async () => {
+        throw new Error('Order cannot be cancelled now');
+      }),
+    });
+    const view = renderScreen(order, undefined, undefined, clock, homeApi);
+    fireEvent.press(await view.findByLabelText(orderTrackingCancel));
+    expect(view.getByText(orderTrackingCancelUnpaid)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(orderTrackingCancelConfirm));
+    expect(await view.findByText('Order cannot be cancelled now')).toBeTruthy();
+    expect(await view.findByText('Finding a rider')).toBeTruthy();
+    expect(view.queryByLabelText(orderTrackingCancel)).toBeNull();
+  });
+
+  it('fills the status bar once the map is scrolled past', async () => {
+    const view = renderScreen();
+    const page = await view.findByTestId('tracking-scroll');
+    const scrollTo = (y: number) =>
+      fireEvent.scroll(page, { nativeEvent: { contentOffset: { x: 0, y } } });
+    expect(view.queryByTestId('tracking-status-fill')).toBeNull();
+    scrollTo(mapHeight);
+    expect(view.getByTestId('tracking-status-fill')).toBeTruthy();
+    scrollTo(0);
+    expect(view.queryByTestId('tracking-status-fill')).toBeNull();
   });
 
   it('goes home and back, and retries a failed load', async () => {

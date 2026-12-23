@@ -34,6 +34,7 @@ export const familyMembers = 'Family members';
 export const familyDetail = 'Add parents, spouse or children';
 export const consultation = 'Need a consultation?';
 export const consultationDetail = 'Talk to a registered doctor';
+export const doctorCallQuestion = 'How does the doctor call work?';
 export const addressesGroup = 'Addresses';
 export const savedAddresses = 'Saved addresses';
 export const settingsGroup = 'Settings';

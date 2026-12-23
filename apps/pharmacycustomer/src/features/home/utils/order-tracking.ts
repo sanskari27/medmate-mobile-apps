@@ -203,6 +203,11 @@ export function canCancelTrack(status: string): boolean {
   return status === 'PRESCRIPTION_PENDING' || status === 'CONFIRMATION_PENDING';
 }
 
+/** Cancelling a paid order moves its payment to REFUNDED. */
+export function orderCharged(order: CustomerOrder): boolean {
+  return order.payment?.status === 'PAID' || order.payment?.status === 'REFUNDED';
+}
+
 export function trackIsLate(order: CustomerOrder, now: number): boolean {
   if (order.status !== 'RIDER_ON_THE_WAY') return false;
   const high = order.eta.minutesHigh;
@@ -405,7 +410,7 @@ function headline(
         title: orderTrackingCancelledTitle,
         body: orderTrackingCancelledBody(
           formatTrackClock(eventAt(order, 'CANCELLED') ?? order.updatedAt),
-          order.payment?.status === 'PAID' ? orderTrackingRefund : orderTrackingNothingCharged,
+          orderCharged(order) ? orderTrackingRefund : orderTrackingNothingCharged,
         ),
         statusCard: null,
       };
@@ -488,7 +493,7 @@ export function trackingPresentation(
       label: place,
     });
   }
-  const paid = order.payment?.status === 'PAID';
+  const paid = orderCharged(order);
   const riderPhone = telUrl(order.rider?.phone);
   const pharmacyPhone = telUrl(pharmacy?.phone);
   const showRider = stage === 'packing' || stage === 'way';
