@@ -1,7 +1,7 @@
-import { Icon, Text, type IconName, useTheme } from '@medmate/base-components';
+import { Icon, Text, type IconName, useTheme, Pressable } from '@medmate/base-components';
 import { brand } from '@medmate/theme';
 import { useState } from 'react';
-import { Pressable, View, TextInput } from 'react-native';
+import { View, TextInput } from 'react-native';
 
 import { AccountFrame } from '../../components/AccountFrame';
 import { useAccountStyles } from '../../components/account.styles';

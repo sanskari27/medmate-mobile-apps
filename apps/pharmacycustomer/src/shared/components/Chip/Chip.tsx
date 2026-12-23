@@ -1,6 +1,13 @@
-import { Icon, Text, themedStyles, useTheme, type IconName } from '@medmate/base-components';
+import {
+  Icon,
+  Text,
+  themedStyles,
+  useTheme,
+  type IconName,
+  Pressable,
+} from '@medmate/base-components';
 import { hairline, radii, spacing } from '@medmate/theme';
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 export type ChipProps = {
   label: string;

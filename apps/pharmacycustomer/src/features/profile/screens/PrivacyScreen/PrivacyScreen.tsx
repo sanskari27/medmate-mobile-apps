@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { AppState, Pressable, Switch, View } from 'react-native';
-import { Dialog, Icon, Text, type IconName, useTheme } from '@medmate/base-components';
+import { AppState, Switch, View } from 'react-native';
+import { Dialog, Icon, Text, type IconName, useTheme, Pressable } from '@medmate/base-components';
 
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
 import { selectAddresses } from '../../../../store/selectors/address.selectors';

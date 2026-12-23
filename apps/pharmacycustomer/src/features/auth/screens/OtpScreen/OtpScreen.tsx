@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ScrollView, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Gradient, Icon, Text, useTheme } from '@medmate/base-components';
+import { Button, Gradient, Icon, Text, useTheme, Pressable } from '@medmate/base-components';
 import { brand, gold, spacing } from '@medmate/theme';
 
 import { OTP_LENGTH, OTP_RESEND_SECONDS, OTP_TTL_SECONDS } from '../../../../constants/auth';

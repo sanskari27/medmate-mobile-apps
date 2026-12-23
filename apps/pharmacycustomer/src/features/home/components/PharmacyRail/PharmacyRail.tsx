@@ -1,5 +1,5 @@
-import { Pressable, ScrollView, View } from 'react-native';
-import { Icon, SectionHeader, Text, useTheme } from '@medmate/base-components';
+import { ScrollView, View } from 'react-native';
+import { Icon, SectionHeader, Text, useTheme, Pressable } from '@medmate/base-components';
 
 import { pharmacyInitials, pharmacyTitle, type NearbyPharmacy } from '../../types/home';
 import {

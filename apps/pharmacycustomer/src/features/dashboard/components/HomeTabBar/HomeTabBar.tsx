@@ -1,9 +1,9 @@
-import { Icon, Text, useTheme } from '@medmate/base-components';
+import { Icon, Text, useTheme, Pressable } from '@medmate/base-components';
 import { spacing, type Theme } from '@medmate/theme';
 import type { BottomTabBarProps, BottomTabNavigationOptions } from '@react-navigation/bottom-tabs';
 import { CommonActions } from '@react-navigation/native';
 import type { ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { dosageTitle } from '../../../home/utils/copy';
 import { useHomeTabBarStyles } from './HomeTabBar.styles';

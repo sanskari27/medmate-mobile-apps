@@ -1,9 +1,9 @@
 import { useCallback, useRef, useState } from 'react';
-import { AppState, Pressable, ScrollView, View } from 'react-native';
+import { AppState, ScrollView, View } from 'react-native';
 import { CommonActions, useFocusEffect, useNavigation } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Icon, Spinner, Text, useTheme } from '@medmate/base-components';
+import { Button, Icon, Spinner, Text, useTheme, Pressable } from '@medmate/base-components';
 import { brand, mint } from '@medmate/theme';
 
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';

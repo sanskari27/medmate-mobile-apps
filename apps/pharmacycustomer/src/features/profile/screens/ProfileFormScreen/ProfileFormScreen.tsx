@@ -1,7 +1,7 @@
-import { Button, Icon, Text, TextField, useTheme } from '@medmate/base-components';
+import { Button, Icon, Text, TextField, useTheme, Pressable } from '@medmate/base-components';
 import { brand } from '@medmate/theme';
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Chip } from '../../../../shared/components/Chip/Chip';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';

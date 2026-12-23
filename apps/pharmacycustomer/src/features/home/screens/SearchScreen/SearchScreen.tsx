@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ScrollView, TextInput, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
@@ -13,6 +13,7 @@ import {
   Spinner,
   Text,
   useTheme,
+  Pressable,
 } from '@medmate/base-components';
 import { fontFamily, fontWeight, radii, spacing } from '@medmate/theme';
 

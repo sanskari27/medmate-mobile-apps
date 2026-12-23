@@ -1,7 +1,15 @@
-import { Button, Gradient, Icon, Spinner, Text, useTheme } from '@medmate/base-components';
+import {
+  Button,
+  Gradient,
+  Icon,
+  Spinner,
+  Text,
+  useTheme,
+  Pressable,
+} from '@medmate/base-components';
 import { brand, mint } from '@medmate/theme';
 import { useEffect, useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
 import { selectHomeBalance } from '../../../../store/selectors/home.selectors';

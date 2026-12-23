@@ -1,7 +1,7 @@
-import { Dialog, Icon, Text, useTheme } from '@medmate/base-components';
+import { Dialog, Icon, Text, useTheme, Pressable } from '@medmate/base-components';
 import { brand } from '@medmate/theme';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AccountFrame } from '../../components/AccountFrame';
 import { AccountGroup, AccountRow, RowDivider } from '../../components/AccountRow';

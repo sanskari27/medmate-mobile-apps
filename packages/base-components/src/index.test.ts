@@ -60,6 +60,12 @@ const exports = [
   'gradientStops',
   'stopOffset',
   'ArtTile',
+  'MotionProvider',
+  'Pressable',
+  'Rise',
+  'Bump',
+  'Pulse',
+  'Float',
   'artSize',
 ] as const;
 

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { Icon, Spinner, Text, themedStyles, useTheme } from '@medmate/base-components';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { Icon, Spinner, Text, themedStyles, useTheme, Pressable } from '@medmate/base-components';
 import { elevation, radii, spacing } from '@medmate/theme';
 
 import { configuredApiBaseUrl } from '../../../../config/env';

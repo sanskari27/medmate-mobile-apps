@@ -1,4 +1,5 @@
 export { ThemeProvider, themedStyles, useTheme } from './theme/theme';
+export { Bump, Float, MotionProvider, Pressable, Pulse, Rise, useMotion } from './motion/Motion';
 export { Box } from './box/Box';
 export { Stack } from './stack/Stack';
 export { Screen } from './screen/Screen';

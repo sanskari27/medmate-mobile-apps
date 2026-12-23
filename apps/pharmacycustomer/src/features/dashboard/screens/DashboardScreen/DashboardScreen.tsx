@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import {
+  useIsFocused,
   useNavigation,
   useRoute,
   type NavigatorScreenParams,
@@ -174,6 +175,7 @@ function HomeRoute() {
   const navigation = useNavigation<NativeStackNavigationProp<DashboardStackParamList>>();
   return (
     <HomeScreen
+      awake={useIsFocused()}
       onSeeAll={() => openPharmacies(navigation)}
       onPharmacy={(pharmacyId) => openPharmacy(navigation, pharmacyId)}
       onSearch={() => openSearch(navigation)}

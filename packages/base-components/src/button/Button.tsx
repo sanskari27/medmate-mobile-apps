@@ -1,7 +1,8 @@
-import { Pressable, type StyleProp, type ViewStyle } from 'react-native';
+import type { StyleProp, ViewStyle } from 'react-native';
 import { classicTheme, hairline, spacing, type Theme } from '@medmate/theme';
 
 import { Icon, type IconName } from '../icon/Icon';
+import { Pressable } from '../motion/Motion';
 import { pressHandler } from '../press/press';
 import { Text } from '../text/Text';
 import { useTheme } from '../theme/theme';

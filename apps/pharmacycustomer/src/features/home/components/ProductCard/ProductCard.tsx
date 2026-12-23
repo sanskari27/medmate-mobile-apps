@@ -1,6 +1,6 @@
-import { Text, themedStyles, useTheme } from '@medmate/base-components';
+import { Text, themedStyles, useTheme, Pressable } from '@medmate/base-components';
 import { hairline, radii, spacing } from '@medmate/theme';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { ProductFacts } from '../../types/product-facts';
 import { openProductLabel } from '../../utils/product';

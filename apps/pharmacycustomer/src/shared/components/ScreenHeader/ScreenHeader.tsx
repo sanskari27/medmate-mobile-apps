@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Gradient, Icon, Text, type IconName } from '@medmate/base-components';
+import { Gradient, Icon, Text, type IconName, Pressable } from '@medmate/base-components';
 import { brand, radii, semantic, spacing } from '@medmate/theme';
 
 export type ScreenHeaderProps = {

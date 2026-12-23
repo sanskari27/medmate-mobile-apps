@@ -1,10 +1,10 @@
-import { Button, Gradient, Icon, Text, useTheme } from '@medmate/base-components';
+import { Bump, Button, Gradient, Icon, Text, useTheme, Pressable } from '@medmate/base-components';
 import { brand, radii } from '@medmate/theme';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppDispatch } from '../../../../hooks/use-store';
@@ -156,9 +156,11 @@ export function OrderPlacedScreen() {
           >
             <Icon name="chev-l" size={18} color={semantic.textOnBrand} />
           </Pressable>
-          <View style={styles.check} accessibilityLabel={header.title}>
-            <Icon name={header.icon} size={28} color={brand.forest} />
-          </View>
+          <Bump value={header.icon} onMount>
+            <View style={styles.check} accessibilityLabel={header.title}>
+              <Icon name={header.icon} size={28} color={brand.forest} />
+            </View>
+          </Bump>
           <Text variant="footnoteEmphasized" color={brand.gold}>
             {header.badge}
           </Text>
