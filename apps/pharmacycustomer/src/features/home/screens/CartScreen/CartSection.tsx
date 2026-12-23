@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
-import { Icon, Text, type IconName, useTheme } from '@medmate/base-components';
+import { View } from 'react-native';
+import { Icon, Text, type IconName, useTheme, Pressable } from '@medmate/base-components';
 
 import { useCartScreenStyles } from './CartScreen.styles';
 

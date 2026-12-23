@@ -1,8 +1,16 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Icon, Text, type IconName, useTheme, Gradient } from '@medmate/base-components';
+import {
+  Button,
+  Icon,
+  Text,
+  type IconName,
+  useTheme,
+  Gradient,
+  Pressable,
+} from '@medmate/base-components';
 import { brand, gold, spacing } from '@medmate/theme';
 
 import identity from '../../../../../identity.json';

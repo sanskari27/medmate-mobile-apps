@@ -1,6 +1,7 @@
 import { Pressable, View } from 'react-native';
 import { cn } from '@medmate/theme';
 
+import { Bump } from '../motion/Motion';
 import { pressHandler } from '../press/press';
 import { Text } from '../text/Text';
 import { useTheme } from '../theme/theme';
@@ -59,9 +60,11 @@ export function QuantityStepper({
         </Text>
       </Pressable>
       <View className={cn('items-center', embedded ? 'px-xs' : 'px-sm')}>
-        <Text variant="callout" color={embedded ? ink : semantic.text}>
-          {String(value)}
-        </Text>
+        <Bump value={value}>
+          <Text variant="callout" color={embedded ? ink : semantic.text}>
+            {String(value)}
+          </Text>
+        </Bump>
       </View>
       <Pressable
         accessibilityRole="button"

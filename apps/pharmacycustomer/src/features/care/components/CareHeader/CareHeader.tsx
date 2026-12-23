@@ -1,8 +1,8 @@
-import { Text } from '@medmate/base-components';
+import { Text, Pressable } from '@medmate/base-components';
 import { brand, mint, semantic } from '@medmate/theme';
 import { StatusBar } from 'expo-status-bar';
 import type { ReactNode } from 'react';
-import { Pressable, Text as RNText, View } from 'react-native';
+import { Text as RNText, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { careBack } from '../../utils/copy';

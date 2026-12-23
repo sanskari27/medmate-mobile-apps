@@ -1,5 +1,5 @@
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useTheme } from '@medmate/base-components';
+import { Pulse, useTheme } from '@medmate/base-components';
 import { gutter, radii, spacing } from '@medmate/theme';
 
 import { tileWidth } from '../../components/CategoryGrid/CategoryGrid.styles';
@@ -13,21 +13,21 @@ export function HomeSkeleton() {
   const width = tileWidth(useWindowDimensions().width);
   const fill = { backgroundColor: semantic.surfaceSunken };
   return (
-    <View
-      accessible
-      accessibilityRole="progressbar"
-      accessibilityLabel={homeLoading}
-      style={styles.root}
-    >
-      <View style={[styles.title, fill]} />
-      <View style={styles.grid}>
-        {tiles.map((tile) => (
-          <View key={tile} style={{ width }}>
-            <View style={[styles.tile, fill]} />
-            <View style={[styles.label, fill]} />
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={homeLoading}>
+      <Pulse>
+        <View style={styles.root}>
+          {' '}
+          <View style={[styles.title, fill]} />
+          <View style={styles.grid}>
+            {tiles.map((tile) => (
+              <View key={tile} style={{ width }}>
+                <View style={[styles.tile, fill]} />
+                <View style={[styles.label, fill]} />
+              </View>
+            ))}
           </View>
-        ))}
-      </View>
+        </View>
+      </Pulse>
     </View>
   );
 }

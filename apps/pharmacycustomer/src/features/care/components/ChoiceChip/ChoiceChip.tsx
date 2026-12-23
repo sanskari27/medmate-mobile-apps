@@ -1,5 +1,4 @@
-import { Pressable } from 'react-native';
-import { Icon, Text, useTheme } from '@medmate/base-components';
+import { Icon, Text, useTheme, Pressable } from '@medmate/base-components';
 
 import { useDosageStyles } from '../../screens/DosageScreen/DosageScreen.styles';
 

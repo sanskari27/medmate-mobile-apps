@@ -1,10 +1,18 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ScrollView, TextInput, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Icon, Spinner, Text, useTheme, type IconName } from '@medmate/base-components';
+import {
+  Button,
+  Icon,
+  Spinner,
+  Text,
+  useTheme,
+  type IconName,
+  Pressable,
+} from '@medmate/base-components';
 import { brand, fontFamily, fontWeight, mint } from '@medmate/theme';
 
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';

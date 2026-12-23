@@ -1,6 +1,6 @@
-import { QuantityStepper, Text, themedStyles, useTheme } from '@medmate/base-components';
+import { QuantityStepper, Text, themedStyles, useTheme, Pressable } from '@medmate/base-components';
 import { radii, spacing } from '@medmate/theme';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { searchAdd, searchAddLabel } from '../../utils/copy';
 

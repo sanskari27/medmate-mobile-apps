@@ -1,5 +1,5 @@
-import { Pressable, View } from 'react-native';
-import { Icon, Text, type IconName, useTheme } from '@medmate/base-components';
+import { View } from 'react-native';
+import { Icon, Text, type IconName, useTheme, Pressable } from '@medmate/base-components';
 
 import type { Address, AddressLabel } from '../../../address/types/address';
 import { addressLabel } from '../../../address/utils/copy';
