@@ -86,6 +86,7 @@ describe('ProfileFormScreen', () => {
       preloadedState: signedInState(),
     });
     expect(view.getByLabelText(noChangesYet)).toBeTruthy();
+    expect(view.getAllByText('+91 98765 43210')).toHaveLength(1);
     await waitFor(() => expect(view.store.getState().profile.status).toBe('ready'));
     const saving = renderWithStore(<ProfileFormScreen onBack={jest.fn()} onPrivacy={jest.fn()} />, {
       preloadedState: {

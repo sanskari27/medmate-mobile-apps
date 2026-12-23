@@ -98,9 +98,11 @@ export function ProfileFormScreen({
               </Text>
             </View>
             <View style={styles.identityCopy}>
-              <Text variant="title2" color={semantic.textOnBrand}>
-                {name || formatSignedInPhone(phone)}
-              </Text>
+              {name ? (
+                <Text variant="title2" color={semantic.textOnBrand}>
+                  {name}
+                </Text>
+              ) : null}
               <View style={styles.phoneRow}>
                 <Text variant="footnote" color={semantic.textOnBrand}>
                   {formatSignedInPhone(phone)}

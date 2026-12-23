@@ -26,11 +26,14 @@ import { createWorkRatesApi, type WorkRatesApi } from '../../api/work-rates.api'
 import type { RiderProfile } from '../../types/profile';
 import { emptyWorkRates, type WorkRates } from '../../types/work';
 import {
-  aboutIssue,
+  aboutFieldErrors,
   aboutFrom,
+  aboutIssue,
+  bankFieldErrors,
   bankFrom,
   bankIssue,
   chosenWork,
+  identityFieldErrors,
   identityFrom,
   identityIssue,
   mergeAbout,
@@ -45,9 +48,12 @@ import {
   withDocument,
   workIssue,
   type AboutDraft,
+  type AboutField,
   type BankDraft,
+  type BankField,
   type DocumentSlot,
   type IdentityDraft,
+  type IdentityField,
   type StepIndex,
 } from '../../utils/draft';
 import { stepPayload } from '../../utils/payload';
@@ -208,6 +214,7 @@ export function OnboardingFlow({
   const [help, setHelp] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showErrors, setShowErrors] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [documentSlot, setDocumentSlot] = useState<DocumentSlot | null>(null);
   useRiderPush(token);
@@ -233,6 +240,7 @@ export function OnboardingFlow({
         setStep(resumeStep(next, clock));
         setEditing(false);
         setError(null);
+        setShowErrors(false);
         setPhase('ready');
       },
     );
@@ -257,7 +265,9 @@ export function OnboardingFlow({
         : step === 2
           ? identityIssue(identity, onFile)
           : bankIssue(bank);
-  const shownIssue = issue;
+  const aboutErrors = showErrors && step === 1 ? aboutFieldErrors(about, clock) : {};
+  const identityErrors = showErrors && step === 2 ? identityFieldErrors(identity, onFile) : {};
+  const bankErrors = showErrors && step === 3 ? bankFieldErrors(bank) : {};
   const title =
     step === 0 ? joinTitle : step === 1 ? aboutTitle : step === 2 ? identityTitle : bankTitle;
   const body = step === 0 ? joinBody : stepBody(step);
@@ -301,6 +311,7 @@ export function OnboardingFlow({
   async function next() {
     const blocked = step === 3 ? profileGap(workId, about, identity, bank, onFile, clock) : null;
     if (issue || blocked) {
+      setShowErrors(true);
       if (blocked) setStep(blocked.step);
       return;
     }
@@ -332,9 +343,12 @@ export function OnboardingFlow({
         (saved.verificationStatus === 'pending' || saved.verificationStatus === 'approved');
       if (accepted) {
         setEditing(false);
+        setShowErrors(false);
       } else if (step < 3) {
+        setShowErrors(false);
         setStep((step + 1) as StepIndex);
       } else if (remaining) {
+        setShowErrors(true);
         setStep(remaining.step);
       }
     } catch (caught) {
@@ -406,7 +420,10 @@ export function OnboardingFlow({
           accessibilityLabel={backLabel}
           accessibilityState={{ disabled: step === 0 }}
           disabled={step === 0}
-          onPress={() => setStep((step - 1) as StepIndex)}
+          onPress={() => {
+            setShowErrors(false);
+            setStep((step - 1) as StepIndex);
+          }}
           style={styles.back}
         >
           <Icon name="chev-l" size={20} color={step === 0 ? mint[300] : semantic.textOnBrand} />
@@ -453,10 +470,11 @@ export function OnboardingFlow({
           {step === 0 ? (
             <WorkStep rates={rates} selectedId={workId} onSelect={setWorkId} />
           ) : step === 1 ? (
-            <AboutStep about={about} today={clock} onChange={setAbout} />
+            <AboutStep about={about} today={clock} errors={aboutErrors} onChange={setAbout} />
           ) : step === 2 ? (
             <IdentityStep
               identity={identity}
+              errors={identityErrors}
               aadhaarOnFile={onFile.aadhaarDocument}
               panOnFile={onFile.panDocument}
               licenceOnFile={onFile.drivingLicenceDocument}
@@ -468,7 +486,13 @@ export function OnboardingFlow({
               onPhoto={() => void addPhoto()}
             />
           ) : (
-            <BankStep bank={bank} payout={payout} payoutNote={payoutNote} onChange={setBank} />
+            <BankStep
+              bank={bank}
+              errors={bankErrors}
+              payout={payout}
+              payoutNote={payoutNote}
+              onChange={setBank}
+            />
           )}
           <Text variant="footnote" color={semantic.textSecondary}>
             {nextHint(step)}
@@ -476,11 +500,6 @@ export function OnboardingFlow({
         </View>
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        {shownIssue ? (
-          <Text variant="footnote" color={semantic.danger}>
-            {shownIssue}
-          </Text>
-        ) : null}
         {error ? (
           <Text variant="footnote" color={semantic.danger}>
             {error}
@@ -762,13 +781,24 @@ function RateRow({ line }: { line: { label: string; value: string; note: string 
   );
 }
 
+function FieldError({ message }: { message?: string }) {
+  if (!message) return null;
+  return (
+    <Text variant="caption" color={semantic.danger}>
+      {message}
+    </Text>
+  );
+}
+
 function AboutStep({
   about,
   today,
+  errors,
   onChange,
 }: {
   about: AboutDraft;
   today: Date;
+  errors: Partial<Record<AboutField, string>>;
   onChange: (next: AboutDraft) => void;
 }) {
   return (
@@ -776,6 +806,7 @@ function AboutStep({
       <TextField
         label={nameLabel}
         value={about.name}
+        error={errors.name}
         onChangeText={(name) => onChange({ ...about, name })}
       />
       <View style={styles.field}>
@@ -785,6 +816,7 @@ function AboutStep({
           placeholder={emailPlaceholder}
           keyboardType="email-address"
           autoCapitalize="none"
+          error={errors.email}
           onChangeText={(email) => onChange({ ...about, email })}
         />
         <Text variant="footnote" color={semantic.textMuted}>
@@ -796,6 +828,7 @@ function AboutStep({
           label={dobLabel}
           value={about.dob}
           today={today}
+          error={errors.dob}
           onChange={(dob) => onChange({ ...about, dob })}
         />
         <Text variant="footnote" color={semantic.textMuted}>
@@ -806,7 +839,7 @@ function AboutStep({
         <Text variant="caption1" color={semantic.textSecondary}>
           {emergencyLabel}
         </Text>
-        <View style={styles.phoneBox}>
+        <View style={[styles.phoneBox, errors.emergency ? styles.phoneBoxError : null]}>
           <Text variant="subheadline">+91</Text>
           <View style={styles.phoneRule} />
           <TextInput
@@ -820,6 +853,7 @@ function AboutStep({
             style={styles.phoneInput}
           />
         </View>
+        <FieldError message={errors.emergency} />
         <Text variant="footnote" color={semantic.textMuted}>
           {emergencyHint}
         </Text>
@@ -830,6 +864,7 @@ function AboutStep({
           value={about.referral}
           placeholder={referralPlaceholder}
           autoCapitalize="characters"
+          error={errors.referral}
           onChangeText={(referral) => onChange({ ...about, referral })}
         />
         <Text variant="footnote" color={semantic.textMuted}>
@@ -845,12 +880,14 @@ function PhotoCard({
   title,
   hint,
   added,
+  error,
   onAttach,
 }: {
   icon: 'id' | 'scooter' | 'shield';
   title: string;
   hint: string;
   added: boolean;
+  error?: string;
   onAttach: () => void;
 }) {
   return (
@@ -866,12 +903,20 @@ function PhotoCard({
           </Text>
         </View>
       </View>
-      <DocumentRow added={added} onAttach={onAttach} />
+      <DocumentRow added={added} error={error} onAttach={onAttach} />
     </View>
   );
 }
 
-function DocumentRow({ added, onAttach }: { added: boolean; onAttach: () => void }) {
+function DocumentRow({
+  added,
+  error,
+  onAttach,
+}: {
+  added: boolean;
+  error?: string;
+  onAttach: () => void;
+}) {
   return (
     <View style={styles.docRow}>
       {added ? (
@@ -885,12 +930,14 @@ function DocumentRow({ added, onAttach }: { added: boolean; onAttach: () => void
         onPress={onAttach}
         style={styles.docAction}
       />
+      <FieldError message={error} />
     </View>
   );
 }
 
 function IdentityStep({
   identity,
+  errors,
   aadhaarOnFile,
   panOnFile,
   licenceOnFile,
@@ -902,6 +949,7 @@ function IdentityStep({
   onPhoto,
 }: {
   identity: IdentityDraft;
+  errors: Partial<Record<IdentityField, string>>;
   aadhaarOnFile: boolean;
   panOnFile: boolean;
   licenceOnFile: boolean;
@@ -931,12 +979,14 @@ function IdentityStep({
           label={aadhaarLabel}
           value={identity.aadhaar}
           keyboardType="number-pad"
+          error={errors.aadhaar}
           onChangeText={(aadhaar) =>
             onChange({ ...identity, aadhaar: aadhaar.replace(/\D/g, '').slice(0, 12) })
           }
         />
         <DocumentRow
           added={aadhaarOnFile || identity.aadhaarDocument !== null}
+          error={errors.aadhaarDocument}
           onAttach={() => onAttach('aadhaar')}
         />
       </View>
@@ -956,10 +1006,12 @@ function IdentityStep({
           label={panLabel}
           value={identity.pan}
           autoCapitalize="characters"
+          error={errors.pan}
           onChangeText={(pan) => onChange({ ...identity, pan: pan.toUpperCase().slice(0, 10) })}
         />
         <DocumentRow
           added={panOnFile || identity.panDocument !== null}
+          error={errors.panDocument}
           onAttach={() => onAttach('pan')}
         />
       </View>
@@ -968,6 +1020,7 @@ function IdentityStep({
         title={licenceTitle}
         hint={licenceHint}
         added={licenceOnFile || identity.drivingLicenceDocument !== null}
+        error={errors.drivingLicence}
         onAttach={() => onAttach('drivingLicence')}
       />
       <PhotoCard
@@ -975,6 +1028,7 @@ function IdentityStep({
         title={rcTitle}
         hint={rcHint}
         added={rcOnFile || identity.rcDocument !== null}
+        error={errors.rc}
         onAttach={() => onAttach('rc')}
       />
       <PhotoCard
@@ -1033,6 +1087,7 @@ function IdentityStep({
           onPress={onPhoto}
           style={{ alignSelf: 'stretch' }}
         />
+        <FieldError message={errors.photos} />
       </View>
       <View style={styles.card}>
         <View style={styles.cardTop}>
@@ -1052,6 +1107,7 @@ function IdentityStep({
           onPress={() => onChange({ ...identity, policeConsent: !identity.policeConsent })}
           style={{ alignSelf: 'stretch' }}
         />
+        <FieldError message={errors.policeConsent} />
       </View>
       <View style={styles.note}>
         <Icon name="clock" size={16} color={semantic.textMuted} />
@@ -1071,11 +1127,13 @@ function IdentityStep({
 
 function BankStep({
   bank,
+  errors,
   payout,
   payoutNote,
   onChange,
 }: {
   bank: BankDraft;
+  errors: Partial<Record<BankField, string>>;
   payout: string;
   payoutNote: string | null;
   onChange: (next: BankDraft) => void;
@@ -1113,12 +1171,14 @@ function BankStep({
             <TextField
               label={holderLabel}
               value={bank.accountHolder}
+              error={errors.accountHolder}
               onChangeText={(accountHolder) => onChange({ ...bank, accountHolder })}
             />
             <TextField
               label={accountLabel}
               value={bank.accountNumber}
               keyboardType="number-pad"
+              error={errors.accountNumber}
               onChangeText={(accountNumber) =>
                 onChange({ ...bank, accountNumber: accountNumber.replace(/\D/g, '').slice(0, 18) })
               }
@@ -1127,6 +1187,7 @@ function BankStep({
               label={ifscLabel}
               value={bank.ifsc}
               autoCapitalize="characters"
+              error={errors.ifsc}
               onChangeText={(ifsc) => onChange({ ...bank, ifsc: ifsc.toUpperCase().slice(0, 11) })}
             />
           </>
@@ -1136,6 +1197,7 @@ function BankStep({
             value={bank.upiId}
             placeholder={upiPlaceholder}
             autoCapitalize="none"
+            error={errors.upiId}
             onChangeText={(upiId) => onChange({ ...bank, upiId })}
           />
         )}
@@ -1144,6 +1206,7 @@ function BankStep({
           checked={bank.accepted}
           onChange={(accepted) => onChange({ ...bank, accepted })}
         />
+        <FieldError message={errors.accepted} />
       </View>
       <View style={styles.monday}>
         <Text variant="headline" color={gold.ink}>

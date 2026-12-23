@@ -14,6 +14,7 @@ export const dobFieldStyles = StyleSheet.create({
     borderColor: neutral.line2,
     backgroundColor: neutral.surface,
   },
+  controlError: { borderColor: semantic.danger },
   value: { flex: 1 },
   scrim: {
     flex: 1,

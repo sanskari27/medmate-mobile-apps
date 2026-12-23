@@ -92,64 +92,110 @@ export function nationalFromPhone(phone: string | null): string {
   return digits.slice(0, 10);
 }
 
-export function aboutIssue(draft: AboutDraft, today: Date): string | null {
+export type AboutField = 'name' | 'email' | 'dob' | 'emergency' | 'referral';
+export type IdentityField =
+  | 'aadhaar'
+  | 'aadhaarDocument'
+  | 'pan'
+  | 'panDocument'
+  | 'drivingLicence'
+  | 'rc'
+  | 'policeConsent'
+  | 'photos';
+export type BankField = 'accountHolder' | 'accountNumber' | 'ifsc' | 'upiId' | 'accepted';
+
+export function aboutFieldErrors(
+  draft: AboutDraft,
+  today: Date,
+): Partial<Record<AboutField, string>> {
+  const errors: Partial<Record<AboutField, string>> = {};
   const name = draft.name.trim();
-  if (!name) return 'Full name is required';
-  if (!namePattern.test(name)) return 'Full name is not valid';
+  if (!name) errors.name = 'Full name is required';
+  else if (!namePattern.test(name)) errors.name = 'Full name is not valid';
   const email = draft.email.trim();
-  if (!email) return 'Email is required';
-  if (!emailPattern.test(email)) return 'Email is not valid';
-  if (!draft.dob) return 'Date of birth is required';
-  const iso = toIsoDate(draft.dob);
-  if (!iso) return 'Date of birth is not valid';
-  const age = yearsOld(iso, today);
-  if (age < 0 || age > 120) return 'Date of birth is not valid';
-  if (age < 18) return 'You must be 18 or older';
-  if (!draft.emergency) return 'Emergency contact is required';
-  if (!isIndianMobile(draft.emergency)) return 'Emergency contact is not valid';
+  if (!email) errors.email = 'Email is required';
+  else if (!emailPattern.test(email)) errors.email = 'Email is not valid';
+  if (!draft.dob) errors.dob = 'Date of birth is required';
+  else {
+    const iso = toIsoDate(draft.dob);
+    if (!iso) errors.dob = 'Date of birth is not valid';
+    else {
+      const age = yearsOld(iso, today);
+      if (age < 0 || age > 120) errors.dob = 'Date of birth is not valid';
+      else if (age < 18) errors.dob = 'You must be 18 or older';
+    }
+  }
+  if (!draft.emergency) errors.emergency = 'Emergency contact is required';
+  else if (!isIndianMobile(draft.emergency)) errors.emergency = 'Emergency contact is not valid';
   const referral = draft.referral.trim();
-  if (referral && !referralPattern.test(referral)) return 'Referral code is not valid';
-  return null;
+  if (referral && !referralPattern.test(referral)) errors.referral = 'Referral code is not valid';
+  return errors;
+}
+
+export function identityFieldErrors(
+  draft: IdentityDraft,
+  onFile: IdentityOnFile,
+): Partial<Record<IdentityField, string>> {
+  const errors: Partial<Record<IdentityField, string>> = {};
+  const aadhaar = draft.aadhaar.replace(/\D/g, '');
+  if (!aadhaar) errors.aadhaar = 'Aadhaar number is required';
+  else if (!/^[0-9]{12}$/.test(aadhaar)) errors.aadhaar = 'Aadhaar number is not valid';
+  if (!draft.aadhaarDocument && !onFile.aadhaarDocument) {
+    errors.aadhaarDocument = 'Aadhaar document is required';
+  }
+  const pan = draft.pan.trim().toUpperCase();
+  if (!pan) errors.pan = 'PAN is required';
+  else if (!panPattern.test(pan)) errors.pan = 'PAN is not valid';
+  if (!draft.panDocument && !onFile.panDocument) errors.panDocument = 'PAN document is required';
+  if (!draft.drivingLicenceDocument && !onFile.drivingLicenceDocument) {
+    errors.drivingLicence = 'Driving licence is required';
+  }
+  if (!draft.rcDocument && !onFile.rcDocument) errors.rc = 'RC is required';
+  if (!draft.policeConsent) errors.policeConsent = 'Police consent is required';
+  if (onFile.photoCount === 0 && draft.photos.length === 0) errors.photos = 'Photos are required';
+  else if (onFile.photoCount === 0 && draft.photos.length < photoMin) {
+    errors.photos = 'Add at least 2 photos';
+  } else if (onFile.photoCount + draft.photos.length > photoMax) {
+    errors.photos = 'You can add up to 5 photos';
+  }
+  return errors;
+}
+
+export function bankFieldErrors(draft: BankDraft): Partial<Record<BankField, string>> {
+  const errors: Partial<Record<BankField, string>> = {};
+  if (draft.kind === 'bank') {
+    const holder = draft.accountHolder.trim();
+    if (!holder) errors.accountHolder = 'Account holder is required';
+    else if (!holderPattern.test(holder)) errors.accountHolder = 'Account holder is not valid';
+    const account = draft.accountNumber.replace(/\D/g, '');
+    if (!account) errors.accountNumber = 'Account number is required';
+    else if (!accountPattern.test(account)) errors.accountNumber = 'Account number is not valid';
+    const ifsc = draft.ifsc.trim().toUpperCase();
+    if (!ifsc) errors.ifsc = 'IFSC is required';
+    else if (!ifscPattern.test(ifsc)) errors.ifsc = 'IFSC is not valid';
+  } else {
+    const upi = draft.upiId.trim();
+    if (!upi) errors.upiId = 'UPI ID is required';
+    else if (!upiPattern.test(upi)) errors.upiId = 'UPI ID is not valid';
+  }
+  if (!draft.accepted) errors.accepted = 'Payout confirmation is required';
+  return errors;
+}
+
+export function aboutIssue(draft: AboutDraft, today: Date): string | null {
+  return firstIssue(aboutFieldErrors(draft, today));
 }
 
 export function identityIssue(draft: IdentityDraft, onFile: IdentityOnFile): string | null {
-  const aadhaar = draft.aadhaar.replace(/\D/g, '');
-  if (!aadhaar) return 'Aadhaar number is required';
-  if (!/^[0-9]{12}$/.test(aadhaar)) return 'Aadhaar number is not valid';
-  if (!draft.aadhaarDocument && !onFile.aadhaarDocument) return 'Aadhaar document is required';
-  const pan = draft.pan.trim().toUpperCase();
-  if (!pan) return 'PAN is required';
-  if (!panPattern.test(pan)) return 'PAN is not valid';
-  if (!draft.panDocument && !onFile.panDocument) return 'PAN document is required';
-  if (!draft.drivingLicenceDocument && !onFile.drivingLicenceDocument) {
-    return 'Driving licence is required';
-  }
-  if (!draft.rcDocument && !onFile.rcDocument) return 'RC is required';
-  if (!draft.policeConsent) return 'Police consent is required';
-  if (onFile.photoCount === 0 && draft.photos.length === 0) return 'Photos are required';
-  if (onFile.photoCount === 0 && draft.photos.length < photoMin) return 'Add at least 2 photos';
-  if (onFile.photoCount + draft.photos.length > photoMax) return 'You can add up to 5 photos';
-  return null;
+  return firstIssue(identityFieldErrors(draft, onFile));
 }
 
 export function bankIssue(draft: BankDraft): string | null {
-  if (draft.kind === 'bank') {
-    const holder = draft.accountHolder.trim();
-    if (!holder) return 'Account holder is required';
-    if (!holderPattern.test(holder)) return 'Account holder is not valid';
-    const account = draft.accountNumber.replace(/\D/g, '');
-    if (!account) return 'Account number is required';
-    if (!accountPattern.test(account)) return 'Account number is not valid';
-    const ifsc = draft.ifsc.trim().toUpperCase();
-    if (!ifsc) return 'IFSC is required';
-    if (!ifscPattern.test(ifsc)) return 'IFSC is not valid';
-  } else {
-    const upi = draft.upiId.trim();
-    if (!upi) return 'UPI ID is required';
-    if (!upiPattern.test(upi)) return 'UPI ID is not valid';
-  }
-  if (!draft.accepted) return 'Payout confirmation is required';
-  return null;
+  return firstIssue(bankFieldErrors(draft));
+}
+
+function firstIssue(errors: Partial<Record<string, string>>): string | null {
+  return Object.values(errors)[0] ?? null;
 }
 
 export function workIssue(partnerType: string): string | null {

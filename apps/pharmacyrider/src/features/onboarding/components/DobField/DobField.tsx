@@ -31,10 +31,11 @@ export type DobFieldProps = {
   label: string;
   value: string;
   today: Date;
+  error?: string;
   onChange: (value: string) => void;
 };
 
-export function DobField({ label, value, today, onChange }: DobFieldProps) {
+export function DobField({ label, value, today, error, onChange }: DobFieldProps) {
   const [open, setOpen] = useState(false);
   const [selection, setSelection] = useState<DobSelection>(() => pickerStart(value, today));
   const shown = value.length > 0;
@@ -55,7 +56,7 @@ export function DobField({ label, value, today, onChange }: DobFieldProps) {
         accessibilityRole="button"
         accessibilityLabel={label}
         onPress={show}
-        style={styles.control}
+        style={[styles.control, error ? styles.controlError : null]}
       >
         <View style={styles.mark}>
           <Icon name="clock" size={16} color={brand.green} />
@@ -69,6 +70,11 @@ export function DobField({ label, value, today, onChange }: DobFieldProps) {
         </Text>
         <Icon name="chev-d" size={16} color={semantic.textMuted} />
       </Pressable>
+      {error ? (
+        <Text variant="caption" color={semantic.danger}>
+          {error}
+        </Text>
+      ) : null}
       {open ? (
         <Modal visible transparent animationType="fade" onRequestClose={() => setOpen(false)}>
           <View style={styles.scrim}>
