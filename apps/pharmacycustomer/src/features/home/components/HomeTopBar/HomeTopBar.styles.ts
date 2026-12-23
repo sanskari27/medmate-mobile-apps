@@ -39,14 +39,6 @@ export const homeTopBarStyles = StyleSheet.create({
     borderRadius: radii.pill,
     overflow: 'hidden',
   },
-  bell: {
-    width: spacing.huge,
-    height: spacing.huge,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radii.circle,
-    overflow: 'hidden',
-  },
   glass: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: semantic.textOnBrand,

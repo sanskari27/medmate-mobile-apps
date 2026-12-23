@@ -59,14 +59,6 @@ export const useAccountStyles = themedStyles(({ brand, gold, mint, semantic }) =
       borderWidth: 1,
       borderColor: semantic.textOnBrand,
     },
-    notifyOrb: {
-      width: spacing.huge,
-      height: spacing.huge,
-      borderRadius: radii.pill,
-      backgroundColor: 'rgba(255,255,255,0.14)',
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
     statsCard: {
       marginTop: spacing.md,
       marginHorizontal: spacing.lg,

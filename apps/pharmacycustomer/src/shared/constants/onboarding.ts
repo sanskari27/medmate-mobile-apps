@@ -7,5 +7,4 @@ export const tagline = 'Care · delivered in minutes';
 export const promises: { icon: IconName; title: string; body: string }[] = [
   { icon: 'bolt', title: 'Delivery', body: 'in minutes' },
   { icon: 'shield', title: 'Licensed', body: 'pharmacies' },
-  { icon: 'steth', title: 'Talk to a', body: 'doctor' },
 ];

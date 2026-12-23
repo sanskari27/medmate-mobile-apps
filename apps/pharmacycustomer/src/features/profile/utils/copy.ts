@@ -32,9 +32,6 @@ export const dosageReminder = 'Medicine dosage reminder';
 export const dosageDetail = 'Reminders and refills for the family';
 export const familyMembers = 'Family members';
 export const familyDetail = 'Add parents, spouse or children';
-export const consultation = 'Need a consultation?';
-export const consultationDetail = 'Talk to a registered doctor';
-export const doctorCallQuestion = 'How does the doctor call work?';
 export const addressesGroup = 'Addresses';
 export const savedAddresses = 'Saved addresses';
 export const settingsGroup = 'Settings';
@@ -75,7 +72,7 @@ export const mobileLocked = (phone: string) =>
   `Mobile number: ${phone}. This is how you sign in, so it can’t be changed here.`;
 export const healthDetails = 'Health details';
 export const healthHint =
-  'Optional. Helps pharmacists and doctors keep you safe. Shared only for an order or consult you start.';
+  'Optional. Helps pharmacists and doctors keep you safe. Shared only for an order you start.';
 export const bloodGroupLabel = 'Blood group';
 export const tapToClear = 'Tap again to clear';
 export const allergiesLabel = 'Allergies to medicines';

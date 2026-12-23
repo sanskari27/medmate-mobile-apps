@@ -26,7 +26,6 @@ import {
   accountTitle,
   allowedLabel,
   askMeLabel,
-  consultation,
   deleteAccount,
   deliveredStat,
   dosageReminder,
@@ -107,7 +106,6 @@ const actions: AccountAction[] = [
   'requests',
   'dosage',
   'family',
-  'consultation',
   'addresses',
   'notifications',
   'privacy',
@@ -165,7 +163,6 @@ describe('AccountScreen', () => {
     expect(await view.findByLabelText(`0 ${deliveredStat}`)).toBeTruthy();
     expect(await view.findByLabelText(`1 ${prescriptionsStat}`)).toBeTruthy();
     fireEvent.press(view.getByLabelText(accountBack));
-    fireEvent.press(view.getByLabelText(notificationsRow));
     fireEvent.press(view.getByLabelText(`1 ${ordersStat}`));
     fireEvent.press(view.getByLabelText(`1 ${prescriptionsStat}`));
     fireEvent.press(view.getByLabelText(profileComplete(67)));
@@ -180,7 +177,6 @@ describe('AccountScreen', () => {
     );
     fireEvent.press(view.getByLabelText(`${dosageReminder}. Reminders and refills for the family`));
     fireEvent.press(view.getByLabelText(`${familyMembers}. Add parents, spouse or children`));
-    fireEvent.press(view.getByLabelText(`${consultation}. Talk to a registered doctor`));
     fireEvent.press(view.getByLabelText(`${savedAddresses}. Delivering to Home · 1 saved`));
     fireEvent.press(view.getByLabelText(`${notificationsRow}. ${askMeLabel}`));
     fireEvent.press(
