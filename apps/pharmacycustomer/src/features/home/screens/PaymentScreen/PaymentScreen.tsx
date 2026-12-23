@@ -1,12 +1,13 @@
-import { Button, Icon, Text } from '@medmate/base-components';
-import { brand, semantic, spacing } from '@medmate/theme';
+import { Button, Icon, Text, useTheme } from '@medmate/base-components';
+import { brand, spacing } from '@medmate/theme';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ScreenHeader } from '../../../../shared/components/ScreenHeader/ScreenHeader';
 import { useAppDispatch } from '../../../../hooks/use-store';
 import {
   bindCashfreeCallback,
@@ -48,7 +49,7 @@ import {
   sessionForCheckout,
   thrownNotice,
 } from '../../utils/payment-flow';
-import { paymentScreenStyles as styles } from './PaymentScreen.styles';
+import { usePaymentScreenStyles } from './PaymentScreen.styles';
 
 type Navigation = NativeStackNavigationProp<DashboardStackParamList>;
 type ScreenRoute = RouteProp<DashboardStackParamList, 'Payment'>;
@@ -56,6 +57,8 @@ type ScreenRoute = RouteProp<DashboardStackParamList, 'Payment'>;
 type Phase = 'loading' | 'opening' | 'waiting' | 'confirming' | 'failed' | 'error';
 
 export function PaymentScreen() {
+  const styles = usePaymentScreenStyles();
+  const { semantic } = useTheme();
   const navigation = useNavigation<Navigation>();
   const route = useRoute<ScreenRoute>();
   const insets = useSafeAreaInsets();
@@ -215,32 +218,25 @@ export function PaymentScreen() {
   return (
     <View style={styles.root}>
       <StatusBar style="light" backgroundColor={brand.forest} />
-      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={paymentBack}
-          onPress={() => navigation.goBack()}
-        >
-          <Text variant="body" color={semantic.textOnBrand}>
-            {paymentBack}
-          </Text>
-        </Pressable>
-        <Text variant="title3" color={semantic.textOnBrand}>
-          {paymentTitle}
-        </Text>
-        {order && phase !== 'failed' && phase !== 'error' ? (
-          <Text variant="footnote" color={semantic.textOnBrand}>
-            {money(order.payable)}
-          </Text>
-        ) : null}
-      </View>
+      <ScreenHeader
+        title={paymentTitle}
+        backLabel={paymentBack}
+        onBack={() => navigation.goBack()}
+        action={
+          order && phase !== 'failed' && phase !== 'error' ? (
+            <Text variant="price" color={brand.gold}>
+              {money(order.payable)}
+            </Text>
+          ) : null
+        }
+      />
 
       {phase === 'loading' ||
       phase === 'opening' ||
       phase === 'confirming' ||
       phase === 'waiting' ? (
         <View style={styles.center}>
-          <ActivityIndicator color={brand.green} />
+          <ActivityIndicator color={semantic.textAccent} />
           {statusCopy ? <Text variant="body">{statusCopy}</Text> : null}
           {phase === 'waiting' ? (
             <Button label={paymentConfirming} tone="gold" onPress={() => void runConfirm()} />
@@ -264,7 +260,7 @@ export function PaymentScreen() {
                   {paymentFailedBadge}
                 </Text>
               ) : null}
-              <Text variant="title2" style={styles.heroTitle}>
+              <Text variant="sectionTitle" style={styles.heroTitle}>
                 {phase === 'failed' ? paymentFailedTitle : paymentErrorTitle}
               </Text>
               <Text variant="body" color={semantic.textMuted} style={styles.heroBody}>
@@ -278,7 +274,7 @@ export function PaymentScreen() {
                   <Text variant="footnote" color={semantic.textMuted}>
                     {paymentFailedAmount}
                   </Text>
-                  <Text variant="title1">{money(order.payable)}</Text>
+                  <Text variant="displayPrice">{money(order.payable)}</Text>
                   <Text variant="footnote" color={semantic.textSecondary}>
                     {`Order ${orderPlacedShortId(order.id)} · ${paymentMethodLabel(order.paymentMethod)}`}
                   </Text>
@@ -286,7 +282,7 @@ export function PaymentScreen() {
                 <View style={styles.facts}>
                   <View style={styles.fact}>
                     <View style={styles.factIcon}>
-                      <Icon name="shield" size={18} color={brand.green} />
+                      <Icon name="shield" size={18} color={semantic.textAccent} />
                     </View>
                     <View style={styles.factCopy}>
                       <Text variant="footnoteEmphasized">{paymentFailedSafeTitle}</Text>
@@ -297,7 +293,7 @@ export function PaymentScreen() {
                   </View>
                   <View style={styles.fact}>
                     <View style={styles.factIcon}>
-                      <Icon name="bag" size={18} color={brand.green} />
+                      <Icon name="bag" size={18} color={semantic.textAccent} />
                     </View>
                     <View style={styles.factCopy}>
                       <Text variant="footnoteEmphasized">{paymentFailedHoldTitle}</Text>
