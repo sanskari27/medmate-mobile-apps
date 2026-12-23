@@ -17,7 +17,7 @@ import {
   termsAgree,
   termsHeadingAccent,
 } from '../../features/auth/utils/copy';
-import { deliveryWindow } from '../../features/home/utils/copy';
+import { deliveryLine } from '../../features/home/utils/copy';
 import {
   addAddressLabel,
   addressHeadingAccent,
@@ -121,7 +121,7 @@ describe('RootNavigator', () => {
       await Promise.resolve();
     });
     fireEvent.press(view.getByLabelText(saveAndDeliver));
-    expect(await view.findByText(deliveryWindow)).toBeTruthy();
+    expect(await view.findByText(deliveryLine(null))).toBeTruthy();
 
     await act(async () => {
       await view.store.dispatch(signOut());
@@ -145,10 +145,10 @@ describe('RootNavigator', () => {
     expect(await view.findByText(termsHeadingAccent)).toBeTruthy();
     fireEvent.press(view.getByLabelText(termsAgree));
     expect(await view.findByText(addressHeadingAccent)).toBeTruthy();
-    expect(view.queryByText(deliveryWindow)).toBeNull();
+    expect(view.queryByText(deliveryLine(null))).toBeNull();
 
     fireEvent.press(view.getByLabelText(deliverTo(labelHome)));
-    expect(await view.findByText(deliveryWindow)).toBeTruthy();
+    expect(await view.findByText(deliveryLine(null))).toBeTruthy();
   });
 
   it('opens the account when a saved session still refreshes', async () => {
@@ -161,7 +161,7 @@ describe('RootNavigator', () => {
         list: jest.fn(async () => [addressFixture({ selected: true })]),
       }),
     });
-    expect(await view.findByText(deliveryWindow)).toBeTruthy();
+    expect(await view.findByText(deliveryLine(null))).toBeTruthy();
     await act(async () => {
       await view.store.dispatch(signOut());
     });

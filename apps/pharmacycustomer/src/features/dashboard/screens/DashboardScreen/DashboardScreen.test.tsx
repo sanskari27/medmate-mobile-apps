@@ -11,7 +11,7 @@ import {
 import type { RootState } from '../../../../store/root.reducer';
 import { initialAddressState } from '../../../address/store/address.slice';
 import { careBack, everyoneLabel } from '../../../care/utils/copy';
-import type { NearbyPharmacy } from '../../../home/types/home';
+import type { AppSection, NearbyPharmacy } from '../../../home/types/home';
 
 jest.mock('../../../../services/notifications', () => {
   const actual = jest.requireActual(
@@ -28,6 +28,7 @@ import { doseAlarmOpenedApp } from '../../../../services/notifications';
 import {
   cartTitle,
   chatBack,
+  categoryChipLabel,
   categoryEmpty,
   categoryHome,
   chatTitle,
@@ -42,6 +43,7 @@ import {
   searchFieldLabel,
   searchIdleTitle,
   searchLabel,
+  searchUpload,
   orderAgainMyOrders,
   orderAgainReorder,
   orderAgainTitle,
@@ -54,6 +56,7 @@ import { addressBack, addressHeadingLead, deliverTo, labelHome } from '../../../
 import { ordersTitle } from '../../../home/utils/copy';
 import { openProductLabel } from '../../../home/utils/product';
 import { accountBack, accountTitle, referTitle } from '../../../profile/utils/copy';
+import { uploadSubtitle } from '../../../prescriptions/utils/copy';
 import { requestsNav } from '../../../requests/utils/copy';
 import { DashboardScreen } from './DashboardScreen';
 
@@ -91,6 +94,16 @@ const pharmacy: NearbyPharmacy = {
   opensAt: null,
 };
 
+const art = { contentType: 'image/png', url: 'https://cdn.example/art.png' };
+const section: AppSection = {
+  id: 'section-1',
+  title: 'Medicines',
+  position: 0,
+  image: art,
+  banner: art,
+  categories: [{ id: 'pain', category: 'Pain', position: 0, images: [] }],
+};
+
 describe('DashboardScreen', () => {
   it('opens on Home and can show Cart, Dosage, and Chat', async () => {
     const view = renderWithStore(
@@ -98,7 +111,10 @@ describe('DashboardScreen', () => {
         <DashboardScreen />
       </NavigationContainer>,
       {
-        homeApi: idleHomeApi({ listNearby: jest.fn(async () => [pharmacy]) }),
+        homeApi: idleHomeApi({
+          listSections: jest.fn(async () => [section]),
+          listNearby: jest.fn(async () => [pharmacy]),
+        }),
         preloadedState: atHome(),
       },
     );
@@ -115,7 +131,10 @@ describe('DashboardScreen', () => {
     expect(await view.findByText(requestsNav)).toBeTruthy();
     fireEvent.press(view.getByLabelText('Back'));
     globalThis.fetch = original;
-    fireEvent.press(view.getByLabelText('Fever & pain'));
+    fireEvent.press(view.getByLabelText(searchUpload));
+    expect(await view.findByText(uploadSubtitle)).toBeTruthy();
+    fireEvent.press(view.getByLabelText('Back'));
+    fireEvent.press(await view.findByLabelText(categoryChipLabel('Pain')));
     expect(await view.findByText(categoryEmpty)).toBeTruthy();
     fireEvent.press(view.getByLabelText(categoryHome));
     fireEvent.press(view.getByLabelText(searchLabel));

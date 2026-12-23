@@ -177,6 +177,7 @@ function HomeRoute() {
       onSeeAll={() => openPharmacies(navigation)}
       onPharmacy={(pharmacyId) => openPharmacy(navigation, pharmacyId)}
       onSearch={() => openSearch(navigation)}
+      onUpload={() => navigation.navigate('UploadPrescription')}
       onRequest={() => openRequests(navigation)}
       onCategory={(category) => openCategory(navigation, category)}
       onProfile={() => openAccount(navigation)}
@@ -210,7 +211,7 @@ function HomeTabs() {
 
   return (
     <Tab.Navigator
-      tabBar={HomeTabBar}
+      tabBar={(props) => <HomeTabBar {...props} />}
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: semantic.page },

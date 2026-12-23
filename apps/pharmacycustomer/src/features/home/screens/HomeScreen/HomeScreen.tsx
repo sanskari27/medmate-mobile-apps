@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { AppState, ScrollView, View } from 'react-native';
 import { CommonActions } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
-import { Button, Spinner, Text } from '@medmate/base-components';
+import { Button, Text } from '@medmate/base-components';
 
 import { addressLabel, deliverTo } from '../../../address/utils/copy';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
@@ -29,9 +29,11 @@ import type { HomeStatus } from '../../store/home.slice';
 import { loadHome, loadWallet, refreshNearby, savePharmacyLine } from '../../store/home.slice';
 import type { OrderAgainItem } from '../../utils/order-again';
 import { latestOrder, orderAgainItems, orderAgainPreview } from '../../utils/order-again';
-import { chooseAddress, homeFailed, homeLoading, tryAgain } from '../../utils/copy';
-import { onlinePharmacies } from '../../utils/pharmacies';
-import { homeScreenStyles as styles } from './HomeScreen.styles';
+import { chooseAddress, homeFailed, tryAgain } from '../../utils/copy';
+import { categoryChips } from '../../utils/listing';
+import { fastestOpenMinutes, onlinePharmacies } from '../../utils/pharmacies';
+import { HomeSkeleton } from './HomeSkeleton';
+import { useHomeScreenStyles } from './HomeScreen.styles';
 
 export function headerEmail(session: Session | null): string | null {
   if (session === null) return null;
@@ -138,6 +140,7 @@ export type HomeScreenProps = {
   onSeeAll?: () => void;
   onPharmacy?: (pharmacyId: string) => void;
   onSearch?: () => void;
+  onUpload?: () => void;
   onRequest?: () => void;
   onCategory?: (category: string) => void;
   onProfile?: () => void;
@@ -156,6 +159,7 @@ export function HomeScreen({
   onSeeAll = noop,
   onPharmacy = noop,
   onSearch = noop,
+  onUpload = noop,
   onRequest = noop,
   onCategory = noop,
   onProfile = noop,
@@ -165,6 +169,7 @@ export function HomeScreen({
   onCart = noop,
   onAddress = noop,
 }: HomeScreenProps) {
+  const styles = useHomeScreenStyles();
   const dispatch = useAppDispatch();
   const session = useAppSelector((state) => state.auth.session);
   const selected = useAppSelector(selectSelectedAddress);
@@ -176,7 +181,8 @@ export function HomeScreen({
   const balance = useAppSelector(selectHomeBalance);
   const error = useAppSelector(selectHomeError);
   const phase = homeBody(selected !== null, status);
-  const notDelivering = phase === 'ready' && onlinePharmacies(pharmacies).length === 0;
+  const online = onlinePharmacies(pharmacies);
+  const notDelivering = phase === 'ready' && online.length === 0;
   const label = selected ? addressLabel(selected.label) : chooseAddress;
   const [againItems, setAgainItems] = useState<OrderAgainItem[]>([]);
   const [basket, setBasket] = useState<Record<string, number>>({});
@@ -256,21 +262,17 @@ export function HomeScreen({
           bounces={false}
         >
           <HomeHero
+            minutes={fastestOpenMinutes(online)}
+            categories={categoryChips(sections)}
             coupons={coupons}
             onSearchPress={onSearch}
+            onUploadPress={onUpload}
             onRequestPress={onRequest}
             onCouponPress={onOffers}
-            onCategoryPress={(category) => {
-              if (category === 'All') return;
-              onCategory(category);
-            }}
+            onCategoryPress={onCategory}
           />
           <View style={styles.feed}>
-            {phase === 'loading' ? (
-              <View style={styles.status}>
-                <Spinner label={homeLoading} />
-              </View>
-            ) : null}
+            {phase === 'loading' ? <HomeSkeleton /> : null}
             {phase === 'failed' ? (
               <View style={styles.status}>
                 <Text variant="body">{failureCopy(error)}</Text>
@@ -278,7 +280,7 @@ export function HomeScreen({
               </View>
             ) : null}
             {phase === 'ready' ? (
-              <View>
+              <View style={styles.sections}>
                 <CategoryGrid sections={sections} onCategoryPress={onCategory} />
                 <OrderAgainRail
                   items={againItems}

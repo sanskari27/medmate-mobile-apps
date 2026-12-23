@@ -1,5 +1,5 @@
 import type { BottomTabBarProps, BottomTabNavigationOptions } from '@react-navigation/bottom-tabs';
-import { brand, semantic, spacing } from '@medmate/theme';
+import { brand, lightTheme, semantic, spacing } from '@medmate/theme';
 
 import { CommonActions } from '@react-navigation/native';
 import { render } from '@testing-library/react-native';
@@ -24,14 +24,14 @@ describe('HomeTabBar', () => {
   });
 
   it('paints the accent label white, the chat icon gold, and the selected pill tab green', () => {
-    expect(tabInk(true, false)).toBe(semantic.textOnBrand);
-    expect(tabInk(true, true)).toBe(semantic.textOnBrand);
-    expect(tabInk(false, true)).toBe(brand.green);
-    expect(tabInk(false, false)).toBe(semantic.text);
-    expect(tabIconInk(true, false)).toBe(brand.gold);
-    expect(tabIconInk(true, true)).toBe(brand.gold);
-    expect(tabIconInk(false, true)).toBe(brand.green);
-    expect(tabIconInk(false, false)).toBe(semantic.text);
+    expect(tabInk(lightTheme, true, false)).toBe(semantic.textOnBrand);
+    expect(tabInk(lightTheme, true, true)).toBe(semantic.textOnBrand);
+    expect(tabInk(lightTheme, false, true)).toBe(lightTheme.semantic.textAccent);
+    expect(tabInk(lightTheme, false, false)).toBe(semantic.text);
+    expect(tabIconInk(lightTheme, true, false)).toBe(brand.gold);
+    expect(tabIconInk(lightTheme, true, true)).toBe(brand.gold);
+    expect(tabIconInk(lightTheme, false, true)).toBe(lightTheme.semantic.textAccent);
+    expect(tabIconInk(lightTheme, false, false)).toBe(semantic.text);
   });
 
   it('skips a tab that has no icon', () => {

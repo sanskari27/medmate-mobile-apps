@@ -15,4 +15,17 @@ describe('SectionHeader', () => {
     fireEvent.press(view.getByLabelText('See all'));
     expect(onAction).toHaveBeenCalledTimes(1);
   });
+
+  it('adds the accent words and speaks the longer hint', () => {
+    const view = renderUi(
+      <SectionHeader
+        title="Offers"
+        accent="& coupons"
+        actionLabel="See all"
+        actionHint="See all offers"
+      />,
+    );
+    expect(view.getByText('Offers & coupons')).toBeTruthy();
+    expect(view.getByLabelText('See all offers')).toBeTruthy();
+  });
 });

@@ -4,6 +4,7 @@ import type { CatalogHit } from '../../care/types/care';
 import type { AppSection, SectionCategory } from '../types/home';
 import {
   categoryArt,
+  categoryChips,
   categoryHeaderFacts,
   headerTop,
   listingOrder,
@@ -124,5 +125,29 @@ describe('category listing helpers', () => {
     expect(listingOrder(hits, 'recommended')).toBe(hits);
     expect(listingOrder(hits, 'priceAsc').map((item) => item.name)).toEqual(['Spray', 'Belt']);
     expect(listingOrder(hits, 'priceDesc').map((item) => item.name)).toEqual(['Belt', 'Spray']);
+  });
+});
+
+describe('categoryChips', () => {
+  function block(title: string, position: number, names: string[]): AppSection {
+    const image = { contentType: 'image/png', url: 'https://cdn.example/section.png' };
+    return {
+      id: title,
+      title,
+      position,
+      image,
+      banner: image,
+      categories: names.map((name, index) => category(name, index)).reverse(),
+    };
+  }
+
+  it('takes one category from each section in turn, without repeats, up to eight', () => {
+    expect(categoryChips([])).toEqual([]);
+    expect(
+      categoryChips([
+        block('Care', 1, ['Skin', 'Pain']),
+        block('Medicines', 0, ['Pain', 'Cough', 'Eye', 'Ear', 'Foot', 'Hand', 'Nose', 'Back']),
+      ]),
+    ).toEqual(['Pain', 'Skin', 'Cough', 'Eye', 'Ear', 'Foot', 'Hand', 'Nose']);
   });
 });

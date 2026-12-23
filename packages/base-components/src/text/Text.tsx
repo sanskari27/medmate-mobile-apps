@@ -31,6 +31,9 @@ export function Text({ variant = 'body', color, className, style, children, ...r
     letterSpacing: metrics.letterSpacing * scale,
     textTransform: metrics.textTransform,
     color: color ?? semantic.text,
+    // Android can draw a line slightly wider than it measured it, which wraps the last word out of
+    // sight. One spare point keeps it on the line.
+    paddingEnd: Platform.OS === 'android' ? 1 : undefined,
   };
 
   return (
