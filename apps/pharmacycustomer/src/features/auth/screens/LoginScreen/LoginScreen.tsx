@@ -1,5 +1,4 @@
-import { useRef, useState } from 'react';
-import { ScrollView, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@medmate/base-components';
@@ -15,61 +14,46 @@ import { loginBody, loginHeading, loginHeadingAccent } from '../../utils/copy';
 import { loginScreenStyles as styles } from './LoginScreen.styles';
 import { KeyboardLift } from '../../../../shared/components/KeyboardLift/KeyboardLift';
 
+/** Below this height the promises would push the mobile number off the screen. */
+const ROOM_FOR_PROMISES = 740;
+
 export function LoginScreen() {
   const insets = useSafeAreaInsets();
   const login = useLogin();
-  const { height: windowHeight } = useWindowDimensions();
-  const viewportHeight = useRef(windowHeight);
-  const [minHeight, setMinHeight] = useState(windowHeight);
-
-  const onViewportLayout = (event: LayoutChangeEvent) => {
-    const next = event.nativeEvent.layout.height;
-    if (next > viewportHeight.current) {
-      viewportHeight.current = next;
-      setMinHeight(next);
-    }
-  };
+  const { height } = useWindowDimensions();
 
   return (
     <KeyboardLift style={styles.root}>
       <StatusBar style="light" />
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={[styles.scrollContent, { minHeight }]}
-        onLayout={onViewportLayout}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
+      <LoginForm
+        phone={login.phone}
+        error={login.error}
+        busy={login.busy}
+        bottomInset={insets.bottom}
+        header={
+          <View style={[styles.hero, { paddingTop: insets.top + spacing.md }]}>
+            <Wordmark name={identity.displayName} size="large" />
+            <MedicineFan />
+            {height >= ROOM_FOR_PROMISES ? <PromiseStrip /> : null}
+          </View>
+        }
+        onChangePhone={login.changePhone}
+        onSubmit={login.submit}
       >
-        <View style={[styles.hero, { paddingTop: insets.top + spacing.md }]}>
-          <Wordmark name={identity.displayName} size="large" />
-          <MedicineFan />
-          <PromiseStrip />
+        <View style={styles.intro}>
+          <View>
+            <Text variant="title1" style={styles.headingLine}>
+              {loginHeading}
+            </Text>
+            <Text variant="title1" color={brand.green} style={styles.headingLine}>
+              {loginHeadingAccent}
+            </Text>
+          </View>
+          <Text variant="subheadline" color={semantic.textMuted}>
+            {loginBody}
+          </Text>
         </View>
-        <View style={styles.sheet}>
-          <LoginForm
-            phone={login.phone}
-            error={login.error}
-            busy={login.busy}
-            bottomInset={insets.bottom}
-            onChangePhone={login.changePhone}
-            onSubmit={login.submit}
-          >
-            <View style={styles.intro}>
-              <View>
-                <Text variant="title1" style={styles.headingLine}>
-                  {loginHeading}
-                </Text>
-                <Text variant="title1" color={brand.green} style={styles.headingLine}>
-                  {loginHeadingAccent}
-                </Text>
-              </View>
-              <Text variant="subheadline" color={semantic.textMuted}>
-                {loginBody}
-              </Text>
-            </View>
-          </LoginForm>
-        </View>
-      </ScrollView>
+      </LoginForm>
     </KeyboardLift>
   );
 }

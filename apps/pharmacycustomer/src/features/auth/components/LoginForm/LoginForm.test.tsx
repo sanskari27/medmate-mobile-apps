@@ -1,4 +1,5 @@
 import { fireEvent, render } from '@testing-library/react-native';
+import { ScrollView } from 'react-native';
 
 import { LoginForm } from './LoginForm';
 
@@ -67,5 +68,31 @@ describe('LoginForm', () => {
     );
     fireEvent.press(view.getByLabelText('Get code'));
     expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it('scrolls to the number when the keyboard takes space, and keeps the button outside the scroll', () => {
+    const view = render(
+      <LoginForm
+        phone="9876543210"
+        error={null}
+        busy={false}
+        onChangePhone={jest.fn()}
+        onSubmit={jest.fn()}
+      />,
+    );
+    const scroll = view.UNSAFE_getByType(ScrollView);
+    const scrollToEnd = jest.mocked((scroll.instance as ScrollView).scrollToEnd);
+    scrollToEnd.mockClear();
+    const resize = (height: number) =>
+      fireEvent(scroll, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 360, height } } });
+    resize(700);
+    fireEvent(scroll, 'contentSizeChange', 360, 720);
+    expect(scrollToEnd).not.toHaveBeenCalled();
+    resize(440);
+    fireEvent(scroll, 'contentSizeChange', 360, 740);
+    expect(scrollToEnd).toHaveBeenCalledTimes(2);
+    resize(700);
+    expect(scrollToEnd).toHaveBeenCalledTimes(2);
+    expect(scroll.findAllByProps({ accessibilityLabel: 'Get code' })).toHaveLength(0);
   });
 });

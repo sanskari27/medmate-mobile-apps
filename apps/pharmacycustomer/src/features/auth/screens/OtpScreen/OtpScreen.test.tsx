@@ -1,4 +1,5 @@
 import { act, fireEvent } from '@testing-library/react-native';
+import { ScrollView } from 'react-native';
 
 import { ApiError } from '../../../../services/api/problem';
 import { idleAuthApi, renderWithStore, signedOutState } from '../../../../../test/render';
@@ -95,6 +96,19 @@ describe('OtpScreen', () => {
       '200928 is your MedMate login OTP, valid for 10 minutes. Never share this OTP with anyone, including MedMate staff. - MedMate India Technology Pvt Ltd',
     );
     expect(view.getByDisplayValue('200928')).toBeTruthy();
+  });
+
+  it('keeps the button in view when the space or the content changes', () => {
+    const view = renderWithStore(<OtpScreen onChangeNumber={jest.fn()} />, {
+      authApi: idleAuthApi(),
+      preloadedState: signedOutState('9876543210'),
+    });
+    const scroll = view.UNSAFE_getByType(ScrollView);
+    const scrollToEnd = jest.mocked((scroll.instance as ScrollView).scrollToEnd);
+    scrollToEnd.mockClear();
+    fireEvent(scroll, 'layout');
+    fireEvent(scroll, 'contentSizeChange', 360, 700);
+    expect(scrollToEnd).toHaveBeenCalledTimes(2);
   });
 
   it('shows a rejected code', async () => {
