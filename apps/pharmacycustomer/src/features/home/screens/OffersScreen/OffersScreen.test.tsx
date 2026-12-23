@@ -92,6 +92,7 @@ describe('OffersScreen', () => {
               image: null,
               banner: null,
               openAllHours: true,
+              opensAt: null,
             },
           ]),
           storeCoupons: jest.fn(async () => [percent, flat]),

@@ -103,6 +103,28 @@ export const loadHome = createAsyncThunk<
   }
 });
 
+/** Shops open, close, and pause while the app is in the background. A failure keeps the last list. */
+export const refreshNearby = createAsyncThunk<NearbyPharmacy[], void, ThunkConfig>(
+  'home/refreshNearby',
+  async (_argument, api) => {
+    const token = api.getState().auth.session?.accessToken;
+    const selected = () => api.getState().address.items.find((item) => item.selected);
+    const address = selected();
+    if (!token || !address) return api.rejectWithValue('A delivery address is required');
+    try {
+      const pharmacies = await api.extra.homeApi.listNearby(
+        token,
+        address.latitude,
+        address.longitude,
+      );
+      if (selected()?.id !== address.id) return api.rejectWithValue('The address changed');
+      return pharmacies;
+    } catch (error) {
+      return api.rejectWithValue(errorDetail(error));
+    }
+  },
+);
+
 export const readPharmacyShelf = createAsyncThunk<
   { shelf: PharmacyShelf; coupons: StoreCoupon[] },
   ShelfRequest,
@@ -214,6 +236,9 @@ const homeSlice = createSlice({
         state.coupons = action.payload.coupons;
         state.storeCoupons = action.payload.storeCoupons;
         state.error = null;
+      })
+      .addCase(refreshNearby.fulfilled, (state, action) => {
+        state.pharmacies = action.payload;
       })
       .addCase(loadWallet.fulfilled, (state, action) => {
         state.balance = action.payload;

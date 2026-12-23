@@ -156,5 +156,6 @@ export function parseCartDetail(payload: unknown): CartDetail {
     paymentMethod: textOrNull(payload.paymentMethod),
     deliveryType: textOrNull(payload.deliveryType),
     prescriptionUploadId: textOrNull(payload.prescriptionUploadId),
+    opensAt: textOrNull(payload.opensAt),
   };
 }

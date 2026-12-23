@@ -36,7 +36,7 @@ export type HomeApi = {
   applyCartCoupon: (token: string, code: string) => Promise<CartDetail>;
   clearCoupon: (token: string) => Promise<CartDetail>;
   attachPrescription: (token: string, prescriptionUploadId: string) => Promise<CartDetail>;
-  checkout: (token: string) => Promise<PlacedOrder>;
+  checkout: (token: string, expectedPayable: string) => Promise<PlacedOrder>;
   listOrders: (token: string) => Promise<CustomerOrderList>;
   getOrder: (token: string, orderId: string) => Promise<CustomerOrder>;
   confirmPayment: (token: string, orderId: string) => Promise<CustomerOrder>;
@@ -157,13 +157,13 @@ export function createHomeApi(baseUrl: string, fetchImpl?: typeof fetch): HomeAp
         await send('/api/v1/customer/cart/prescription', token, 'PUT', { prescriptionUploadId }),
       );
     },
-    async checkout(token) {
+    async checkout(token, expectedPayable) {
       return parsePlacedOrder(
         await send(
           '/api/v1/customer/cart/checkout',
           token,
           'POST',
-          {},
+          { expectedPayable },
           {
             'Idempotency-Key': createRequestId(),
           },

@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { AppState, Pressable, ScrollView, View } from 'react-native';
 import { CommonActions, useFocusEffect, useNavigation } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -48,11 +48,13 @@ import {
   cartScheduledEta,
   cartSoon,
   cartSpeedHint,
+  cartUnavailable,
   cartUnfulfillable,
   cartUpi,
   cartBlockerHint,
   cartToPayLine,
   checkoutTitle,
+  notDeliveringAction,
   paymentMissingSession,
   tryAgain,
 } from '../../utils/copy';
@@ -181,6 +183,10 @@ export function CartScreen() {
   useFocusEffect(
     useCallback(() => {
       void refresh();
+      const subscription = AppState.addEventListener('change', (state) => {
+        if (state === 'active') void refresh();
+      });
+      return () => subscription.remove();
     }, [refresh]),
   );
 
@@ -209,12 +215,16 @@ export function CartScreen() {
   async function onPlace() {
     setPlacing(true);
     setNotice(null);
-    const result = await dispatch(placeOrder());
-    setPlacing(false);
+    const result = await dispatch(placeOrder(cart.totals.payable));
     if (!placeOrder.fulfilled.match(result)) {
+      // The pharmacy may have closed or paused since the cart was read.
+      const latest = await dispatch(runCartAction({ kind: 'load' }));
+      if (runCartAction.fulfilled.match(latest)) setCart(latest.payload);
+      setPlacing(false);
       setNotice(failureMessage(result.payload));
       return;
     }
+    setPlacing(false);
     const order = result.payload;
     if (needsOnlinePayment(order)) {
       if (!hasOpenPaymentSession(order.payment)) {
@@ -230,6 +240,9 @@ export function CartScreen() {
   const empty = cart.lines.length === 0;
   const blockers = effectiveCheckoutBlockers(cart);
   const canPlace = placeOrderAllowed(cart);
+  const unavailable = cartUnavailable(blockers, cart.opensAt, new Date());
+  const unreachable = unavailable !== null && cart.stacks.length === 0;
+  const shownNotice = notice ?? cart.notice;
   const pendingRxPlace =
     canPlace &&
     cart.prescription.required &&
@@ -323,18 +336,34 @@ export function CartScreen() {
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
-          {notice ? (
+          {shownNotice ? (
             <View style={styles.callout}>
               <Icon name="alert" size={16} color={gold[300]} />
               <Text variant="footnote" style={{ flex: 1 }}>
-                {notice}
+                {shownNotice}
               </Text>
+            </View>
+          ) : null}
+
+          {unavailable ? (
+            <View style={styles.callout}>
+              <Icon name="store" size={16} color={brand.forest} />
+              <Text variant="footnote" style={{ flex: 1 }}>
+                {unavailable}
+              </Text>
+              {unreachable ? (
+                <Button
+                  label={notDeliveringAction}
+                  tone="outline"
+                  onPress={() => openStack('AddressPicker')(navigation)}
+                />
+              ) : null}
             </View>
           ) : null}
 
           <CartMedicinesCard
             lines={cart.lines}
-            unfulfillable={cart.unfulfillableItems}
+            unfulfillable={unreachable ? [] : cart.unfulfillableItems}
             disabled={busy}
             onAdd={() => openStack('Search')(navigation)}
             onOpen={(productId) => openStack('Product', { productId })(navigation)}
@@ -350,35 +379,37 @@ export function CartScreen() {
             onNote={() => openStack('AddressPicker')(navigation)}
           />
 
-          <CartSection title={cartChoosePharmacy} icon="bag">
-            {cart.stacks.length === 0 ? (
-              <View style={styles.callout}>
-                <Icon name="info" size={16} color={brand.forest} />
-                <Text variant="footnote" style={{ flex: 1 }}>
-                  {cartUnfulfillable(cart.unfulfillableItems)}
-                </Text>
-              </View>
-            ) : (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                style={styles.stackRail}
-                contentContainerStyle={styles.stackRailContent}
-              >
-                {cart.stacks.map((stack) => (
-                  <CartPharmacyCard
-                    key={stack.rank}
-                    stack={stack}
-                    lowest={stack.rank <= 2}
-                    disabled={busy}
-                    onSelect={() =>
-                      void mutate({ kind: 'pharmacies', pharmacyIds: stackIds(stack) })
-                    }
-                  />
-                ))}
-              </ScrollView>
-            )}
-          </CartSection>
+          {unreachable ? null : (
+            <CartSection title={cartChoosePharmacy} icon="bag">
+              {cart.stacks.length === 0 ? (
+                <View style={styles.callout}>
+                  <Icon name="info" size={16} color={brand.forest} />
+                  <Text variant="footnote" style={{ flex: 1 }}>
+                    {cartUnfulfillable(cart.unfulfillableItems)}
+                  </Text>
+                </View>
+              ) : (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  style={styles.stackRail}
+                  contentContainerStyle={styles.stackRailContent}
+                >
+                  {cart.stacks.map((stack) => (
+                    <CartPharmacyCard
+                      key={stack.rank}
+                      stack={stack}
+                      lowest={stack.rank <= 2}
+                      disabled={busy}
+                      onSelect={() =>
+                        void mutate({ kind: 'pharmacies', pharmacyIds: stackIds(stack) })
+                      }
+                    />
+                  ))}
+                </ScrollView>
+              )}
+            </CartSection>
+          )}
 
           {cart.prescription.required ? (
             <CartPrescriptionCard
@@ -526,7 +557,7 @@ export function CartScreen() {
         <View style={[styles.footerWrap, { paddingBottom: insets.bottom }]}>
           {!canPlace ? (
             <Text variant="caption1" color={semantic.textMuted} style={styles.hint}>
-              {cartBlockerHint(blockers, cart.prescription.statuses)}
+              {unavailable ?? cartBlockerHint(blockers, cart.prescription.statuses)}
             </Text>
           ) : null}
           {pendingRxPlace ? (

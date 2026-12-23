@@ -248,6 +248,13 @@ export const fastestLabel = 'Fastest';
 export const pharmaciesEmpty = 'No pharmacies nearby';
 export const pharmaciesEmptyNote =
   'Licensed stores that deliver to this address will show up here.';
+export const notDeliveringTitle = 'Not delivering to this address yet';
+export const notDeliveringNote =
+  'No partner pharmacy delivers to this address. Try another address.';
+export const notDeliveringAction = 'Change address';
+export const pausedTitle = 'Pharmacies near you aren’t taking orders right now';
+export const pausedNote = 'Please check back later, or try another address.';
+export const cartPharmacyClosed = 'The pharmacy is closed right now';
 export const pharmaciesNone = 'No matching pharmacies';
 export const pharmaciesNoneNote = 'Try another name, area, or filter.';
 export const pharmacyFallback = 'Pharmacy';
@@ -896,13 +903,54 @@ export function clockLabel(hhmm: string): string {
   return `${twelve}:${minute} ${suffix}`;
 }
 
-export function hoursLabel(closed: boolean, closesOn: string | null): string {
+function kolkataDay(time: number): string {
+  return new Date(time + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+/** `opensAt` is the server's Asia/Kolkata timestamp, such as 2026-12-24T09:00:00+05:30. */
+export function opensLabel(opensAt: string, now: Date): string {
+  const day = opensAt.slice(0, 10);
+  const time = clockLabel(opensAt.slice(11, 16));
+  if (day === kolkataDay(now.getTime())) return `Opens at ${time}`;
+  if (day === kolkataDay(now.getTime() + 24 * 60 * 60 * 1000)) return `Opens tomorrow at ${time}`;
+  const weekday = new Intl.DateTimeFormat('en-IN', { weekday: 'long', timeZone: 'UTC' }).format(
+    new Date(`${day}T00:00:00Z`),
+  );
+  return `Opens ${weekday} at ${time}`;
+}
+
+export function hoursLabel(
+  closed: boolean,
+  closesOn: string | null,
+  opensAt: string | null = null,
+  now: Date = new Date(),
+): string {
+  if (closed && opensAt !== null) return `${closedLabel} · ${opensLabel(opensAt, now)}`;
   if (closed || closesOn === null) return closedLabel;
   return `Open till ${clockLabel(closesOn)}`;
 }
 
-export function placeHours(place: string, closed: boolean, closesOn: string | null): string {
-  const hours = hoursLabel(closed, closesOn);
+/** Why no nearby pharmacy can take the cart now, or null when that is not what blocks it. */
+export function cartUnavailable(
+  blockers: string[],
+  opensAt: string | null,
+  now: Date,
+): string | null {
+  if (blockers.includes('NOT_SERVICEABLE')) return notDeliveringTitle;
+  if (blockers.includes('PHARMACIES_PAUSED')) return pausedTitle;
+  if (!blockers.includes('PHARMACY_CLOSED')) return null;
+  if (opensAt === null) return cartPharmacyClosed;
+  return `${cartPharmacyClosed}. ${opensLabel(opensAt, now)}`;
+}
+
+export function placeHours(
+  place: string,
+  closed: boolean,
+  closesOn: string | null,
+  opensAt: string | null = null,
+  now: Date = new Date(),
+): string {
+  const hours = hoursLabel(closed, closesOn, opensAt, now);
   if (place.length === 0) return hours;
   return `${place} · ${hours}`;
 }

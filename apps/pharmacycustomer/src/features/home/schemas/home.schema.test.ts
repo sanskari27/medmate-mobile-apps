@@ -45,6 +45,7 @@ function pharmacy(overrides: Record<string, unknown> = {}): Record<string, unkno
     image: { url: 'https://cdn.example/apollo.png' },
     banner: { url: 'https://cdn.example/apollo-banner.png' },
     openAllHours: false,
+    opensAt: null,
     ...overrides,
   };
 }
@@ -134,6 +135,7 @@ describe('home schema', () => {
             image: null,
             banner: null,
             openAllHours: true,
+            opensAt: null,
           }),
         ],
       }),
@@ -150,6 +152,7 @@ describe('home schema', () => {
         image: { url: 'https://cdn.example/apollo.png' },
         banner: { url: 'https://cdn.example/apollo-banner.png' },
         openAllHours: false,
+        opensAt: null,
       }),
       expect.objectContaining({
         pharmacyId: 'pharmacy-2',
@@ -167,6 +170,7 @@ describe('home schema', () => {
         image: null,
         banner: null,
         openAllHours: true,
+        opensAt: null,
       }),
     ]);
   });
@@ -444,6 +448,7 @@ describe('home schema', () => {
         image: null,
         banner: null,
         openAllHours: false,
+        opensAt: null,
       },
     ]);
 

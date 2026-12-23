@@ -44,6 +44,7 @@ const pharmacy: NearbyPharmacy = {
   image: { url: 'https://cdn.example/apollo.png' },
   banner: { url: 'https://cdn.example/apollo-banner.png' },
   openAllHours: false,
+  opensAt: null,
 };
 
 function json(status: number, body: unknown): Response {
@@ -403,12 +404,13 @@ describe('createHomeApi', () => {
     await expect(api.attachPrescription('token', 'rx-1')).resolves.toMatchObject({
       prescriptionUploadId: null,
     });
-    await expect(api.checkout('token')).resolves.toMatchObject({
+    await expect(api.checkout('token', '95.00')).resolves.toMatchObject({
       id: 'ord-1',
       status: 'CONFIRMATION_PENDING',
       payable: '95.00',
       reward: { earned: 15 },
     });
+    expect(fetchImpl.mock.lastCall?.[1]?.body).toBe(JSON.stringify({ expectedPayable: '95.00' }));
     await expect(api.listOrders('token')).resolves.toMatchObject({
       orders: [{ id: 'ord-1' }],
       stats: { orders: 1, active: 1, spentOnDelivered: '0.00' },

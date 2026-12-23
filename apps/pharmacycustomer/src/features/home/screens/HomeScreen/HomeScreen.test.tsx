@@ -1,4 +1,5 @@
-import { fireEvent, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, waitFor } from '@testing-library/react-native';
+import { AppState, type AppStateStatus } from 'react-native';
 
 import { addressFixture } from '../../../../../test/address-fixture';
 import {
@@ -20,9 +21,12 @@ import {
   deliveryWindow,
   homeFailed,
   homeLoading,
+  notDeliveringAction,
+  notDeliveringTitle,
   offersRailEmpty,
   offersRailTitle,
   orderAgainAccent,
+  pausedTitle,
   orderAgainMyOrders,
   orderAgainReorder,
   orderAgainTitle,
@@ -103,6 +107,7 @@ const pharmacy: NearbyPharmacy = {
   image: null,
   banner: null,
   openAllHours: false,
+  opensAt: null,
 };
 
 const priorOrder: CustomerOrder = {
@@ -155,6 +160,12 @@ function withAddress(selected = true): RootState {
       items: [addressFixture({ selected, label: 'home' })],
     },
   };
+}
+
+/** Calls the newest listener on the AppState mock that the React Native preset installs. */
+function changeAppState(state: AppStateStatus) {
+  const calls = jest.mocked(AppState.addEventListener).mock.calls;
+  (calls[calls.length - 1][1] as (state: AppStateStatus) => void)(state);
 }
 
 describe('HomeScreen', () => {
@@ -358,7 +369,7 @@ describe('HomeScreen', () => {
     const onCart = jest.fn();
     const homeApi = idleHomeApi({
       listSections: jest.fn(async () => []),
-      listNearby: jest.fn(async () => []),
+      listNearby: jest.fn(async () => [pharmacy]),
       listOrders: jest.fn(async () =>
         orderListPayload([
           {
@@ -404,7 +415,7 @@ describe('HomeScreen', () => {
   it('clears an order again line when qty reaches zero', async () => {
     const homeApi = idleHomeApi({
       listSections: jest.fn(async () => []),
-      listNearby: jest.fn(async () => []),
+      listNearby: jest.fn(async () => [pharmacy]),
       listOrders: jest.fn(async () => orderListPayload([priorOrder])),
       saveLine: jest.fn(async () => undefined),
       removeLine: jest.fn(async () => emptyCartDetail),
@@ -420,10 +431,10 @@ describe('HomeScreen', () => {
     );
   });
 
-  it('retries a failed load and shows an empty pharmacy line', async () => {
+  it('retries a failed load and shows the pharmacy rail', async () => {
     const homeApi = idleHomeApi({
       listSections: jest.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce([]),
-      listNearby: jest.fn(async () => []),
+      listNearby: jest.fn(async () => [pharmacy]),
     });
     const view = renderWithStore(<HomeScreen />, {
       homeApi,
@@ -433,11 +444,58 @@ describe('HomeScreen', () => {
     fireEvent.press(view.getByLabelText(tryAgain));
     expect(await view.findByText(pharmaciesTitle)).toBeTruthy();
     expect(view.getByText(pharmaciesAccent)).toBeTruthy();
-    expect(view.getByText(pharmaciesEmpty)).toBeTruthy();
+    expect(view.getByLabelText('Apollo')).toBeTruthy();
     expect(view.getByText(offersRailTitle)).toBeTruthy();
     expect(view.getByText(offersRailEmpty)).toBeTruthy();
     fireEvent.press(view.getByLabelText(seeAllPharmacies));
     expect(view.queryByLabelText('Pain')).toBeNull();
+  });
+
+  it.each([
+    ['the address is not delivered to when no pharmacy is nearby', notDeliveringTitle, []],
+    [
+      'nearby pharmacies are not taking orders when all are paused',
+      pausedTitle,
+      [{ ...pharmacy, acceptOnlineOrders: false }],
+    ],
+  ])('says %s', async (_case, title, nearby) => {
+    const onAddress = jest.fn();
+    const homeApi = idleHomeApi({
+      listSections: jest.fn(async () => [section]),
+      listNearby: jest.fn(async () => nearby),
+    });
+    const view = renderWithStore(<HomeScreen onAddress={onAddress} />, {
+      homeApi,
+      preloadedState: withAddress(),
+    });
+    expect(view.queryByText(title)).toBeNull();
+    expect(await view.findByText(title)).toBeTruthy();
+    expect(view.getByLabelText(deliverTo(labelHome))).toBeTruthy();
+    expect(view.queryByLabelText(searchLabel)).toBeNull();
+    expect(view.queryByLabelText('Pain')).toBeNull();
+    fireEvent.press(view.getByLabelText(notDeliveringAction));
+    expect(onAddress).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps Home when the only nearby pharmacy is closed', async () => {
+    const homeApi = idleHomeApi({
+      listNearby: jest.fn(async () => [{ ...pharmacy, closed: true }]),
+    });
+    const view = renderWithStore(<HomeScreen />, { homeApi, preloadedState: withAddress() });
+    expect(await view.findByLabelText('Apollo')).toBeTruthy();
+    expect(view.queryByText(notDeliveringTitle)).toBeNull();
+  });
+
+  it('reads the pharmacies again when the app returns to the foreground', async () => {
+    const homeApi = idleHomeApi({
+      listNearby: jest.fn().mockResolvedValueOnce([pharmacy]).mockResolvedValueOnce([]),
+    });
+    const view = renderWithStore(<HomeScreen />, { homeApi, preloadedState: withAddress() });
+    expect(await view.findByLabelText('Apollo')).toBeTruthy();
+    act(() => changeAppState('background'));
+    expect(homeApi.listNearby).toHaveBeenCalledTimes(1);
+    act(() => changeAppState('active'));
+    expect(await view.findByText(notDeliveringTitle)).toBeTruthy();
   });
 
   it('does nothing when a pharmacy card has no opener', async () => {

@@ -88,6 +88,7 @@ const pharmacy: NearbyPharmacy = {
   image: null,
   banner: null,
   openAllHours: false,
+  opensAt: null,
 };
 
 describe('DashboardScreen', () => {

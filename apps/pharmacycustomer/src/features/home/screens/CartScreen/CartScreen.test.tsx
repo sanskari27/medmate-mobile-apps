@@ -1,4 +1,5 @@
 import { act, fireEvent, waitFor } from '@testing-library/react-native';
+import { AppState, type AppStateStatus } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Text } from '@medmate/base-components';
@@ -22,15 +23,19 @@ import {
   cartInstant,
   cartLoading,
   cartNoAddress,
+  cartPharmacyClosed,
   cartPlaceOrder,
   cartRxPendingPlaceHint,
   cartScheduled,
   cartSpeedHint,
   cartSelectRx,
+  cartUnfulfillable,
   cartUploadRx,
   cartUploadRxPrompt,
   cartViewAllOffers,
   checkoutTitle,
+  notDeliveringAction,
+  notDeliveringTitle,
   paymentMissingSession,
   tryAgain,
 } from '../../utils/copy';
@@ -203,6 +208,12 @@ function renderCart(homeApi: Partial<HomeApi>, addressed = true, homeCoupons: St
     </NavigationContainer>,
     { homeApi: idleHomeApi(homeApi), preloadedState: state },
   );
+}
+
+/** Calls the newest listener on the AppState mock that the React Native preset installs. */
+function changeAppState(state: AppStateStatus) {
+  const calls = jest.mocked(AppState.addEventListener).mock.calls;
+  (calls[calls.length - 1][1] as (state: AppStateStatus) => void)(state);
 }
 
 describe('CartScreen', () => {
@@ -467,6 +478,7 @@ describe('CartScreen', () => {
           image: null,
           banner: null,
           openAllHours: false,
+          opensAt: null,
         },
       ]),
       storeCoupons,
@@ -648,6 +660,87 @@ describe('CartScreen', () => {
     fireEvent.press(view.getByLabelText(cartPlaceOrder));
     await waitFor(() => expect(checkout).toHaveBeenCalled());
     expect(await view.findByText('order-screen')).toBeTruthy();
+  });
+
+  it('keeps the items and offers another address when no pharmacy delivers', async () => {
+    const view = renderCart({
+      readCartDetail: jest.fn(async () =>
+        detail({
+          stacks: [],
+          unfulfillableItems: ['P1', 'P2'],
+          checkoutAllowed: false,
+          checkoutBlockers: ['NOT_SERVICEABLE', 'NO_STACK'],
+        }),
+      ),
+    });
+    expect((await view.findAllByText(notDeliveringTitle)).length).toBeGreaterThan(0);
+    expect(view.getByText('Telma-H')).toBeTruthy();
+    expect(view.queryByText(cartUnfulfillable(['P1', 'P2']))).toBeNull();
+    expect(view.getByLabelText(cartPlaceOrder).props.accessibilityState).toEqual({
+      disabled: true,
+    });
+    fireEvent.press(view.getByLabelText(notDeliveringAction));
+  });
+
+  it('blocks a closed pharmacy, then allows it once the app returns after opening', async () => {
+    const readCartDetail = jest
+      .fn()
+      .mockResolvedValueOnce(
+        detail({
+          checkoutAllowed: false,
+          checkoutBlockers: ['PHARMACY_CLOSED'],
+          opensAt: '2099-01-05T09:00:00+05:30',
+        }),
+      )
+      .mockResolvedValue(
+        detail({ checkoutAllowed: true, checkoutBlockers: [], notice: 'We picked another' }),
+      );
+    const view = renderCart({ readCartDetail });
+    const message = `${cartPharmacyClosed}. Opens Monday at 9 am`;
+    expect((await view.findAllByText(message)).length).toBeGreaterThan(0);
+    expect(view.queryByLabelText(notDeliveringAction)).toBeNull();
+    expect(view.getByLabelText(cartPlaceOrder).props.accessibilityState).toEqual({
+      disabled: true,
+    });
+    act(() => changeAppState('background'));
+    expect(readCartDetail).toHaveBeenCalledTimes(1);
+    act(() => changeAppState('active'));
+    expect(await view.findByText('We picked another')).toBeTruthy();
+    expect(view.queryByText(message)).toBeNull();
+    expect(view.getByLabelText(cartPlaceOrder).props.accessibilityState).toEqual({
+      disabled: false,
+    });
+  });
+
+  it('reads the cart again when checkout is refused', async () => {
+    const readCartDetail = jest
+      .fn()
+      .mockResolvedValueOnce(detail({ checkoutAllowed: true, checkoutBlockers: [] }))
+      .mockResolvedValueOnce(
+        detail({ checkoutAllowed: false, checkoutBlockers: ['PHARMACY_CLOSED'] }),
+      );
+    const checkout = jest.fn(async () => {
+      throw new Error('refused');
+    });
+    const view = renderCart({ readCartDetail, checkout });
+    fireEvent.press(await view.findByLabelText(cartPlaceOrder));
+    expect((await view.findAllByText(cartPharmacyClosed)).length).toBeGreaterThan(0);
+    expect(checkout).toHaveBeenCalledWith('access', detail().totals.payable);
+  });
+
+  it('keeps the cart when checkout is refused and the cart cannot be read again', async () => {
+    const readCartDetail = jest
+      .fn()
+      .mockResolvedValueOnce(detail({ checkoutAllowed: true, checkoutBlockers: [] }))
+      .mockRejectedValue(new Error('offline'));
+    const checkout = jest.fn(async () => {
+      throw new Error('refused');
+    });
+    const view = renderCart({ readCartDetail, checkout });
+    fireEvent.press(await view.findByLabelText(cartPlaceOrder));
+    await waitFor(() => expect(readCartDetail).toHaveBeenCalledTimes(2));
+    expect(await view.findByText('refused')).toBeTruthy();
+    expect(view.getByText('Telma-H')).toBeTruthy();
   });
 
   it('shows place-order failure and no-address copy', async () => {
