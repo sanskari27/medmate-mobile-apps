@@ -283,11 +283,7 @@ export const cartReceiver = 'Receiver:';
 export const cartChoosePharmacy = 'Choose pharmacy';
 export const cartPrescription = 'Prescription';
 export const cartDeliverySpeed = 'Delivery speed';
-export const cartDeliverySpeedLead = 'Delivery';
-export const cartDeliverySpeedAccent = 'speed';
 export const cartOffers = 'Offers and coupons';
-export const cartOffersLead = 'Offers and';
-export const cartOffersAccent = 'coupons';
 export const cartViewAllOffers = 'View all';
 export const cartOfferBest = 'Best';
 export const cartOffersEmpty = 'No coupons nearby';
@@ -301,8 +297,6 @@ export function cartOfferSavedHint(amount: string): string {
   return `Saved ${amount}`;
 }
 export const cartBill = 'Bill summary';
-export const cartBillLead = 'Bill';
-export const cartBillAccent = 'summary';
 export const cartPayment = 'Payment';
 export const cartPlaceOrder = 'Place order';
 export const cartEmptyTitle = 'Your cart is empty';
@@ -848,8 +842,8 @@ export function cartPaymentLabel(type: string | null): string {
   return '—';
 }
 
-export function cartToPayLine(type: string | null, payable: string): string {
-  return `TO PAY · ${cartPaymentLabel(type)} ${payable}`;
+export function cartToPayLine(type: string | null): string {
+  return type === null ? 'TO PAY' : `TO PAY · ${cartPaymentLabel(type)}`;
 }
 
 export function distanceLabel(km: number): string {

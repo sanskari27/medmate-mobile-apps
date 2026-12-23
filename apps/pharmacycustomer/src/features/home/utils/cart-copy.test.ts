@@ -84,6 +84,7 @@ describe('cart copy helpers', () => {
     expect(cartPaymentLabel('UPI')).toBe('UPI');
     expect(cartPaymentLabel('CARD')).toBe('CARD');
     expect(cartPaymentLabel(null)).toBe('—');
-    expect(cartToPayLine('COD', '₹10')).toContain('CASH');
+    expect(cartToPayLine('COD')).toBe('TO PAY · CASH');
+    expect(cartToPayLine(null)).toBe('TO PAY');
   });
 });

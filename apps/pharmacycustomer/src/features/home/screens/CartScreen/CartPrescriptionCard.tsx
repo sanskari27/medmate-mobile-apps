@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { Icon, Spinner, Text } from '@medmate/base-components';
-import { brand, elevation, radii, semantic, spacing } from '@medmate/theme';
+import { Icon, Spinner, Text, themedStyles, useTheme } from '@medmate/base-components';
+import { elevation, radii, spacing } from '@medmate/theme';
 
 import { configuredApiBaseUrl } from '../../../../config/env';
 import { useAppSelector } from '../../../../hooks/use-store';
@@ -25,7 +25,7 @@ import {
   tryAgain,
 } from '../../utils/copy';
 import { CartSection } from './CartSection';
-import { cartScreenStyles as styles } from './CartScreen.styles';
+import { useCartScreenStyles } from './CartScreen.styles';
 
 const dismissDialog = 'Dismiss dialog';
 const backLabel = 'Back';
@@ -50,6 +50,9 @@ export function CartPrescriptionCard({
   onUpload,
   onSelect,
 }: CartPrescriptionCardProps) {
+  const styles = useCartScreenStyles();
+  const { semantic } = useTheme();
+  const dialog = useDialogStyles();
   const token = useAppSelector((state) => state.auth.session?.accessToken ?? null);
   const api = useMemo(() => createPrescriptionApi(configuredApiBaseUrl()), []);
   const [open, setOpen] = useState(false);
@@ -118,10 +121,10 @@ export function CartPrescriptionCard({
         style={[styles.choice, attached ? styles.choiceOn : null]}
       >
         <View style={styles.choiceIcon}>
-          <Icon name="image" size={22} color={brand.forest} />
+          <Icon name="image" size={22} color={semantic.textBrand} />
         </View>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text variant="callout">{cartUploadRxPrompt}</Text>
+          <Text variant="cardName">{cartUploadRxPrompt}</Text>
           <Text variant="footnote" color={semantic.textMuted}>
             {attachmentBody}
           </Text>
@@ -146,12 +149,12 @@ export function CartPrescriptionCard({
                   onPress={() => setStep('method')}
                   style={dialog.back}
                 >
-                  <Icon name="chev-l" size={18} color={brand.forest} />
+                  <Icon name="chev-l" size={18} color={semantic.textBrand} />
                 </Pressable>
               ) : (
                 <View style={dialog.backSpacer} />
               )}
-              <Text variant="title3" style={dialog.title}>
+              <Text variant="headline" style={dialog.title}>
                 {step === 'method' ? cartRxMethodTitle : cartSelectRx}
               </Text>
               <View style={dialog.backSpacer} />
@@ -195,7 +198,7 @@ export function CartPrescriptionCard({
                       accessibilityLabel={tryAgain}
                       onPress={loadApproved}
                     >
-                      <Text variant="footnote" color={brand.forest}>
+                      <Text variant="footnote" color={semantic.textBrand}>
                         {tryAgain}
                       </Text>
                     </Pressable>
@@ -231,10 +234,10 @@ export function CartPrescriptionCard({
                           style={[styles.choice, on ? styles.choiceOn : null]}
                         >
                           <View style={styles.choiceIcon}>
-                            <Icon name="badge-check" size={22} color={brand.forest} />
+                            <Icon name="badge-check" size={22} color={semantic.textBrand} />
                           </View>
                           <View style={{ flex: 1, gap: 2 }}>
-                            <Text variant="callout" numberOfLines={1}>
+                            <Text variant="cardName" numberOfLines={1}>
                               {upload.fileName}
                             </Text>
                             <Text variant="footnote" color={semantic.textMuted}>
@@ -273,6 +276,8 @@ function MethodChoice({
   icon: 'image' | 'badge-check';
   onPress: () => void;
 }) {
+  const styles = useCartScreenStyles();
+  const { semantic } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -281,10 +286,10 @@ function MethodChoice({
       style={styles.choice}
     >
       <View style={styles.choiceIcon}>
-        <Icon name={icon} size={22} color={brand.forest} />
+        <Icon name={icon} size={22} color={semantic.textBrand} />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="callout">{label}</Text>
+        <Text variant="cardName">{label}</Text>
         <Text variant="footnote" color={semantic.textMuted}>
           {body}
         </Text>
@@ -294,40 +299,42 @@ function MethodChoice({
   );
 }
 
-const dialog = StyleSheet.create({
-  scrim: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: spacing.xxl,
-    backgroundColor: semantic.scrim,
-  },
-  card: {
-    width: '100%',
-    maxWidth: 360,
-    maxHeight: '80%',
-    backgroundColor: semantic.surface,
-    borderRadius: radii.xxl,
-    padding: spacing.xxl,
-    gap: spacing.lg,
-    ...elevation.high,
-  },
-  heading: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  title: { flex: 1, textAlign: 'center' },
-  back: {
-    width: spacing.xxl,
-    height: spacing.xxl,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  backSpacer: { width: spacing.xxl, height: spacing.xxl },
-  options: { gap: spacing.sm },
-  listWrap: { gap: spacing.sm, minHeight: spacing.giant * 2 },
-  list: { maxHeight: spacing.giant * 8 },
-  listContent: { gap: spacing.sm },
-  status: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.md },
-});
+const useDialogStyles = themedStyles(({ semantic }) =>
+  StyleSheet.create({
+    scrim: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: spacing.xxl,
+      backgroundColor: semantic.scrim,
+    },
+    card: {
+      width: '100%',
+      maxWidth: 360,
+      maxHeight: '80%',
+      backgroundColor: semantic.surface,
+      borderRadius: radii.xl,
+      padding: spacing.xxl,
+      gap: spacing.lg,
+      ...elevation.high,
+    },
+    heading: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    title: { flex: 1, textAlign: 'center' },
+    back: {
+      width: spacing.xxl,
+      height: spacing.xxl,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    backSpacer: { width: spacing.xxl, height: spacing.xxl },
+    options: { gap: spacing.sm },
+    listWrap: { gap: spacing.sm, minHeight: spacing.giant * 2 },
+    list: { maxHeight: spacing.giant * 8 },
+    listContent: { gap: spacing.sm },
+    status: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.md },
+  }),
+);

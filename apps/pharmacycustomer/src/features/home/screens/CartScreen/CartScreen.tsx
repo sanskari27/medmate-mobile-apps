@@ -3,13 +3,17 @@ import { AppState, Pressable, ScrollView, View } from 'react-native';
 import { CommonActions, useFocusEffect, useNavigation } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Icon, Spinner, Text } from '@medmate/base-components';
-import { brand, gold, mint, semantic } from '@medmate/theme';
+import { Button, Icon, Spinner, Text, useTheme } from '@medmate/base-components';
+import { brand, mint } from '@medmate/theme';
 
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
 import { selectSelectedAddress } from '../../../../store/selectors/address.selectors';
 import { loadCheckoutOffers } from '../../store/home.slice';
 import { placeOrder, runCartAction } from '../../store/cart.thunks';
+import {
+  HeaderButton,
+  ScreenHeader,
+} from '../../../../shared/components/ScreenHeader/ScreenHeader';
 import type { CartDetail, DeliveryKind, PaymentType } from '../../types/cart-detail';
 import type { StoreCoupon } from '../../types/shelf';
 import {
@@ -30,8 +34,7 @@ import {
   cartCard,
   cartCashOnDelivery,
   cartChoosePharmacy,
-  cartDeliverySpeedAccent,
-  cartDeliverySpeedLead,
+  cartDeliverySpeed,
   cartEmptyBody,
   cartEmptyTitle,
   cartFailed,
@@ -67,7 +70,7 @@ import { CartPharmacyCard } from './CartPharmacyCard';
 import { CartPrescriptionCard } from './CartPrescriptionCard';
 import { CartProgress } from './CartProgress';
 import { CartSection } from './CartSection';
-import { cartScreenStyles as styles } from './CartScreen.styles';
+import { useCartScreenStyles } from './CartScreen.styles';
 
 export function openStack(name: string, params?: object) {
   return (navigation: { getParent(): { dispatch(action: unknown): void } | undefined }) => {
@@ -134,6 +137,8 @@ function optimisticCart(
 }
 
 export function CartScreen() {
+  const styles = useCartScreenStyles();
+  const { semantic } = useTheme();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
@@ -262,30 +267,24 @@ export function CartScreen() {
   return (
     <View style={styles.root}>
       <StatusBar style="light" backgroundColor={brand.forest} />
-      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
-        <View style={styles.bar}>
-          <Text variant="title3" color={semantic.textOnBrand}>
-            {checkoutTitle}
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={cartHelp}
+      <ScreenHeader
+        title={checkoutTitle}
+        backLabel=""
+        action={
+          <HeaderButton
+            icon="help"
+            label={cartHelp}
             onPress={() => openStack('Help')(navigation)}
-            style={styles.help}
-          >
-            <Icon name="help" size={14} color={semantic.textOnBrand} />
-            <Text variant="callout" color={semantic.textOnBrand}>
-              {cartHelp}
-            </Text>
-          </Pressable>
-        </View>
-        <View style={styles.headerMeta}>
-          <Text variant="footnote" color={mint[200]}>
+          />
+        }
+      >
+        <View style={styles.headerBody}>
+          <Text variant="bodySmallMedium" color={mint[100]}>
             {cartItemsAt(count, pharmacyName)}
           </Text>
+          <CartProgress done={done} />
         </View>
-        <CartProgress done={done} />
-      </View>
+      </ScreenHeader>
 
       {status === 'loading' ? (
         <View style={styles.statusBox}>
@@ -301,7 +300,7 @@ export function CartScreen() {
       {status === 'failed' ? (
         <View style={styles.statusBox}>
           <View style={[styles.statusIcon, styles.statusIconWarn]}>
-            <Icon name="alert" size={28} color={gold[300]} />
+            <Icon name="alert" size={28} color={semantic.savings} />
           </View>
           <View style={styles.statusCopy}>
             <Text variant="title3" style={{ textAlign: 'center' }}>
@@ -315,7 +314,7 @@ export function CartScreen() {
       {status === 'ready' && empty ? (
         <View style={styles.statusBox}>
           <View style={styles.statusIcon}>
-            <Icon name="bag" size={28} color={brand.forest} />
+            <Icon name="bag" size={28} color={semantic.textBrand} />
           </View>
           <View style={styles.statusCopy}>
             <Text variant="title3" style={{ textAlign: 'center' }}>
@@ -341,7 +340,7 @@ export function CartScreen() {
         >
           {cart.notice ? (
             <View style={styles.callout}>
-              <Icon name="alert" size={16} color={gold[300]} />
+              <Icon name="alert" size={16} color={semantic.savings} />
               <Text variant="footnote" style={{ flex: 1 }}>
                 {cart.notice}
               </Text>
@@ -350,7 +349,7 @@ export function CartScreen() {
 
           {unavailable ? (
             <View style={styles.callout}>
-              <Icon name="store" size={16} color={brand.forest} />
+              <Icon name="store" size={16} color={semantic.textBrand} />
               <Text variant="footnote" style={{ flex: 1 }}>
                 {unavailable}
               </Text>
@@ -383,10 +382,10 @@ export function CartScreen() {
           />
 
           {unreachable ? null : (
-            <CartSection title={cartChoosePharmacy} icon="bag">
+            <CartSection title={cartChoosePharmacy} icon="store">
               {cart.stacks.length === 0 ? (
                 <View style={styles.callout}>
-                  <Icon name="info" size={16} color={brand.forest} />
+                  <Icon name="info" size={16} color={semantic.textBrand} />
                   <Text variant="footnote" style={{ flex: 1 }}>
                     {cartUnfulfillable(cart.unfulfillableItems)}
                   </Text>
@@ -425,13 +424,7 @@ export function CartScreen() {
             />
           ) : null}
 
-          <View style={styles.speedCard}>
-            <Text variant="title3">
-              {cartDeliverySpeedLead}{' '}
-              <Text variant="title3" color={brand.green}>
-                {cartDeliverySpeedAccent}
-              </Text>
-            </Text>
+          <CartSection title={cartDeliverySpeed} icon="scooter">
             <View style={styles.speedRow}>
               {[...cart.deliveryTypes]
                 .filter((option) => option.type === 'INSTANT' || option.type === 'STANDARD')
@@ -460,18 +453,20 @@ export function CartScreen() {
                     >
                       <Icon
                         name={instant ? 'bolt' : 'clock'}
-                        size={22}
-                        color={on ? gold[300] : brand.green}
+                        size={20}
+                        color={on ? brand.gold : semantic.textAccent}
                       />
-                      <Text variant="callout" color={on ? semantic.textOnBrand : semantic.text}>
+                      <Text variant="cardName" color={on ? semantic.textOnBrand : semantic.text}>
                         {label}
                       </Text>
-                      <Text variant="footnote" color={on ? mint[200] : semantic.textMuted}>
+                      <Text variant="caption1" color={on ? mint[100] : semantic.textMuted}>
                         {eta}
                       </Text>
                       <Text
-                        variant="callout"
-                        color={on ? gold[300] : isZero(option.fee) ? brand.green : semantic.text}
+                        variant="cardName"
+                        color={
+                          on ? brand.gold : isZero(option.fee) ? semantic.textAccent : semantic.text
+                        }
                       >
                         {fee}
                       </Text>
@@ -479,10 +474,10 @@ export function CartScreen() {
                   );
                 })}
             </View>
-            <Text variant="footnote" color={semantic.textMuted} style={styles.speedHint}>
+            <Text variant="caption1" color={semantic.textMuted}>
               {cartSpeedHint}
             </Text>
-          </View>
+          </CartSection>
 
           <CartOffers
             coupons={offers}
@@ -539,7 +534,7 @@ export function CartScreen() {
                       </View>
                     ) : null}
                     <View style={[styles.payIcon, on ? styles.payIconOn : null]}>
-                      <Icon name={icon} size={18} color={on ? gold[300] : brand.forest} />
+                      <Icon name={icon} size={18} color={on ? brand.gold : semantic.textBrand} />
                     </View>
                     <Text
                       variant="footnote"
@@ -570,10 +565,10 @@ export function CartScreen() {
           ) : null}
           <View style={styles.footer}>
             <View style={styles.footerCopy}>
-              <Text variant="caption1" color={mint[200]}>
-                {cartToPayLine(cart.paymentMethod, money(cart.totals.payable))}
+              <Text variant="captionStrong" color={mint[100]}>
+                {cartToPayLine(cart.paymentMethod)}
               </Text>
-              <Text variant="title3" color={semantic.textOnBrand}>
+              <Text variant="amount" color={semantic.textOnBrand}>
                 {money(cart.totals.payable)}
               </Text>
             </View>
@@ -585,7 +580,7 @@ export function CartScreen() {
               onPress={() => void onPlace()}
               style={[styles.place, canPlace ? null : styles.placeOff]}
             >
-              <Text variant="callout" color={brand.forest}>
+              <Text variant="controlLarge" color={canPlace ? semantic.textOnGold : mint[100]}>
                 {placing ? cartPlacing : cartPlaceOrder}
               </Text>
             </Pressable>

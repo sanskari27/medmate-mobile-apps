@@ -1,16 +1,17 @@
 import { View } from 'react-native';
 import { Icon, Text } from '@medmate/base-components';
-import { brand, gold, mint } from '@medmate/theme';
+import { brand, mint } from '@medmate/theme';
 
 import type { BlockerStep } from '../../utils/cart-detail';
 import { cartStepCart, cartStepPay, cartStepPharmacy, cartStepRx } from '../../utils/copy';
-import { cartScreenStyles as styles } from './CartScreen.styles';
+import { useCartScreenStyles } from './CartScreen.styles';
 
 export type CartProgressProps = {
   done: Record<BlockerStep, boolean>;
 };
 
 export function CartProgress({ done }: CartProgressProps) {
+  const styles = useCartScreenStyles();
   const steps = [
     { key: 'cart' as const, label: cartStepCart, ok: done.cart },
     { key: 'pharmacy' as const, label: cartStepPharmacy, ok: done.pharmacy },
@@ -44,9 +45,9 @@ export function CartProgress({ done }: CartProgressProps) {
                 ]}
               >
                 {step.ok || allDone ? (
-                  <Icon name="check" size={10} color={brand.forest} />
+                  <Icon name="check" size={14} color={brand.forest} />
                 ) : (
-                  <Text variant="caption2" color={brand.forest}>
+                  <Text variant="captionStrong" color={active ? brand.gold : mint[100]}>
                     {index + 1}
                   </Text>
                 )}
@@ -57,7 +58,7 @@ export function CartProgress({ done }: CartProgressProps) {
                 <View style={[styles.stepLine, step.ok || allDone ? styles.stepLineDone : null]} />
               )}
             </View>
-            <Text variant="caption1" color={step.ok || active || allDone ? gold[300] : mint[200]}>
+            <Text variant="caption1" color={step.ok || active || allDone ? brand.gold : mint[100]}>
               {step.label}
             </Text>
           </View>

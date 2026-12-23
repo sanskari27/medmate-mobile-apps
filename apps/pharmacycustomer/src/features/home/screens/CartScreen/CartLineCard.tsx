@@ -1,12 +1,13 @@
-import { Image, Pressable, View } from 'react-native';
-import { Icon, QuantityStepper, Text } from '@medmate/base-components';
-import { brand, semantic } from '@medmate/theme';
+import { Pressable, View } from 'react-native';
+import { Text, useTheme } from '@medmate/base-components';
+import { radii } from '@medmate/theme';
 
+import { CartQtyControl } from '../../components/CartQtyControl/CartQtyControl';
+import { ProductPhoto, RxTag } from '../../components/ProductCard';
 import type { CartLine } from '../../types/cart-detail';
 import { money } from '../../utils/cart-detail';
-import { searchRxMark } from '../../utils/copy';
 import { openProductLabel, openProductPhotoLabel } from '../../utils/product';
-import { cartScreenStyles as styles } from './CartScreen.styles';
+import { useCartScreenStyles } from './CartScreen.styles';
 
 export type CartLineCardProps = {
   line: CartLine;
@@ -16,6 +17,8 @@ export type CartLineCardProps = {
 };
 
 export function CartLineCard({ line, disabled, onOpen, onQty }: CartLineCardProps) {
+  const styles = useCartScreenStyles();
+  const { semantic } = useTheme();
   const hasDiscount =
     line.onlineMrp !== null &&
     line.onlinePrice !== null &&
@@ -28,57 +31,43 @@ export function CartLineCard({ line, disabled, onOpen, onQty }: CartLineCardProp
         accessibilityRole="button"
         accessibilityLabel={openProductPhotoLabel(line.name)}
         onPress={onOpen}
-        style={styles.thumb}
       >
-        {line.image !== null ? (
-          <Image
-            accessible={false}
-            resizeMode="contain"
-            source={{ uri: line.image }}
-            style={styles.thumbPhoto}
-          />
-        ) : (
-          <Icon name="pill" size={16} color={brand.forest} />
-        )}
+        <ProductPhoto image={line.image} radius={radii.md} style={styles.thumb} />
       </Pressable>
       <View style={styles.lineBody}>
-        <View style={styles.lineTop}>
-          <View style={styles.lineNameBlock}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={openProductLabel(line.name)}
-              onPress={onOpen}
-            >
-              <Text variant="footnote">{line.name}</Text>
-            </Pressable>
-            {line.requiresPrescription ? (
-              <View style={styles.rxPill}>
-                <Text variant="caption2" color={semantic.textOnBrand}>
-                  {searchRxMark}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-          <View style={styles.linePrice}>
-            <Text variant="footnote">{line.lineTotal ? money(line.lineTotal) : '—'}</Text>
-            {line.onlinePrice ? (
-              <Text variant="caption2" color={semantic.textMuted}>
-                {money(line.onlinePrice)} each
-              </Text>
-            ) : null}
-          </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={openProductLabel(line.name)}
+          onPress={onOpen}
+        >
+          <Text variant="cardName" numberOfLines={2}>
+            {line.name}
+          </Text>
+        </Pressable>
+        <View style={styles.linePrice}>
+          <Text variant="price">{line.lineTotal ? money(line.lineTotal) : '—'}</Text>
+          {line.requiresPrescription ? <RxTag /> : null}
         </View>
-        <View style={styles.lineActions}>
+        <View style={styles.linePrice}>
+          {line.onlinePrice && line.qty > 1 ? (
+            <Text variant="caption1" color={semantic.textMuted}>
+              {money(line.onlinePrice)} each
+            </Text>
+          ) : null}
           {hasDiscount ? (
-            <Text variant="caption2" color={semantic.textMuted} style={styles.mrp}>
+            <Text variant="caption1" color={semantic.textMuted} style={styles.mrp}>
               MRP {money(line.onlineMrp!)}
             </Text>
-          ) : (
-            <View />
-          )}
-          <QuantityStepper value={line.qty} min={0} max={99} disabled={disabled} onChange={onQty} />
+          ) : null}
         </View>
       </View>
+      <CartQtyControl
+        name={line.name}
+        qty={line.qty}
+        disabled={disabled}
+        style={styles.lineQty}
+        onChange={onQty}
+      />
     </View>
   );
 }

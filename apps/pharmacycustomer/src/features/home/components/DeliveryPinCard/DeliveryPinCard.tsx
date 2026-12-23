@@ -1,9 +1,8 @@
-import { Icon, Text } from '@medmate/base-components';
-import { brand, semantic } from '@medmate/theme';
+import { Icon, Text, useTheme } from '@medmate/base-components';
 import { View } from 'react-native';
 
 import { orderDeliveryPinBody, orderDeliveryPinTitle } from '../../utils/copy';
-import { deliveryPinStyles as styles } from './DeliveryPinCard.styles';
+import { useDeliveryPinStyles } from './DeliveryPinCard.styles';
 
 const deliveryPinPattern = /^\d{4}$/;
 
@@ -13,6 +12,8 @@ export function deliveryPin(code: string | null | undefined): string | null {
 }
 
 export function DeliveryPinCard({ code }: { code: string | null | undefined }) {
+  const styles = useDeliveryPinStyles();
+  const { semantic } = useTheme();
   const pin = deliveryPin(code);
   if (!pin) return null;
   const digits = pin.split('');
@@ -20,7 +21,7 @@ export function DeliveryPinCard({ code }: { code: string | null | undefined }) {
     <View accessibilityLabel={`${orderDeliveryPinTitle} ${digits.join(' ')}`} style={styles.card}>
       <View style={styles.head}>
         <View style={styles.icon}>
-          <Icon name="shield" size={20} color={brand.green} />
+          <Icon name="shield" size={20} color={semantic.textAccent} />
         </View>
         <View style={styles.copy}>
           <Text variant="subheadlineEmphasized">{orderDeliveryPinTitle}</Text>
