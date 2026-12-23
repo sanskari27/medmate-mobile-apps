@@ -145,6 +145,11 @@ export const useAccountStyles = themedStyles(({ brand, gold, mint, semantic }) =
       paddingVertical: spacing.md,
       minHeight: 44,
     },
+    themeRow: {
+      gap: spacing.md,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
+    },
     tile: {
       width: 32,
       height: 32,

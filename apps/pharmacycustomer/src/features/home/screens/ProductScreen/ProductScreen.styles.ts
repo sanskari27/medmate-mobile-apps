@@ -2,7 +2,7 @@ import { themedStyles } from '@medmate/base-components';
 import { elevation, hairline, radii, spacing } from '@medmate/theme';
 import { StyleSheet } from 'react-native';
 
-const heroHeight = spacing.giant * 7;
+export const heroHeight = spacing.giant * 7;
 const round = spacing.huge;
 
 export const useProductScreenStyles = themedStyles(({ brand, gold, mint, semantic }) =>
@@ -15,6 +15,13 @@ export const useProductScreenStyles = themedStyles(({ brand, gold, mint, semanti
       gap: spacing.lg,
     },
     hero: { height: heroHeight },
+    statusFill: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      backgroundColor: semantic.surface,
+    },
     gallery: { height: heroHeight, alignSelf: 'stretch' },
     actions: {
       position: 'absolute',
@@ -137,7 +144,7 @@ export const useProductScreenStyles = themedStyles(({ brand, gold, mint, semanti
     tabs: { flexDirection: 'row', borderBottomWidth: hairline, borderBottomColor: semantic.border },
     tab: { flex: 1, alignItems: 'center', gap: spacing.sm + spacing.xxs, paddingTop: spacing.md },
     indicator: { width: spacing.giant, height: spacing.xs - spacing.xxs, borderRadius: radii.xs },
-    indicatorOn: { backgroundColor: brand.forest },
+    indicatorOn: { backgroundColor: semantic.textBrand },
     heading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm + spacing.xxs },
     tile: {
       width: spacing.xxxl + spacing.xs,

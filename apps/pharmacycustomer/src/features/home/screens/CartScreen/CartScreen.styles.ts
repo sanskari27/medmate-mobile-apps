@@ -185,7 +185,7 @@ export const useCartScreenStyles = themedStyles(({ brand, gold, mint, semantic }
       backgroundColor: semantic.surface,
     },
     choiceOn: {
-      borderColor: semantic.anchor,
+      borderColor: semantic.textBrand,
       backgroundColor: mint[50],
     },
     choiceIcon: {
