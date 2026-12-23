@@ -2,7 +2,6 @@ import { fireEvent } from '@testing-library/react-native';
 
 import { renderWithStore } from '../../../../../test/render';
 import {
-  alertsLabel,
   placeSummary,
   profileLabel,
   profileMark,
@@ -30,7 +29,6 @@ describe('HomeTopBar', () => {
     expect(view.queryByText(rupee(0))).toBeNull();
     expect(view.getByText(profileMark)).toBeTruthy();
     fireEvent.press(view.getByLabelText(walletLabel));
-    fireEvent.press(view.getByLabelText(alertsLabel));
     fireEvent.press(view.getByLabelText(profileLabel));
     fireEvent.press(view.getByLabelText('Choose address'));
     expect(onAddressPress).toHaveBeenCalledTimes(1);

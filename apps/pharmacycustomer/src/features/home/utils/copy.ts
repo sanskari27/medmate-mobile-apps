@@ -28,8 +28,7 @@ export const searchFilterDeal = '15% off and more';
 export const searchRxMark = 'Rx';
 export const searchCompareNote =
   'Strength and pack size differ, so compare on each product page and ask your pharmacist before switching.';
-export const searchRxNote =
-  'Some of these need a valid prescription. Upload it at checkout or talk to a registered doctor after you order.';
+export const searchRxNote = 'Some of these need a valid prescription. Upload it at checkout.';
 export const searchResultsLead = 'Showing results for ';
 export const searchResultsTail = '. Check the spelling if this is not what you meant.';
 export const searchCountTail = ' results · pharmacy picked at checkout';
@@ -214,7 +213,6 @@ export function offersTermsLabel(code: string): string {
 export function offersFailure(payload: string | undefined): string {
   return payload ?? offersFailed;
 }
-export const alertsLabel = 'Notifications';
 export const offersLabel = 'Offers';
 export const sourceEyebrow = "Can't find a medicine?";
 export const sourceTitle = "Tell us, we'll try to source it";
@@ -694,7 +692,7 @@ export function orderStatusDetail(
   }
   switch (status) {
     case 'PRESCRIPTION_PENDING':
-      return 'Upload a prescription or wait for doctor verification';
+      return 'Upload a prescription or wait for the pharmacist to check it';
     case 'CONFIRMATION_PENDING':
       return 'The pharmacy is confirming your order';
     case 'ASSIGNING_RIDER':

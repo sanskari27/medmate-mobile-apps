@@ -32,7 +32,6 @@ import {
   attachToCart,
   cameraDenied,
   chooseFile,
-  consultLink,
   photoLines,
   photoTitle,
   sendPrescription,
@@ -47,7 +46,6 @@ import {
 } from '../../utils/copy';
 import { prescriptionFileProblem, prescriptionFileType } from '../../utils/file';
 import { fileNameForPatient, isPdf } from '../../utils/pages';
-import { doctorCallQuestion } from '../../../profile/utils/copy';
 
 type Navigation = NativeStackNavigationProp<DashboardStackParamList>;
 type UploadRoute = RouteProp<DashboardStackParamList, 'UploadPrescription'>;
@@ -285,15 +283,6 @@ export function UploadPrescriptionScreen() {
         <Text variant="footnote" color={semantic.textMuted}>
           {storedNote}
         </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={consultLink}
-          onPress={() => navigation.navigate('Help', { question: doctorCallQuestion })}
-        >
-          <Text variant="footnote" color={semantic.textAccent}>
-            {consultLink}
-          </Text>
-        </Pressable>
       </ScrollView>
       <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}>
         <Button

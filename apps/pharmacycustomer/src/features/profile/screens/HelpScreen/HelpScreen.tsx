@@ -8,7 +8,6 @@ import { useAccountStyles } from '../../components/account.styles';
 import {
   browseAccent,
   browseLead,
-  doctorCallQuestion,
   emergencyNote,
   faqAccent,
   faqLead,
@@ -63,13 +62,7 @@ const faqs: { topic: string; question: string; answer: string }[] = [
     topic: 'Prescriptions',
     question: 'What if a medicine needs a prescription?',
     answer:
-      'Upload a clear photo at checkout. If the law requires a consult, a doctor can call you before the pharmacy dispenses it.',
-  },
-  {
-    topic: 'Prescriptions',
-    question: doctorCallQuestion,
-    answer:
-      'A registered doctor calls the number on your profile, only about the medicines in that order.',
+      'Upload a clear photo at checkout. A registered pharmacist checks it before the medicine is packed.',
   },
   {
     topic: 'Payments & refunds',
@@ -95,21 +88,16 @@ export function HelpScreen({
   onBack,
   onPolicy,
   onTerms,
-  question = null,
 }: {
   onBack: () => void;
   onPolicy: () => void;
   onTerms: () => void;
-  /** Opens the page on this question. */
-  question?: string | null;
 }) {
   const styles = useAccountStyles();
   const { semantic } = useTheme();
   const [query, setQuery] = useState('');
-  const [topic, setTopic] = useState(
-    () => faqs.find((item) => item.question === question)?.topic ?? null,
-  );
-  const [open, setOpen] = useState<string | null>(question ?? 'How fast is delivery?');
+  const [topic, setTopic] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>('How fast is delivery?');
   const shown = faqs.filter(
     (item) =>
       (topic === null || item.topic === topic) &&

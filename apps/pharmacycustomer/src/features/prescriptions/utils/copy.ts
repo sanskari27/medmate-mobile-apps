@@ -13,7 +13,6 @@ export const cameraDenied =
 export const sendPrescription = 'Send prescription';
 export const attachToCart = 'Attach to cart';
 export const attachFailed = 'Prescription could not be attached to the cart';
-export const consultLink = 'Need a consultation? Talk to a registered doctor';
 export const validTitle = 'A valid prescription shows';
 export const photoTitle = 'For a clear photo';
 export const storedNote = 'Stored encrypted and shared only with the pharmacy that dispenses it.';
@@ -58,8 +57,8 @@ export const rejectedFallback = 'A registered pharmacist could not accept this p
 
 export const howSteps = [
   {
-    title: 'Upload, or ask for a doctor call',
-    body: 'Add a photo or PDF. No prescription? Place the order and a registered doctor can call you to assess.',
+    title: 'Upload your prescription',
+    body: 'Add a photo or PDF, with every page and the doctor’s details visible.',
   },
   {
     title: 'A pharmacist checks it',

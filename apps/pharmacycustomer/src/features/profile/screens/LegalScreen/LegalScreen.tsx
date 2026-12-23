@@ -48,11 +48,6 @@ const documents: Record<
         title: 'Prescriptions',
         body: 'Prescription-only medicines are dispensed only against a valid prescription checked by a registered pharmacist. We do not supply medicines that the law bans from online sale. Giving a false or altered prescription is an offence and may lead to account closure.',
       },
-      {
-        id: '06',
-        title: 'Doctor consults',
-        body: 'Consults are with registered medical practitioners and follow the Telemedicine Practice Guidelines [to be confirmed]. They are not for emergencies. In an emergency call 112 or go to the nearest hospital.',
-      },
     ],
   },
   privacy: {
