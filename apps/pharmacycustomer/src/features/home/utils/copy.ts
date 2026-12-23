@@ -1,4 +1,7 @@
-export const deliveryWindow = 'Delivery in 32–47 min';
+/** `minutes` comes from the nearest open pharmacy, and is null when none is known. */
+export function deliveryLine(minutes: number | null): string {
+  return minutes === null ? 'Delivery from pharmacies near you' : `Delivery in ${minutes} min`;
+}
 export const searchLabel = 'Search “Vicks VapoRub”';
 export const searchScreenTitle = 'Search';
 export const searchFieldLabel = 'Search medicines';
@@ -214,8 +217,12 @@ export const sourceTitle = "Tell us, we'll try to source it";
 export const sourceNote = 'We call back with price and time';
 export const sourceAction = 'Request it';
 
-export const homeCategories = ['All', 'Fever & pain', 'Devices', 'Baby', 'Women'] as const;
-export type HomeCategory = (typeof homeCategories)[number];
+export const homeAll = 'All';
+export const homeUpload = 'Upload Rx';
+
+export function categoryChipLabel(category: string): string {
+  return `Browse ${category}`;
+}
 
 export function emailInitial(email: string | null): string {
   if (email === null) return profileMark;

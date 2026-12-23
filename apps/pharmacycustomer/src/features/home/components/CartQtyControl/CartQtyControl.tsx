@@ -1,5 +1,4 @@
-import { QuantityStepper, Text } from '@medmate/base-components';
-import { brand } from '@medmate/theme';
+import { QuantityStepper, Text, useTheme } from '@medmate/base-components';
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { searchAdd, searchAddLabel } from '../../utils/copy';
@@ -17,6 +16,7 @@ export function CartQtyControl({
   addStyle?: StyleProp<ViewStyle>;
   onChange: (qty: number) => void;
 }) {
+  const { semantic } = useTheme();
   if (qty > 0) {
     return (
       <View style={addStyle}>
@@ -40,7 +40,7 @@ export function CartQtyControl({
       onPress={() => onChange(1)}
       style={addStyle}
     >
-      <Text variant="labelMedium" color={brand.green}>
+      <Text variant="controlSmall" color={semantic.textAccent}>
         {searchAdd}
       </Text>
     </Pressable>

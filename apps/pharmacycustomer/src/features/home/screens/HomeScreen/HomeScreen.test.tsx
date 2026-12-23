@@ -18,7 +18,9 @@ import type { CustomerOrder, CustomerOrderList } from '../../types/order-detail'
 import { emptyCartDetail } from '../../utils/cart-detail';
 import {
   chooseAddress,
-  deliveryWindow,
+  categoryChipLabel,
+  deliveryLine,
+  deliveryMinutes,
   homeFailed,
   homeLoading,
   notDeliveringAction,
@@ -41,6 +43,7 @@ import {
   rupee,
   searchAddLabel,
   searchLabel,
+  searchUpload,
   walletAction,
   sourceAction,
   sourceTitle,
@@ -230,7 +233,7 @@ describe('HomeScreen', () => {
       homeApi,
       preloadedState: signedInState(),
     });
-    expect(view.getByText(deliveryWindow)).toBeTruthy();
+    expect(view.getByText(deliveryLine(null))).toBeTruthy();
     expect(await view.findByText(rupee(0))).toBeTruthy();
     fireEvent.press(view.getByLabelText(walletAction(0)));
     expect(view.getByText(profileMark)).toBeTruthy();
@@ -242,8 +245,7 @@ describe('HomeScreen', () => {
     expect(onAddress).toHaveBeenCalledTimes(1);
     fireEvent.press(view.getByLabelText(sourceAction));
     fireEvent.press(view.getByLabelText(searchLabel));
-    fireEvent.press(view.getByLabelText('All'));
-    fireEvent.press(view.getByLabelText('Fever & pain'));
+    fireEvent.press(view.getByLabelText(searchUpload));
     fireEvent.press(view.getByLabelText(profileLabel));
     expect(homeApi.listSections).not.toHaveBeenCalled();
     expect(homeApi.readWallet).toHaveBeenCalledWith('access');
@@ -302,6 +304,10 @@ describe('HomeScreen', () => {
     releaseSections([section]);
     releasePharmacies([pharmacy]);
     expect(await view.findByLabelText('Pain')).toBeTruthy();
+    expect(view.getByText(deliveryLine(deliveryMinutes(pharmacy.distanceKm)))).toBeTruthy();
+    fireEvent.press(view.getByLabelText(categoryChipLabel('Pain')));
+    expect(onCategory).toHaveBeenCalledWith('Pain');
+    onCategory.mockClear();
     expect(view.getByLabelText(coupon.title)).toBeTruthy();
     fireEvent.press(view.getByLabelText(coupon.title));
     expect(onOffers).toHaveBeenCalledTimes(1);

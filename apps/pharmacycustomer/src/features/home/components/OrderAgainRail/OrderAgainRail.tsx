@@ -1,6 +1,6 @@
 import { Image, Pressable, View } from 'react-native';
-import { Icon, Text } from '@medmate/base-components';
-import { brand, semantic } from '@medmate/theme';
+import { Gradient, Icon, SectionHeader, Text, useTheme } from '@medmate/base-components';
+import { radii } from '@medmate/theme';
 
 import { CartQtyControl } from '../CartQtyControl/CartQtyControl';
 import type { OrderAgainItem } from '../../utils/order-again';
@@ -16,7 +16,7 @@ import {
   orderAgainTitle,
 } from '../../utils/copy';
 import { openProductLabel } from '../../utils/product';
-import { orderAgainRailStyles as styles } from './OrderAgainRail.styles';
+import { useOrderAgainRailStyles } from './OrderAgainRail.styles';
 
 export type OrderAgainRailProps = {
   items: OrderAgainItem[];
@@ -37,28 +37,20 @@ export function OrderAgainRail({
   onOpen,
   onQty,
 }: OrderAgainRailProps) {
+  const styles = useOrderAgainRailStyles();
+  const { semantic } = useTheme();
   if (preview.length === 0) return null;
   const unitCount = orderAgainUnitCount(items);
   return (
     <View style={styles.root}>
       <View style={styles.header}>
-        <Text variant="sectionTitle" style={styles.title}>
-          {orderAgainLead}{' '}
-          <Text variant="sectionTitle" color={semantic.action}>
-            {orderAgainAccent}
-          </Text>
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${orderAgainMyOrders}. ${orderAgainTitle}`}
-          onPress={onMyOrders}
-          style={styles.myOrders}
-        >
-          <Text variant="captionStrong" color={semantic.action}>
-            {orderAgainMyOrders}
-          </Text>
-          <Icon name="chev-r" size={14} color={semantic.action} />
-        </Pressable>
+        <SectionHeader
+          title={orderAgainLead}
+          accent={orderAgainAccent}
+          actionLabel={orderAgainMyOrders}
+          actionHint={`${orderAgainMyOrders}. ${orderAgainTitle}`}
+          onAction={onMyOrders}
+        />
       </View>
       <View style={styles.card}>
         {preview.map((item, index) => (
@@ -79,7 +71,7 @@ export function OrderAgainRail({
           style={styles.reorder}
         >
           <View style={styles.reorderIcon}>
-            <Icon name="refill" size={18} color={brand.green} />
+            <Icon name="refill" size={18} color={semantic.textAccent} />
           </View>
           <View style={styles.reorderCopy}>
             <Text variant="subheadlineEmphasized" color={semantic.text}>
@@ -107,6 +99,8 @@ function OrderAgainRow({
   onOpen: () => void;
   onQty: (qty: number) => void;
 }) {
+  const styles = useOrderAgainRailStyles();
+  const { brand, semantic } = useTheme();
   return (
     <View style={styles.row}>
       <Pressable
@@ -115,13 +109,18 @@ function OrderAgainRow({
         onPress={onOpen}
         style={styles.identity}
       >
-        <View style={styles.photo}>
+        <Gradient token="art" radius={radii.lg} style={styles.photo}>
           {item.image === null ? (
             <Icon name="pill" size={22} color={brand.green} />
           ) : (
-            <Image accessible={false} source={{ uri: item.image }} style={styles.photoImage} />
+            <Image
+              accessible={false}
+              resizeMode="contain"
+              source={{ uri: item.image }}
+              style={styles.photoImage}
+            />
           )}
-        </View>
+        </Gradient>
         <View style={styles.copy}>
           <Text variant="subheadlineEmphasized" color={semantic.text} numberOfLines={2}>
             {item.name}

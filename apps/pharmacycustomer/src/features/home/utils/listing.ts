@@ -108,3 +108,20 @@ export function listingOrder(hits: CatalogHit[], sort: CategorySort): CatalogHit
   if (sort === 'priceDesc') return sortHits(hits, 'priceDesc');
   return hits;
 }
+
+const chipLimit = 8;
+
+/** Home chips: the first category of every section, then the second of every section, and so on. */
+export function categoryChips(sections: AppSection[]): string[] {
+  const rows = sections
+    .slice()
+    .sort((left, right) => left.position - right.position)
+    .map((section) =>
+      section.categories.slice().sort((left, right) => left.position - right.position),
+    );
+  const longest = Math.max(0, ...rows.map((row) => row.length));
+  const names = Array.from({ length: longest }, (_, place) =>
+    rows.flatMap((row) => row.slice(place, place + 1).map((category) => category.category)),
+  ).flat();
+  return [...new Set(names)].slice(0, chipLimit);
+}

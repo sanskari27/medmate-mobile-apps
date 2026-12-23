@@ -1,4 +1,4 @@
-import { cn } from '@medmate/theme';
+import { cn, spacing } from '@medmate/theme';
 
 import { Text } from '../text/Text';
 
@@ -16,6 +16,7 @@ export function Badge({ label, tone = 'neutral' }: { label: string; tone?: Badge
     <Text
       variant="tag"
       className={cn('rounded-pill px-sm py-xxs overflow-hidden', badgeClass[tone])}
+      style={{ paddingEnd: spacing.sm }}
     >
       {label}
     </Text>

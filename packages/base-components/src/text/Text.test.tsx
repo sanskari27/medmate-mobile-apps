@@ -1,4 +1,5 @@
 import { semantic } from '@medmate/theme';
+import { Platform, StyleSheet } from 'react-native';
 
 import { renderUi } from '../../test/render';
 import { Text } from './Text';
@@ -21,5 +22,15 @@ describe('Text', () => {
   it('uses the body variant by default', () => {
     const view = renderUi(<Text>Column</Text>);
     expect(view.getByText('Column')).toBeTruthy();
+  });
+
+  it('leaves a spare point after the words on Android only', () => {
+    const platform = jest.replaceProperty(Platform, 'OS', 'android');
+    const view = renderUi(<Text>Fastest</Text>);
+    expect(StyleSheet.flatten(view.getByText('Fastest').props.style).paddingEnd).toBe(1);
+    platform.replaceValue('ios');
+    const other = renderUi(<Text>Nearest</Text>);
+    expect(StyleSheet.flatten(other.getByText('Nearest').props.style).paddingEnd).toBeUndefined();
+    platform.restore();
   });
 });
