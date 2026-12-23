@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AppState, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Dialog, Icon, Spinner, Text } from '@medmate/base-components';
-import { brand, mint, semantic } from '@medmate/theme';
+import { brand, mint, semantic, spacing } from '@medmate/theme';
 import { StatusBar } from 'expo-status-bar';
 
 import { configuredApiBaseUrl } from '../../../../config/env';
@@ -20,6 +20,7 @@ import { rupee } from '../../../home/utils/copy';
 import { createPrescriptionApi } from '../../../prescriptions/api/prescription.api';
 import { readPermission, type PermissionSnapshot } from '../../../../services/permissions';
 import { formatSignedInPhone } from '../../../../utils/phone';
+import { ScreenHeader } from '../../../../shared/components/ScreenHeader/ScreenHeader';
 import { deleteProfile, loadPrivacy, loadProfile } from '../../store/profile.slice';
 import { accountStyles as styles } from '../../components/account.styles';
 import { AccountGroup, AccountRow, RowDivider } from '../../components/AccountRow';
@@ -188,30 +189,22 @@ export function AccountScreen({
         style={styles.scroll}
         contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
       >
-        <View style={[styles.zone, { paddingTop: insets.top }]}>
-          <View style={styles.bar}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={accountBack}
-              onPress={onBack}
-              style={styles.back}
-            >
-              <Icon name="chev-l" size={18} color={semantic.textOnBrand} />
-            </Pressable>
-            <Text variant="headline" color={semantic.textOnBrand} style={styles.title}>
-              {accountTitle}
-            </Text>
+        <ScreenHeader
+          title={accountTitle}
+          backLabel={accountBack}
+          onBack={onBack}
+          action={
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={notificationsRow}
+              hitSlop={spacing.xs}
               onPress={() => onOpen('notifications')}
-              style={styles.notify}
+              style={styles.notifyOrb}
             >
-              <View style={styles.notifyOrb}>
-                <Icon name="bell" size={16} color={semantic.textOnBrand} />
-              </View>
+              <Icon name="bell" size={18} color={semantic.textOnBrand} />
             </Pressable>
-          </View>
+          }
+        >
           <View style={styles.headerCopy}>
             <View style={styles.identity}>
               <View style={styles.avatar}>
@@ -258,7 +251,7 @@ export function AccountScreen({
               onPress={() => onOpen('prescriptions')}
             />
           </View>
-        </View>
+        </ScreenHeader>
         <View style={styles.body}>
           {status === 'failed' ? (
             <View style={styles.card}>

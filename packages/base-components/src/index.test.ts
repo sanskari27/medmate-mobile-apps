@@ -1,6 +1,9 @@
 import * as kit from './index';
 
 const exports = [
+  'ThemeProvider',
+  'themedStyles',
+  'useTheme',
   'Box',
   'Stack',
   'Screen',

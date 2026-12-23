@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Icon, Text } from '@medmate/base-components';
-import { brand, semantic } from '@medmate/theme';
+import { brand } from '@medmate/theme';
 import { StatusBar } from 'expo-status-bar';
 
 import { accountBack } from '../utils/copy';
 import { accountStyles as styles } from './account.styles';
 import { KeyboardLift } from '../../../shared/components/KeyboardLift/KeyboardLift';
+import { ScreenHeader } from '../../../shared/components/ScreenHeader/ScreenHeader';
 
 export function AccountFrame({
   title,
@@ -31,33 +31,10 @@ export function AccountFrame({
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
       >
-        <View style={[styles.zone, { paddingTop: insets.top }]}>
-          <View style={styles.bar}>
-            {onBack ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={accountBack}
-                onPress={onBack}
-                style={styles.back}
-              >
-                <Icon name="chev-l" size={18} color={semantic.textOnBrand} />
-              </Pressable>
-            ) : (
-              <View style={styles.titleSpacer} />
-            )}
-            <Text
-              variant="headline"
-              color={semantic.textOnBrand}
-              numberOfLines={1}
-              style={styles.title}
-            >
-              {title}
-            </Text>
-            <View style={styles.titleSpacer} />
-          </View>
+        <ScreenHeader title={title} backLabel={accountBack} onBack={onBack}>
           {header}
-        </View>
-        <View style={styles.body}>{children}</View>
+        </ScreenHeader>
+        <View style={[styles.body, styles.frameBody]}>{children}</View>
       </ScrollView>
       {footer ? (
         <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>{footer}</View>

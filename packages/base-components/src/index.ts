@@ -1,3 +1,4 @@
+export { ThemeProvider, themedStyles, useTheme } from './theme/theme';
 export { Box } from './box/Box';
 export { Stack } from './stack/Stack';
 export { Screen } from './screen/Screen';

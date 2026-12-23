@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { spacing } from '@medmate/theme';
 
 import { Text } from '../text/Text';
+import { useTheme } from '../theme/theme';
 
 export function Sheet({
   visible,
@@ -17,14 +18,22 @@ export function Sheet({
   onClose: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const { semantic } = useTheme();
   if (!visible) return null;
 
   return (
-    <View className="bg-semantic-scrim absolute inset-0 justify-end" accessibilityViewIsModal>
+    <View
+      className="absolute inset-0 justify-end"
+      style={{ backgroundColor: semantic.scrim }}
+      accessibilityViewIsModal
+    >
       <Pressable accessibilityRole="button" accessibilityLabel="Dismiss sheet" onPress={onClose} />
       <View
-        className="bg-semantic-surface p-lg rounded-t-xl"
-        style={{ paddingBottom: Math.max(insets.bottom, spacing.lg) }}
+        className="p-lg rounded-t-xl"
+        style={{
+          backgroundColor: semantic.surface,
+          paddingBottom: Math.max(insets.bottom, spacing.lg),
+        }}
       >
         <Text variant="title3">{title}</Text>
         {children}

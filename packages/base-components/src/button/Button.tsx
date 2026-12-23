@@ -1,41 +1,32 @@
 import { Pressable, type StyleProp, type ViewStyle } from 'react-native';
-import { brand, cn, hairline, mint, semantic } from '@medmate/theme';
+import { classicTheme, hairline, spacing, type Theme } from '@medmate/theme';
 
 import { Icon, type IconName } from '../icon/Icon';
 import { pressHandler } from '../press/press';
 import { Text } from '../text/Text';
+import { useTheme } from '../theme/theme';
 
 export type ButtonTone = 'filled' | 'forest' | 'gold' | 'outline' | 'muted' | 'mint';
 export type ButtonSize = 'small' | 'large';
 
-const toneClass: Record<ButtonTone, string> = {
-  filled: 'bg-brand-green',
-  forest: 'bg-brand-forest',
-  gold: 'bg-gold-300',
-  outline: 'border border-brand-green bg-transparent',
-  muted: 'bg-neutral-surface3',
-  mint: 'bg-mint-100',
-};
-
-const toneFill: Record<ButtonTone, ViewStyle> = {
-  filled: { backgroundColor: semantic.action },
-  forest: { backgroundColor: semantic.anchor },
-  gold: { backgroundColor: semantic.savingsFill },
-  outline: {
+function toneFill(tone: ButtonTone, { mint, semantic }: Theme): ViewStyle {
+  if (tone === 'filled') return { backgroundColor: semantic.action };
+  if (tone === 'forest') return { backgroundColor: semantic.anchor };
+  if (tone === 'gold') return { backgroundColor: semantic.savingsFill };
+  if (tone === 'mint') return { backgroundColor: mint[100] };
+  if (tone === 'muted') return { backgroundColor: semantic.surfaceSunken };
+  return {
     backgroundColor: 'transparent',
-    borderColor: semantic.action,
+    borderColor: semantic.textAccent,
     borderWidth: hairline,
-  },
-  muted: { backgroundColor: semantic.surfaceSunken },
-  mint: { backgroundColor: mint[100] },
-};
+  };
+}
 
-const disabledFill: ViewStyle = { backgroundColor: semantic.surfaceSunken };
-
-export function buttonInk(tone: ButtonTone): string {
-  if (tone === 'gold' || tone === 'outline' || tone === 'mint') return brand.green;
-  if (tone === 'muted') return semantic.textMuted;
-  return semantic.textOnBrand;
+export function buttonInk(tone: ButtonTone, theme: Theme = classicTheme): string {
+  if (tone === 'gold') return theme.button.onGold;
+  if (tone === 'outline' || tone === 'mint') return theme.semantic.textAccent;
+  if (tone === 'muted') return theme.semantic.textMuted;
+  return theme.semantic.textOnBrand;
 }
 
 export type ButtonProps = {
@@ -59,7 +50,9 @@ export function Button({
   disabled = false,
   style,
 }: ButtonProps) {
-  const ink = disabled ? semantic.textMuted : buttonInk(tone);
+  const theme = useTheme();
+  const metrics = theme.button[size];
+  const ink = buttonInk(disabled ? 'muted' : tone, theme);
   const iconSize = size === 'large' ? 20 : 16;
 
   return (
@@ -69,15 +62,21 @@ export function Button({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={pressHandler(disabled, onPress)}
-      className={cn(
-        'gap-xs rounded-pill px-lg flex-row items-center justify-center',
-        size === 'large' ? 'h-[50px]' : 'h-[34px]',
-        toneClass[tone],
-      )}
-      style={[disabled ? disabledFill : toneFill[tone], style]}
+      hitSlop={spacing.xs}
+      className="gap-xs flex-row items-center justify-center"
+      style={[
+        {
+          height: metrics.height,
+          borderRadius: metrics.radius,
+          paddingHorizontal: metrics.paddingHorizontal,
+        },
+        toneFill(tone, theme),
+        disabled ? { backgroundColor: theme.semantic.surfaceSunken } : null,
+        style,
+      ]}
     >
       {icon ? <Icon name={icon} size={iconSize} color={ink} /> : null}
-      <Text variant={size === 'large' ? 'button' : 'buttonSmall'} color={ink}>
+      <Text variant={metrics.text} color={ink}>
         {label}
       </Text>
       {chevron ? <Icon name="chev-r" size={iconSize} color={ink} /> : null}

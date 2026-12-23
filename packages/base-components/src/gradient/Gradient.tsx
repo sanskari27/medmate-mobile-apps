@@ -7,13 +7,16 @@ import {
   type ViewStyle,
 } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { gradients, type GradientToken } from '@medmate/theme';
+import { gradients, type GradientToken, type Theme } from '@medmate/theme';
+
+import { useTheme } from '../theme/theme';
 
 export function gradientStops(
   token: GradientToken,
   colors: readonly string[] | undefined,
+  source: Theme['gradients'] = gradients,
 ): readonly string[] {
-  return colors ?? gradients[token].colors;
+  return colors ?? source[token].colors;
 }
 
 export function stopOffset(index: number, count: number): number {
@@ -34,7 +37,7 @@ export function Gradient({
   children?: ReactNode;
 }) {
   const id = useId().replace(/:/g, '');
-  const stops = gradientStops(token, colors);
+  const stops = gradientStops(token, colors, useTheme().gradients);
   const [box, setBox] = useState({ width: 0, height: 0 });
 
   function measure(event: LayoutChangeEvent): void {
