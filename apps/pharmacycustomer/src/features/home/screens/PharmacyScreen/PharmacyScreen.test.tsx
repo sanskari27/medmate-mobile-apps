@@ -13,7 +13,7 @@ import type { PharmacyShelf, ShelfItem } from '../../types/shelf';
 import { applyPharmacyCoupon, readPharmacyShelf, savePharmacyLine } from '../../store/home.slice';
 import {
   cartBarAmount,
-  cartBarStore,
+  arrivalLabel,
   cartTitle,
   closedLabel,
   noDeliveryFee,
@@ -41,7 +41,6 @@ import {
   storeSearchLabel,
   storeShowAll,
   storeStandard,
-  storeWindow,
   tryAgain,
   zeroDelivery,
   distanceLabel,
@@ -197,6 +196,9 @@ function renderStore(state: RootState, homeApi = idleHomeApi(), pharmacyId = 'ph
         <Stack.Screen name="Tabs" component={Open} />
         <Stack.Screen name="Pharmacy" component={PharmacyScreen} />
         <Stack.Screen name="Product" component={Marker} />
+        <Stack.Screen name="Help">
+          {(props) => <Marker {...props} route={{ params: { screen: 'help page' } }} />}
+        </Stack.Screen>
       </Stack.Navigator>
     </NavigationContainer>,
     { homeApi, preloadedState: state },
@@ -246,7 +248,7 @@ describe('PharmacyScreen', () => {
     expect(view.getByText('Everyday essentials · Fever & Pain · Baby care')).toBeTruthy();
     expect(view.getByText(storePlace('BTM Layout', distanceLabel(0.8)))).toBeTruthy();
     expect(view.getByText(storeOpen)).toBeTruthy();
-    expect(view.getByText(storeWindow)).toBeTruthy();
+    expect(view.getByText(arrivalLabel(0.8))).toBeTruthy();
     expect(view.getAllByText(noDeliveryFee).length).toBe(2);
     expect(view.getByText('Lic. KA-BLR-20B/21B 118744 · Pharmacist Meena Rao')).toBeTruthy();
     expect(view.getByText(storeStandard)).toBeTruthy();
@@ -260,9 +262,11 @@ describe('PharmacyScreen', () => {
     ).toBeTruthy();
     expect(view.getByText(storePrescription)).toBeTruthy();
     expect(view.getByText(cartBarAmount(rupeeAmount(0), zeroDelivery))).toBeTruthy();
-    expect(view.getByText(cartBarStore('HealthFirst Chemist'))).toBeTruthy();
+    expect(view.getByText(`HealthFirst Chemist · ${arrivalLabel(0.8)}`)).toBeTruthy();
 
     fireEvent.press(view.getByLabelText(storeHelp));
+    expect(view.getByText('help page')).toBeTruthy();
+    fireEvent.press(view.getByLabelText('Back to product'));
     fireEvent(view.getByLabelText('Shelves'), 'layout', {
       nativeEvent: { layout: { x: 0, y: 120, width: 300, height: 40 } },
     });
@@ -350,6 +354,7 @@ describe('PharmacyScreen', () => {
     fireEvent.press(view.getByLabelText(tryAgain));
     expect(await view.findByText('Everyday essentials (3)')).toBeTruthy();
     expect(view.getAllByText(closedLabel).length).toBeGreaterThan(0);
+    expect(view.queryByText(arrivalLabel(4))).toBeNull();
     expect(view.getAllByText(pharmacyFallback).length).toBeGreaterThan(0);
     expect(view.getByText(storePlace('', distanceLabel(4)))).toBeTruthy();
     expect(view.getByText(storeAddressLine('', '', distanceLabel(4)))).toBeTruthy();

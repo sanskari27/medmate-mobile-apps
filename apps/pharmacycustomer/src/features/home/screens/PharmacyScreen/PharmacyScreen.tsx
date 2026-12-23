@@ -4,8 +4,8 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Gradient, Icon, Spinner, Text } from '@medmate/base-components';
-import { brand, fontFamily, fontWeight, gold, mint, semantic, spacing } from '@medmate/theme';
+import { Button, Icon, Spinner, Text, useTheme, type IconName } from '@medmate/base-components';
+import { brand, fontFamily, fontWeight, mint } from '@medmate/theme';
 
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
@@ -13,17 +13,22 @@ import { selectHomePharmacies } from '../../../../store/selectors/home.selectors
 import { pharmacyInitials, pharmacyTitle, type NearbyPharmacy } from '../../types/home';
 import type { PharmacyShelf, ShelfItem, ShelfRx } from '../../types/shelf';
 import { applyPharmacyCoupon, readPharmacyShelf, savePharmacyLine } from '../../store/home.slice';
+import {
+  HeaderButton,
+  ScreenHeader,
+} from '../../../../shared/components/ScreenHeader/ScreenHeader';
 import { Chip } from '../../../../shared/components/Chip/Chip';
 import { ProductRow } from '../../components/ProductCard';
 import {
   cartBarAmount,
-  cartBarStore,
+  arrivalLabel,
   cartTitle,
   closedLabel,
   deliveryFeeLabel,
   distanceLabel,
   hoursLabel,
   licenceLine,
+  namedPlace,
   noDeliveryFee,
   pharmacyFallback,
   rupeeAmount,
@@ -51,7 +56,6 @@ import {
   storeSearchLabel,
   storeShowAll,
   storeStandard,
-  storeWindow,
   tryAgain,
   zeroDelivery,
 } from '../../utils/copy';
@@ -63,10 +67,11 @@ import {
   itemFacts,
   shelfSections,
 } from '../../utils/shelf';
-import { headerTop } from '../../utils/listing';
-import { pharmacyScreenStyles as styles } from './PharmacyScreen.styles';
+import { usePharmacyScreenStyles } from './PharmacyScreen.styles';
 
 export function PharmacyScreen() {
+  const styles = usePharmacyScreenStyles();
+  const { semantic } = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<DashboardStackParamList>>();
   const route = useRoute<RouteProp<DashboardStackParamList, 'Pharmacy'>>();
   const dispatch = useAppDispatch();
@@ -122,8 +127,10 @@ export function PharmacyScreen() {
     return (
       <View style={styles.root}>
         <StatusBar style="light" />
-        <Text variant="body">{storeMissing}</Text>
-        <Button label={storeBack} tone="outline" onPress={() => navigation.goBack()} />
+        <ScreenHeader title={storeBack} backLabel={storeBack} onBack={() => navigation.goBack()} />
+        <Text variant="body" color={semantic.textSecondary} style={styles.missing}>
+          {storeMissing}
+        </Text>
       </View>
     );
   }
@@ -194,38 +201,24 @@ export function PharmacyScreen() {
   return (
     <View style={styles.root}>
       <StatusBar style="light" />
-      <Gradient
-        token="brand"
-        style={[styles.header, { paddingTop: headerTop(insets.top) + spacing.sm }]}
-      >
-        <View style={styles.bar}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={storeBack}
-            onPress={() => navigation.goBack()}
-            style={styles.back}
-          >
-            <Icon name="arrow-left" size={22} color={semantic.textOnBrand} />
-            <Text variant="subheadlineEmphasized" color={semantic.textOnBrand}>
-              {storeBack}
-            </Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={storeHelp}
-            onPress={() => undefined}
-            style={styles.help}
-          >
-            <Icon name="help" size={18} color={brand.forest} />
-          </Pressable>
-        </View>
-      </Gradient>
       <ScrollView
         ref={scroll}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
+        <ScreenHeader
+          backLabel={storeBack}
+          onBack={() => navigation.goBack()}
+          action={
+            <HeaderButton
+              icon="help"
+              label={storeHelp}
+              onPress={() => navigation.navigate('Help')}
+            />
+          }
+          style={styles.header}
+        />
         <View style={styles.cardWrap}>
           <StoreCard
             pharmacy={pharmacy}
@@ -238,6 +231,7 @@ export function PharmacyScreen() {
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
+              style={styles.scroller}
               contentContainerStyle={styles.coupons}
             >
               {coupons.map((coupon) => (
@@ -249,13 +243,13 @@ export function PharmacyScreen() {
                   style={styles.coupon}
                 >
                   <View style={styles.couponIcon}>
-                    <Icon name="tag" size={18} color={brand.green700} />
+                    <Icon name="tag" size={18} color={semantic.textAccentStrong} />
                   </View>
                   <View style={styles.couponText}>
-                    <Text variant="subheadlineEmphasized" numberOfLines={1}>
+                    <Text variant="cardName" numberOfLines={2}>
                       {coupon.title}
                     </Text>
-                    <Text variant="caption1" color={gold.ink}>
+                    <Text variant="caption1" color={semantic.textMuted}>
                       {storeCouponApply(coupon.code)}
                     </Text>
                   </View>
@@ -267,6 +261,7 @@ export function PharmacyScreen() {
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
+            style={styles.scroller}
             contentContainerStyle={styles.filters}
           >
             <Chip label={storeAllItems} selected={rx === 'all'} onPress={() => setRx('all')} />
@@ -297,58 +292,65 @@ export function PharmacyScreen() {
               {storeEmpty}
             </Text>
           ) : null}
-          <View
-            accessibilityLabel="Shelves"
-            onLayout={(event) => setShelfTop(event.nativeEvent.layout.y)}
-          >
-            {sections.map((section) => (
-              <View key={section.name} style={styles.section}>
-                <Text variant="headline">{`${section.name} (${section.total})`}</Text>
-                {section.items.length === 0 ? null : (
-                  <View style={styles.products}>
-                    {section.items.map((item, index) => (
-                      <View key={item.productId}>
-                        {index > 0 ? <View style={styles.divider} /> : null}
-                        <ProductRow
-                          product={itemFacts(item)}
-                          qty={basket[item.productId] ?? 0}
-                          onOpen={() =>
-                            navigation.navigate('Product', { productId: item.productId })
-                          }
-                          onQty={(qty) => void setQty(item.productId, qty)}
-                        />
-                      </View>
-                    ))}
-                  </View>
-                )}
-                {section.items.length >= section.total ? null : (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={storeShowAll(section.total, section.name)}
-                    onPress={() => void showAll(section.name)}
-                    style={styles.showAll}
-                  >
-                    <Text variant="subheadlineEmphasized" color={brand.green700}>
-                      {storeShowAll(section.total, section.name)}
-                    </Text>
-                    <Icon name="chev-r" size={14} color={brand.green700} />
-                  </Pressable>
-                )}
-              </View>
-            ))}
-          </View>
+        </View>
+        <View
+          accessibilityLabel="Shelves"
+          style={styles.shelves}
+          onLayout={(event) => setShelfTop(event.nativeEvent.layout.y)}
+        >
+          {sections.map((section) => (
+            <View key={section.name} style={styles.section}>
+              <Text variant="headline">
+                {`${section.name} `}
+                <Text variant="bodyMedium" color={semantic.textMuted}>
+                  {`(${section.total})`}
+                </Text>
+              </Text>
+              {section.items.length === 0 ? null : (
+                <View style={styles.products}>
+                  {section.items.map((item, index) => (
+                    <View key={item.productId}>
+                      {index > 0 ? <View style={styles.divider} /> : null}
+                      <ProductRow
+                        product={itemFacts(item)}
+                        qty={basket[item.productId] ?? 0}
+                        onOpen={() => navigation.navigate('Product', { productId: item.productId })}
+                        onQty={(qty) => void setQty(item.productId, qty)}
+                      />
+                    </View>
+                  ))}
+                </View>
+              )}
+              {section.items.length >= section.total ? null : (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={storeShowAll(section.total, section.name)}
+                  onPress={() => void showAll(section.name)}
+                  style={styles.showAll}
+                >
+                  <Text variant="subheadlineEmphasized" color={semantic.textAccentStrong}>
+                    {storeShowAll(section.total, section.name)}
+                  </Text>
+                  <Icon name="chev-r" size={14} color={semantic.textAccentStrong} />
+                </Pressable>
+              )}
+            </View>
+          ))}
+        </View>
+        <View style={styles.body}>
           <Details pharmacy={pharmacy} title={title} />
           <Text variant="caption1" color={semantic.textSecondary}>
             {storePrescription}
           </Text>
         </View>
       </ScrollView>
+      <View pointerEvents="none" style={[styles.statusFill, { height: insets.top }]} />
       <View style={[styles.chrome, { paddingBottom: insets.bottom }]}>
         <View style={styles.categoriesWrap}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={storeCategories}
-            onPress={() => scroll.current?.scrollTo({ y: shelfTop, animated: true })}
+            onPress={() => scroll.current?.scrollTo({ y: shelfTop - insets.top, animated: true })}
             style={styles.categories}
           >
             <Icon name="store" size={18} color={semantic.textOnBrand} />
@@ -368,7 +370,7 @@ export function PharmacyScreen() {
               {cartBarAmount(rupeeAmount(total), delivery)}
             </Text>
             <Text variant="caption1" color={mint[200]}>
-              {cartBarStore(title)}
+              {namedPlace(title, pharmacy.closed ? closedLabel : arrivalLabel(pharmacy.distanceKm))}
             </Text>
           </View>
           <View style={styles.cartButton}>
@@ -391,6 +393,8 @@ function StoreCard({
   title: string;
   categories: string | null;
 }) {
+  const styles = usePharmacyScreenStyles();
+  const { semantic } = useTheme();
   const place = pharmacy.address || pharmacy.city || '';
   const licence = licenceLine(pharmacy.licenceNumber, pharmacy.pharmacistName);
   const hoursKnown =
@@ -405,7 +409,7 @@ function StoreCard({
     <View style={styles.card}>
       <View style={styles.storeRow}>
         <View style={styles.avatar}>
-          <Text variant="headline" color={brand.green700}>
+          <Text variant="sectionTitle" color={brand.gold}>
             {pharmacyInitials(title)}
           </Text>
         </View>
@@ -424,33 +428,34 @@ function StoreCard({
           <Text variant="caption1" color={semantic.textMuted} numberOfLines={1}>
             {storePlace(place, distanceLabel(pharmacy.distanceKm))}
           </Text>
+          {licence === null ? null : (
+            <Text variant="caption1" color={semantic.textAccentStrong}>
+              {licence}
+            </Text>
+          )}
         </View>
         {hoursKnown ? (
-          <View style={styles.open}>
+          <View style={[styles.open, pharmacy.closed ? styles.shut : null]}>
             <Text
               variant="captionStrong"
-              color={pharmacy.closed ? semantic.danger : brand.green700}
+              color={pharmacy.closed ? semantic.danger : semantic.textAccentStrong}
             >
               {pharmacy.closed ? closedLabel : storeOpen}
             </Text>
           </View>
         ) : null}
       </View>
-      <View style={styles.delivery}>
-        <Text variant="subheadlineEmphasized">{storeWindow}</Text>
-        {hoursKnown ? (
-          <Text variant="caption1" color={semantic.textSecondary}>
-            {hoursLabel(pharmacy.closed, pharmacy.closesOn, pharmacy.opensAt)}
-          </Text>
-        ) : null}
-        {fee === null ? null : <Text variant="subheadlineEmphasized">{fee}</Text>}
-      </View>
       <View style={styles.dashed} />
-      {licence === null ? null : (
-        <Text variant="caption1" color={semantic.textMuted}>
-          {licence}
-        </Text>
-      )}
+      <View style={styles.delivery}>
+        {pharmacy.closed ? null : <Fact icon="zap" label={arrivalLabel(pharmacy.distanceKm)} />}
+        {hoursKnown ? (
+          <Fact
+            icon="clock"
+            label={hoursLabel(pharmacy.closed, pharmacy.closesOn, pharmacy.opensAt)}
+          />
+        ) : null}
+        {fee === null ? null : <Fact icon="scooter" label={fee} />}
+      </View>
       <Text variant="caption1" color={semantic.textMuted}>
         {storeStandard}
       </Text>
@@ -458,7 +463,20 @@ function StoreCard({
   );
 }
 
+function Fact({ icon, label }: { icon: IconName; label: string }) {
+  const styles = usePharmacyScreenStyles();
+  const { semantic } = useTheme();
+  return (
+    <View style={styles.fact}>
+      <Icon name={icon} size={16} color={icon === 'zap' ? brand.gold : semantic.textAccent} />
+      <Text variant="labelMedium">{label}</Text>
+    </View>
+  );
+}
+
 function Details({ pharmacy, title }: { pharmacy: NearbyPharmacy; title: string }) {
+  const styles = usePharmacyScreenStyles();
+  const { semantic } = useTheme();
   const place = pharmacy.address?.trim() ?? '';
   const city = pharmacy.city?.trim() ?? '';
   const rows = [
@@ -510,6 +528,8 @@ const SearchField = memo(function SearchField({
   label: string;
   onCommit: (value: string) => void;
 }) {
+  const styles = usePharmacyScreenStyles();
+  const { semantic } = useTheme();
   const [text, setText] = useState('');
   const committed = useRef('');
   const onCommitRef = useRef(onCommit);
