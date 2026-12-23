@@ -1,5 +1,6 @@
 import type { AccountAction } from '../screens/AccountScreen/AccountScreen';
 import { openAccount } from './open-account';
+import { doctorCallQuestion } from '../utils/copy';
 
 const actions: AccountAction[] = [
   'edit',
@@ -38,11 +39,12 @@ describe('openAccount', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('Offers');
     expect(navigation.navigate).toHaveBeenCalledWith('Refer');
     expect(navigation.navigate).toHaveBeenCalledWith('Help');
+    expect(navigation.navigate).toHaveBeenCalledWith('Help', { question: doctorCallQuestion });
     expect(navigation.navigate).toHaveBeenCalledWith('Legal', { document: 'terms' });
     expect(navigation.navigate).toHaveBeenCalledWith('Legal', { document: 'privacy' });
     expect(navigation.navigate).toHaveBeenCalledWith('Legal', { document: 'payments' });
     expect(navigation.navigate).toHaveBeenCalledWith('Partner');
     expect(onAddresses).toHaveBeenCalledTimes(1);
-    expect(navigation.navigate).toHaveBeenCalledTimes(16);
+    expect(navigation.navigate).toHaveBeenCalledTimes(17);
   });
 });

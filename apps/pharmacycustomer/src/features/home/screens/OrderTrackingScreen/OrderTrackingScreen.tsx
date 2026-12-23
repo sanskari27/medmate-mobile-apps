@@ -1,4 +1,4 @@
-import { Button, Icon, Text, useTheme, Pressable } from '@medmate/base-components';
+import { Button, Dialog, Icon, Text, useTheme, Pressable } from '@medmate/base-components';
 import { brand, mint, radii } from '@medmate/theme';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -19,12 +19,16 @@ import {
 } from '../../api/tracking';
 import { DeliveryPinCard } from '../../components/DeliveryPinCard/DeliveryPinCard';
 import { ProductPhoto } from '../../components/ProductCard';
-import { loadOrder } from '../../store/cart.thunks';
+import { cancelOrder, loadOrder } from '../../store/cart.thunks';
 import type { CustomerOrder } from '../../types/order-detail';
 import {
   orderTrackingBack,
   orderTrackingCallRider,
   orderTrackingCancel,
+  orderTrackingCancelConfirm,
+  orderTrackingCancelPaid,
+  orderTrackingCancelTitle,
+  orderTrackingCancelUnpaid,
   orderTrackingCopied,
   orderTrackingCopy,
   orderTrackingExpired,
@@ -32,6 +36,7 @@ import {
   orderTrackingGetHelp,
   orderTrackingHelp,
   orderTrackingHome,
+  orderTrackingKeep,
   orderTrackingLatePanel,
   orderTrackingLateTitle,
   orderTrackingMinute,
@@ -51,13 +56,15 @@ import {
 import {
   TRACK_STAGE_LABELS,
   copyOrderNumber,
+  orderCharged,
   stageVisual,
   shownTrackStatus,
   trackingPresentation,
   type TrackStageKey,
 } from '../../utils/order-tracking';
+import { isZero, money } from '../../utils/cart-detail';
 import { openProductPhotoLabel } from '../../utils/product';
-import { useTrackingStyles } from './OrderTrackingScreen.styles';
+import { mapHeight, sheetOverlap, useTrackingStyles } from './OrderTrackingScreen.styles';
 
 type Navigation = NativeStackNavigationProp<DashboardStackParamList>;
 
@@ -89,6 +96,10 @@ export function OrderTrackingScreen({
   const [riderPin, setRiderPin] = useState<{ latitude: number; longitude: number } | null>(null);
   const [ended, setEnded] = useState<TrackingEnd | null>(null);
   const [copied, setCopied] = useState(false);
+  const [pastMap, setPastMap] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
   const orderId = route.params.orderId;
 
   const load = useCallback(
@@ -137,6 +148,21 @@ export function OrderTrackingScreen({
     void load(false);
   }, [liveStatus, load, order]);
 
+  async function cancel() {
+    setAsking(false);
+    setCancelling(true);
+    setRefused(null);
+    const result = await dispatch(cancelOrder(orderId));
+    setCancelling(false);
+    if (cancelOrder.fulfilled.match(result)) {
+      setOrder(result.payload);
+      return;
+    }
+    // The pharmacy may have just accepted it, so show the order as it is now.
+    setRefused(result.payload as string);
+    void load(false);
+  }
+
   const open = (url: string) => {
     void Linking.openURL(url).catch(() => undefined);
   };
@@ -174,8 +200,14 @@ export function OrderTrackingScreen({
 
   return (
     <View style={styles.root}>
-      <StatusBar style="auto" />
+      {/* The map is light in both schemes. Past it, the clock follows the page. */}
+      <StatusBar style={pastMap ? 'auto' : 'dark'} />
       <ScrollView
+        testID="tracking-scroll"
+        scrollEventThrottle={32}
+        onScroll={(event) =>
+          setPastMap(event.nativeEvent.contentOffset.y > mapHeight - sheetOverlap - insets.top)
+        }
         style={styles.scroll}
         contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
         showsVerticalScrollIndicator={false}
@@ -604,6 +636,11 @@ export function OrderTrackingScreen({
             <Icon name="chev-r" size={16} color={semantic.textMuted} />
           </Pressable>
 
+          {refused === null ? null : (
+            <Text variant="footnote" color={semantic.danger} accessibilityLiveRegion="polite">
+              {refused}
+            </Text>
+          )}
           <View style={styles.actions}>
             {view.footer === 'cancel' ? (
               <Button
@@ -611,7 +648,8 @@ export function OrderTrackingScreen({
                 tone="outline"
                 size="large"
                 style={styles.button}
-                onPress={() => undefined}
+                disabled={cancelling}
+                onPress={() => setAsking(true)}
               />
             ) : null}
             {view.footer === 'reorder' ? (
@@ -653,6 +691,27 @@ export function OrderTrackingScreen({
           </Text>
         </View>
       </ScrollView>
+      {pastMap ? (
+        <View
+          testID="tracking-status-fill"
+          pointerEvents="none"
+          style={[styles.statusFill, { height: insets.top }]}
+        />
+      ) : null}
+      <Dialog
+        visible={asking}
+        tone="danger"
+        title={orderTrackingCancelTitle}
+        message={
+          orderCharged(order)
+            ? orderTrackingCancelPaid(isZero(order.platformFee) ? null : money(order.platformFee))
+            : orderTrackingCancelUnpaid
+        }
+        confirmLabel={orderTrackingCancelConfirm}
+        cancelLabel={orderTrackingKeep}
+        onCancel={() => setAsking(false)}
+        onConfirm={() => void cancel()}
+      />
     </View>
   );
 }

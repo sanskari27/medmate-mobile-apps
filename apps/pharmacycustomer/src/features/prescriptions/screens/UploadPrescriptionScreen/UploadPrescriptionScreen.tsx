@@ -47,6 +47,7 @@ import {
 } from '../../utils/copy';
 import { prescriptionFileProblem, prescriptionFileType } from '../../utils/file';
 import { fileNameForPatient, isPdf } from '../../utils/pages';
+import { doctorCallQuestion } from '../../../profile/utils/copy';
 
 type Navigation = NativeStackNavigationProp<DashboardStackParamList>;
 type UploadRoute = RouteProp<DashboardStackParamList, 'UploadPrescription'>;
@@ -287,7 +288,7 @@ export function UploadPrescriptionScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={consultLink}
-          onPress={() => undefined}
+          onPress={() => navigation.navigate('Help', { question: doctorCallQuestion })}
         >
           <Text variant="footnote" color={semantic.textAccent}>
             {consultLink}

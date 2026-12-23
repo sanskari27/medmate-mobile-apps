@@ -62,8 +62,10 @@ export function ReferRoute() {
 
 export function HelpRoute() {
   const navigation = useNavigation<Navigation>();
+  const route = useRoute<RouteProp<DashboardStackParamList, 'Help'>>();
   return (
     <HelpScreen
+      question={route.params?.question}
       onBack={() => navigation.goBack()}
       onPolicy={() => navigation.navigate('Legal', { document: 'privacy' })}
       onTerms={() => navigation.navigate('Legal', { document: 'terms' })}

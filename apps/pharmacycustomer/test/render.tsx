@@ -281,6 +281,9 @@ export function idleHomeApi(overrides: Partial<HomeApi> = {}): HomeApi {
     getOrder: jest.fn(async () => {
       throw new Error('Order was not found');
     }),
+    cancelOrder: jest.fn(async () => {
+      throw new Error('Order was not found');
+    }),
     confirmPayment: jest.fn(async () => {
       throw new Error('Order was not found');
     }),

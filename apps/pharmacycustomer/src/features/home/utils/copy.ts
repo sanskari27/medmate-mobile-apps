@@ -484,13 +484,23 @@ export const orderTrackingRefuse =
 export const orderTrackingWrong = 'Something not right?';
 export const orderTrackingWrongBody = 'Missing or wrong item, broken seal, late order, payment';
 export const orderTrackingCancel = 'Cancel order';
+export const orderTrackingCancelTitle = 'Cancel this order?';
+export const orderTrackingCancelConfirm = 'Yes, cancel it';
+export const orderTrackingKeep = 'Keep order';
+export const orderTrackingCancelUnpaid = 'You have not been charged. This cannot be undone.';
+
+export function orderTrackingCancelPaid(platformFee: string | null): string {
+  const kept = platformFee === null ? '' : ` The ${platformFee} platform fee is not refunded.`;
+  return `We will refund your online payment.${kept} This cannot be undone.`;
+}
+
 export const orderTrackingHome = 'Back to home';
 export const orderTrackingNeedHelp = 'Need help?';
 export const orderTrackingGetHelp = 'Get help';
 export const orderTrackingCallRider = 'Call rider';
 export const orderTrackingReorder = 'Reorder';
 export const orderTrackingFootnote =
-  'Status updates come from the pharmacy as it confirms, packs and hands over to a rider. You can cancel at no charge until packing starts.';
+  'Status updates come from the pharmacy as it confirms, packs and hands over to a rider. You can cancel until the pharmacy accepts the order.';
 export const orderTrackingLatePanel =
   "This is past the store's estimate. We can check with the pharmacy and rider for you.";
 export const orderTrackingMinute = 'min';

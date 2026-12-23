@@ -2,6 +2,9 @@ import { themedStyles } from '@medmate/base-components';
 import { elevation, hairline, radii, spacing } from '@medmate/theme';
 import { StyleSheet } from 'react-native';
 
+export const mapHeight = 426;
+export const sheetOverlap = 28;
+
 export const useTrackingStyles = themedStyles(({ brand, gold, mint, semantic }) =>
   StyleSheet.create({
     root: { flex: 1, backgroundColor: semantic.page },
@@ -13,7 +16,14 @@ export const useTrackingStyles = themedStyles(({ brand, gold, mint, semantic }) 
       padding: spacing.lg,
     },
     scroll: { flex: 1 },
-    mapWrap: { height: 426, backgroundColor: mint[100] },
+    statusFill: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      backgroundColor: semantic.page,
+    },
+    mapWrap: { height: mapHeight, backgroundColor: mint[100] },
     mapFill: { flex: 1 },
     controls: {
       position: 'absolute',
@@ -52,7 +62,7 @@ export const useTrackingStyles = themedStyles(({ brand, gold, mint, semantic }) 
     dotCancelled: { backgroundColor: semantic.textMuted },
     helpPill: { paddingHorizontal: spacing.md + spacing.xxs },
     sheet: {
-      marginTop: -28,
+      marginTop: -sheetOverlap,
       backgroundColor: semantic.page,
       borderTopLeftRadius: radii.huge + spacing.xs,
       borderTopRightRadius: radii.huge + spacing.xs,

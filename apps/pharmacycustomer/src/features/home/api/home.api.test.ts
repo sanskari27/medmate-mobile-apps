@@ -415,6 +415,10 @@ describe('createHomeApi', () => {
       stats: { orders: 1, active: 1, spentOnDelivered: '0.00' },
     });
     await expect(api.getOrder('token', 'ord-1')).resolves.toMatchObject({ id: 'ord-1' });
+    await expect(api.cancelOrder('token', 'ord-1')).resolves.toMatchObject({ id: 'ord-1' });
+    expect(
+      fetchImpl.mock.calls.some((call) => String(call[0]).endsWith('/orders/ord-1/cancel')),
+    ).toBe(true);
     await expect(api.confirmPayment('token', 'ord-1')).resolves.toMatchObject({ id: 'ord-1' });
     await expect(api.reopenPayment('token', 'ord-1')).resolves.toMatchObject({ id: 'ord-1' });
     const checkout = fetchImpl.mock.calls.find((call) => String(call[0]).endsWith('/checkout'));

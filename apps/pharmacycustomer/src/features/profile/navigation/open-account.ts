@@ -1,3 +1,4 @@
+import { doctorCallQuestion } from '../utils/copy';
 import type { AccountAction } from '../screens/AccountScreen/AccountScreen';
 
 type AccountNavigation = {
@@ -22,8 +23,9 @@ export function openAccount(
   else if (action === 'offers') navigation.navigate('Offers');
   else if (action === 'refer') navigation.navigate('Refer');
   else if (action === 'help') navigation.navigate('Help');
+  else if (action === 'consultation') navigation.navigate('Help', { question: doctorCallQuestion });
   else if (action === 'terms') navigation.navigate('Legal', { document: 'terms' });
   else if (action === 'policy') navigation.navigate('Legal', { document: 'privacy' });
   else if (action === 'payments') navigation.navigate('Legal', { document: 'payments' });
-  else if (action === 'partner') navigation.navigate('Partner');
+  else navigation.navigate('Partner');
 }

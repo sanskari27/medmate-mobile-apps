@@ -81,6 +81,19 @@ export const loadOrder = createAsyncThunk<CustomerOrder, string, ThunkConfig>(
   },
 );
 
+export const cancelOrder = createAsyncThunk<CustomerOrder, string, ThunkConfig>(
+  'home/cancelOrder',
+  async (orderId, api) => {
+    const token = api.getState().auth.session?.accessToken;
+    if (!token) return api.rejectWithValue('Sign in is required');
+    try {
+      return await api.extra.homeApi.cancelOrder(token, orderId);
+    } catch (error) {
+      return api.rejectWithValue(errorDetail(error));
+    }
+  },
+);
+
 export const confirmPayment = createAsyncThunk<CustomerOrder, string, ThunkConfig>(
   'home/confirmPayment',
   async (orderId, api) => {
