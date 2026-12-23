@@ -31,6 +31,7 @@ const pharmacy = (id: string, online = true): NearbyPharmacy => ({
   image: null,
   banner: null,
   openAllHours: true,
+  opensAt: null,
 });
 
 const coupon = (overrides: Partial<StoreCoupon> = {}): StoreCoupon => ({

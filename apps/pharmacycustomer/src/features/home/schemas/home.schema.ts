@@ -140,6 +140,7 @@ function readPharmacy(value: unknown): NearbyPharmacy {
     openingHours: 'openingHours' in value ? readOpeningHours(value.openingHours) : [],
     closed: readFlag(value, 'closed', false),
     closesOn: 'closesOn' in value ? readClosesOn(value.closesOn) : null,
+    opensAt: readOptionalString(value, 'opensAt'),
     deliveryCharge:
       'deliveryCharge' in value && value.deliveryCharge !== null
         ? readDeliveryCharge(value.deliveryCharge)

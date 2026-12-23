@@ -27,6 +27,7 @@ export const emptyCartDetail: CartDetail = {
   paymentMethod: null,
   deliveryType: null,
   prescriptionUploadId: null,
+  opensAt: null,
 };
 
 export function stackIds(stack: CartStack): string[] {
@@ -112,7 +113,7 @@ export function stepsDone(blockers: string[], empty: boolean): Record<BlockerSte
   const has = (key: string) => blockers.includes(key);
   return {
     cart: !empty && !has('EMPTY_CART'),
-    pharmacy: !empty && !has('NO_STACK') && !has('SELECT_ADDRESS'),
+    pharmacy: !empty && !has('NO_STACK') && !has('SELECT_ADDRESS') && !has('PHARMACY_CLOSED'),
     rx: !empty && !has('PRESCRIPTION_REQUIRED'),
     pay: !empty && !has('SELECT_PAYMENT_METHOD') && !has('SELECT_DELIVERY_TYPE'),
   };

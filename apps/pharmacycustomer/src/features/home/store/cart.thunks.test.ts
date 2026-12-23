@@ -68,7 +68,7 @@ describe('cart.thunks', () => {
     await store.dispatch(runCartAction({ kind: 'coupon', code: 'SAVE' }));
     await store.dispatch(runCartAction({ kind: 'clearCoupon' }));
     await store.dispatch(runCartAction({ kind: 'prescription', uploadId: 'rx-1' }));
-    await expect(store.dispatch(placeOrder())).resolves.toMatchObject({
+    await expect(store.dispatch(placeOrder('95.00'))).resolves.toMatchObject({
       payload: { id: 'ord-1' },
     });
     await expect(store.dispatch(listOrders())).resolves.toMatchObject({
@@ -89,7 +89,7 @@ describe('cart.thunks', () => {
     const store = createAppStore(testExtra(idleAuthApi(), createMemorySessionStore()));
     const result = await store.dispatch(runCartAction({ kind: 'load' }));
     expect(runCartAction.rejected.match(result)).toBe(true);
-    const placed = await store.dispatch(placeOrder());
+    const placed = await store.dispatch(placeOrder('95.00'));
     expect(placeOrder.rejected.match(placed)).toBe(true);
     expect(listOrders.rejected.match(await store.dispatch(listOrders()))).toBe(true);
     expect(loadOrder.rejected.match(await store.dispatch(loadOrder('ord-1')))).toBe(true);
@@ -124,7 +124,7 @@ describe('cart.thunks', () => {
     );
     const result = await store.dispatch(runCartAction({ kind: 'load' }));
     expect(result.payload).toBe('cart down');
-    const placed = await store.dispatch(placeOrder());
+    const placed = await store.dispatch(placeOrder('95.00'));
     expect(placed.payload).toBe('checkout down');
     expect((await store.dispatch(listOrders())).payload).toBe('orders down');
     expect((await store.dispatch(loadOrder('ord-1'))).payload).toBe('order down');

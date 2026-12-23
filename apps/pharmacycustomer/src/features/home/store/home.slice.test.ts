@@ -18,6 +18,7 @@ import {
   loadHome,
   loadOffers,
   loadWallet,
+  refreshNearby,
   savePharmacyLine,
 } from './home.slice';
 
@@ -64,6 +65,7 @@ const pharmacy: NearbyPharmacy = {
   image: null,
   banner: null,
   openAllHours: false,
+  opensAt: null,
 };
 
 function readyAddress() {
@@ -81,6 +83,46 @@ function readyAddress() {
 }
 
 describe('home slice', () => {
+  it('refreshes nearby pharmacies and keeps the list on a failure or a changed address', async () => {
+    const listNearby = jest.fn(async () => [pharmacy]);
+    const make = (state = readyAddress()) =>
+      createAppStore(
+        testExtra(
+          idleAuthApi(),
+          createMemorySessionStore(),
+          undefined,
+          idleHomeApi({ listNearby }),
+        ),
+        state,
+      );
+    const store = make();
+    await store.dispatch(refreshNearby());
+    expect(store.getState().home.pharmacies).toEqual([pharmacy]);
+
+    listNearby.mockRejectedValueOnce(new Error('offline'));
+    await store.dispatch(refreshNearby());
+    expect(store.getState().home.pharmacies).toEqual([pharmacy]);
+
+    let finish: (rows: NearbyPharmacy[]) => void = () => undefined;
+    listNearby.mockImplementationOnce(
+      () =>
+        new Promise<NearbyPharmacy[]>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const pending = store.dispatch(refreshNearby());
+    await store.dispatch(signOut());
+    finish([pharmacy]);
+    await pending;
+    expect(store.getState().home.pharmacies).toEqual([]);
+
+    listNearby.mockClear();
+    const ready = readyAddress();
+    await make({ ...ready, address: { ...ready.address, items: [] } }).dispatch(refreshNearby());
+    await make({ ...ready, auth: { ...ready.auth, session: null } }).dispatch(refreshNearby());
+    expect(listNearby).not.toHaveBeenCalled();
+  });
+
   it('loads sections and pharmacies for the selected address', async () => {
     const listCoupons = jest.fn(async () => [coupon]);
     const storeCoupon = {

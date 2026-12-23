@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { AppState, ScrollView, View } from 'react-native';
 import { CommonActions } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { Button, Spinner, Text } from '@medmate/base-components';
@@ -20,15 +20,17 @@ import type { Session } from '../../../../types/session';
 import { CategoryGrid } from '../../components/CategoryGrid/CategoryGrid';
 import { HomeHero } from '../../components/HomeHero/HomeHero';
 import { HomeTopBar } from '../../components/HomeTopBar/HomeTopBar';
+import { NotDelivering } from '../../components/NotDelivering/NotDelivering';
 import { OffersRail } from '../../components/OffersRail/OffersRail';
 import { OrderAgainRail } from '../../components/OrderAgainRail/OrderAgainRail';
 import { PharmacyRail } from '../../components/PharmacyRail/PharmacyRail';
 import { listOrders } from '../../store/cart.thunks';
 import type { HomeStatus } from '../../store/home.slice';
-import { loadHome, loadWallet, savePharmacyLine } from '../../store/home.slice';
+import { loadHome, loadWallet, refreshNearby, savePharmacyLine } from '../../store/home.slice';
 import type { OrderAgainItem } from '../../utils/order-again';
 import { latestOrder, orderAgainItems, orderAgainPreview } from '../../utils/order-again';
 import { chooseAddress, homeFailed, homeLoading, tryAgain } from '../../utils/copy';
+import { onlinePharmacies } from '../../utils/pharmacies';
 import { homeScreenStyles as styles } from './HomeScreen.styles';
 
 export function headerEmail(session: Session | null): string | null {
@@ -174,6 +176,7 @@ export function HomeScreen({
   const balance = useAppSelector(selectHomeBalance);
   const error = useAppSelector(selectHomeError);
   const phase = homeBody(selected !== null, status);
+  const notDelivering = phase === 'ready' && onlinePharmacies(pharmacies).length === 0;
   const label = selected ? addressLabel(selected.label) : chooseAddress;
   const [againItems, setAgainItems] = useState<OrderAgainItem[]>([]);
   const [basket, setBasket] = useState<Record<string, number>>({});
@@ -185,6 +188,10 @@ export function HomeScreen({
   useEffect(() => {
     if (!selected) return;
     void dispatch(loadHome());
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void dispatch(refreshNearby());
+    });
+    return () => subscription.remove();
   }, [dispatch, selected]);
 
   useEffect(() => {
@@ -239,52 +246,56 @@ export function HomeScreen({
         onProfile={onProfile}
         onWallet={onOffers}
       />
-      <ScrollView
-        style={styles.body}
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-        bounces={false}
-      >
-        <HomeHero
-          coupons={coupons}
-          onSearchPress={onSearch}
-          onRequestPress={onRequest}
-          onCouponPress={onOffers}
-          onCategoryPress={(category) => {
-            if (category === 'All') return;
-            onCategory(category);
-          }}
-        />
-        <View style={styles.feed}>
-          {phase === 'loading' ? (
-            <View style={styles.status}>
-              <Spinner label={homeLoading} />
-            </View>
-          ) : null}
-          {phase === 'failed' ? (
-            <View style={styles.status}>
-              <Text variant="body">{failureCopy(error)}</Text>
-              <Button label={tryAgain} tone="outline" onPress={() => void dispatch(loadHome())} />
-            </View>
-          ) : null}
-          {phase === 'ready' ? (
-            <View>
-              <CategoryGrid sections={sections} onCategoryPress={onCategory} />
-              <OrderAgainRail
-                items={againItems}
-                preview={orderAgainPreview(againItems)}
-                basket={basket}
-                onMyOrders={onOrders}
-                onReorder={() => void reorderAll(againItems)}
-                onOpen={onProduct}
-                onQty={(productId, qty) => void setQty(productId, qty)}
-              />
-              <OffersRail coupons={storeCoupons} onSeeAll={onOffers} />
-              <PharmacyRail pharmacies={pharmacies} onSeeAll={onSeeAll} onOpen={onPharmacy} />
-            </View>
-          ) : null}
-        </View>
-      </ScrollView>
+      {notDelivering ? (
+        <NotDelivering paused={pharmacies.length > 0} onChangeAddress={onAddress} />
+      ) : (
+        <ScrollView
+          style={styles.body}
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+          bounces={false}
+        >
+          <HomeHero
+            coupons={coupons}
+            onSearchPress={onSearch}
+            onRequestPress={onRequest}
+            onCouponPress={onOffers}
+            onCategoryPress={(category) => {
+              if (category === 'All') return;
+              onCategory(category);
+            }}
+          />
+          <View style={styles.feed}>
+            {phase === 'loading' ? (
+              <View style={styles.status}>
+                <Spinner label={homeLoading} />
+              </View>
+            ) : null}
+            {phase === 'failed' ? (
+              <View style={styles.status}>
+                <Text variant="body">{failureCopy(error)}</Text>
+                <Button label={tryAgain} tone="outline" onPress={() => void dispatch(loadHome())} />
+              </View>
+            ) : null}
+            {phase === 'ready' ? (
+              <View>
+                <CategoryGrid sections={sections} onCategoryPress={onCategory} />
+                <OrderAgainRail
+                  items={againItems}
+                  preview={orderAgainPreview(againItems)}
+                  basket={basket}
+                  onMyOrders={onOrders}
+                  onReorder={() => void reorderAll(againItems)}
+                  onOpen={onProduct}
+                  onQty={(productId, qty) => void setQty(productId, qty)}
+                />
+                <OffersRail coupons={storeCoupons} onSeeAll={onOffers} />
+                <PharmacyRail pharmacies={pharmacies} onSeeAll={onSeeAll} onOpen={onPharmacy} />
+              </View>
+            ) : null}
+          </View>
+        </ScrollView>
+      )}
     </View>
   );
 }

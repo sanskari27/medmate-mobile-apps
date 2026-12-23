@@ -145,6 +145,7 @@ function pharmacy(overrides: Partial<NearbyPharmacy> = {}): NearbyPharmacy {
     image: null,
     banner: null,
     openAllHours: false,
+    opensAt: null,
     ...overrides,
   };
 }

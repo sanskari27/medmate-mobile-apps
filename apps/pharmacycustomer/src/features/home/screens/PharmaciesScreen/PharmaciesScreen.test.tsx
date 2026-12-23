@@ -84,6 +84,7 @@ function pharmacy(overrides: Partial<NearbyPharmacy> = {}): NearbyPharmacy {
     image: { url: 'https://cdn.example/apollo.png' },
     banner: { url: 'https://cdn.example/apollo-banner.png' },
     openAllHours: false,
+    opensAt: null,
     ...overrides,
   };
 }
@@ -112,6 +113,7 @@ const night = pharmacy({
   licenceNumber: null,
   pharmacistName: null,
   openAllHours: true,
+  opensAt: null,
   closesOn: '23:59',
   deliveryCharge: { amount: '20.00', distanceKm: 2 },
 });
@@ -342,6 +344,13 @@ describe('PharmaciesScreen', () => {
     fireEvent.changeText(view.getByLabelText(pharmacySearchLabel), 'nowhere');
     expect(view.getByText(pharmaciesNone)).toBeTruthy();
     expect(view.getByText(pharmaciesNoneNote)).toBeTruthy();
+  });
+
+  it('lists closed stores with their opening time when none is open', () => {
+    const view = renderList(ready([{ ...shut, opensAt: '2099-01-05T09:00:00+05:30' }]));
+    fireEvent.press(view.getByLabelText('Open list'));
+    expect(view.getByText('1 Market · Closed · Opens Monday at 9 am')).toBeTruthy();
+    expect(view.queryByText(pharmaciesNone)).toBeNull();
   });
 
   it('shows one highlight when only one kind of store matches', () => {

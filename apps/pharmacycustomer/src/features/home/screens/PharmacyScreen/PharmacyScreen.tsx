@@ -461,7 +461,7 @@ function StoreCard({
         <Text variant="subheadlineEmphasized">{storeWindow}</Text>
         {hoursKnown ? (
           <Text variant="caption1" color={semantic.textSecondary}>
-            {hoursLabel(pharmacy.closed, pharmacy.closesOn)}
+            {hoursLabel(pharmacy.closed, pharmacy.closesOn, pharmacy.opensAt)}
           </Text>
         ) : null}
         {fee === null ? null : <Text variant="subheadlineEmphasized">{fee}</Text>}
@@ -494,7 +494,10 @@ function Details({ pharmacy, title }: { pharmacy: NearbyPharmacy; title: string 
       value: storeAddressLine(place, city, distanceLabel(pharmacy.distanceKm)),
     },
     pharmacy.closed || pharmacy.closesOn !== null || pharmacy.openingHours.length > 0
-      ? { label: storeHours, value: hoursLabel(pharmacy.closed, pharmacy.closesOn) }
+      ? {
+          label: storeHours,
+          value: hoursLabel(pharmacy.closed, pharmacy.closesOn, pharmacy.opensAt),
+        }
       : null,
     pharmacy.deliveryCharge === null
       ? null

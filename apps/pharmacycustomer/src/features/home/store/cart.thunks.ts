@@ -55,13 +55,13 @@ export const runCartAction = createAsyncThunk<CartDetail, CartAction, ThunkConfi
   },
 );
 
-export const placeOrder = createAsyncThunk<PlacedOrder, void, ThunkConfig>(
+export const placeOrder = createAsyncThunk<PlacedOrder, string, ThunkConfig>(
   'home/placeOrder',
-  async (_argument, api) => {
+  async (expectedPayable, api) => {
     const token = api.getState().auth.session?.accessToken;
     if (!token) return api.rejectWithValue('Sign in is required');
     try {
-      return await api.extra.homeApi.checkout(token);
+      return await api.extra.homeApi.checkout(token, expectedPayable);
     } catch (error) {
       return api.rejectWithValue(errorDetail(error));
     }

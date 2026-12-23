@@ -36,6 +36,7 @@ const apollo: NearbyPharmacy = {
   image: null,
   banner: null,
   openAllHours: false,
+  opensAt: null,
 };
 
 const unnamed: NearbyPharmacy = {
@@ -65,6 +66,30 @@ describe('PharmacyRail', () => {
     );
     expect(hidden.getByText(pharmaciesEmpty)).toBeTruthy();
     expect(hidden.queryByLabelText(pharmacyFallback)).toBeNull();
+  });
+
+  it('labels a closed pharmacy and marks the closest open one fastest', () => {
+    const shut = { ...apollo, name: 'Shut', pharmacyId: 'shut', distanceKm: 0.2, closed: true };
+    const view = renderWithStore(
+      <PharmacyRail
+        pharmacies={[shut, apollo]}
+        onSeeAll={() => undefined}
+        onOpen={() => undefined}
+      />,
+    );
+    expect(view.getByText('Closed')).toBeTruthy();
+    expect(view.queryByText(deliveryTimeLabel(0.2))).toBeNull();
+    expect(view.getByText(deliveryTimeLabel(1.2))).toBeTruthy();
+    expect(view.getAllByText(`· ${fastestLabel}`)).toHaveLength(1);
+
+    const allShut = renderWithStore(
+      <PharmacyRail
+        pharmacies={[shut, { ...apollo, closed: true }]}
+        onSeeAll={() => undefined}
+        onOpen={() => undefined}
+      />,
+    );
+    expect(allShut.queryByText(`· ${fastestLabel}`)).toBeNull();
   });
 
   it('shows online pharmacies with place, time, and the closest marked fastest', () => {

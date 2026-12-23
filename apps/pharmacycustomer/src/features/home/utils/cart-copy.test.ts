@@ -1,4 +1,10 @@
 import {
+  cartPharmacyClosed,
+  cartUnavailable,
+  hoursLabel,
+  notDeliveringTitle,
+  opensLabel,
+  pausedTitle,
   cartBlockerHint,
   cartEmptyTitle,
   cartItemsAt,
@@ -39,6 +45,18 @@ describe('cart copy helpers', () => {
     expect(cartUnfulfillable([])).toBe(cartNoStacks);
     expect(cartUnfulfillable(['A'])).toContain('A');
     expect(cartUnfulfillable(['A', 'B'])).toContain('2 items');
+    const now = new Date('2026-12-23T20:00:00Z'); // 01:30 on the 24th in Kolkata
+    expect(opensLabel('2026-12-24T09:00:00+05:30', now)).toBe('Opens at 9 am');
+    expect(opensLabel('2026-12-25T09:30:00+05:30', now)).toBe('Opens tomorrow at 9:30 am');
+    expect(opensLabel('2026-12-28T13:00:00+05:30', now)).toBe('Opens Monday at 1 pm');
+    expect(hoursLabel(true, null, '2026-12-24T09:00:00+05:30', now)).toBe('Closed · Opens at 9 am');
+    expect(cartUnavailable(['NO_STACK'], null, now)).toBeNull();
+    expect(cartUnavailable(['NOT_SERVICEABLE', 'NO_STACK'], null, now)).toBe(notDeliveringTitle);
+    expect(cartUnavailable(['PHARMACIES_PAUSED', 'NO_STACK'], null, now)).toBe(pausedTitle);
+    expect(cartUnavailable(['PHARMACY_CLOSED'], null, now)).toBe(cartPharmacyClosed);
+    expect(cartUnavailable(['PHARMACY_CLOSED'], '2026-12-24T09:00:00+05:30', now)).toBe(
+      'The pharmacy is closed right now. Opens at 9 am',
+    );
     expect(cartBlockerHint(['EMPTY_CART'])).toBe(cartEmptyTitle);
     expect(cartBlockerHint(['SELECT_ADDRESS'])).toBe(cartNoAddress);
     expect(cartBlockerHint(['NO_STACK'])).toBe(cartNoStacks);

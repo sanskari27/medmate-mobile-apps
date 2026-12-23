@@ -8,6 +8,7 @@ import {
   deliveryTimeLabel,
   distanceLabel,
   fastestLabel,
+  hoursLabel,
   pharmaciesAccent,
   pharmaciesEmpty,
   pharmaciesLead,
@@ -27,7 +28,8 @@ export function PharmacyRail({ pharmacies, onSeeAll, onOpen }: PharmacyRailProps
     .filter((pharmacy) => pharmacy.acceptOnlineOrders)
     .slice()
     .sort((left, right) => left.distanceKm - right.distanceKm);
-  const fastestId = online.length > 1 ? online[0].pharmacyId : undefined;
+  const fastestId =
+    online.length > 1 ? online.find((pharmacy) => !pharmacy.closed)?.pharmacyId : undefined;
 
   return (
     <View style={styles.root}>
@@ -90,8 +92,13 @@ export function PharmacyRail({ pharmacies, onSeeAll, onOpen }: PharmacyRailProps
                 </View>
                 <View style={styles.meta}>
                   <View style={styles.chip}>
-                    <Text variant="captionStrong" color={brand.green700}>
-                      {deliveryTimeLabel(pharmacy.distanceKm)}
+                    <Text
+                      variant="captionStrong"
+                      color={pharmacy.closed ? semantic.textMuted : brand.green700}
+                    >
+                      {pharmacy.closed
+                        ? hoursLabel(true, null, pharmacy.opensAt)
+                        : deliveryTimeLabel(pharmacy.distanceKm)}
                     </Text>
                   </View>
                   {pharmacy.pharmacyId === fastestId ? (

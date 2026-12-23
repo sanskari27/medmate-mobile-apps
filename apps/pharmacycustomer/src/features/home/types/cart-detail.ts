@@ -78,6 +78,7 @@ export type CartDetail = {
   paymentMethod: string | null;
   deliveryType: string | null;
   prescriptionUploadId: string | null;
+  opensAt: string | null;
 };
 
 export type { CustomerOrder as PlacedOrder } from './order-detail';

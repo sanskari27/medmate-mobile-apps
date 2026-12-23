@@ -66,8 +66,11 @@ export function PharmaciesScreen({ clock = new Date() }: { clock?: Date }) {
   const navigation = useNavigation<NativeStackNavigationProp<DashboardStackParamList>>();
   const pharmacies = useAppSelector(selectHomePharmacies);
   const [query, setQuery] = useState('');
-  const [filters, setFilters] = useState<PharmacyFilters>(openFilters);
   const online = onlinePharmacies(pharmacies);
+  const [filters, setFilters] = useState<PharmacyFilters>({
+    ...openFilters,
+    openNow: openStoreCount(online) > 0,
+  });
   const searched = online.filter((pharmacy) => matchesQuery(pharmacy, query));
   const visible = searched.filter((pharmacy) => matchesFilters(pharmacy, filters));
   const openCount = openStoreCount(online);
@@ -339,7 +342,7 @@ function PharmacyCard({
   const licence = licenceLine(pharmacy.licenceNumber, pharmacy.pharmacistName);
   const hoursKnown = nearbyHoursKnown(pharmacy);
   const hours = hoursKnown
-    ? placeHours(place, pharmacy.closed, pharmacy.closesOn)
+    ? placeHours(place, pharmacy.closed, pharmacy.closesOn, pharmacy.opensAt, clock)
     : place.length === 0
       ? null
       : place;
