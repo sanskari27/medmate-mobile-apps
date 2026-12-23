@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Button, Icon, Text, TextField } from '@medmate/base-components';
-import { brand, mint, semantic } from '@medmate/theme';
+import { Button, Icon, Text, TextField, useTheme } from '@medmate/base-components';
+import { brand } from '@medmate/theme';
 
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
 import { nationalDigits } from '../../../../utils/phone';
 import { AccountFrame } from '../../components/AccountFrame';
-import { accountStyles as styles } from '../../components/account.styles';
+import { useAccountStyles } from '../../components/account.styles';
 import { registerInterest } from '../../store/profile.slice';
 import { shownError } from '../../utils/profile';
 import {
@@ -108,6 +108,8 @@ const needs = [
 ];
 
 export function PartnerScreen({ onBack }: { onBack: () => void }) {
+  const styles = useAccountStyles();
+  const { semantic } = useTheme();
   const dispatch = useAppDispatch();
   const status = useAppSelector((state) => state.profile.interestStatus);
   const error = useAppSelector((state) => state.profile.interestError);
@@ -165,7 +167,7 @@ export function PartnerScreen({ onBack }: { onBack: () => void }) {
       </View>
       <Text variant="headline">
         {whyLead}
-        <Text variant="headline" color={brand.green}>
+        <Text variant="headline" color={semantic.textAccent}>
           {whyAccent}
         </Text>
       </Text>
@@ -182,19 +184,22 @@ export function PartnerScreen({ onBack }: { onBack: () => void }) {
       <View style={styles.card}>
         <Text variant="headline">
           {howLead}
-          <Text variant="headline" color={brand.green}>
+          <Text variant="headline" color={semantic.textAccent}>
             {howAccent}
           </Text>
         </Text>
         {steps.map((item, index) => (
           <View key={item.title} style={styles.row}>
             <View
-              style={[styles.step, { backgroundColor: index === 3 ? mint[100] : brand.forest }]}
+              style={[
+                styles.step,
+                { backgroundColor: index === 3 ? semantic.tintStrong : semantic.anchor },
+              ]}
             >
               <Icon
                 name={item.icon}
                 size={20}
-                color={index === 3 ? brand.green : semantic.textOnBrand}
+                color={index === 3 ? semantic.textAccent : semantic.textOnBrand}
               />
             </View>
             <View style={styles.rowCopy}>
@@ -233,7 +238,7 @@ export function PartnerScreen({ onBack }: { onBack: () => void }) {
       <View style={styles.card}>
         <Text variant="headline">
           {registerLead}
-          <Text variant="headline" color={brand.green}>
+          <Text variant="headline" color={semantic.textAccent}>
             {registerAccent}
           </Text>
         </Text>
@@ -276,9 +281,11 @@ export function PartnerScreen({ onBack }: { onBack: () => void }) {
 }
 
 function Stat({ title, detail }: { title: string; detail: string }) {
+  const styles = useAccountStyles();
+  const { semantic } = useTheme();
   return (
     <View style={styles.stat}>
-      <Text variant="subheadlineEmphasized" color={brand.forest}>
+      <Text variant="subheadlineEmphasized" color={semantic.textBrand}>
         {title}
       </Text>
       <Text variant="caption1" color={semantic.textMuted}>
@@ -299,6 +306,8 @@ function Reason({
   icon: 'pin' | 'scooter' | 'tag' | 'user';
   filled: boolean;
 }) {
+  const styles = useAccountStyles();
+  const { semantic } = useTheme();
   return (
     <View style={[styles.why, filled ? styles.whyOn : null]}>
       <Icon name={icon} size={22} color={filled ? semantic.textOnBrand : semantic.text} />

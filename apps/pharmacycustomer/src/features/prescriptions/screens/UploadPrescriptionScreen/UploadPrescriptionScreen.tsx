@@ -4,8 +4,8 @@ import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { Button, Icon, Text } from '@medmate/base-components';
-import { brand, radii, semantic, spacing } from '@medmate/theme';
+import { Button, Icon, Text, themedStyles, useTheme } from '@medmate/base-components';
+import { radii, spacing } from '@medmate/theme';
 
 import { configuredApiBaseUrl } from '../../../../config/env';
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
@@ -52,6 +52,8 @@ type Navigation = NativeStackNavigationProp<DashboardStackParamList>;
 type UploadRoute = RouteProp<DashboardStackParamList, 'UploadPrescription'>;
 
 export function UploadPrescriptionScreen() {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const navigation = useNavigation<Navigation>();
   const insets = useSafeAreaInsets();
   const route = useRoute<UploadRoute>();
@@ -187,7 +189,7 @@ export function UploadPrescriptionScreen() {
         <View style={styles.drop}>
           {pages.length === 0 ? (
             <>
-              <Icon name="rx-up" size={32} color={brand.green} />
+              <Icon name="rx-up" size={32} color={semantic.textAccent} />
               <Text variant="title3">{addPrescription}</Text>
               <Text variant="footnote" color={semantic.textMuted}>
                 {addHint}
@@ -202,7 +204,7 @@ export function UploadPrescriptionScreen() {
                 <View key={`${page.uri}-${index}`} style={styles.thumb}>
                   {isPdf(page) ? (
                     <View style={styles.pdfThumb}>
-                      <Icon name="rx-doc" size={22} color={brand.green} />
+                      <Icon name="rx-doc" size={22} color={semantic.textAccent} />
                       <Text variant="caption1" numberOfLines={2}>
                         {page.name}
                       </Text>
@@ -234,8 +236,8 @@ export function UploadPrescriptionScreen() {
                 }}
                 style={styles.addThumb}
               >
-                <Icon name="plus" size={22} color={brand.green} />
-                <Text variant="caption1" color={brand.green}>
+                <Icon name="plus" size={22} color={semantic.textAccent} />
+                <Text variant="caption1" color={semantic.textAccent}>
                   {addPage}
                 </Text>
               </Pressable>
@@ -287,7 +289,7 @@ export function UploadPrescriptionScreen() {
           accessibilityLabel={consultLink}
           onPress={() => undefined}
         >
-          <Text variant="footnote" color={brand.green}>
+          <Text variant="footnote" color={semantic.textAccent}>
             {consultLink}
           </Text>
         </Pressable>
@@ -314,57 +316,63 @@ function patientLabel(
   return chosen.displayName;
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: semantic.page },
-  content: { padding: spacing.lg, gap: spacing.lg },
-  drop: {
-    backgroundColor: semantic.surface,
-    borderRadius: 16,
-    padding: spacing.lg,
-    gap: spacing.sm,
-    alignItems: 'center',
-  },
-  row: { flexDirection: 'row', gap: spacing.sm },
-  card: {
-    backgroundColor: semantic.surface,
-    borderRadius: 16,
-    padding: spacing.lg,
-    gap: spacing.sm,
-  },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  thumbs: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, alignSelf: 'stretch' },
-  thumb: { width: 88, height: 88 },
-  thumbImage: { width: 88, height: 88, borderRadius: radii.md },
-  pdfThumb: {
-    width: 88,
-    height: 88,
-    borderRadius: radii.md,
-    backgroundColor: semantic.surfaceMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.xs,
-    gap: spacing.xxs,
-  },
-  addThumb: {
-    width: 88,
-    height: 88,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: semantic.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xxs,
-  },
-  remove: {
-    position: 'absolute',
-    top: spacing.xs,
-    right: spacing.xs,
-    width: spacing.xl,
-    height: spacing.xl,
-    borderRadius: radii.pill,
-    backgroundColor: brand.forest,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  bar: { padding: spacing.lg, backgroundColor: semantic.surface },
-});
+const useStyles = themedStyles(({ semantic }) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: semantic.page },
+    content: { padding: spacing.lg, gap: spacing.lg },
+    drop: {
+      backgroundColor: semantic.surface,
+      borderRadius: radii.xl,
+      borderWidth: 1,
+      borderColor: semantic.border,
+      padding: spacing.lg,
+      gap: spacing.sm,
+      alignItems: 'center',
+    },
+    row: { flexDirection: 'row', gap: spacing.sm },
+    card: {
+      backgroundColor: semantic.surface,
+      borderRadius: radii.xl,
+      borderWidth: 1,
+      borderColor: semantic.border,
+      padding: spacing.lg,
+      gap: spacing.sm,
+    },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+    thumbs: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, alignSelf: 'stretch' },
+    thumb: { width: 88, height: 88 },
+    thumbImage: { width: 88, height: 88, borderRadius: radii.md },
+    pdfThumb: {
+      width: 88,
+      height: 88,
+      borderRadius: radii.md,
+      backgroundColor: semantic.surfaceMuted,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: spacing.xs,
+      gap: spacing.xxs,
+    },
+    addThumb: {
+      width: 88,
+      height: 88,
+      borderRadius: radii.md,
+      borderWidth: 1,
+      borderColor: semantic.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.xxs,
+    },
+    remove: {
+      position: 'absolute',
+      top: spacing.xs,
+      right: spacing.xs,
+      width: spacing.xl,
+      height: spacing.xl,
+      borderRadius: radii.pill,
+      backgroundColor: semantic.anchor,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    bar: { padding: spacing.lg, backgroundColor: semantic.surface },
+  }),
+);

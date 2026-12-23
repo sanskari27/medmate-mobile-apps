@@ -154,7 +154,8 @@ export function orderAgainReorderHint(count: number): string {
   const items = count === 1 ? '1 item' : `${count} items`;
   return `Adds ${items} to your basket`;
 }
-export const offersSaveTitle = 'Save on health products';
+export const offersSaveLead = 'Save on ';
+export const offersSaveAccent = 'health products';
 export const offersNeedAddress = 'Choose a delivery address to see coupons nearby';
 export const offersNoneLead = 'No coupons at pharmacies near you';
 export const offersLoading = 'Loading offers';

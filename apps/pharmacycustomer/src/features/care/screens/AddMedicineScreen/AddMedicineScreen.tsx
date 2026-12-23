@@ -3,8 +3,16 @@ import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Icon, SegmentedControl, Switch, Text, TextField } from '@medmate/base-components';
-import { brand, mint, semantic, spacing } from '@medmate/theme';
+import {
+  Button,
+  Icon,
+  SegmentedControl,
+  Switch,
+  Text,
+  TextField,
+  useTheme,
+} from '@medmate/base-components';
+import { brand, mint, spacing } from '@medmate/theme';
 
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
@@ -74,11 +82,13 @@ import {
 } from '../../utils/forms';
 import { CareHeader, CareScreen } from '../../components/CareHeader';
 import { leaveCare } from '../DosageScreen/DosageScreen';
-import { styles } from '../DosageScreen/DosageScreen.styles';
+import { useDosageStyles } from '../DosageScreen/DosageScreen.styles';
 
 type Navigation = NativeStackNavigationProp<DashboardStackParamList>;
 
 export function AddMedicineScreen() {
+  const styles = useDosageStyles();
+  const { semantic } = useTheme();
   const navigation = useNavigation<Navigation>();
   const insets = useSafeAreaInsets();
   const route = useRoute<RouteProp<DashboardStackParamList, 'AddMedicine'>>();
@@ -231,7 +241,7 @@ export function AddMedicineScreen() {
                               style={[styles.resultRow, selected ? styles.resultOn : null]}
                             >
                               <View style={[styles.iconTile, styles.tileOff]}>
-                                <Icon name="pill" size={18} color={brand.green} />
+                                <Icon name="pill" size={18} color={semantic.textAccent} />
                               </View>
                               <Text variant="filterLabel" numberOfLines={2} style={styles.noteCopy}>
                                 {hit.name}
@@ -239,7 +249,7 @@ export function AddMedicineScreen() {
                               <Icon
                                 name={selected ? 'check' : 'chev-r'}
                                 size={16}
-                                color={selected ? brand.green700 : semantic.textMuted}
+                                color={selected ? semantic.textAccentStrong : semantic.textMuted}
                               />
                             </Pressable>
                             {index < hits.length - 1 ? <View style={styles.divider} /> : null}
@@ -250,8 +260,12 @@ export function AddMedicineScreen() {
                   ) : null}
                   {draft.productId ? (
                     <View style={styles.found}>
-                      <Icon name="check" size={14} color={brand.green700} />
-                      <Text variant="resultSub" color={brand.green700} style={styles.noteCopy}>
+                      <Icon name="check" size={14} color={semantic.textAccentStrong} />
+                      <Text
+                        variant="resultSub"
+                        color={semantic.textAccentStrong}
+                        style={styles.noteCopy}
+                      >
                         {foundInCatalogue}
                       </Text>
                     </View>
@@ -263,7 +277,7 @@ export function AddMedicineScreen() {
               <View style={styles.formCard}>
                 <View style={styles.lineHead}>
                   <View style={[styles.iconTile, styles.tileOff]}>
-                    <Icon name="pill" size={18} color={brand.green} />
+                    <Icon name="pill" size={18} color={semantic.textAccent} />
                   </View>
                   <Text variant="resultName" style={styles.noteCopy}>
                     {howMuch}
@@ -309,12 +323,12 @@ export function AddMedicineScreen() {
                           >
                             <Text
                               variant="filterLabel"
-                              color={selected ? brand.green700 : semantic.text}
+                              color={selected ? semantic.textAccentStrong : semantic.text}
                             >
                               {preset.label}
                             </Text>
                             {selected ? (
-                              <Icon name="check" size={16} color={brand.green700} />
+                              <Icon name="check" size={16} color={semantic.textAccentStrong} />
                             ) : null}
                           </Pressable>
                           {index < timePresets.length - 1 ? <View style={styles.divider} /> : null}
@@ -356,7 +370,7 @@ export function AddMedicineScreen() {
                           }
                           style={[
                             styles.dayDot,
-                            { backgroundColor: selected ? brand.forest : semantic.surface },
+                            { backgroundColor: selected ? semantic.anchor : semantic.surface },
                           ]}
                         >
                           <Text
@@ -377,7 +391,7 @@ export function AddMedicineScreen() {
               <View style={styles.formCard}>
                 <View style={styles.lineHead}>
                   <View style={[styles.iconTile, styles.tileOff]}>
-                    <Icon name="clock" size={18} color={brand.green} />
+                    <Icon name="clock" size={18} color={semantic.textAccent} />
                   </View>
                   <Text variant="resultName" style={styles.noteCopy}>
                     {durationTitle}
@@ -422,7 +436,7 @@ export function AddMedicineScreen() {
                   onChangeText={(stockUnits) => setDraft({ ...draft, stockUnits })}
                 />
                 <View style={styles.stockBox}>
-                  <Text variant="filterLabel" color={brand.green700}>
+                  <Text variant="filterLabel" color={semantic.textAccentStrong}>
                     {supplySentence(
                       supplyDays(
                         Number(draft.stockUnits),
@@ -490,8 +504,8 @@ export function AddMedicineScreen() {
                 style={{ height: 48 }}
               />
               <View style={styles.note}>
-                <Icon name="info" size={16} color={brand.green700} />
-                <Text variant="caption" color={brand.green700} style={styles.noteCopy}>
+                <Icon name="info" size={16} color={semantic.textAccentStrong} />
+                <Text variant="caption" color={semantic.textAccentStrong} style={styles.noteCopy}>
                   {missedDose}
                 </Text>
               </View>

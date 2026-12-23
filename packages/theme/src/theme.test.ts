@@ -104,6 +104,9 @@ describe('themes', () => {
     expect(classicTheme.button.small).toMatchObject({ height: 34, radius: radii.pill });
     expect(lightTheme.button.large).toMatchObject({ height: 52, radius: radii.lg });
     expect(lightTheme.button.small).toMatchObject({ height: 36, radius: radii.sm });
+    expect(classicTheme.field).toEqual({ borderColor: semantic.border });
+    expect(lightTheme.field.borderColor).toBe(semantic.borderStrong);
+    expect(darkTheme.field.borderColor).toBe(semanticDark.borderStrong);
   });
 });
 

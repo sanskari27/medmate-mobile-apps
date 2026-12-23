@@ -1,12 +1,12 @@
-import { Button, Icon, Text } from '@medmate/base-components';
-import { brand, semantic, spacing } from '@medmate/theme';
+import { Button, Icon, Text, useTheme } from '@medmate/base-components';
+import { spacing } from '@medmate/theme';
 import { useRef, type ReactNode } from 'react';
 import { ScrollView, TextInput, View, type LayoutChangeEvent } from 'react-native';
 
 import { formatNational } from '../../../../utils/phone';
 import { phoneFieldError } from '../../schemas/phone.schema';
 import { codeNotice } from '../../utils/copy';
-import { loginFormStyles as styles } from './LoginForm.styles';
+import { useLoginFormStyles } from './LoginForm.styles';
 
 export type LoginFormProps = {
   phone: string;
@@ -30,6 +30,8 @@ export function LoginForm({
   onChangePhone,
   onSubmit,
 }: LoginFormProps) {
+  const styles = useLoginFormStyles();
+  const { semantic } = useTheme();
   const valid = phoneFieldError(phone) === null && phone.length === 10;
   const message = error ?? phoneFieldError(phone);
   const canSubmit = valid && !busy;
@@ -76,7 +78,7 @@ export function LoginForm({
                 style={styles.input}
                 accessibilityLabel="Mobile number"
               />
-              {valid ? <Icon name="check" size={20} color={brand.green} /> : null}
+              {valid ? <Icon name="check" size={20} color={semantic.textAccent} /> : null}
             </View>
             {message ? (
               <Text variant="caption1" color={semantic.danger}>
@@ -86,7 +88,7 @@ export function LoginForm({
           </View>
 
           {valid ? (
-            <Text variant="caption1" color={brand.green}>
+            <Text variant="caption1" color={semantic.textAccent}>
               {codeNotice(`+91 ${formatNational(phone)}`)}
             </Text>
           ) : null}

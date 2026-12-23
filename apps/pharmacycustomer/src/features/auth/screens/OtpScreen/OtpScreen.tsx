@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Gradient, Icon, Text } from '@medmate/base-components';
-import { brand, gold, semantic, spacing } from '@medmate/theme';
+import { Button, Gradient, Icon, Text, useTheme } from '@medmate/base-components';
+import { brand, gold, spacing } from '@medmate/theme';
 
 import { OTP_LENGTH, OTP_RESEND_SECONDS, OTP_TTL_SECONDS } from '../../../../constants/auth';
 import { useVerifyOtp } from '../../hooks/useVerifyOtp';
 import { otpHeadingAccent, otpHeadingLead, otpSafety, otpSubheading } from '../../utils/copy';
-import { otpScreenStyles as styles } from './OtpScreen.styles';
+import { useOtpScreenStyles } from './OtpScreen.styles';
 import { KeyboardLift } from '../../../../shared/components/KeyboardLift/KeyboardLift';
 
 export type OtpScreenProps = {
@@ -16,6 +16,8 @@ export type OtpScreenProps = {
 };
 
 export function OtpScreen({ onChangeNumber }: OtpScreenProps) {
+  const styles = useOtpScreenStyles();
+  const { semantic } = useTheme();
   const insets = useSafeAreaInsets();
   const otp = useVerifyOtp();
   const scroll = useRef<ScrollView>(null);
@@ -71,7 +73,7 @@ export function OtpScreen({ onChangeNumber }: OtpScreenProps) {
             <Text variant="title2" color={semantic.textOnBrand}>
               {otpHeadingLead}{' '}
             </Text>
-            <Text variant="title2" color={gold[300]}>
+            <Text variant="title2" color={brand.gold}>
               {otpHeadingAccent}
             </Text>
           </Text>
@@ -84,8 +86,8 @@ export function OtpScreen({ onChangeNumber }: OtpScreenProps) {
             onPress={onChangeNumber}
             style={styles.change}
           >
-            <Icon name="edit" size={14} color={gold[300]} />
-            <Text variant="footnoteEmphasized" color={gold[300]}>
+            <Icon name="edit" size={14} color={brand.gold} />
+            <Text variant="footnoteEmphasized" color={brand.gold}>
               Wrong number? Change it
             </Text>
           </Pressable>
@@ -110,7 +112,7 @@ export function OtpScreen({ onChangeNumber }: OtpScreenProps) {
                     ]}
                   >
                     {digit ? (
-                      <Text variant="title2" color={gold[300]}>
+                      <Text variant="title2" color={brand.gold}>
                         {digit}
                       </Text>
                     ) : null}
@@ -144,7 +146,7 @@ export function OtpScreen({ onChangeNumber }: OtpScreenProps) {
             {expiresIn > 0 ? (
               <>
                 Code expires in{' '}
-                <Text variant="footnoteEmphasized" color={brand.green}>
+                <Text variant="footnoteEmphasized" color={semantic.textAccent}>
                   {formatClock(expiresIn)}
                 </Text>
                 {' · '}
@@ -155,7 +157,7 @@ export function OtpScreen({ onChangeNumber }: OtpScreenProps) {
             {"Didn't get it? "}
             <Text
               variant="footnoteEmphasized"
-              color={resendIn > 0 ? semantic.textMuted : brand.green}
+              color={resendIn > 0 ? semantic.textMuted : semantic.textAccent}
               accessibilityRole="button"
               accessibilityLabel="Resend code"
               accessibilityState={{ disabled: resendLocked }}
@@ -173,7 +175,7 @@ export function OtpScreen({ onChangeNumber }: OtpScreenProps) {
             style={styles.submit}
           />
           <View style={styles.safety}>
-            <Icon name="shield" size={18} color={brand.green} style={styles.safetyIcon} />
+            <Icon name="shield" size={18} color={semantic.textAccent} style={styles.safetyIcon} />
             <Text variant="footnote" color={semantic.textSecondary} style={styles.safetyCopy}>
               {otpSafety}
             </Text>

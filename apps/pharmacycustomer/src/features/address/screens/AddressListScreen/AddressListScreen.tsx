@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Icon, Text, type IconName } from '@medmate/base-components';
-import { brand, gold, semantic, spacing } from '@medmate/theme';
+import { Button, Icon, Text, type IconName, useTheme } from '@medmate/base-components';
+import { brand, spacing } from '@medmate/theme';
 
 import identity from '../../../../../identity.json';
 import { useAppDispatch, useAppSelector } from '../../../../hooks/use-store';
+import { ScreenHeader } from '../../../../shared/components/ScreenHeader/ScreenHeader';
 import { readCurrentPin, type CurrentPin } from '../../../../services/location';
-import { splitMark } from '../../../../shared/components/Wordmark/Wordmark';
+import { Wordmark } from '../../../../shared/components/Wordmark/Wordmark';
 import { selectAddressError, selectAddresses } from '../../../../store/selectors/address.selectors';
 import { formatSignedInPhone } from '../../../../utils/phone';
 import { chooseAddress } from '../../store/address.slice';
@@ -19,7 +20,6 @@ import {
   addressHeadingAccent,
   addressHeadingLead,
   addressLabel,
-  addressPartners,
   deliverPrompt,
   deliveringHere,
   deliverTo,
@@ -28,7 +28,7 @@ import {
   useLocationBody,
   useLocationTitle,
 } from '../../utils/copy';
-import { addressListStyles as styles } from './AddressListScreen.styles';
+import { useAddressListStyles } from './AddressListScreen.styles';
 
 export type AddressListScreenProps = {
   onCreate: (pin: CurrentPin | null) => void;
@@ -40,110 +40,94 @@ export type AddressListScreenProps = {
 };
 
 export function AddressListScreen({ onCreate, onEdit, onBack, onDone }: AddressListScreenProps) {
+  const styles = useAddressListStyles();
+  const { semantic } = useTheme();
   const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
   const items = useAppSelector(selectAddresses);
   const error = useAppSelector(selectAddressError);
-  const { lead, accent } = splitMark(identity.displayName);
   const [chosenId, setChosenId] = useState(items.find((item) => item.selected)?.id ?? '');
   const chosen = items.find((item) => item.id === chosenId) ?? items[0];
 
   return (
     <View style={styles.root}>
       <StatusBar style="light" />
-      <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
-        {onBack ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={addressBack}
-            onPress={onBack}
-            style={styles.back}
-          >
-            <Icon name="arrow-left" size={24} color={semantic.textOnBrand} />
-          </Pressable>
-        ) : null}
-        <Text variant="wordmark">
-          <Text variant="wordmark" color={semantic.textOnBrand}>
-            {lead}
-          </Text>
-          <Text variant="wordmark" color={brand.gold}>
-            {accent}
-          </Text>
-        </Text>
+      <ScreenHeader
+        title={<Wordmark name={identity.displayName} size="small" />}
+        backLabel={addressBack}
+        onBack={onBack}
+      >
         <Text variant="title2" style={styles.title}>
           <Text variant="title2" color={semantic.textOnBrand}>
             {addressHeadingLead}{' '}
           </Text>
-          <Text variant="title2" color={gold[300]}>
+          <Text variant="title2" color={brand.gold}>
             {addressHeadingAccent}
           </Text>
         </Text>
-        <Text variant="footnote" color={semantic.textOnBrand}>
-          {addressPartners}
-        </Text>
-      </View>
-      <View style={styles.sheet}>
-        <ScrollView
-          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.lg }]}
-          showsVerticalScrollIndicator={false}
-        >
-          <LocationCard onCreate={onCreate} />
-          <View style={styles.section}>
-            <Text variant="eyebrow" color={semantic.textMuted}>
-              {savedAddressesLabel(items.length)}
+      </ScreenHeader>
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.lg }]}
+        showsVerticalScrollIndicator={false}
+      >
+        <LocationCard onCreate={onCreate} />
+        <View style={styles.section}>
+          <Text variant="eyebrow" color={semantic.textMuted}>
+            {savedAddressesLabel(items.length)}
+          </Text>
+          {items.map((item) => (
+            <AddressCard
+              key={item.id}
+              address={item}
+              chosen={item.id === chosen?.id}
+              onChoose={() => setChosenId(item.id)}
+              onEdit={() => onEdit(item)}
+            />
+          ))}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={addAddressLabel}
+            onPress={() => onCreate(null)}
+            style={styles.add}
+          >
+            <Text variant="button" color={semantic.textAccent}>
+              + {addAddressLabel}
             </Text>
-            {items.map((item) => (
-              <AddressCard
-                key={item.id}
-                address={item}
-                chosen={item.id === chosen?.id}
-                onChoose={() => setChosenId(item.id)}
-                onEdit={() => onEdit(item)}
-              />
-            ))}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={addAddressLabel}
-              onPress={() => onCreate(null)}
-              style={styles.add}
-            >
-              <Text variant="button" color={brand.green}>
-                + {addAddressLabel}
-              </Text>
-            </Pressable>
-          </View>
-          {error ? (
-            <Text variant="footnote" color={semantic.danger} style={styles.error}>
-              {error}
-            </Text>
-          ) : null}
-          <Button
-            label={chosen ? deliverTo(addressLabel(chosen.label)) : deliverPrompt}
-            tone="filled"
-            size="large"
-            chevron
-            disabled={!chosen}
-            onPress={
-              chosen
-                ? () => {
-                    void dispatch(chooseAddress(chosen.id)).then((result) => {
-                      if (chooseAddress.fulfilled.match(result)) onDone?.();
-                    });
-                  }
-                : undefined
-            }
-          />
-        </ScrollView>
-      </View>
+          </Pressable>
+        </View>
+        {error ? (
+          <Text variant="footnote" color={semantic.danger} style={styles.error}>
+            {error}
+          </Text>
+        ) : null}
+        <Button
+          label={chosen ? deliverTo(addressLabel(chosen.label)) : deliverPrompt}
+          tone="filled"
+          size="large"
+          chevron
+          disabled={!chosen}
+          onPress={
+            chosen
+              ? () => {
+                  void dispatch(chooseAddress(chosen.id)).then((result) => {
+                    if (chooseAddress.fulfilled.match(result)) onDone?.();
+                  });
+                }
+              : undefined
+          }
+        />
+      </ScrollView>
     </View>
   );
 }
 
 function LocationCard({ onCreate }: { onCreate: (pin: CurrentPin | null) => void }) {
+  const styles = useAddressListStyles();
+  const { semantic } = useTheme();
   return (
     <View style={styles.locationCard}>
       <View style={styles.pinTile}>
-        <Icon name="pin" size={20} color={brand.green} />
+        <Icon name="pin" size={20} color={semantic.textAccent} />
       </View>
       <View style={styles.locationCopy}>
         <Text variant="headline">{useLocationTitle}</Text>
@@ -159,10 +143,10 @@ function LocationCard({ onCreate }: { onCreate: (pin: CurrentPin | null) => void
         }}
         style={styles.detect}
       >
-        <Text variant="button" color={brand.green}>
+        <Text variant="button" color={semantic.textAccent}>
           {detectLabel}
         </Text>
-        <Icon name="chev-r" size={16} color={brand.green} />
+        <Icon name="chev-r" size={16} color={semantic.textAccent} />
       </Pressable>
     </View>
   );
@@ -179,6 +163,8 @@ function AddressCard({
   onChoose: () => void;
   onEdit: () => void;
 }) {
+  const styles = useAddressListStyles();
+  const { semantic } = useTheme();
   const label = addressLabel(address.label);
   return (
     <Pressable
@@ -190,14 +176,14 @@ function AddressCard({
     >
       <View style={styles.cardTop}>
         <View style={styles.cardIcon}>
-          <Icon name={labelIcon(address.label)} size={18} color={brand.green} />
+          <Icon name={labelIcon(address.label)} size={18} color={semantic.textAccent} />
         </View>
         <View style={styles.cardCopy}>
           <View style={styles.cardTitle}>
             <Text variant="headline">{label}</Text>
             {address.selected ? (
               <View style={styles.badge}>
-                <Text variant="caption2" color={brand.green}>
+                <Text variant="caption2" color={semantic.textAccent}>
                   {deliveringHere}
                 </Text>
               </View>
@@ -218,7 +204,7 @@ function AddressCard({
             {address.receiverName} · {formatSignedInPhone(address.receiverPhone)}
           </Text>
         </View>
-        {chosen ? <Icon name="check" size={18} color={brand.green} /> : null}
+        {chosen ? <Icon name="check" size={18} color={semantic.textAccent} /> : null}
         <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${label}`} onPress={onEdit}>
           <Icon name="edit" size={18} color={semantic.textMuted} />
         </Pressable>

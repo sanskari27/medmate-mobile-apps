@@ -1,6 +1,5 @@
 import { ScrollView, View } from 'react-native';
-import { Button, Icon, Text } from '@medmate/base-components';
-import { brand, semantic } from '@medmate/theme';
+import { Button, Icon, Text, useTheme } from '@medmate/base-components';
 
 import {
   notDeliveringAction,
@@ -9,7 +8,7 @@ import {
   pausedNote,
   pausedTitle,
 } from '../../utils/copy';
-import { notDeliveringStyles as styles } from './NotDelivering.styles';
+import { useNotDeliveringStyles } from './NotDelivering.styles';
 
 export type NotDeliveringProps = {
   /** Pharmacies are nearby, but none takes online orders right now. */
@@ -18,10 +17,12 @@ export type NotDeliveringProps = {
 };
 
 export function NotDelivering({ paused, onChangeAddress }: NotDeliveringProps) {
+  const styles = useNotDeliveringStyles();
+  const { semantic } = useTheme();
   return (
     <ScrollView style={styles.root} contentContainerStyle={styles.content} bounces={false}>
       <View style={styles.mark}>
-        <Icon name="store" size={28} color={brand.forest} />
+        <Icon name="store" size={28} color={semantic.textBrand} />
       </View>
       <Text variant="title3" accessibilityRole="header" style={styles.copy}>
         {paused ? pausedTitle : notDeliveringTitle}

@@ -1,13 +1,12 @@
-import { Button, Spinner, Text, TextField } from '@medmate/base-components';
-import { semantic } from '@medmate/theme';
+import { Button, Spinner, Text, TextField, useTheme } from '@medmate/base-components';
 import { useFocusEffect } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { configuredApiBaseUrl } from '../../../../config/env';
 import { useAppSelector } from '../../../../hooks/use-store';
+import { ScreenHeader } from '../../../../shared/components/ScreenHeader/ScreenHeader';
 import { ApiError } from '../../../../services/api/problem';
 import { createSupportApi, type SupportApi } from '../../api/support.api';
 import type { SupportCase } from '../../types/support';
@@ -37,7 +36,7 @@ import {
   supportStatusLabel,
   supportTimeAgo,
 } from '../../utils/support';
-import { chatStyles as styles } from './ChatScreen.styles';
+import { useChatStyles } from './ChatScreen.styles';
 import { KeyboardLift } from '../../../../shared/components/KeyboardLift/KeyboardLift';
 
 export function ChatScreen({
@@ -47,7 +46,8 @@ export function ChatScreen({
   api?: SupportApi;
   onOpen: (caseId: string) => void;
 }) {
-  const insets = useSafeAreaInsets();
+  const styles = useChatStyles();
+  const { semantic } = useTheme();
   const token = useAppSelector((state) => state.auth.session?.accessToken ?? null);
   const client = useMemo(() => api ?? createSupportApi(configuredApiBaseUrl()), [api]);
   const [rows, setRows] = useState<SupportCase[]>([]);
@@ -111,11 +111,7 @@ export function ChatScreen({
   return (
     <KeyboardLift style={styles.screen}>
       <StatusBar style="light" />
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <Text variant="title1" color={semantic.textOnBrand}>
-          {chatTitle}
-        </Text>
-      </View>
+      <ScreenHeader title={chatTitle} backLabel="" />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.body}

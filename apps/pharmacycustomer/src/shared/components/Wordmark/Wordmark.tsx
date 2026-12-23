@@ -23,8 +23,8 @@ export function Wordmark({ name, size }: { name: string; size: 'large' | 'small'
         color={neutral.surface}
         accessibilityRole={large ? 'header' : undefined}
       >
-        {large ? lead : name}
-        {large && accent ? (
+        {lead}
+        {accent ? (
           <Text variant={variant} color={brand.gold}>
             {accent}
           </Text>

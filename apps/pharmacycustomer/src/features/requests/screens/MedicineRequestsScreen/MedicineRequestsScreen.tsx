@@ -1,5 +1,5 @@
-import { Button, Icon, Spinner, Text } from '@medmate/base-components';
-import { brand, gold, hairline, mint, radii, semantic, spacing } from '@medmate/theme';
+import { Button, Icon, Spinner, Text, themedStyles, useTheme } from '@medmate/base-components';
+import { brand, hairline, mint, radii, spacing, type Theme } from '@medmate/theme';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { configuredApiBaseUrl } from '../../../../config/env';
 import { useAppSelector } from '../../../../hooks/use-store';
+import { ScreenHeader } from '../../../../shared/components/ScreenHeader/ScreenHeader';
 import { ApiError } from '../../../../services/api/problem';
 import type { DashboardStackParamList } from '../../../dashboard/screens/DashboardScreen/DashboardScreen';
 import { backLabel } from '../../../prescriptions/utils/copy';
@@ -45,12 +46,13 @@ import {
 
 type Navigation = NativeStackNavigationProp<DashboardStackParamList>;
 
-const statusTone: Record<
-  RequestStatus,
-  { fill: string; ink: string; bar: string; portion: number }
-> = {
-  pending: { fill: gold[100], ink: gold.ink, bar: brand.green, portion: 0.22 },
-  completed: { fill: mint[100], ink: brand.green, bar: brand.green, portion: 1 },
+const statusTone = ({
+  gold,
+  mint,
+  semantic,
+}: Theme): Record<RequestStatus, { fill: string; ink: string; bar: string; portion: number }> => ({
+  pending: { fill: gold[100], ink: semantic.savings, bar: semantic.action, portion: 0.22 },
+  completed: { fill: mint[100], ink: semantic.textAccent, bar: semantic.action, portion: 1 },
   rejected: {
     fill: semantic.dangerMuted,
     ink: semantic.danger,
@@ -63,9 +65,11 @@ const statusTone: Record<
     bar: semantic.textFaint,
     portion: 0.12,
   },
-};
+});
 
 export function MedicineRequestsScreen() {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const navigation = useNavigation<Navigation>();
   const insets = useSafeAreaInsets();
   const token = useAppSelector((state) => state.auth.session?.accessToken ?? null);
@@ -132,33 +136,22 @@ export function MedicineRequestsScreen() {
   return (
     <View style={styles.root}>
       <StatusBar style="light" />
-      <View style={[styles.header, { paddingTop: insets.top }]}>
-        <View style={styles.nav}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={backLabel}
-            onPress={() => navigation.goBack()}
-            style={styles.back}
-          >
-            <Icon name="arrow-left" size={22} color={semantic.textOnBrand} />
-          </Pressable>
-          <Text variant="headline" color={semantic.textOnBrand} style={styles.navTitle}>
-            {requestsNav}
+      <ScreenHeader title={requestsNav} backLabel={backLabel} onBack={() => navigation.goBack()}>
+        <View style={styles.headerCopy}>
+          <Text variant="title1" color={semantic.textOnBrand} accessibilityLabel={requestsTitle}>
+            {requestsTitleLead}
+            <Text variant="title1" color={brand.gold}>
+              {requestsTitleAccent}
+            </Text>
+            {requestsTitleTail}
           </Text>
+          {phase === 'ready' ? (
+            <Text variant="footnote" color={mint[200]}>
+              {requestCount(open, rows.length)}
+            </Text>
+          ) : null}
         </View>
-        <Text variant="title1" color={semantic.textOnBrand} accessibilityLabel={requestsTitle}>
-          {requestsTitleLead}
-          <Text variant="title1" color={brand.gold}>
-            {requestsTitleAccent}
-          </Text>
-          {requestsTitleTail}
-        </Text>
-        {phase === 'ready' ? (
-          <Text variant="footnote" color={mint[200]}>
-            {requestCount(open, rows.length)}
-          </Text>
-        ) : null}
-      </View>
+      </ScreenHeader>
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxxl }]}
         showsVerticalScrollIndicator={false}
@@ -191,17 +184,13 @@ export function MedicineRequestsScreen() {
           </View>
         ) : null}
         {phase === 'ready' ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={requestAnother}
+          <Button
+            label={requestAnother}
+            icon="plus"
+            tone="outline"
+            size="large"
             onPress={() => navigation.navigate('MedicineRequest')}
-            style={styles.another}
-          >
-            <Icon name="plus" size={18} color={brand.green} />
-            <Text variant="headline" color={brand.green}>
-              {requestAnother}
-            </Text>
-          </Pressable>
+          />
         ) : null}
         {phase === 'ready' && rows.length === 0 ? (
           <Text variant="body">{requestsEmpty}</Text>
@@ -246,12 +235,14 @@ function RequestCard({
   onCancel: () => void;
   onAdd: () => void;
 }) {
-  const tone = statusTone[row.status];
+  const styles = useStyles();
+  const { semantic } = useTheme();
+  const tone = statusTone(useTheme())[row.status];
   return (
     <View style={styles.card}>
       <View style={styles.identity}>
         <View style={styles.tile}>
-          <Icon name="pill" size={18} color={brand.green} />
+          <Icon name="pill" size={18} color={semantic.textAccent} />
         </View>
         <View style={styles.identityCopy}>
           <Text variant="headline">
@@ -314,103 +305,84 @@ function RequestCard({
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: semantic.page },
-  header: {
-    backgroundColor: brand.forest,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xl,
-    gap: spacing.xs,
-  },
-  nav: { minHeight: 44, justifyContent: 'center' },
-  back: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    minHeight: 44,
-    alignSelf: 'flex-start',
-    zIndex: 1,
-  },
-  navTitle: {
-    position: 'absolute',
-    left: spacing.huge,
-    right: spacing.huge,
-    textAlign: 'center',
-    lineHeight: 44,
-  },
-  content: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxxl },
-  stack: { gap: spacing.sm },
-  card: {
-    backgroundColor: semantic.surface,
-    borderRadius: radii.xl,
-    borderWidth: hairline,
-    borderColor: semantic.border,
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
-  sentRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
-  check: {
-    width: spacing.xxxl,
-    height: spacing.xxxl,
-    borderRadius: radii.circle,
-    backgroundColor: brand.green,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sentCopy: { flex: 1, gap: spacing.xxs },
-  another: {
-    minHeight: 52,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    backgroundColor: semantic.surface,
-    borderRadius: radii.xl,
-    borderWidth: hairline,
-    borderColor: brand.green,
-    paddingHorizontal: spacing.lg,
-  },
-  identity: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
-  tile: {
-    width: spacing.huge,
-    height: spacing.huge,
-    borderRadius: radii.md,
-    backgroundColor: mint[100],
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  identityCopy: { flex: 1, gap: spacing.xxs },
-  badge: {
-    borderRadius: radii.pill,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-  },
-  track: {
-    height: spacing.xs,
-    borderRadius: radii.pill,
-    backgroundColor: semantic.surfaceSunken,
-    overflow: 'hidden',
-  },
-  trackFill: { height: spacing.xs, borderRadius: radii.pill },
-  meta: { flexDirection: 'row', gap: spacing.sm },
-  metaCell: {
-    flex: 1,
-    backgroundColor: mint[50],
-    borderRadius: radii.lg,
-    padding: spacing.md,
-    gap: spacing.xxs,
-  },
-  cancel: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  cart: { width: '100%' },
-  note: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.sm,
-    backgroundColor: semantic.surface,
-    borderRadius: radii.xl,
-    borderWidth: hairline,
-    borderColor: semantic.border,
-    padding: spacing.lg,
-  },
-  noteCopy: { flex: 1 },
-});
+const useStyles = themedStyles(({ mint, semantic }) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: semantic.page },
+    headerCopy: { paddingHorizontal: spacing.lg, gap: spacing.xs },
+    content: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxxl },
+    stack: { gap: spacing.sm },
+    card: {
+      backgroundColor: semantic.surface,
+      borderRadius: radii.xl,
+      borderWidth: hairline,
+      borderColor: semantic.border,
+      padding: spacing.lg,
+      gap: spacing.md,
+    },
+    sentRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
+    check: {
+      width: spacing.xxxl,
+      height: spacing.xxxl,
+      borderRadius: radii.circle,
+      backgroundColor: semantic.action,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    sentCopy: { flex: 1, gap: spacing.xxs },
+    another: {
+      minHeight: 52,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.sm,
+      backgroundColor: semantic.surface,
+      borderRadius: radii.xl,
+      borderWidth: hairline,
+      borderColor: semantic.textAccent,
+      paddingHorizontal: spacing.lg,
+    },
+    identity: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
+    tile: {
+      width: spacing.huge,
+      height: spacing.huge,
+      borderRadius: radii.md,
+      backgroundColor: mint[100],
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    identityCopy: { flex: 1, gap: spacing.xxs },
+    badge: {
+      borderRadius: radii.pill,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: spacing.xs,
+    },
+    track: {
+      height: spacing.xs,
+      borderRadius: radii.pill,
+      backgroundColor: semantic.surfaceSunken,
+      overflow: 'hidden',
+    },
+    trackFill: { height: spacing.xs, borderRadius: radii.pill },
+    meta: { flexDirection: 'row', gap: spacing.sm },
+    metaCell: {
+      flex: 1,
+      backgroundColor: semantic.tint,
+      borderRadius: radii.lg,
+      padding: spacing.md,
+      gap: spacing.xxs,
+    },
+    cancel: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+    cart: { width: '100%' },
+    note: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: spacing.sm,
+      backgroundColor: semantic.surface,
+      borderRadius: radii.xl,
+      borderWidth: hairline,
+      borderColor: semantic.border,
+      padding: spacing.lg,
+    },
+    noteCopy: { flex: 1 },
+  }),
+);
