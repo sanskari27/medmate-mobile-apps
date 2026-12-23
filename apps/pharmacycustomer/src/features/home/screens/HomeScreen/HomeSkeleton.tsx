@@ -16,7 +16,6 @@ export function HomeSkeleton() {
     <View accessible accessibilityRole="progressbar" accessibilityLabel={homeLoading}>
       <Pulse>
         <View style={styles.root}>
-          {' '}
           <View style={[styles.title, fill]} />
           <View style={styles.grid}>
             {tiles.map((tile) => (
